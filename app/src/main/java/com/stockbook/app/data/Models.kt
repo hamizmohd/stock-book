@@ -1,0 +1,633 @@
+package com.stockbook.app.data
+
+import java.util.Locale
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.UUID
+import com.stockbook.app.util.t
+
+fun newId(): String = UUID.randomUUID().toString()
+
+enum class PriceKind { SALE, PURCHASE }
+
+/**
+ * Every stock / money movement is an Entry of one of these types.
+ * stockSign: +1 adds stock, -1 removes stock, 0 no stock effect.
+ * partySign: +1 increases what the party owes you, -1 increases what you owe them.
+ */
+enum class EntryType(
+    /** English name; [label] is the name in the app's language. */
+    val en: String,
+    val prefix: String,
+    val stockSign: Int,
+    val partySign: Int,
+    val priceKind: PriceKind,
+    val isPayment: Boolean = false,
+    /** Money-only entries (payments, expenses, income, contra) have no item lines. */
+    val noItems: Boolean = isPayment,
+) {
+    SALE("Sale", "S-", -1, 1, PriceKind.SALE),
+    PURCHASE("Purchase", "P-", 1, -1, PriceKind.PURCHASE),
+    SALES_RETURN("Sales Return", "SR-", 1, -1, PriceKind.SALE),
+    PURCHASE_RETURN("Purchase Return", "PR-", -1, 1, PriceKind.PURCHASE),
+    STOCK_IN("Stock In", "IN-", 1, 0, PriceKind.PURCHASE),
+    STOCK_OUT("Stock Out", "OUT-", -1, 0, PriceKind.PURCHASE),
+    TRANSFER_OUT("Store Out", "TO-", -1, 0, PriceKind.PURCHASE),
+    TRANSFER_IN("Store In", "TI-", 1, 0, PriceKind.PURCHASE),
+    SALES_ORDER("Sales Order", "SO-", 0, 0, PriceKind.SALE),
+    PURCHASE_ORDER("Purchase Order", "PO-", 0, 0, PriceKind.PURCHASE),
+    QUOTATION("Quotation", "QT-", 0, 0, PriceKind.SALE),
+    /** Goods sent before billing: stock goes out now, the bill comes later. */
+    DELIVERY_CHALLAN("Delivery Challan", "DC-", -1, 0, PriceKind.SALE),
+    /** A challan that has been converted to a sale bill (its stock now counts on the sale). */
+    CHALLAN_BILLED("Delivery Challan (Billed)", "DC-", 0, 0, PriceKind.SALE),
+    PAYMENT_IN("Payment In", "RV-", 0, 1, PriceKind.SALE, isPayment = true),
+    PAYMENT_OUT("Payment Out", "PV-", 0, -1, PriceKind.PURCHASE, isPayment = true),
+    EXPENSE("Expense", "EXP-", 0, 0, PriceKind.PURCHASE, noItems = true),
+    INCOME("Other Income", "INC-", 0, 0, PriceKind.SALE, noItems = true),
+    CONTRA("Cash / Bank Transfer", "CT-", 0, 0, PriceKind.PURCHASE, noItems = true);
+
+    val label: String get() = t(en)
+    val usesParty: Boolean get() = partySign != 0 || isOrder || this == CHALLAN_BILLED
+    val tracksPayment: Boolean get() = partySign != 0 && !isPayment
+    /** +1 money comes into the selected account, -1 money goes out. CONTRA is handled separately. */
+    val cashSign: Int get() = when (this) {
+        SALE, PURCHASE_RETURN, PAYMENT_IN, INCOME -> 1
+        PURCHASE, SALES_RETURN, PAYMENT_OUT, EXPENSE -> -1
+        else -> 0
+    }
+    val usesCategory: Boolean get() = this == EXPENSE || this == INCOME
+    val isTransfer: Boolean get() = this == TRANSFER_IN || this == TRANSFER_OUT
+    /** Documents that can be converted into a sale / purchase bill. */
+    val isOrder: Boolean get() = this == SALES_ORDER || this == PURCHASE_ORDER || this == QUOTATION || this == DELIVERY_CHALLAN
+}
+
+enum class PartyType(val en: String) { CUSTOMER("Customer"), SUPPLIER("Supplier");
+    val label: String get() = t(en) }
+
+val PAYMENT_MODES = listOf("Cash", "UPI", "Bank", "Cheque", "Card")
+val DEFAULT_UNITS = listOf("PCS", "NOS", "BOX", "KG", "GM", "LTR", "ML", "MTR", "FT", "DOZ", "PKT", "BAG", "SET", "PAIR", "ROLL", "BTL", "CTN", "TON")
+val GST_RATES = listOf(0.0, 0.25, 3.0, 5.0, 12.0, 18.0, 28.0)
+val EXPENSE_CATEGORIES = listOf(
+    "Rent", "Salary", "Electricity", "Transport", "Loading / Labour", "Telephone & Internet", "Shop Maintenance",
+    "Packing Material", "Tea & Food", "Bank Charges", "Petrol", "Repairs", "Advertising", "Other",
+)
+val INCOME_CATEGORIES = listOf("Commission", "Interest", "Rent Received", "Scrap Sale", "Other")
+val INDIAN_STATES = listOf(
+    "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh", "Chhattisgarh",
+    "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir",
+    "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya",
+    "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
+    "Uttar Pradesh", "Uttarakhand", "West Bengal",
+)
+
+const val CASH_ACCOUNT = "cash"
+const val BANK_ACCOUNT = "bank"
+
+enum class AccountType(val label: String) { CASH("Cash"), BANK("Bank") }
+
+data class Account(
+    val id: String = newId(),
+    val name: String = "",
+    val type: AccountType = AccountType.BANK,
+    val openingBalance: Double = 0.0,
+    val details: String = "",
+    /** Remembered statement column names, as JSON (date, desc, ref, debit, credit, amount, drcr, balance, dateFormat). */
+    val stmtMap: String = "",
+) {
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("type", type.name)
+        .put("openingBalance", openingBalance).put("details", details).put("stmtMap", stmtMap)
+
+    companion object {
+        fun from(o: JSONObject) = Account(
+            o.getString("id"), o.optString("name"),
+            runCatching { AccountType.valueOf(o.optString("type")) }.getOrDefault(AccountType.BANK),
+            o.optDouble("openingBalance", 0.0), o.optString("details"), o.optString("stmtMap"),
+        )
+    }
+}
+
+/**
+ * One line of an imported bank statement. amount > 0 is money into the account (credit),
+ * amount < 0 is money out (debit). Linked to a book entry once reconciled.
+ */
+data class BankLine(
+    val id: String = newId(),
+    val accountId: String = "",
+    val date: Long = 0,
+    val desc: String = "",
+    val ref: String = "",
+    val amount: Double = 0.0,
+    /** Running balance printed on the statement, if the statement has one. */
+    val balance: Double? = null,
+    val entryId: String? = null,
+    val ignored: Boolean = false,
+    /** Matched automatically (true) or by the user (false). */
+    val auto: Boolean = false,
+    val importedAt: Long = System.currentTimeMillis(),
+) {
+    val matched: Boolean get() = entryId != null
+    /** Same transaction imported twice (overlapping statements) has the same key. */
+    val dupKey: String get() = "$accountId|$date|${"%.2f".format(Locale.US, amount)}|${desc.trim().lowercase()}|${ref.trim()}"
+
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("accountId", accountId).put("date", date).put("desc", desc)
+        .put("ref", ref).put("amount", amount).put("balance", balance ?: JSONObject.NULL).put("entryId", entryId ?: "")
+        .put("ignored", ignored).put("auto", auto).put("importedAt", importedAt)
+
+    companion object {
+        fun from(o: JSONObject) = BankLine(
+            o.getString("id"), o.optString("accountId"), o.optLong("date"), o.optString("desc"), o.optString("ref"),
+            o.optDouble("amount", 0.0), if (o.isNull("balance")) null else o.optDouble("balance"),
+            o.optString("entryId").ifBlank { null }, o.optBoolean("ignored"), o.optBoolean("auto"), o.optLong("importedAt"),
+        )
+    }
+}
+
+/** Roles for staff sharing this phone. OWNER is whoever unlocks with the main PIN. */
+enum class Role(val en: String, val enDescription: String) {
+    OWNER("Owner", "Full access"),
+    ADMIN("Store Admin", "Everything except settings, staff and backup"),
+    SALES_PURCHASE("Sales & Purchase Operator", "Sales, purchases, returns, payments, items & parties. No reports or delete"),
+    SALES("Sales Operator", "Sales, sales returns, quotations and payment in only. No purchase prices"),
+    VIEWER("Stock Viewer", "Can only view stock and items");
+
+    val label: String get() = t(en)
+    val description: String get() = t(enDescription)
+}
+
+data class Staff(
+    val id: String = newId(),
+    val name: String = "",
+    val pin: String = "",
+    val role: Role = Role.SALES,
+) {
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("pin", pin).put("role", role.name)
+
+    companion object {
+        fun from(o: JSONObject) = Staff(
+            o.getString("id"), o.optString("name"), o.optString("pin"),
+            runCatching { Role.valueOf(o.optString("role")) }.getOrDefault(Role.SALES),
+        )
+    }
+}
+
+data class Store(
+    val id: String = newId(),
+    val name: String = "",
+    val address: String = "",
+) {
+    fun toJson() = JSONObject().put("id", id).put("name", name).put("address", address)
+
+    companion object {
+        fun from(o: JSONObject) = Store(o.getString("id"), o.optString("name"), o.optString("address"))
+    }
+}
+
+data class Category(val id: String = newId(), val name: String = "") {
+    fun toJson() = JSONObject().put("id", id).put("name", name)
+
+    companion object {
+        fun from(o: JSONObject) = Category(o.getString("id"), o.optString("name"))
+    }
+}
+
+data class Item(
+    val id: String = newId(),
+    val storeId: String = "",
+    val name: String = "",
+    val categoryId: String? = null,
+    val unit: String = "PCS",
+    val secUnit: String = "",
+    /** 1 [unit] = [conversion] [secUnit]; 0 when no secondary unit. */
+    val conversion: Double = 0.0,
+    val purchasePrice: Double = 0.0,
+    val salePrice: Double = 0.0,
+    val mrp: Double = 0.0,
+    val gst: Double = 0.0,
+    val hsn: String = "",
+    val barcode: String = "",
+    val openingStock: Double = 0.0,
+    val lowStock: Double = 0.0,
+    val location: String = "",
+    val createdAt: Long = System.currentTimeMillis(),
+    /** Rate for wholesale parties; 0 = use sale price. */
+    val wholesalePrice: Double = 0.0,
+    /** Track stock batch-wise with expiry dates (medicines, food, cosmetics). */
+    val trackBatch: Boolean = false,
+    val openingBatch: String = "",
+    val openingExpiry: Long = 0,
+    /** GST compensation cess in percent (tobacco, aerated drinks, cars…). */
+    val cess: Double = 0.0,
+    /** Track each piece by serial number / IMEI (mobiles, electronics). */
+    val trackSerial: Boolean = false,
+    /** Variants: items with the same group are sizes/colours of one product. */
+    val variantGroup: String = "",
+    val size: String = "",
+    val color: String = "",
+    /** Bill of materials: raw materials used to make 1 unit of this item. */
+    val bom: List<BomLine> = emptyList(),
+) {
+    val hasSecUnit: Boolean get() = secUnit.isNotBlank() && conversion > 0
+
+    fun toJson(): JSONObject = JSONObject()
+        .put("id", id).put("storeId", storeId).put("name", name).put("categoryId", categoryId ?: "")
+        .put("unit", unit).put("secUnit", secUnit).put("conversion", conversion).put("wholesalePrice", wholesalePrice)
+        .put("trackBatch", trackBatch).put("openingBatch", openingBatch).put("openingExpiry", openingExpiry)
+        .put("purchasePrice", purchasePrice).put("salePrice", salePrice).put("mrp", mrp).put("gst", gst)
+        .put("hsn", hsn).put("barcode", barcode).put("openingStock", openingStock).put("lowStock", lowStock)
+        .put("location", location).put("createdAt", createdAt)
+        .put("cess", cess).put("trackSerial", trackSerial).put("variantGroup", variantGroup).put("size", size).put("color", color)
+        .put("bom", JSONArray().apply { bom.forEach { put(JSONObject().put("itemId", it.itemId).put("qty", it.qty)) } })
+
+    companion object {
+        fun from(o: JSONObject) = Item(
+            id = o.getString("id"),
+            storeId = o.optString("storeId"),
+            name = o.optString("name"),
+            categoryId = o.optString("categoryId").ifBlank { null },
+            unit = o.optString("unit", "PCS"),
+            secUnit = o.optString("secUnit"),
+            conversion = o.optDouble("conversion", 0.0),
+            purchasePrice = o.optDouble("purchasePrice", 0.0),
+            salePrice = o.optDouble("salePrice", 0.0),
+            mrp = o.optDouble("mrp", 0.0),
+            gst = o.optDouble("gst", 0.0),
+            hsn = o.optString("hsn"),
+            barcode = o.optString("barcode"),
+            openingStock = o.optDouble("openingStock", 0.0),
+            lowStock = o.optDouble("lowStock", 0.0),
+            location = o.optString("location"),
+            createdAt = o.optLong("createdAt", System.currentTimeMillis()),
+            wholesalePrice = o.optDouble("wholesalePrice", 0.0),
+            trackBatch = o.optBoolean("trackBatch", false),
+            openingBatch = o.optString("openingBatch"),
+            openingExpiry = o.optLong("openingExpiry", 0),
+            cess = o.optDouble("cess", 0.0),
+            trackSerial = o.optBoolean("trackSerial", false),
+            variantGroup = o.optString("variantGroup"),
+            size = o.optString("size"),
+            color = o.optString("color"),
+            bom = o.optJSONArray("bom")?.let { a -> (0 until a.length()).map { a.getJSONObject(it).let { b -> BomLine(b.getString("itemId"),
+                b.optDouble("qty", 0.0)) } } } ?: emptyList(),
+        )
+    }
+}
+
+data class Party(
+    val id: String = newId(),
+    val name: String = "",
+    val phone: String = "",
+    val type: PartyType = PartyType.CUSTOMER,
+    val address: String = "",
+    val gstin: String = "",
+    /** Positive = they owe you (to receive), negative = you owe them (to pay). */
+    val openingBalance: Double = 0.0,
+    val createdAt: Long = System.currentTimeMillis(),
+    val state: String = "",
+    val pan: String = "",
+    val city: String = "",
+    val pincode: String = "",
+    /** Payment terms: bill is due this many days after the bill date (0 = immediately). */
+    val creditDays: Int = 0,
+    /** Use item wholesale prices on this party's bills. */
+    val wholesale: Boolean = false,
+    /** Maximum amount this customer may owe (0 = no limit). */
+    val creditLimit: Double = 0.0,
+    /** Special price list for this party (null = normal prices). */
+    val priceListId: String? = null,
+) {
+    fun toJson(): JSONObject = JSONObject()
+        .put("creditLimit", creditLimit).put("priceListId", priceListId ?: "")
+        .put("id", id).put("name", name).put("phone", phone).put("type", type.name)
+        .put("address", address).put("gstin", gstin).put("openingBalance", openingBalance).put("createdAt", createdAt)
+        .put("state", state).put("pan", pan).put("city", city).put("pincode", pincode).put("creditDays", creditDays).put("wholesale", wholesale)
+
+    companion object {
+        fun from(o: JSONObject) = Party(
+            id = o.getString("id"),
+            name = o.optString("name"),
+            phone = o.optString("phone"),
+            type = runCatching { PartyType.valueOf(o.optString("type")) }.getOrDefault(PartyType.CUSTOMER),
+            address = o.optString("address"),
+            gstin = o.optString("gstin"),
+            openingBalance = o.optDouble("openingBalance", 0.0),
+            createdAt = o.optLong("createdAt", System.currentTimeMillis()),
+            state = o.optString("state"),
+            pan = o.optString("pan"),
+            city = o.optString("city"),
+            pincode = o.optString("pincode"),
+            creditDays = o.optInt("creditDays", 0),
+            wholesale = o.optBoolean("wholesale", false),
+            creditLimit = o.optDouble("creditLimit", 0.0),
+            priceListId = o.optString("priceListId").ifBlank { null },
+        )
+    }
+}
+
+data class EntryLine(
+    val itemId: String,
+    val name: String,
+    /** Always stored in the item's primary unit. */
+    val qty: Double,
+    /** Price per primary unit, before tax. */
+    val price: Double,
+    val gst: Double,
+    val unit: String,
+    /** Line discount in percent, applied before tax. */
+    val discPct: Double = 0.0,
+    val batch: String = "",
+    /** Batch expiry date (0 = none). */
+    val expiry: Long = 0,
+    /** Cess in percent of the taxable value. */
+    val cess: Double = 0.0,
+    /** Serial numbers / IMEIs of the pieces, comma separated. */
+    val serials: String = "",
+) {
+    val gross: Double get() = paise(qty * price)
+    /** Taxable value after line discount. */
+    val amount: Double get() = paise(qty * price * (1 - discPct / 100.0))
+    /** GST on this line (cess is separate: [cessAmt]). */
+    val tax: Double get() = paise(amount * gst / 100.0)
+    val cessAmt: Double get() = paise(amount * cess / 100.0)
+    val serialList: List<String> get() = serials.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
+
+    fun toJson(): JSONObject = JSONObject().put("itemId", itemId).put("name", name).put("qty", qty)
+        .put("price", price).put("gst", gst).put("unit", unit).put("discPct", discPct).put("batch", batch).put("expiry", expiry)
+        .apply { if (cess != 0.0) put("cess", cess); if (serials.isNotEmpty()) put("serials", serials) }
+
+    companion object {
+        fun from(o: JSONObject) = EntryLine(
+            o.getString("itemId"), o.optString("name"), o.optDouble("qty", 0.0),
+            o.optDouble("price", 0.0), o.optDouble("gst", 0.0), o.optString("unit"), o.optDouble("discPct", 0.0), o.optString("batch"), o.optLong("expiry", 0),
+            o.optDouble("cess", 0.0), o.optString("serials"),
+        )
+    }
+}
+
+data class Entry(
+    val id: String = newId(),
+    val type: EntryType = EntryType.SALE,
+    val number: Int = 0,
+    val storeId: String = "",
+    val partyId: String? = null,
+    val date: Long = System.currentTimeMillis(),
+    val lines: List<EntryLine> = emptyList(),
+    val discount: Double = 0.0,
+    val charges: Double = 0.0,
+    /** Amount paid/received now. For payment entries this is the payment amount. */
+    val paid: Double = 0.0,
+    val mode: String = "Cash",
+    val remark: String = "",
+    /** For transfers: the twin entry in the other store. For converted orders: the source order. */
+    val linkId: String? = null,
+    /** For transfers: the other store. */
+    val otherStoreId: String? = null,
+    val createdAt: Long = System.currentTimeMillis(),
+    /** Cash/bank account the paid amount went into or out of. For CONTRA: the "from" account. */
+    val accountId: String = CASH_ACCOUNT,
+    /** CONTRA only: the account the money moved to. */
+    val toAccountId: String? = null,
+    /** Expense / income category. */
+    val category: String = "",
+    /** Inter-state supply: tax shown as IGST instead of CGST + SGST. */
+    val igst: Boolean = false,
+    /** Payment due date for credit bills (0 = not set). */
+    val dueDate: Long = 0,
+    /** Name of the staff member who added it (blank = owner). */
+    val createdBy: String = "",
+    /** Added to make the total a whole rupee (between -0.50 and +0.50). */
+    val roundOff: Double = 0.0,
+    /** Loyalty points redeemed on this bill (their value is part of [discount]). */
+    val pointsUsed: Double = 0.0,
+    /** E-way bill: vehicle number and distance in km. */
+    val vehicleNo: String = "",
+    val distanceKm: Int = 0,
+) {
+    val numberStr: String get() = type.prefix + number
+    val subtotal: Double get() = paise(lines.sumOf { it.amount })
+    /** GST only. */
+    val tax: Double get() = paise(lines.sumOf { it.tax })
+    val cess: Double get() = paise(lines.sumOf { it.cessAmt })
+    /** Total before round-off. */
+    val rawTotal: Double get() = if (type.noItems) 0.0 else paise(subtotal + tax + cess - discount + charges)
+    val billTotal: Double get() = if (type.noItems) 0.0 else paise(rawTotal + roundOff)
+    /** Amount shown in lists. */
+    val amount: Double get() = if (type.noItems) paid else billTotal
+    /** Change to the balance of [accountId] (CONTRA is handled by the account itself). */
+    val cashDelta: Double get() = type.cashSign * paid
+    val due: Double get() = if (type.tracksPayment) billTotal - paid else 0.0
+    /** Change in "party owes you" caused by this entry. */
+    val partyDelta: Double get() = type.partySign * (billTotal - paid)
+    val totalQty: Double get() = lines.sumOf { it.qty }
+
+    fun toJson(): JSONObject = JSONObject()
+        .put("id", id).put("type", type.name).put("number", number).put("storeId", storeId)
+        .put("partyId", partyId ?: "").put("date", date)
+        .put("lines", JSONArray().apply { lines.forEach { put(it.toJson()) } })
+        .put("discount", discount).put("charges", charges).put("paid", paid).put("mode", mode)
+        .put("remark", remark).put("linkId", linkId ?: "").put("otherStoreId", otherStoreId ?: "")
+        .put("createdAt", createdAt).put("accountId", accountId).put("toAccountId", toAccountId ?: "")
+        .put("category", category).put("igst", igst).put("dueDate", dueDate).put("createdBy", createdBy)
+        .apply {
+            if (roundOff != 0.0) put("roundOff", roundOff); if (pointsUsed != 0.0) put("pointsUsed", pointsUsed)
+            if (vehicleNo.isNotEmpty()) put("vehicleNo", vehicleNo); if (distanceKm != 0) put("distanceKm", distanceKm)
+        }
+
+    companion object {
+        fun from(o: JSONObject): Entry {
+            val arr = o.optJSONArray("lines") ?: JSONArray()
+            return Entry(
+                id = o.getString("id"),
+                type = runCatching { EntryType.valueOf(o.optString("type")) }.getOrDefault(EntryType.SALE),
+                number = o.optInt("number"),
+                storeId = o.optString("storeId"),
+                partyId = o.optString("partyId").ifBlank { null },
+                date = o.optLong("date"),
+                lines = (0 until arr.length()).map { EntryLine.from(arr.getJSONObject(it)) },
+                discount = o.optDouble("discount", 0.0),
+                charges = o.optDouble("charges", 0.0),
+                paid = o.optDouble("paid", 0.0),
+                mode = o.optString("mode", "Cash"),
+                remark = o.optString("remark"),
+                linkId = o.optString("linkId").ifBlank { null },
+                otherStoreId = o.optString("otherStoreId").ifBlank { null },
+                createdAt = o.optLong("createdAt", System.currentTimeMillis()),
+                accountId = o.optString("accountId").ifBlank { if (o.optString("mode", "Cash") == "Cash") CASH_ACCOUNT else BANK_ACCOUNT },
+                toAccountId = o.optString("toAccountId").ifBlank { null },
+                category = o.optString("category"),
+                igst = o.optBoolean("igst", false),
+                dueDate = o.optLong("dueDate", 0),
+                createdBy = o.optString("createdBy"),
+                roundOff = o.optDouble("roundOff", 0.0),
+                pointsUsed = o.optDouble("pointsUsed", 0.0),
+                vehicleNo = o.optString("vehicleNo"),
+                distanceKm = o.optInt("distanceKm", 0),
+            )
+        }
+    }
+}
+
+data class Settings(
+    val businessName: String = "",
+    val ownerName: String = "",
+    val phone: String = "",
+    val email: String = "",
+    val address: String = "",
+    val gstin: String = "",
+    val upi: String = "",
+    val bankDetails: String = "",
+    val currency: String = "₹",
+    val allowBackDate: Boolean = true,
+    val showRemark: Boolean = true,
+    val blockNegativeStock: Boolean = false,
+    val pin: String = "",
+    val currentStoreId: String = "",
+    val billFooter: String = "Thank you for your business!",
+    /** Business state, used to decide IGST vs CGST + SGST. */
+    val state: String = "",
+    val city: String = "",
+    val pincode: String = "",
+    /** "en" or "hi". */
+    val language: String = "en",
+    val bioUnlock: Boolean = false,
+    val lowStockAlert: Boolean = true,
+    val showQrOnBill: Boolean = true,
+    /** Paired Bluetooth thermal printer (MAC address) and paper width in characters (32 = 58 mm, 48 = 80 mm). */
+    val printerAddress: String = "",
+    val printerName: String = "",
+    val printerChars: Int = 32,
+    val autoBackup: Boolean = true,
+    /** Folder picked by the user (content:// tree) for daily backups; survives uninstall. */
+    val backupFolder: String = "",
+    val lastAutoBackup: Long = 0,
+    /** Bill design: "classic", "modern" or "simple". */
+    val billTheme: String = "classic",
+    /** Round bill totals to the nearest rupee. */
+    val roundOff: Boolean = true,
+    /** Composition scheme: no GST is charged on sales; pays a flat rate on turnover. */
+    val composition: Boolean = false,
+    val compositionRate: Double = 1.0,
+    /** Loyalty: points earned per ₹100 of sales, and the rupee value of one point. */
+    val loyalty: Boolean = false,
+    val pointsPer100: Double = 1.0,
+    val pointValue: Double = 1.0,
+    /** Same-Wi-Fi sync between shop phones. */
+    val deviceId: String = "",
+    val syncPeer: String = "",
+    val syncCode: String = "",
+    val lastSync: Long = 0,
+    /** The other phone's clock at the last sync (what we already have from it). */
+    val peerClock: Long = 0,
+    /** Wrong PINs in a row, and the time until which the lock screen makes you wait. */
+    val pinFails: Int = 0,
+    val pinLockUntil: Long = 0,
+    /** The owner closed the "Get started" checklist. */
+    val hideGettingStarted: Boolean = false,
+) {
+    fun toJson(): JSONObject = JSONObject()
+        .put("state", state).put("city", city).put("pincode", pincode).put("language", language).put("bioUnlock",
+            bioUnlock).put("lowStockAlert", lowStockAlert).put("showQrOnBill", showQrOnBill)
+        .put("printerAddress", printerAddress).put("printerName", printerName).put("printerChars", printerChars)
+        .put("autoBackup", autoBackup).put("backupFolder", backupFolder).put("lastAutoBackup", lastAutoBackup)
+        .put("businessName", businessName).put("ownerName", ownerName).put("phone", phone).put("email", email)
+        .put("address", address).put("gstin", gstin).put("upi", upi).put("bankDetails", bankDetails)
+        .put("currency", currency).put("allowBackDate", allowBackDate).put("showRemark", showRemark)
+        .put("blockNegativeStock", blockNegativeStock).put("pin", pin).put("currentStoreId", currentStoreId)
+        .put("billFooter", billFooter)
+        .put("billTheme", billTheme).put("roundOff", roundOff).put("composition", composition).put("compositionRate", compositionRate)
+        .put("loyalty", loyalty).put("pointsPer100", pointsPer100).put("pointValue", pointValue)
+        .put("deviceId", deviceId).put("syncPeer", syncPeer).put("syncCode", syncCode).put("lastSync", lastSync).put("peerClock", peerClock)
+        .put("pinFails", pinFails).put("pinLockUntil", pinLockUntil).put("hideGettingStarted", hideGettingStarted)
+
+    companion object {
+        fun from(o: JSONObject) = Settings(
+            businessName = o.optString("businessName"),
+            ownerName = o.optString("ownerName"),
+            phone = o.optString("phone"),
+            email = o.optString("email"),
+            address = o.optString("address"),
+            gstin = o.optString("gstin"),
+            upi = o.optString("upi"),
+            bankDetails = o.optString("bankDetails"),
+            currency = o.optString("currency", "₹"),
+            allowBackDate = o.optBoolean("allowBackDate", true),
+            showRemark = o.optBoolean("showRemark", true),
+            blockNegativeStock = o.optBoolean("blockNegativeStock", false),
+            pin = o.optString("pin"),
+            currentStoreId = o.optString("currentStoreId"),
+            billFooter = o.optString("billFooter", "Thank you for your business!"),
+            state = o.optString("state"),
+            city = o.optString("city"),
+            pincode = o.optString("pincode"),
+            language = o.optString("language", "en"),
+            bioUnlock = o.optBoolean("bioUnlock", false),
+            lowStockAlert = o.optBoolean("lowStockAlert", true),
+            showQrOnBill = o.optBoolean("showQrOnBill", true),
+            printerAddress = o.optString("printerAddress"),
+            printerName = o.optString("printerName"),
+            printerChars = o.optInt("printerChars", 32),
+            autoBackup = o.optBoolean("autoBackup", true),
+            backupFolder = o.optString("backupFolder"),
+            lastAutoBackup = o.optLong("lastAutoBackup", 0),
+            billTheme = o.optString("billTheme", "classic"),
+            roundOff = o.optBoolean("roundOff", true),
+            composition = o.optBoolean("composition", false),
+            compositionRate = o.optDouble("compositionRate", 1.0),
+            loyalty = o.optBoolean("loyalty", false),
+            pointsPer100 = o.optDouble("pointsPer100", 1.0),
+            pointValue = o.optDouble("pointValue", 1.0),
+            deviceId = o.optString("deviceId"),
+            syncPeer = o.optString("syncPeer"),
+            syncCode = o.optString("syncCode"),
+            lastSync = o.optLong("lastSync", 0),
+            peerClock = o.optLong("peerClock", 0),
+            pinFails = o.optInt("pinFails", 0),
+            pinLockUntil = o.optLong("pinLockUntil", 0),
+            hideGettingStarted = o.optBoolean("hideGettingStarted", false),
+        )
+    }
+}
+
+
+/** One raw material in an item's bill of materials. */
+data class BomLine(val itemId: String, val qty: Double)
+
+/** Named special prices for some parties (e.g. "Retailers", "Hotel rates"). Items not listed use the normal price. */
+data class PriceList(val id: String = newId(), val name: String = "", val prices: Map<String, Double> = emptyMap()) {
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name)
+        .put("prices", JSONObject().apply { prices.forEach { (k, v) -> put(k, v) } })
+
+    companion object {
+        fun from(o: JSONObject) = PriceList(o.getString("id"), o.optString("name"),
+            o.optJSONObject("prices")?.let { j -> j.keys().asSequence().associateWith { j.optDouble(it, 0.0) } } ?: emptyMap())
+    }
+}
+
+/**
+ * Activity log: who added, changed or deleted which bill and when. A deleted or changed bill keeps its old copy
+ * in [before], so it can be seen and restored (recycle bin).
+ */
+data class Audit(
+    val id: String = newId(),
+    val at: Long = System.currentTimeMillis(),
+    val by: String = "",
+    /** "add", "edit", "delete" or "restore". */
+    val action: String = "",
+    val entryId: String = "",
+    val summary: String = "",
+    val before: String = "",
+    /** Set when a deleted bill has been restored. */
+    val restored: Boolean = false,
+) {
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("at", at).put("by", by).put("action", action)
+        .put("entryId", entryId).put("summary", summary).put("before", before).put("restored", restored)
+
+    companion object {
+        fun from(o: JSONObject) = Audit(o.getString("id"), o.optLong("at"), o.optString("by"), o.optString("action"),
+            o.optString("entryId"), o.optString("summary"), o.optString("before"), o.optBoolean("restored", false))
+    }
+}
+
+
+/** Rounds money to whole paise, half away from zero (tiny nudge so 2.675 becomes 2.68, not 2.67). */
+fun paise(v: Double): Double = if (!v.isFinite()) 0.0 else Math.round(v * 100.0 + (if (v >= 0) 1e-6 else -1e-6)) / 100.0

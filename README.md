@@ -1,0 +1,123 @@
+# Stock Book
+
+Offline stock register / inventory app for Android (Kotlin + Jetpack Compose).
+All data is stored on the phone in one JSON file; there is no server or login.
+
+## Open and edit in VS Code
+
+1. Open this folder in VS Code (**File → Open Folder…**).
+2. Install the recommended extensions when VS Code asks (Kotlin language support, Gradle).
+3. Edit the `.kt` files under `app/src/main/java/com/stockbook/app/`.
+
+## Build
+
+Needs: JDK 17 or newer, and the Android SDK (installed with Android Studio).
+If the SDK is not at the default place, edit `local.properties`:
+
+```
+sdk.dir=C\:/Users/<you>/AppData/Local/Android/Sdk
+```
+
+In VS Code: **Terminal → Run Build Task** (Ctrl+Shift+B) builds the debug APK.
+Or from a terminal in this folder:
+
+```
+gradlew.bat assembleDebug        (Windows)
+./gradlew assembleDebug          (macOS / Linux)
+```
+
+The APK is created at `app/build/outputs/apk/debug/app-debug.apk`. Copy it to a phone and install it,
+or connect a phone with USB debugging on and run the **Install on connected phone** task.
+
+The first build downloads Gradle and libraries, so it needs internet and takes a few minutes.
+
+## Where things are
+
+| File | What it does |
+|---|---|
+| `app/build.gradle.kts` | App id, version, SDK levels, libraries |
+| `app/src/main/AndroidManifest.xml` | Permissions, activities, file sharing |
+| `data/Models.kt` | Store, Category, Item, Party, Entry, Settings. `EntryType` holds the rules: which entries add or remove stock and how they change party balance |
+| `data/Db.kt` | Data in memory + fast storage: `stockbook.json` snapshot and `stockbook.log` journal (each save appends only what changed, in the background). Cached stock/balances, activity log & recycle bin, price lists, loyalty, serial numbers, production, reorder, sync merge |
+| `MainActivity.kt` | Screen routes (navigation) |
+| `ui/Common.kt` | Colours/theme and shared widgets (fields, dialogs, date picker, barcode scanner) |
+| `ui/Home.kt` | Bottom tabs, Stock dashboard, entry type picker, item/entry rows |
+| `ui/Items.kt` | Items list, add/edit item (photo, units, batches, IMEI, sizes/colours, raw materials) |
+| `ui/ItemDetail.kt` | Item page (stock, batches, serials, variants, production), categories, copy items between stores |
+| `ui/Parties.kt` | Parties list, add/edit party, party details, statement, reminders |
+| `ui/Entries.kt` | Entries list tab |
+| `ui/EntryEditor.kt` | Entry editor (sale, purchase, returns, transfer, orders, payments) and the item picker |
+| `ui/EntryView.kt` | Bill screen: print, PDF, share, convert order → bill |
+| `ui/Settings.kt` | Settings tab, printer, PIN lock, backup/restore, help |
+| `ui/BusinessSettings.kt` | Business & bill settings (logo, signature, design, GST scheme, loyalty) and stores |
+| `ui/ReportsUi.kt` | Reports list, one report, and the table that scrolls sideways when wide |
+| `util/Pdf.kt` | PDF bill and PDF writer, share/open helpers |
+| `util/Reports.kt` | All reports, PDF and CSV export |
+| `util/Format.kt` | Number, money and date formatting, date ranges |
+| `data/Session.kt` | Who is logged in (owner or staff) and what each role may do |
+| `ui/Money.kt` | Cash & Bank screen, Staff & Roles screen, lock screen with staff PINs and fingerprint |
+| `util/Extras.kt` | Low stock notifications, UPI QR code, Excel/CSV item import |
+| `util/Photos.kt` | Item photos (saved in app storage, resized) |
+| `util/Printer.kt` | Bluetooth ESC/POS thermal receipt printing (58 / 80 mm) |
+| `util/Backup.kt` | Automatic daily backup to phone + chosen folder |
+| `util/BankImport.kt` | Bank statement column guessing, dates, amounts and auto-matching |
+| `util/StatementReader.kt` | Reads statements in any format: CSV/TXT, Excel .xlsx and .xls, web .xls, PDF (incl. password) |
+| `util/PdfText.kt` | PDF text extraction (PdfBox for Android) |
+| `ui/Bank.kt` | Bank reconciliation screen: import, column check, match, add missing entries |
+| `util/Exports.kt` | TallyPrime XML (masters + vouchers), NIC e-invoice JSON (schema 1.1), e-way bill bulk JSON, composition (CMP-08) summary |
+| `util/Books.kt`, `ui/Accounts.kt` | Double-entry books: ledgers, trial balance, P&L, balance sheet |
+| `util/Labels.kt` | Barcode label sheets (Code 128, A4 3×8) |
+| `util/Sync.kt`, `ui/SyncScreen.kt` | Phone-to-phone sync on the shop Wi-Fi (pairing code, encrypted connection, newer edit wins, deletes carry over, clashing bill numbers renumbered). All phones must run the same app version |
+| `ui/Tools.kt` | Barcode labels, price lists, activity log & recycle bin screens |
+| `util/Marathi.kt`, `Gujarati.kt`, `Tamil.kt`, `Telugu.kt`, `Kannada.kt`, `Malayalam.kt` | Regional languages for the main screens (rest falls back to English) |
+| `publish/store/` | Play Store icon, feature graphic and screenshots (made by `StoreAssetsTest`) |
+| `ui/Ca.kt` | "Send to CA" screen: Tally, e-invoice JSON, Excel exports for a period |
+| `util/I18n.kt`, `util/Hindi.kt` | Language switch: `t("English text")` returns Hindi from the `HINDI` map when Hindi is chosen |
+| `ui/Feedback.kt` | Crash log + "send report" dialog, Send feedback, Rate app |
+| `res/xml/backup_rules.xml`, `data_extraction_rules.xml` | What Android's automatic Google backup includes (data + photos) |
+| `publish/` | Play Store guide, privacy policy, store listing (EN/HI), Data safety answers, shop test plan |
+| `demo/stockbook-demo.html` | Browser demo of the app (open it in any browser) |
+
+## Common edits
+
+- **App name:** `app/src/main/res/values/strings.xml`
+- **Colours:** top of `ui/Common.kt` (`Brand`, `InGreen`, `OutRed`)
+- **Package / app id:** `namespace` and `applicationId` in `app/build.gradle.kts` (also move the
+  source folders to match). Change this before publishing; it can't change afterwards.
+- **Units and GST rates offered:** `DEFAULT_UNITS` and `GST_RATES` in `data/Models.kt`
+- **Bill layout:** `billPdf()` in `util/Pdf.kt`
+
+## Before publishing on Google Play
+
+Full steps in `publish/PUBLISHING.md`. In short:
+
+- Set your own `applicationId` (targetSdk is already 36 / Android 16).
+- Create `keystore.properties` + your upload key; release builds pick it up automatically (otherwise they use the debug key).
+- Build with `gradlew bundleRelease` and upload the `.aab`.
+- **New text in the app:** wrap it in `t("...")` and add the Hindi to `util/Hindi.kt` – `AppLogicTest.everyPhraseHasHindi` fails if you forget.
+
+## Tests
+
+`gradlew testDebugUnitTest` runs 116 tests in `app/src/test` (no phone needed):
+
+- `AppLogicTest` – stock, transfers, challans, GST/IGST, party balances, overdue, cash & bank, profit, batches, every report, CSV import, backup, staff permissions, bank matching, Tally XML balances, e-invoice JSON, Hindi coverage
+- `StatementFormatsTest`, `BankImportTest`, `PdfReadTest` – statement files in every format (samples in `src/test/resources/statements`)
+- `StorageTest` – journal survives restarts and power cuts; a year of a busy shop (36,000 bills) saves a bill in well under 150 ms
+- `NewFeaturesTest` – round-off, cess, e-way bill, composition, books balance, activity log/recycle bin, price lists, credit limit, loyalty, IMEI, production, reorder, two-phone sync, Marathi/Gujarati
+- `NewScreensTest` – accounts, recycle bin restore, labels, price lists, sync, CA, item page, bill editor (IMEI + round-off)
+- `UiFlowTest`, `MoreFlowsTest` – the real screens driven with Robolectric (sales, batch sale, challan → bill, every entry type, settings, reports, staff login, bank reconciliation)
+- `RandomOpsTest` – property test: 3 × 1,200 random actions (every bill type, edits, deletes, restores, transfers, production, restarts); after each batch stock, party, cash and bank balances must equal a from-scratch recount, every voucher and the trial balance must balance, the balance sheet must tally, and the data on disk must equal memory
+- `MonkeyTest`, `MonkeyTest2` – 6 × 500 random taps, odd text and Back presses on the real app; any crash fails with the last 25 actions to reproduce it
+- `EdgeInputTest` – odd numbers (NaN, Infinity, 1e400, Indian-script digits), paise rounding, lakh grouping, control characters in Tally XML, CSV formula injection, reversed date ranges, broken backups, deleting things in use
+- `PinSecurityTest` – PINs stored only as salted PBKDF2 hashes, old plain PINs converted, guessing slowed down (all 10,000 PINs take over a week)
+- `SyncWireTest` – sync over a real socket: wrong code refused and locked out, right code syncs, zip bomb rejected
+- `RegressionTest` – one test per bug fixed in the code review: bank lines of deleted bills, restoring transfers and challan bills, statement amounts, long names on receipts, bills saved during a sync, duplicate bill numbers across phones, storage-full warning and recovery, sync traffic unreadable and tamper-proof on the Wi-Fi
+- `StoreAssetsTest` – makes the Play Store screenshots/icon (only with `STORE_ASSETS=1`)
+
+UI conventions: every colour is a named token in `ui/Common.kt`; money on cards uses `AmountText` (shrinks instead of wrapping); counted phrases use `tn()` for correct singular/plural; screens are capped at 720 dp wide on tablets (`ReadableWidth`).
+
+Each test class runs in its own JVM (`forkEvery = 1`) so one heavy UI test can't starve the others of memory.
+
+Known limits of the simulator (not app bugs): PDF *writing* (bills/reports) can't run in Robolectric, so check those on a phone;
+and a focused text box inside a pop-up never "settles" under Robolectric (proved with a plain Material dialog and no app code),
+so the monkey test doesn't type inside pop-ups.

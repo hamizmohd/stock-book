@@ -1,0 +1,61 @@
+# Publishing Stock Book on Google Play
+
+Everything in the app is ready for Play. These steps need **you** (your Google account, money and passwords).
+
+## 0. Decide the app ID (cannot change after publishing)
+The app ID is `com.stockbook.app`. It may already be taken on Play. Pick your own, e.g. `com.yourname.stockbook`,
+and change `applicationId` in `app/build.gradle.kts` before the first upload (the `namespace` can stay).
+
+## 1. Create your upload key (once, keep it forever)
+In a terminal inside the `StockBook` folder:
+
+```
+keytool -genkeypair -v -keystore stockbook-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+```
+
+It asks for a password and your name. Then create `keystore.properties` next to `settings.gradle.kts`:
+
+```
+storeFile=stockbook-upload.jks
+storePassword=YOUR_PASSWORD
+keyAlias=upload
+keyPassword=YOUR_PASSWORD
+```
+
+Both files are git-ignored. **Back them up** (pen drive + password manager). Losing them makes updates difficult.
+
+## 2. Build the file Play wants
+```
+gradlew.bat bundleRelease
+```
+Upload `app/build/outputs/bundle/release/app-release.aab`. (`gradlew.bat assembleRelease` makes an APK for sharing directly with shops.)
+Every new upload needs a higher `versionCode` in `app/build.gradle.kts`.
+
+## 3. Play Console account
+- https://play.google.com/console → pay the one-time US $25 fee, verify your identity.
+- **Personal account:** Google requires a **closed test with at least 12 testers for 14 days** before you can publish to everyone.
+  Use the shop test in `BETA-TESTING.md` for this: 5–10 shops + family/friends = 12+ testers.
+- **Organisation account** (needs a D-U-N-S number) skips that rule.
+
+## 4. Fill in the Play Console forms
+| Form | What to use |
+|---|---|
+| Privacy policy URL | Put your email/phone in `privacy-policy.html` (one placeholder left), host it (GitHub Pages, Google Sites or your website) and paste the link |
+| Financial features | Choose "My app doesn't provide any financial features" (it doesn't lend, hold or move money) |
+| Data safety | Answers in `data-safety.md` |
+| Content rating | Questionnaire: utility / business app, no violence, no user chat → rated "Everyone" |
+| Target audience | 18+ (business users). Not designed for children |
+| Ads | No ads |
+| App category | Business |
+| Store listing | Text in `store-listing.md`; icon, feature graphic and 8 screenshots are ready in `publish/store/` |
+| Sensitive permissions | Camera (barcode + item photos), Bluetooth (receipt printer), notifications (low stock). No SMS, no contacts permission (the contact picker needs none) |
+
+## 5. Release tracks
+1. **Internal testing** – you + 1–2 people, check the install works.
+2. **Closed testing** – the shop test (14 days, 12+ testers). Fix what they report, upload new versions.
+3. **Production** – apply for production access in the Console after the closed test, then roll out (start with 20%).
+
+## 6. After launch
+- Watch **Android vitals** in Play Console for crashes.
+- Reply to reviews; ask happy shops to rate (Settings → Rate Stock Book).
+- Keep `targetSdk` up to date each year (Play requires the latest Android version within about a year).

@@ -1,0 +1,139 @@
+package com.stockbook.app
+
+import android.os.Bundle
+import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.*
+import androidx.fragment.app.FragmentActivity
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.stockbook.app.data.Db
+import com.stockbook.app.data.Session
+import com.stockbook.app.ui.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import com.stockbook.app.util.AutoBackup
+import com.stockbook.app.util.PdfText
+import com.stockbook.app.util.Sync
+
+object Routes {
+    fun itemEdit(id: String = "") = "itemEdit?id=$id"
+    fun itemDetail(id: String) = "itemDetail/$id"
+    fun partyEdit(id: String = "") = "partyEdit?id=$id"
+    fun partyDetail(id: String) = "partyDetail/$id"
+    fun entryEdit(type: String = "", id: String = "", party: String = "", item: String = "", from: String = "", bank: String = "") =
+        "entryEdit?type=$type&id=$id&party=$party&item=$item&from=$from&bank=$bank"
+    fun bankReco(accountId: String) = "bankReco/$accountId"
+    fun entryView(id: String) = "entryView/$id"
+    fun report(key: String) = "report/$key"
+    const val STORES = "stores"
+    const val CATEGORIES = "categories"
+    const val REPORTS = "reports"
+    const val BUSINESS = "business"
+    const val COPY_ITEMS = "copyItems"
+    const val CASH_BANK = "cashBank"
+    const val STAFF = "staff"
+    const val CA_EXPORT = "caExport"
+    const val LABELS = "labels"
+    const val PRICE_LISTS = "priceLists"
+    const val ACTIVITY = "activity"
+    const val ACCOUNTS = "accounts"
+    const val SYNC = "sync"
+}
+
+/** FragmentActivity (a ComponentActivity) so the fingerprint prompt can attach to it. */
+class MainActivity : FragmentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        CrashLog.install(this)
+        PdfText.install(this)
+        // A year of a busy shop's data takes a few seconds to read: do it off the main thread behind a loading screen.
+        if (!Db.ready) {
+            val dir = filesDir
+            Thread {
+                val data = Db.read(dir)
+                runOnUiThread {
+                    Db.apply(dir, data)
+                    // No PIN and no staff: open straight away. Setting a PIN later takes effect on the next start or "Lock app now".
+                    if (!Session.lockEnabled) Session.unlocked = true
+                    AutoBackup.runIfDue(this)
+                    val st = Db.settings
+                    if (st.syncCode.isNotBlank() && st.syncPeer.isBlank()) Sync.startServer()
+                    if (st.syncPeer.isNotBlank()) Sync.startAuto()
+                }
+            }.start()
+        }
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(android.graphics.Color.WHITE, android.graphics.Color.WHITE),
+        )
+        setContent { AppTheme { App() } }
+    }
+}
+
+@Composable
+fun App() {
+    if (!Db.ready) {
+        Box(
+            Modifier.fillMaxSize().background(Color.White),
+            contentAlignment = Alignment.Center,
+        ) { CircularProgressIndicator(color = Brand) }
+        return
+    }
+    if (Session.lockEnabled && !Session.unlocked) {
+        LockScreen { Session.unlocked = true }
+        return
+    }
+    CrashReportDialog()
+    SaveErrorDialog()
+    val nav = rememberNavController()
+    fun strArgs(vararg names: String) = names.map { n -> navArgument(n) { type = NavType.StringType; defaultValue = "" } }
+
+    ReadableWidth {
+        NavHost(nav, startDestination = "home") {
+            composable("home") { HomeScreen(nav) }
+            composable("itemEdit?id={id}", strArgs("id")) { ItemEditScreen(nav, it.arguments?.getString("id").orEmpty()) }
+            composable("itemDetail/{id}") { ItemDetailScreen(nav, it.arguments?.getString("id").orEmpty()) }
+            composable("partyEdit?id={id}", strArgs("id")) { PartyEditScreen(nav, it.arguments?.getString("id").orEmpty()) }
+            composable("partyDetail/{id}") { PartyDetailScreen(nav, it.arguments?.getString("id").orEmpty()) }
+            composable("entryEdit?type={type}&id={id}&party={party}&item={item}&from={from}&bank={bank}", strArgs("type", "id", "party", "item", "from", "bank")) {
+                val a = it.arguments
+                EntryEditScreen(
+                    nav,
+                    typeName = a?.getString("type").orEmpty(),
+                    editId = a?.getString("id").orEmpty(),
+                    partyId = a?.getString("party").orEmpty(),
+                    itemId = a?.getString("item").orEmpty(),
+                    fromId = a?.getString("from").orEmpty(),
+                    bankLineId = a?.getString("bank").orEmpty(),
+                )
+            }
+            composable("entryView/{id}") { EntryViewScreen(nav, it.arguments?.getString("id").orEmpty()) }
+            composable(Routes.LABELS) { LabelsScreen(nav) }
+            composable(Routes.PRICE_LISTS) { PriceListsScreen(nav) }
+            composable(Routes.ACTIVITY) { ActivityScreen(nav) }
+            composable(Routes.ACCOUNTS) { AccountsScreen(nav) }
+            composable(Routes.SYNC) { SyncScreen(nav) }
+            composable(Routes.STORES) { StoresScreen(nav) }
+            composable(Routes.CATEGORIES) { CategoriesScreen(nav) }
+            composable(Routes.REPORTS) { ReportsScreen(nav) }
+            composable("report/{key}") { ReportScreen(nav, it.arguments?.getString("key").orEmpty()) }
+            composable(Routes.BUSINESS) { BusinessScreen(nav) }
+            composable(Routes.COPY_ITEMS) { CopyItemsScreen(nav) }
+            composable(Routes.CASH_BANK) { CashBankScreen(nav) }
+            composable(Routes.STAFF) { StaffScreen(nav) }
+            composable(Routes.CA_EXPORT) { CaExportScreen(nav) }
+            composable("bankReco/{id}") { BankRecoScreen(nav, it.arguments?.getString("id").orEmpty()) }
+        }
+    }
+}

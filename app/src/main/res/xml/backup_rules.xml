@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: what Google's automatic backup copies to the user's Google Drive. -->
+<full-backup-content>
+    <include domain="file" path="stockbook.json" />
+    <include domain="file" path="stockbook.log" />
+    <include domain="file" path="images/" />
+</full-backup-content>

@@ -1,0 +1,13 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Build debug APK", "type": "shell", "command": "./gradlew assembleDebug",
+      "windows": { "command": ".\gradlew.bat assembleDebug" }, "group": { "kind": "build", "isDefault": true }, "problemMatcher": [] },
+    { "label": "Install on connected phone", "type": "shell", "command": "./gradlew installDebug",
+      "windows": { "command": ".\gradlew.bat installDebug" }, "problemMatcher": [] },
+    { "label": "Build release bundle (AAB)", "type": "shell", "command": "./gradlew bundleRelease",
+      "windows": { "command": ".\gradlew.bat bundleRelease" }, "problemMatcher": [] },
+    { "label": "Clean", "type": "shell", "command": "./gradlew clean",
+      "windows": { "command": ".\gradlew.bat clean" }, "problemMatcher": [] }
+  ]
+}

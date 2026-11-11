@@ -1,0 +1,122 @@
+package com.stockbook.app.util
+
+import com.stockbook.app.data.*
+import kotlin.math.abs
+
+/**
+ * Double-entry books built from the same vouchers as the Tally export, plus opening balances.
+ * Every voucher balances, and openings are balanced by the Capital account, so the trial balance
+ * always agrees and the balance sheet always tallies.
+ */
+object Books {
+    const val CAPITAL = "Capital Account"
+    const val OPENING_STOCK = "Opening Stock"
+    const val CASH = "Cash"
+
+    data class Posting(val date: Long, val no: String, val type: String, val narration: String, val ledger: String, val amount: Double) // + Dr, - Cr
+    data class Bal(val ledger: String, val group: String, val amount: Double) // + Dr, - Cr
+
+    private fun accountLedger(a: Account) = if (a.type == AccountType.CASH) CASH else a.name
+
+    /** All postings up to [upTo] (inclusive), openings first. */
+    fun postings(upTo: Long = Long.MAX_VALUE): List<Posting> {
+        val out = mutableListOf<Posting>()
+        fun opening(ledger: String, amt: Double) {
+            if (abs(amt) < 0.005) return
+            out += Posting(0, "", "Opening", "Opening balance", ledger, amt)
+            out += Posting(0, "", "Opening", "Opening balance of $ledger", CAPITAL, -amt)
+        }
+        Db.parties.forEach { opening(it.name, it.openingBalance) }
+        Db.accounts.forEach { opening(accountLedger(it), it.openingBalance) }
+        opening(OPENING_STOCK, Db.items.sumOf { it.openingStock * it.purchasePrice })
+        TallyExport.vouchers(Db.entries.filter { it.date <= upTo }).forEach { v ->
+            v.lines.forEach { l -> out += Posting(v.date, v.number, v.type, v.narration, l.ledger, l.amount) }
+        }
+        return out
+    }
+
+    fun groupOf(ledger: String): String {
+        val party = Db.parties.firstOrNull { it.name == ledger }
+        return when {
+            party != null -> if (party.type == PartyType.SUPPLIER) "Sundry Creditors" else "Sundry Debtors"
+            ledger == CASH -> "Cash-in-Hand"
+            Db.accounts.any { it.type == AccountType.BANK && it.name == ledger } -> "Bank Accounts"
+            ledger == CAPITAL -> "Capital Account"
+            ledger == OPENING_STOCK -> "Stock-in-Hand"
+            ledger == TallyExport.SALES -> "Sales Accounts"
+            ledger == TallyExport.PURCHASE -> "Purchase Accounts"
+            ledger.startsWith("Output ") || ledger.startsWith("Input ") -> "Duties & Taxes"
+            ledger == TallyExport.ROUND -> "Indirect Expenses"
+            Db.entries.any { it.type == EntryType.INCOME && it.category.ifBlank { "Other Income" } == ledger } -> "Indirect Incomes"
+            else -> "Indirect Expenses"
+        }
+    }
+
+    fun trialBalance(upTo: Long = Long.MAX_VALUE): List<Bal> =
+        postings(upTo).groupBy { it.ledger }.map { (l, ps) -> Bal(l, groupOf(l), ps.sumOf { it.amount }) }
+            .filter { abs(it.amount) >= 0.005 }.sortedWith(compareBy({ it.group }, { it.ledger }))
+
+    /** Value of the stock in hand today at average purchase cost. */
+    fun closingStock(): Double {
+        val st = Db.stockMap(); val avg = Db.avgCostMap()
+        return Db.items.sumOf { (st[it.id] ?: 0.0).coerceAtLeast(0.0) * (avg[it.id] ?: it.purchasePrice) }
+    }
+
+    private val NOMINAL = setOf("Sales Accounts", "Purchase Accounts", "Indirect Expenses", "Indirect Incomes", "Stock-in-Hand")
+
+    data class Pnl(
+        val openingStock: Double, val purchases: Double, val sales: Double, val closingStock: Double, val grossProfit: Double,
+        val incomes: List<Pair<String, Double>>, val expenses: List<Pair<String, Double>>, val netProfit: Double,
+    )
+
+    fun profitAndLoss(): Pnl {
+        val tb = trialBalance()
+        val open = tb.firstOrNull { it.ledger == OPENING_STOCK }?.amount ?: 0.0
+        val purchases = tb.filter { it.group == "Purchase Accounts" }.sumOf { it.amount }
+        val sales = -tb.filter { it.group == "Sales Accounts" }.sumOf { it.amount }
+        val closing = closingStock()
+        val gross = sales + closing - open - purchases
+        val inc = tb.filter { it.group == "Indirect Incomes" }.map { it.ledger to -it.amount }
+        val exp = tb.filter { it.group == "Indirect Expenses" }.map { it.ledger to it.amount }
+        return Pnl(open, purchases, sales, closing, gross, inc, exp, gross + inc.sumOf { it.second } - exp.sumOf { it.second })
+    }
+
+    data class Sheet(val liabilities: List<Pair<String, Double>>, val assets: List<Pair<String, Double>>) {
+        val totalLiabilities get() = liabilities.sumOf { it.second }
+        val totalAssets get() = assets.sumOf { it.second }
+    }
+
+    fun balanceSheet(): Sheet {
+        val tb = trialBalance()
+        val pnl = profitAndLoss()
+        val real = tb.filter { it.group !in NOMINAL }
+        val capital = -(real.firstOrNull { it.ledger == CAPITAL }?.amount ?: 0.0)
+        val liab = mutableListOf<Pair<String, Double>>()
+        val assets = mutableListOf<Pair<String, Double>>()
+        liab += "Capital (opening)" to capital
+        liab += (if (pnl.netProfit >= 0) "Add: Net Profit" else "Less: Net Loss") to pnl.netProfit
+        fun groupSum(g: String, dr: Boolean) = real.filter { it.group == g && (it.amount > 0) == dr }.sumOf { abs(it.amount) }
+        groupSum("Sundry Creditors", false).takeIf { it > 0.004 }?.let { liab += "Sundry Creditors (to pay)" to it }
+        groupSum("Sundry Debtors", false).takeIf { it > 0.004 }?.let { liab += "Advances from customers" to it }
+        val taxNet = real.filter { it.group == "Duties & Taxes" }.sumOf { it.amount }
+        if (taxNet < -0.004) liab += "GST payable" to -taxNet
+        real.filter { it.group == "Bank Accounts" && it.amount < 0 }.forEach { liab += "${it.ledger} (overdraft)" to -it.amount }
+        real.filter { it.group == "Cash-in-Hand" || (it.group == "Bank Accounts" && it.amount > 0) }.forEach { assets += it.ledger to it.amount }
+        groupSum("Sundry Debtors", true).takeIf { it > 0.004 }?.let { assets += "Sundry Debtors (to receive)" to it }
+        groupSum("Sundry Creditors", true).takeIf { it > 0.004 }?.let { assets += "Advances to suppliers" to it }
+        if (taxNet > 0.004) assets += "GST input credit" to taxNet
+        assets += "Closing Stock" to pnl.closingStock
+        return Sheet(liab, assets)
+    }
+
+    /** One ledger's postings with a running balance. */
+    fun ledger(name: String, range: LongRange? = null): Pair<Double, List<Pair<Posting, Double>>> {
+        val ps = postings().filter { it.ledger == name }
+        val opening = ps.filter { range != null && it.date < range.first }.sumOf { it.amount }
+        var run = opening
+        val rows = ps.filter { range == null || it.date in range }.map { run += it.amount; it to run }
+        return opening to rows
+    }
+
+    fun drCr(v: Double): String = if (abs(v) < 0.005) "0.00" else inr(abs(v)) + if (v > 0) " Dr" else " Cr"
+}

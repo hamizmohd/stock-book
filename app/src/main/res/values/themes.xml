@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.StockBook" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+    <color name="ic_bg">#2F3BD6</color>
+</resources>

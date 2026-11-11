@@ -1,0 +1,166 @@
+package com.stockbook.app.util
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import androidx.core.content.ContextCompat
+import com.stockbook.app.data.Db
+import com.stockbook.app.data.Entry
+import com.stockbook.app.data.EntryType
+import java.io.ByteArrayOutputStream
+import java.util.UUID
+import java.util.Locale
+
+/**
+ * Prints receipts on Bluetooth ESC/POS thermal printers (58 mm = 32 characters, 80 mm = 48 characters).
+ * The printer must first be paired in the phone's Bluetooth settings.
+ */
+object ThermalPrinter {
+    private val SPP: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
+
+    /** Permission needed on Android 12+ to talk to paired Bluetooth devices. */
+    val permission: String? = if (Build.VERSION.SDK_INT >= 31) Manifest.permission.BLUETOOTH_CONNECT else null
+
+    fun hasPermission(ctx: Context): Boolean =
+        permission == null || ContextCompat.checkSelfPermission(ctx, permission) == PackageManager.PERMISSION_GRANTED
+
+    data class Device(val name: String, val address: String)
+
+    @SuppressLint("MissingPermission")
+    fun paired(ctx: Context): List<Device> {
+        if (!hasPermission(ctx)) return emptyList()
+        val adapter = ctx.getSystemService(BluetoothManager::class.java)?.adapter ?: return emptyList()
+        return runCatching { adapter.bondedDevices.map { Device(it.name ?: it.address, it.address) } }.getOrDefault(emptyList())
+            .sortedByDescending { d -> listOf("print", "pos", "rpp", "mtp", "thermal", "bt").any { d.name.contains(it, true) } }
+    }
+
+    /** Sends bytes on a background thread; [done] is called on the main thread with an error message or null. */
+    @SuppressLint("MissingPermission")
+    fun send(ctx: Context, bytes: ByteArray, done: (String?) -> Unit) {
+        val s = Db.settings
+        val main = Handler(Looper.getMainLooper())
+        if (s.printerAddress.isBlank()) { done("Choose a printer in Settings → Thermal Printer"); return }
+        if (!hasPermission(ctx)) { done("Allow Bluetooth permission for printing"); return }
+        val adapter = ctx.getSystemService(BluetoothManager::class.java)?.adapter
+        if (adapter == null || !adapter.isEnabled) { done("Turn on Bluetooth"); return }
+        Thread {
+            val err = runCatching {
+                val device: BluetoothDevice = adapter.getRemoteDevice(s.printerAddress)
+                adapter.cancelDiscovery()
+                device.createRfcommSocketToServiceRecord(SPP).use { socket ->
+                    socket.connect()
+                    socket.outputStream.write(bytes)
+                    socket.outputStream.flush()
+                    Thread.sleep(600) // let the printer finish receiving before closing
+                }
+            }.exceptionOrNull()
+            main.post { done(err?.let { "Printer not reachable. Is it on and paired? (${it.message ?: "error"})" }) }
+        }.start()
+    }
+
+    // ---------------- receipt layout ----------------
+
+    private class Esc(val width: Int) {
+        val out = ByteArrayOutputStream()
+        fun raw(vararg b: Int) = apply { b.forEach { out.write(it) } }
+        fun text(s: String) = apply { out.write(clean(s).toByteArray(Charsets.US_ASCII)) }
+        fun line(s: String = "") = text(s).raw(0x0A)
+        fun center() = raw(0x1B, 0x61, 1)
+        fun left() = raw(0x1B, 0x61, 0)
+        fun bold(on: Boolean) = raw(0x1B, 0x45, if (on) 1 else 0)
+        fun big(on: Boolean) = raw(0x1D, 0x21, if (on) 0x11 else 0)
+        fun rule() = line("-".repeat(width))
+        /** Left and right text on one line. */
+        fun lr(left: String, right: String) = apply {
+            // Measure what will really be printed ("₹" becomes "Rs."), and never ask for a negative length:
+            // a long account or category name used to crash printing.
+            val r = clean(right).take(width); val l = clean(left)
+            line(when {
+                r.isEmpty() -> l.take(width)
+                l.length + r.length + 1 > width -> (l.take((width - r.length - 1).coerceAtLeast(0)) + " " + r).takeLast(width)
+                else -> l + " ".repeat(width - l.length - r.length) + r
+            })
+        }
+        fun wrap(s: String) { clean(s).chunked(width).forEach { line(it) } }
+        fun qr(data: String) {
+            val d = data.toByteArray(Charsets.US_ASCII)
+            val len = d.size + 3
+            raw(0x1D, 0x28, 0x6B, 4, 0, 0x31, 0x41, 0x32, 0)        // model 2
+            raw(0x1D, 0x28, 0x6B, 3, 0, 0x31, 0x43, 6)               // module size
+            raw(0x1D, 0x28, 0x6B, 3, 0, 0x31, 0x45, 0x31)            // error correction M
+            raw(0x1D, 0x28, 0x6B, len % 256, len / 256, 0x31, 0x50, 0x30); out.write(d)
+            raw(0x1D, 0x28, 0x6B, 3, 0, 0x31, 0x51, 0x30)            // print
+        }
+        private fun clean(s: String) = s.replace("₹", "Rs.").replace("→", "->").replace("•", "-").replace("·", "-")
+            .map { if (it.code in 32..126 || it == '\n') it else '?' }.joinToString("")
+    }
+
+    private fun amt(v: Double) = String.format(Locale.US, "%.2f", v)
+
+    fun receipt(e: Entry): ByteArray {
+        val s = Db.settings
+        val w = s.printerChars.coerceIn(24, 64)
+        val p = Esc(w)
+        val party = Db.party(e.partyId)
+        p.raw(0x1B, 0x40) // init
+        p.center().bold(true).big(true).line(s.businessName.ifBlank { "My Business" }.take(w / 2)).big(false).bold(false)
+        if (s.address.isNotBlank()) p.wrap(s.address)
+        if (s.phone.isNotBlank()) p.line("Ph: ${s.phone}")
+        if (s.gstin.isNotBlank()) p.line("GSTIN: ${s.gstin}")
+        p.bold(true).line(billTitle(e)).bold(false)
+        p.left().rule()
+        p.lr("No: ${e.numberStr}", e.date.dateStr())
+        party?.let { p.line("To: ${it.name}"); if (it.phone.isNotBlank()) p.line("Ph: ${it.phone}") }
+        p.rule()
+        if (e.type.noItems) {
+            if (e.category.isNotBlank()) p.lr("Category", e.category)
+            if (e.type == EntryType.CONTRA) {
+                p.lr("From", Db.account(e.accountId)?.name ?: ""); p.lr("To", Db.account(e.toAccountId)?.name ?: "")
+            } else p.lr("Mode", Db.account(e.accountId)?.name ?: e.mode)
+            p.bold(true).lr("Amount", amt(e.paid)).bold(false)
+        } else {
+            p.lr("Item", "Amount")
+            p.rule()
+            e.lines.forEach { l ->
+                p.wrap(l.name)
+                if (l.batch.isNotBlank()) p.line("  Batch ${l.batch}" + if (l.expiry > 0) " Exp ${l.expiry.dateStr()}" else "")
+                p.lr("  ${l.qty.q()} ${l.unit} x ${amt(l.price)}" + (if (l.discPct > 0) " -${l.discPct.q()}%" else "") + (if (l.gst > 0) " +${l.gst.q()}%" else ""),
+                    amt(l.amount + l.tax))
+            }
+            p.rule()
+            p.lr("Items: ${e.lines.size}  Qty: ${e.totalQty.q()}", "")
+            p.lr("Taxable", amt(e.subtotal))
+            taxSplit(e).forEach { (k, v) -> p.lr(k, amt(v)) }
+            if (e.discount > 0) p.lr("Discount", "-" + amt(e.discount))
+            if (e.charges > 0) p.lr("Charges", amt(e.charges))
+            if (kotlin.math.abs(e.roundOff) > 0.004) p.lr("Round Off", amt(e.roundOff))
+            p.bold(true).big(true).center().line("TOTAL Rs.${amt(e.billTotal)}").big(false).bold(false).left()
+            if (e.type.tracksPayment) {
+                p.lr("Paid", amt(e.paid))
+                if (e.due > 0.004) p.bold(true).lr("Balance due", amt(e.due)).bold(false)
+            }
+        }
+        if (e.remark.isNotBlank()) { p.rule(); p.wrap("Note: ${e.remark}") }
+        val payable = if (e.type == EntryType.SALE) e.due else 0.0
+        if (s.showQrOnBill && payable > 0.004) upiLink(payable, e.numberStr)?.let {
+            p.center().line().line("Scan to pay Rs.${amt(payable)}"); p.qr(it); p.line().left()
+        }
+        p.center().line().line(s.billFooter.ifBlank { "Thank you!" }).left()
+        p.line().line().line()
+        p.raw(0x1D, 0x56, 66, 0) // cut (ignored by printers without a cutter)
+        return p.out.toByteArray()
+    }
+
+    fun test(): ByteArray {
+        val p = Esc(Db.settings.printerChars.coerceIn(24, 64))
+        p.raw(0x1B, 0x40).center().bold(true).line("Stock Book").bold(false).line("Printer test OK").rule()
+        p.left().lr("Left", "Right").line().line().line()
+        return p.out.toByteArray()
+    }
+}

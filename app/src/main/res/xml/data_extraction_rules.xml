@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: Google Drive backup and phone-to-phone transfer both carry the data file and item photos. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="stockbook.json" />
+        <include domain="file" path="stockbook.log" />
+        <include domain="file" path="images/" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="stockbook.json" />
+        <include domain="file" path="stockbook.log" />
+        <include domain="file" path="images/" />
+    </device-transfer>
+</data-extraction-rules>

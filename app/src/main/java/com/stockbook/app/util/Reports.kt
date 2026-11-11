@@ -1,0 +1,357 @@
+package com.stockbook.app.util
+
+import android.content.Context
+import com.stockbook.app.data.Db
+import com.stockbook.app.data.EntryType
+import java.io.File
+import com.stockbook.app.data.Entry
+
+data class Report(
+    val title: String,
+    val subtitle: String,
+    val headers: List<String>,
+    val weights: List<Float>,
+    /** Columns at index >= rightFrom are right-aligned (numbers). */
+    val rightFrom: Int,
+    val rows: List<List<String>>,
+    val footer: List<String>? = null,
+)
+
+data class ReportKind(val key: String, val title: String, val description: String, val usesPeriod: Boolean)
+
+val REPORT_KINDS = listOf(
+    ReportKind("stock", "Stock Summary", "Remaining stock & stock value of every item", false),
+    ReportKind("low", "Low Stock Items", "Items at or below their low-stock level", false),
+    ReportKind("reorder", "Reorder Suggestions", "What to buy now, from the last 30 days of sales", false),
+    ReportKind("serials", "Serial No. / IMEI Stock", "Pieces in stock by serial number", false),
+    ReportKind("flow", "Stock In / Out Report", "Opening, in, out and closing stock per item", true),
+    ReportKind("itemwise", "Item-wise Sales & Purchase", "Quantity and amount bought and sold per item", true),
+    ReportKind("profit", "Item-wise Profit", "Sales vs average purchase cost per item", true),
+    ReportKind("daybook", "Day Book / All Entries", "Every entry in the selected period", true),
+    ReportKind("partywise", "Party-wise Report", "Sales, purchases and payments per party", true),
+    ReportKind("balances", "Party Balances", "Total to receive and to pay", false),
+    ReportKind("overdue", "Overdue Bills", "Unpaid sale bills past their due date", false),
+    ReportKind("expiry", "Expiry Report", "Batches expired or expiring in the next 90 days", false),
+    ReportKind("pnl", "Profit & Loss", "Sales, cost of goods, expenses and net profit", true),
+    ReportKind("expenses", "Expense Report", "Expenses by category", true),
+    ReportKind("cashbook", "Cash & Bank Book", "Every money in / out with running balance", true),
+    ReportKind("gstr1", "GST Sales Register (GSTR-1)", "Invoice-wise taxable value and GST on sales", true),
+    ReportKind("gstpurchase", "GST Purchase Register", "Bill-wise GST on purchases (input tax credit)", true),
+    ReportKind("hsn", "HSN Summary", "HSN-wise quantity, taxable value and tax on sales", true),
+    ReportKind("gstr3b", "GSTR-3B Summary", "Output tax, input tax credit and net GST payable", true),
+)
+
+fun f2(v: Double) = inr(v)
+
+fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
+    val store = Db.currentStore
+    val items = Db.storeItems().sortedBy { it.name.lowercase() }
+    val all = Db.storeEntries()
+    val inRange = all.filter { it.date in range }
+    val stock = Db.stockMap()
+    val avg = Db.avgCostMap()
+    val sub = "${store.name}  •  $rangeLabel"
+
+    return when (key) {
+        "stock" -> {
+            var tq = 0.0; var tv = 0.0; var ts = 0.0
+            val rows = items.map { i ->
+                val s = stock[i.id] ?: 0.0
+                val v = s * (avg[i.id] ?: 0.0); val sv = s * i.salePrice
+                tq += s; tv += v; ts += sv
+                listOf(i.name, Db.category(i.categoryId)?.name ?: "-", "${s.q()} ${i.unit}", f2(avg[i.id] ?: 0.0), f2(v), f2(sv))
+            }
+            Report("Stock Summary", "${store.name}  •  As of ${System.currentTimeMillis().dateStr()}",
+                listOf("Item", "Category", "Stock", "Avg Cost", "Stock Value", "Sale Value"),
+                listOf(3f, 1.6f, 1.4f, 1.2f, 1.5f, 1.5f), 2, rows,
+                listOf(tn(items.size, "Total ({0} item)", "Total ({0} items)"), "", tq.q(), "", f2(tv), f2(ts)))
+        }
+        "reorder" -> {
+            val rows = Db.reorderList().map { r ->
+                listOf(r.item.name, "${r.stock.q()} ${r.item.unit}", r.soldPerDay.let { if (it > 0) "%.1f".format(it) else "-" },
+                    if (r.daysLeft == Double.MAX_VALUE) "-" else "%.0f".format(r.daysLeft), "${r.suggest.q()} ${r.item.unit}")
+            }
+            Report("Reorder Suggestions", store.name + " · enough for 30 days", listOf("Item", "Stock", "Sold / day", "Days left", "Buy"),
+                listOf(3f, 1.4f, 1.1f, 1.1f, 1.4f), 1, rows, listOf(tn(rows.size, "{0} item", "{0} items"), "", "", "", ""))
+        }
+        "serials" -> {
+            val rows = items.filter { it.trackSerial }.flatMap { i -> Db.serialsInStock(i.id).map { listOf(i.name, it) } }
+            Report("Serial No. / IMEI Stock", store.name, listOf("Item", "Serial No. / IMEI"), listOf(2.5f, 2.5f), 2, rows,
+                listOf(tn(rows.size, "{0} piece", "{0} pieces"), ""))
+        }
+        "low" -> {
+            val rows = items.filter { (stock[it.id] ?: 0.0) <= it.lowStock }
+                .map { listOf(it.name, Db.category(it.categoryId)?.name ?: "-", "${(stock[it.id] ?: 0.0).q()} ${it.unit}", "${it.lowStock.q()} ${it.unit}") }
+            Report("Low Stock Items", store.name, listOf("Item", "Category", "Stock", "Low Stock Level"),
+                listOf(3f, 2f, 1.5f, 1.5f), 2, rows, listOf(tn(rows.size, "{0} item", "{0} items"), "", "", ""))
+        }
+        "flow" -> {
+            val before = all.filter { it.date < range.first }
+            val rows = items.map { i ->
+                var open = i.openingStock; var inQ = 0.0; var outQ = 0.0
+                before.forEach { e -> e.lines.forEach { if (it.itemId == i.id) open += e.type.stockSign * it.qty } }
+                inRange.forEach { e -> e.lines.forEach { l ->
+                    if (l.itemId == i.id) { if (e.type.stockSign > 0) inQ += l.qty else if (e.type.stockSign < 0) outQ += l.qty }
+                } }
+                listOf(i.name, i.unit, open.q(), inQ.q(), outQ.q(), (open + inQ - outQ).q())
+            }
+            Report("Stock In / Out Report", sub, listOf("Item", "Unit", "Opening", "In", "Out", "Closing"),
+                listOf(3f, 1f, 1.3f, 1.2f, 1.2f, 1.3f), 2, rows)
+        }
+        "itemwise" -> {
+            var tp = 0.0; var ts = 0.0
+            val rows = items.mapNotNull { i ->
+                var pq = 0.0; var pa = 0.0; var sq = 0.0; var sa = 0.0
+                inRange.forEach { e -> e.lines.forEach { l ->
+                    if (l.itemId == i.id) when (e.type) {
+                        EntryType.PURCHASE -> { pq += l.qty; pa += l.amount + l.tax }
+                        EntryType.PURCHASE_RETURN -> { pq -= l.qty; pa -= l.amount + l.tax }
+                        EntryType.SALE -> { sq += l.qty; sa += l.amount + l.tax }
+                        EntryType.SALES_RETURN -> { sq -= l.qty; sa -= l.amount + l.tax }
+                        else -> {}
+                    }
+                } }
+                if (pq == 0.0 && sq == 0.0) null else {
+                    tp += pa; ts += sa
+                    listOf(i.name, "${pq.q()} ${i.unit}", f2(pa), "${sq.q()} ${i.unit}", f2(sa))
+                }
+            }
+            Report("Item-wise Sales & Purchase", sub, listOf("Item", "Purchase Qty", "Purchase Amt", "Sales Qty", "Sales Amt"),
+                listOf(3f, 1.4f, 1.5f, 1.4f, 1.5f), 1, rows, listOf("Total", "", f2(tp), "", f2(ts)))
+        }
+        "profit" -> {
+            var tSales = 0.0; var tCost = 0.0
+            val rows = items.mapNotNull { i ->
+                var q = 0.0; var amt = 0.0
+                inRange.forEach { e -> e.lines.forEach { l ->
+                    if (l.itemId == i.id) when (e.type) {
+                        EntryType.SALE -> { q += l.qty; amt += l.amount }
+                        EntryType.SALES_RETURN -> { q -= l.qty; amt -= l.amount }
+                        else -> {}
+                    }
+                } }
+                if (q == 0.0) null else {
+                    val cost = q * (avg[i.id] ?: 0.0)
+                    tSales += amt; tCost += cost
+                    listOf(i.name, "${q.q()} ${i.unit}", f2(amt), f2(cost), f2(amt - cost))
+                }
+            }
+            // Net of returns, the same way Db.profit() and the dashboard count it.
+            val discounts = inRange.filter { it.type == EntryType.SALE }.sumOf { it.discount } -
+                inRange.filter { it.type == EntryType.SALES_RETURN }.sumOf { it.discount }
+            Report("Item-wise Profit", "$sub  •  Cost = average purchase price", listOf("Item", "Sold Qty", "Sales (excl. tax)", "Cost", "Profit"),
+                listOf(3f, 1.3f, 1.6f, 1.5f, 1.5f), 1, rows,
+                listOf("Total (after ${f2(discounts)} discount)", "", f2(tSales), f2(tCost), f2(tSales - tCost - discounts)))
+        }
+        "daybook" -> {
+            val list = inRange.sortedByDescending { it.date }
+            val rows = list.map { e ->
+                listOf(e.date.dateStr(), e.numberStr, e.type.label,
+                    Db.party(e.partyId)?.name ?: e.otherStoreId?.let { Db.store(it)?.name } ?: "-",
+                    if (e.type.noItems) "-" else e.totalQty.q(), f2(e.amount))
+            }
+            val sales = list.filter { it.type == EntryType.SALE }.sumOf { it.billTotal }
+            val purch = list.filter { it.type == EntryType.PURCHASE }.sumOf { it.billTotal }
+            Report("Day Book", sub, listOf("Date", "No.", "Type", "Party / Store", "Qty", "Amount"),
+                listOf(1.5f, 1.1f, 1.5f, 2.6f, 0.9f, 1.4f), 4, rows,
+                listOf(tn(list.size, "{0} entry", "{0} entries"), "", "", t("Sales {0} | Purchase {1}", f2(sales), f2(purch)), "", ""))
+        }
+        "partywise" -> {
+            val rows = Db.parties.sortedBy { it.name.lowercase() }.mapNotNull { p ->
+                val pe = inRange.filter { it.partyId == p.id }
+                if (pe.isEmpty()) null else {
+                    val s = pe.filter { it.type == EntryType.SALE }.sumOf { it.billTotal } - pe.filter { it.type == EntryType.SALES_RETURN }.sumOf { it.billTotal }
+                    val pu = pe.filter { it.type == EntryType.PURCHASE }.sumOf { it.billTotal } - pe.filter { it.type == EntryType.PURCHASE_RETURN }.sumOf { it.billTotal }
+                    val rec = pe.filter { it.type.partySign > 0 }.sumOf { it.paid }
+                    val paid = pe.filter { it.type.partySign < 0 }.sumOf { it.paid }
+                    listOf(p.name, f2(s), f2(pu), f2(rec), f2(paid), balanceLabel(Db.partyBalance(p)))
+                }
+            }
+            Report("Party-wise Report", sub, listOf("Party", "Sales", "Purchase", "Received", "Paid", "Balance Now"),
+                listOf(2.4f, 1.3f, 1.3f, 1.3f, 1.3f, 2f), 1, rows)
+        }
+        "balances" -> {
+            val bal = Db.partyBalances()
+            val list = Db.parties.sortedBy { it.name.lowercase() }
+            val rec = bal.values.filter { it > 0 }.sum(); val pay = -bal.values.filter { it < 0 }.sum()
+            val rows = list.map { p ->
+                val b = bal[p.id] ?: 0.0
+                listOf(p.name, p.type.label, p.phone, if (b > 0) f2(b) else "", if (b < 0) f2(-b) else "")
+            }
+            Report("Party Balances", "As of ${System.currentTimeMillis().dateStr()}",
+                listOf("Party", "Type", "Phone", "To Receive", "To Pay"), listOf(2.8f, 1.2f, 1.6f, 1.5f, 1.5f), 3, rows,
+                listOf("Total", "", "", f2(rec), f2(pay)))
+        }
+        "expiry" -> {
+            val now = System.currentTimeMillis()
+            val rows = Db.expiringBatches(90).map { (i, b) ->
+                val days = Math.floorDiv(b.expiry - startOfDay(now), 86_400_000L)
+                listOf(i.name, b.name.ifBlank { "-" }, b.expiry.dateStr(), if (days < 0) "Expired" else "$days days", "${b.qty.q()} ${i.unit}",
+                    f2(b.qty * (avg[i.id] ?: 0.0)))
+            }
+            Report("Expiry Report", "${store.name}  •  Expired and expiring within 90 days",
+                listOf("Item", "Batch", "Expiry", "Left", "Qty", "Value"), listOf(2.8f, 1.2f, 1.4f, 1.1f, 1.2f, 1.3f), 4, rows,
+                listOf(tn(rows.size, "{0} batch", "{0} batches"), "", "", "", "", f2(Db.expiringBatches(90).sumOf { (i, b) -> b.qty * (avg[i.id] ?: 0.0) })))
+        }
+        "overdue" -> {
+            val now = System.currentTimeMillis()
+            var total = 0.0
+            val rows = Db.parties.sortedBy { it.name.lowercase() }.flatMap { p ->
+                Db.outstandingBills(p).filter { (b, _) -> b.dueDate in 1 until now }.map { (b, o) ->
+                    total += o
+                    val days = ((now - b.dueDate) / 86_400_000L)
+                    listOf(p.name, b.numberStr, b.date.dateStr(), b.dueDate.dateStr(), "$days", f2(o))
+                }
+            }
+            Report("Overdue Bills", "As of ${now.dateStr()}  •  Set credit days on a party to get due dates",
+                listOf("Party", "Bill", "Bill Date", "Due Date", "Days Late", "Outstanding"),
+                listOf(2.4f, 1f, 1.4f, 1.4f, 0.9f, 1.4f), 4, rows, listOf(tn(rows.size, "{0} bill", "{0} bills"), "", "", "", "", f2(total)))
+        }
+        "pnl" -> {
+            fun sum(t: EntryType) = inRange.filter { it.type == t }.sumOf { it.subtotal - it.discount + it.charges }
+            val sales = sum(EntryType.SALE); val sret = sum(EntryType.SALES_RETURN)
+            val cogs = inRange.sumOf { e ->
+                val sign = when (e.type) { EntryType.SALE -> 1.0; EntryType.SALES_RETURN -> -1.0; else -> 0.0 }
+                sign * e.lines.sumOf { (avg[it.itemId] ?: 0.0) * it.qty }
+            }
+            val gross = sales - sret - cogs
+            val income = inRange.filter { it.type == EntryType.INCOME }
+            val exp = inRange.filter { it.type == EntryType.EXPENSE }
+            val rows = mutableListOf<List<String>>()
+            rows += listOf("Sales (excl. GST)", f2(sales))
+            rows += listOf("Less: Sales Returns", f2(-sret))
+            rows += listOf("Less: Cost of Goods Sold (avg. cost)", f2(-cogs))
+            rows += listOf("GROSS PROFIT", f2(gross))
+            income.groupBy { it.category.ifBlank { "Other" } }.forEach { (c, l) -> rows += listOf("Add: $c", f2(l.sumOf { it.paid })) }
+            exp.groupBy { it.category.ifBlank { "Other" } }.toSortedMap().forEach { (c, l) -> rows += listOf("Less: $c", f2(-l.sumOf { it.paid })) }
+            val net = gross + income.sumOf { it.paid } - exp.sumOf { it.paid }
+            Report("Profit & Loss", sub, listOf("Particulars", "Amount"), listOf(4f, 1.6f), 1, rows,
+                listOf(if (net >= 0) "NET PROFIT" else "NET LOSS", f2(net)))
+        }
+        "expenses" -> {
+            val exp = inRange.filter { it.type == EntryType.EXPENSE }
+            val total = exp.sumOf { it.paid }
+            val rows = exp.groupBy { it.category.ifBlank { "Other" } }.map { (c, l) ->
+                val s = l.sumOf { it.paid }
+                listOf(c, "${l.size}", if (total > 0) "%.1f%%".format(s * 100 / total) else "-", f2(s))
+            }.sortedByDescending { num(it[3]) }
+            Report("Expense Report", sub, listOf("Category", "Entries", "Share", "Amount"), listOf(3f, 1f, 1f, 1.6f), 1, rows,
+                listOf("Total", "${exp.size}", "", f2(total)))
+        }
+        "cashbook" -> {
+            val accounts = Db.accounts
+            val ids = accounts.map { it.id }
+            val before = Db.entries.filter { it.date < range.first }
+            var run = accounts.sumOf { a -> a.openingBalance + before.sumOf { Db.accountDelta(it, a.id) } }
+            val rows = mutableListOf(listOf("", "", "Opening balance", "", "", "", f2(run)))
+            Db.entries.filter { it.date in range }.sortedBy { it.date }.forEach { e ->
+                ids.forEach { aid ->
+                    val d = Db.accountDelta(e, aid)
+                    if (d != 0.0) {
+                        run += d
+                        rows += listOf(e.date.dateStr(), e.numberStr,
+                            e.type.label + ((Db.party(e.partyId)?.name ?: e.category.ifBlank { null })?.let { " – $it" } ?: ""),
+                            Db.account(aid)?.name ?: "", if (d > 0) f2(d) else "", if (d < 0) f2(-d) else "", f2(run))
+                    }
+                }
+            }
+            Report("Cash & Bank Book", "All stores  •  $rangeLabel",
+                listOf("Date", "No.", "Particulars", "Account", "In", "Out", "Balance"),
+                listOf(1.4f, 0.9f, 2.6f, 1.4f, 1.1f, 1.1f, 1.3f), 4, rows,
+                listOf("", "", "Closing balance", "", "", "", f2(run)))
+        }
+        "gstr1", "gstpurchase" -> {
+            val sale = key == "gstr1"
+            val types = if (sale) listOf(EntryType.SALE, EntryType.SALES_RETURN) else listOf(EntryType.PURCHASE, EntryType.PURCHASE_RETURN)
+            val list = inRange.filter { it.type in types }.sortedBy { it.date }
+            var tv = 0.0; var ti = 0.0; var tc = 0.0; var tt = 0.0
+            val rows = list.map { e ->
+                val sign = if (e.type == types[1]) -1.0 else 1.0
+                val p = Db.party(e.partyId)
+                val taxable = sign * e.subtotal; val tax = sign * e.tax
+                val ig = if (e.igst) tax else 0.0; val half = if (e.igst) 0.0 else tax / 2
+                tv += taxable; ti += ig; tc += half; tt += sign * e.billTotal
+                listOf(e.date.dateStr(), e.numberStr, p?.name ?: "Cash", p?.gstin?.ifBlank { null } ?: if (sale) "B2C" else "-",
+                    f2(taxable), f2(ig), f2(half), f2(half), f2(sign * e.billTotal))
+            }
+            Report(if (sale) "GST Sales Register (GSTR-1)" else "GST Purchase Register", sub,
+                listOf("Date", "No.", "Party", "GSTIN", "Taxable", "IGST", "CGST", "SGST", "Total"),
+                listOf(1.3f, 0.9f, 1.8f, 1.8f, 1.2f, 1f, 1f, 1f, 1.2f), 4, rows,
+                listOf(tn(rows.size, "{0} bill", "{0} bills"), "", "", "", f2(tv), f2(ti), f2(tc), f2(tc), f2(tt)))
+        }
+        "hsn" -> {
+            data class H(var qty: Double = 0.0, var taxable: Double = 0.0, var tax: Double = 0.0, var rate: Double = 0.0, var unit: String = "")
+            val m = sortedMapOf<String, H>()
+            inRange.filter { it.type == EntryType.SALE || it.type == EntryType.SALES_RETURN }.forEach { e ->
+                val sign = if (e.type == EntryType.SALES_RETURN) -1.0 else 1.0
+                e.lines.forEach { l ->
+                    val hsn = Db.item(l.itemId)?.hsn?.ifBlank { null } ?: "No HSN"
+                    val h = m.getOrPut("$hsn@${l.gst}") { H(rate = l.gst, unit = l.unit) }
+                    h.qty += sign * l.qty; h.taxable += sign * l.amount; h.tax += sign * l.tax
+                }
+            }
+            val rows = m.map { (k, h) -> listOf(k.substringBefore('@'), "${h.rate.q()}%", "${h.qty.q()} ${h.unit}", f2(h.taxable), f2(h.tax), f2(h.taxable + h.tax)) }
+            Report("HSN Summary (Sales)", sub, listOf("HSN", "Rate", "Qty", "Taxable", "Tax", "Total"),
+                listOf(1.6f, 0.9f, 1.4f, 1.5f, 1.3f, 1.5f), 1, rows,
+                listOf("Total", "", "", f2(m.values.sumOf { it.taxable }), f2(m.values.sumOf { it.tax }), f2(m.values.sumOf { it.taxable + it.tax })))
+        }
+        "gstr3b" -> {
+            fun tot(t: EntryType, f: (Entry) -> Double) = inRange.filter { it.type == t }.sumOf(f)
+            val outTaxable = tot(EntryType.SALE) { it.subtotal } - tot(EntryType.SALES_RETURN) { it.subtotal }
+            val outTax = tot(EntryType.SALE) { it.tax } - tot(EntryType.SALES_RETURN) { it.tax }
+            val outIgst = inRange.filter { it.igst && it.type == EntryType.SALE }.sumOf { it.tax } - inRange.filter { it.igst && it.type == EntryType.SALES_RETURN }.sumOf { it.tax }
+            val inTaxable = tot(EntryType.PURCHASE) { it.subtotal } - tot(EntryType.PURCHASE_RETURN) { it.subtotal }
+            val inTax = tot(EntryType.PURCHASE) { it.tax } - tot(EntryType.PURCHASE_RETURN) { it.tax }
+            val inIgst = inRange.filter { it.igst && it.type == EntryType.PURCHASE }.sumOf { it.tax } - inRange.filter { it.igst && it.type == EntryType.PURCHASE_RETURN }.sumOf { it.tax }
+            fun row(n: String, taxable: Double, tax: Double, ig: Double) =
+                listOf(n, f2(taxable), f2(ig), f2((tax - ig) / 2), f2((tax - ig) / 2), f2(tax))
+            val rows = listOf(
+                row("3.1 Outward supplies (sales)", outTaxable, outTax, outIgst),
+                row("4. Input tax credit (purchases)", inTaxable, inTax, inIgst),
+            )
+            val net = outTax - inTax
+            Report("GSTR-3B Summary", "$sub  •  For checking only. File returns on the GST portal.",
+                listOf("Section", "Taxable", "IGST", "CGST", "SGST", "Total Tax"), listOf(3f, 1.4f, 1.1f, 1.1f, 1.1f, 1.3f), 1, rows,
+                listOf(if (net >= 0) "Net GST payable" else "Excess ITC (carry forward)", "", "", "", "", f2(net)))
+        }
+        else -> Report("Unknown", "", listOf(""), listOf(1f), 1, emptyList())
+    }
+}
+
+fun reportPdf(ctx: Context, r: Report): File {
+    val p = PdfWriter()
+    p.businessHeader()
+    p.text(r.title, 13f, bold = true)
+    p.text(r.subtitle, 9f)
+    p.space(4f)
+    p.row(r.headers, r.weights, r.rightFrom, bold = true, shade = true)
+    r.rows.forEach { p.row(it, r.weights, r.rightFrom) }
+    if (r.rows.isEmpty()) p.text("No data for this period", 10f)
+    r.footer?.let { p.row(it, r.weights, r.rightFrom, bold = true, shade = true) }
+    p.space(8f)
+    p.text("Generated on ${System.currentTimeMillis().dateTimeStr()}", 8f)
+    return p.finish(ctx, r.title.replace(Regex("[^A-Za-z0-9]+"), "_") + "_" + fileStamp() + ".pdf")
+}
+
+private val NUMBERISH = Regex("^-?[\\d,]+(\\.\\d+)?$")
+
+/**
+ * One CSV cell: numbers lose their grouping commas so Excel sees numbers; text keeps its commas (quoted).
+ * Text starting with = + - @ is prefixed with ' so Excel never runs it as a formula (CSV injection).
+ */
+fun csvCell(raw: String): String {
+    var s = if (NUMBERISH.matches(raw.trim())) raw.trim().replace(",", "") else raw
+    if (s.isNotEmpty() && s[0] in "=+-@\t\r" && !NUMBERISH.matches(s)) s = "'" + s
+    return if (s.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) "\"" + s.replace("\"", "\"\"") + "\"" else s
+}
+
+fun reportCsv(ctx: Context, r: Report): File {
+    val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
+    val f = File(dir, r.title.replace(Regex("[^A-Za-z0-9]+"), "_") + "_" + fileStamp() + ".csv")
+    val sb = StringBuilder()
+    sb.append(r.headers.joinToString(",") { csvCell(it) }).append('\n')
+    r.rows.forEach { sb.append(it.joinToString(",") { c -> csvCell(c) }).append('\n') }
+    r.footer?.let { sb.append(it.joinToString(",") { c -> csvCell(c) }).append('\n') }
+    f.writeText(sb.toString())
+    return f
+}

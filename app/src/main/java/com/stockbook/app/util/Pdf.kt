@@ -1,0 +1,378 @@
+package com.stockbook.app.util
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
+import android.widget.Toast
+import androidx.core.content.FileProvider
+import com.stockbook.app.data.Db
+import com.stockbook.app.data.Entry
+import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.PriceKind
+import java.io.File
+
+/** Minimal A4 PDF writer with automatic page breaks and simple tables. */
+class PdfWriter {
+    private val doc = PdfDocument()
+    private var page: PdfDocument.Page? = null
+    private lateinit var canvas: Canvas
+    private var pageNo = 0
+    val w = 595f
+    private val h = 842f
+    val m = 32f
+    var y = 0f
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val linePaint = Paint().apply { color = Color.rgb(200, 200, 210); strokeWidth = 0.8f }
+    private val fill = Paint().apply { color = Color.rgb(235, 237, 252) }
+    var onNewPage: (() -> Unit)? = null
+    /** Extra left margin for text (used next to the logo). */
+    var indent = 0f
+    /** Colour of shaded table header rows. */
+    fun shadeColor(c: Int) { fill.color = c }
+
+    private fun newPage() {
+        page?.let { doc.finishPage(it) }
+        pageNo++
+        val p = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNo).create())
+        page = p
+        canvas = p.canvas
+        y = m
+        paint.textSize = 8f; paint.typeface = Typeface.DEFAULT; paint.color = Color.GRAY; paint.textAlign = Paint.Align.RIGHT
+        canvas.drawText("Page $pageNo", w - m, h - 14f, paint)
+        onNewPage?.invoke()
+    }
+
+    fun ensure(space: Float) { if (page == null || y + space > h - m) newPage() }
+
+    fun text(s: String, size: Float = 10f, bold: Boolean = false, align: Paint.Align = Paint.Align.LEFT, color: Int = Color.BLACK) {
+        ensure(size + 6)
+        style(size, bold, color, align)
+        val x = when (align) { Paint.Align.LEFT -> m + indent; Paint.Align.CENTER -> w / 2; else -> w - m }
+        canvas.drawText(s, x, y + size, paint)
+        y += size + 6
+    }
+
+    /** Two texts on the same line (left and right). */
+    fun pair(left: String, right: String, size: Float = 10f, bold: Boolean = false) {
+        ensure(size + 6)
+        style(size, bold, Color.BLACK, Paint.Align.LEFT); canvas.drawText(left, m, y + size, paint)
+        style(size, bold, Color.BLACK, Paint.Align.RIGHT); canvas.drawText(right, w - m, y + size, paint)
+        y += size + 6
+    }
+
+    fun rule() { ensure(6f); canvas.drawLine(m, y + 3, w - m, y + 3, linePaint); y += 6 }
+    fun space(v: Float) { y += v }
+
+    private fun style(size: Float, bold: Boolean, color: Int, align: Paint.Align) {
+        paint.textSize = size; paint.color = color; paint.textAlign = align
+        paint.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+    }
+
+    fun row(cells: List<String>, weights: List<Float>, rightFrom: Int, bold: Boolean = false, shade: Boolean = false, size: Float = 9f) {
+        val rowH = size + 9
+        ensure(rowH)
+        val total = weights.sum()
+        val avail = w - 2 * m
+        if (shade) canvas.drawRect(m, y, w - m, y + rowH, fill)
+        var x = m
+        cells.forEachIndexed { i, raw ->
+            val cw = avail * weights[i] / total
+            val right = i >= rightFrom
+            style(size, bold, Color.BLACK, if (right) Paint.Align.RIGHT else Paint.Align.LEFT)
+            val n = paint.breakText(raw, true, cw - 6, null)
+            val s = if (n < raw.length) raw.take((n - 1).coerceAtLeast(0)) + "…" else raw
+            canvas.drawText(s, if (right) x + cw - 3 else x + 3, y + size + 3, paint)
+            x += cw
+        }
+        y += rowH
+        canvas.drawLine(m, y, w - m, y, linePaint)
+    }
+
+    /** Draws a square bitmap of [size] points at the right margin, with an optional caption under it. */
+    fun image(bmp: android.graphics.Bitmap, size: Float, caption: String = "") {
+        ensure(size + 16)
+        val left = w - m - size
+        canvas.drawBitmap(bmp, null, android.graphics.RectF(left, y, left + size, y + size), null)
+        if (caption.isNotEmpty()) {
+            style(8f, false, Color.DKGRAY, Paint.Align.CENTER)
+            canvas.drawText(caption, left + size / 2, y + size + 10f, paint)
+        }
+        y += size + 16
+    }
+
+    /** Draws a bitmap at the left margin ([left] = true) or right margin without moving down. */
+    fun imageBox(bmp: android.graphics.Bitmap, wPts: Float, hPts: Float, left: Boolean, top: Float = y) {
+        ensure(0f)
+        val scale = minOf(wPts / bmp.width, hPts / bmp.height)
+        val bw = bmp.width * scale; val bh = bmp.height * scale
+        val x = if (left) m else w - m - bw
+        canvas.drawBitmap(bmp, null, android.graphics.RectF(x, top, x + bw, top + bh), null)
+    }
+
+    /** A filled band across the page from [top] with [height] (for the "modern" bill design). */
+    fun band(top: Float, height: Float, color: Int) {
+        ensure(0f)
+        canvas.drawRect(0f, top, w, top + height, Paint().apply { this.color = color })
+    }
+
+    fun finish(ctx: Context, name: String): File {
+        if (page == null) newPage()
+        page?.let { doc.finishPage(it) }
+        val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
+        val f = File(dir, name)
+        f.outputStream().use { doc.writeTo(it) }
+        doc.close()
+        return f
+    }
+}
+
+/** Business name, address and logo at the top of bills and reports, in the chosen bill design. */
+fun PdfWriter.businessHeader() {
+    val s = Db.settings
+    val lines = listOfNotNull(
+        s.address.ifBlank { null },
+        listOf(s.city, s.pincode).filter { it.isNotBlank() }.joinToString(" - ").ifBlank { null },
+        listOf(s.phone, s.email).filter { it.isNotBlank() }.joinToString("  |  ").ifBlank { null },
+        s.gstin.takeIf { it.isNotBlank() }?.let { "GSTIN: $it" },
+    )
+    val logo = runCatching { Photos.load(LOGO, 400) }.getOrNull()
+    val modern = s.billTheme == "modern"
+    val simple = s.billTheme == "simple"
+    ensure(90f)
+    val top = y
+    val headH = 22f + lines.size * 15f
+    if (modern) { band(0f, top + headH + 8f, BRAND); shadeColor(Color.rgb(219, 228, 255)) }
+    else shadeColor(if (simple) Color.rgb(242, 242, 242) else Color.rgb(235, 237, 252))
+    if (logo != null) { imageBox(logo, 64f, maxOf(48f, headH - 6f), left = true, top = top); indent = 74f }
+    val c = if (modern) Color.WHITE else Color.BLACK
+    text(s.businessName.ifBlank { "My Business" }, if (simple) 14f else 16f, bold = true, color = c)
+    lines.forEach { text(it, 9f, color = if (modern) Color.rgb(225, 232, 255) else Color.DKGRAY) }
+    indent = 0f
+    if (logo != null && y < top + 54f) y = top + 54f
+    if (modern) space(10f) else rule()
+}
+
+const val LOGO = "_logo"
+const val SIGNATURE = "_signature"
+private val BRAND: Int get() = Color.rgb(26, 86, 219)
+
+fun shareFile(ctx: Context, f: File, mime: String, title: String = "Share") {
+    val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".provider", f)
+    val i = Intent(Intent.ACTION_SEND).apply {
+        type = mime
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    ctx.startActivity(Intent.createChooser(i, title))
+}
+
+fun shareFiles(ctx: Context, files: List<File>, mime: String, title: String = "Share") {
+    val uris = ArrayList(files.map { FileProvider.getUriForFile(ctx, ctx.packageName + ".provider", it) })
+    val i = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+        type = mime
+        putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    ctx.startActivity(Intent.createChooser(i, title))
+}
+
+fun openFile(ctx: Context, f: File, mime: String) {
+    val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".provider", f)
+    val i = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, mime)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching { ctx.startActivity(i) }.onFailure { shareFile(ctx, f, mime) }
+}
+
+fun toast(ctx: Context, msg: String) = Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+
+/**
+ * Runs [block] (making a PDF / Excel / backup file); if it fails (phone storage full, out of memory, bad data)
+ * the user sees a short message instead of the app closing. Returns null on failure.
+ */
+fun <T> runSafely(ctx: Context, block: () -> T): T? = try {
+    block()
+} catch (e: Throwable) {
+    if (e is VirtualMachineError && e !is OutOfMemoryError) throw e
+    toast(ctx, t("Couldn't make the file: {0}", e.message ?: e.javaClass.simpleName)); null
+}
+
+/** Hands a finished file to another app; if that fails (no app can take it, the file can't be shared) the user is told. */
+private fun handOver(ctx: Context, block: () -> Unit) = try {
+    block()
+} catch (e: Exception) {
+    toast(ctx, t("Couldn't share the file: {0}", e.message ?: e.javaClass.simpleName))
+}
+
+/** Makes a file safely, then opens it. */
+fun openFile(ctx: Context, mime: String, make: () -> File) { runSafely(ctx, make)?.let { f -> handOver(ctx) { openFile(ctx, f, mime) } } }
+
+/** Makes a file safely, then shows the share sheet. */
+fun shareFile(ctx: Context, mime: String, title: String = "Share", make: () -> File) {
+    runSafely(ctx, make)?.let { f -> handOver(ctx) { shareFile(ctx, f, mime, title) } }
+}
+
+fun billTitle(e: Entry): String = when (e.type) {
+    EntryType.SALE -> if (e.tax > 0 && !Db.settings.composition) "TAX INVOICE" else "BILL OF SUPPLY"
+    EntryType.PURCHASE -> "PURCHASE BILL"
+    EntryType.SALES_RETURN -> "CREDIT NOTE (SALES RETURN)"
+    EntryType.PURCHASE_RETURN -> "DEBIT NOTE (PURCHASE RETURN)"
+    EntryType.STOCK_IN -> "STOCK RECEIPT VOUCHER"
+    EntryType.STOCK_OUT -> "STOCK ISSUE VOUCHER"
+    EntryType.TRANSFER_IN -> "STOCK TRANSFER - IN"
+    EntryType.TRANSFER_OUT -> "STOCK TRANSFER - OUT"
+    EntryType.SALES_ORDER -> "SALES ORDER"
+    EntryType.PURCHASE_ORDER -> "PURCHASE ORDER"
+    EntryType.QUOTATION -> "QUOTATION / ESTIMATE"
+    EntryType.DELIVERY_CHALLAN, EntryType.CHALLAN_BILLED -> "DELIVERY CHALLAN"
+    EntryType.PAYMENT_IN -> "PAYMENT RECEIPT"
+    EntryType.PAYMENT_OUT -> "PAYMENT VOUCHER"
+    EntryType.EXPENSE -> "EXPENSE VOUCHER"
+    EntryType.INCOME -> "INCOME RECEIPT"
+    EntryType.CONTRA -> "CONTRA VOUCHER (CASH / BANK TRANSFER)"
+}
+
+/** Tax split lines for a bill: IGST for inter-state, else CGST + SGST. */
+fun taxSplit(e: Entry): List<Pair<String, Double>> =
+    (if (e.tax <= 0) emptyList() else if (e.igst) listOf("IGST" to e.tax) else listOf("CGST" to e.tax / 2, "SGST" to e.tax / 2)) +
+        (if (e.cess > 0.004) listOf("Cess" to e.cess) else emptyList())
+
+/** Builds the bill / voucher PDF for an entry. */
+fun billPdf(ctx: Context, e: Entry): File {
+    val p = PdfWriter()
+    val party = Db.party(e.partyId)
+    p.businessHeader()
+    p.text(billTitle(e), 13f, bold = true, align = Paint.Align.CENTER)
+    if (e.type == EntryType.SALE && Db.settings.composition)
+        p.text("Composition taxable person, not eligible to collect tax on supplies", 8f, align = Paint.Align.CENTER, color = Color.DKGRAY)
+    p.pair("No: ${e.numberStr}", "Date: ${e.date.dateStr()}", 10f)
+    p.pair("Store: ${Db.store(e.storeId)?.name ?: ""}", e.otherStoreId?.let {
+        (if (e.type == EntryType.TRANSFER_OUT) "To: " else "From: ") + (Db.store(it)?.name ?: "")
+    } ?: (if (e.dueDate > 0 && e.due > 0.004) "Due date: ${e.dueDate.dateStr()}" else ""), 10f)
+    if (Db.settings.state.isNotBlank() && e.lines.any { it.gst > 0 }) p.text("Place of supply: ${party?.state?.ifBlank { null } ?: Db.settings.state}", 9f)
+    if (party != null) {
+        p.space(4f)
+        p.text(if (e.type.priceKind == PriceKind.SALE) "Bill To" else "Party", 9f, color = Color.DKGRAY)
+        p.text(party.name, 11f, bold = true)
+        listOf(party.phone, party.address, party.state, party.gstin.takeIf { it.isNotBlank() }?.let { "GSTIN: $it" } ?: "")
+            .filter { it.isNotBlank() }.forEach { p.text(it, 9f) }
+    }
+    p.space(6f)
+
+    if (e.type.noItems) {
+        p.rule()
+        when (e.type) {
+            EntryType.CONTRA -> {
+                p.pair("From", Db.account(e.accountId)?.name ?: "")
+                p.pair("To", Db.account(e.toAccountId)?.name ?: "")
+                p.pair("Amount", money(e.paid), 12f, bold = true)
+            }
+            else -> {
+                if (e.category.isNotBlank()) p.pair("Category", e.category)
+                p.pair(when (e.type) { EntryType.PAYMENT_IN, EntryType.INCOME -> "Amount Received"; else -> "Amount Paid" }, money(e.paid), 12f, bold = true)
+                p.pair("Paid through", (Db.account(e.accountId)?.name ?: "") + if (e.mode != "Cash") " (${e.mode})" else "")
+                party?.let { p.pair("Balance after this", balanceLabel(Db.partyBalance(it))) }
+            }
+        }
+    } else {
+        val showTax = e.lines.any { it.gst > 0 }
+        val showDisc = e.lines.any { it.discPct > 0 }
+        val showCess = e.lines.any { it.cess > 0 }
+        val headers = mutableListOf("#", "Item", "Qty", "Rate").apply {
+            if (showDisc) add("Disc%")
+            if (showTax) { add("GST%"); add("Tax") }
+            if (showCess) add("Cess")
+            add("Amount")
+        }
+        val weights = mutableListOf(0.4f, 3.2f, 1.1f, 1.1f).apply {
+            if (showDisc) add(0.7f)
+            if (showTax) { add(0.7f); add(1.0f) }
+            if (showCess) add(0.9f)
+            add(1.4f)
+        }
+        p.row(headers, weights, rightFrom = 2, bold = true, shade = true)
+        e.lines.forEachIndexed { i, l ->
+            val hsn = (Db.item(l.itemId)?.hsn?.takeIf { it.isNotBlank() }?.let { " (HSN $it)" } ?: "") +
+                (if (l.batch.isNotBlank()) " [Batch ${l.batch}${if (l.expiry > 0) " Exp " + l.expiry.dateStr() else ""}]" else "")
+            val cells = mutableListOf("${i + 1}", l.name + hsn, "${l.qty.q()} ${l.unit}", l.price.q()).apply {
+                if (showDisc) add(if (l.discPct > 0) l.discPct.q() else "")
+                if (showTax) { add(l.gst.q()); add("%.2f".format(l.tax)) }
+                if (showCess) add(if (l.cess > 0) "%.2f".format(l.cessAmt) else "")
+                add("%.2f".format(l.amount + l.tax + l.cessAmt))
+            }
+            p.row(cells, weights, rightFrom = 2)
+            if (l.serials.isNotBlank()) p.text("     Serial / IMEI: " + l.serialList.joinToString(", "), 8f, color = Color.DKGRAY)
+        }
+        p.space(6f)
+        p.pair("Total Quantity", e.totalQty.q())
+        p.pair("Taxable Amount", money(e.subtotal))
+        taxSplit(e).forEach { (k, v) -> p.pair(k, money(v)) }
+        if (e.discount > 0) p.pair("Discount", "- " + money(e.discount))
+        if (e.charges > 0) p.pair("Extra Charges", money(e.charges))
+        if (e.pointsUsed > 0) p.pair("Loyalty points used", e.pointsUsed.q())
+        if (kotlin.math.abs(e.roundOff) > 0.004) p.pair("Round Off", (if (e.roundOff > 0) "+ " else "- ") + money(kotlin.math.abs(e.roundOff)))
+        p.rule()
+        p.pair("Grand Total", money(e.billTotal), 12f, bold = true)
+        p.text("In words: ${amountInWords(e.billTotal)}", 9f)
+        if (e.type.tracksPayment) {
+            p.pair("${if (e.type.partySign > 0) "Received" else "Paid"} (${Db.account(e.accountId)?.name ?: e.mode})", money(e.paid))
+            p.pair("Balance Due", money(e.due), 10f, bold = true)
+        }
+    }
+    if (e.remark.isNotBlank()) { p.space(6f); p.text("Remark: ${e.remark}", 9f) }
+    val s = Db.settings
+    if (e.type == EntryType.SALE || e.type == EntryType.QUOTATION || e.type == EntryType.SALES_ORDER) {
+        if (s.bankDetails.isNotBlank() || s.upi.isNotBlank()) {
+            p.space(8f); p.text("Payment Details", 9f, bold = true)
+            s.bankDetails.lines().filter { it.isNotBlank() }.forEach { p.text(it, 9f) }
+            if (s.upi.isNotBlank()) p.text("UPI: ${s.upi}", 9f)
+        }
+        val payable = if (e.type == EntryType.SALE) e.due else e.billTotal
+        if (s.showQrOnBill && payable > 0.004) upiLink(payable, e.numberStr)?.let { link ->
+            p.image(qrBitmap(link, 360), 90f, "Scan to pay ${money(payable)}")
+        }
+    }
+    p.space(16f)
+    if (s.billFooter.isNotBlank()) p.text(s.billFooter, 9f, align = Paint.Align.CENTER, color = Color.DKGRAY)
+    p.text("For ${s.businessName.ifBlank { "My Business" }}", 9f, align = Paint.Align.RIGHT)
+    runCatching { Photos.load(SIGNATURE, 400) }.getOrNull()?.let { sig ->
+        p.ensure(50f); p.imageBox(sig, 120f, 40f, left = false); p.space(42f)
+    } ?: p.space(18f)
+    p.text("Authorised Signatory", 8f, align = Paint.Align.RIGHT, color = Color.DKGRAY)
+    return p.finish(ctx, "${e.numberStr}_${fileStamp()}.pdf")
+}
+
+private val ONES = arrayOf("", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve",
+    "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen")
+private val TENS = arrayOf("", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety")
+
+private fun words(n: Long): String = when {
+    n < 20 -> ONES[n.toInt()]
+    n < 100 -> (TENS[(n / 10).toInt()] + " " + ONES[(n % 10).toInt()]).trim()
+    n < 1000 -> (ONES[(n / 100).toInt()] + " Hundred " + words(n % 100)).trim()
+    n < 100000 -> (words(n / 1000) + " Thousand " + words(n % 1000)).trim()
+    n < 10000000 -> (words(n / 100000) + " Lakh " + words(n % 100000)).trim()
+    else -> (words(n / 10000000) + " Crore " + words(n % 10000000)).trim()
+}
+
+/** Indian-style amount in words, e.g. "Rupees One Lakh Twenty Thousand and Fifty Paise Only". */
+fun amountInWords(v: Double): String {
+    if (!v.isFinite()) return "Rupees Zero Only"
+    // A bill can end up below zero (a discount larger than the items left on it): say "Minus", don't crash.
+    val r = Math.abs(Math.round(v * 100))
+    val rupees = r / 100; val paise = r % 100
+    val main = if (rupees == 0L) "Zero" else words(rupees)
+    return (if (v < -0.004) "Minus " else "") + "Rupees $main" + (if (paise > 0) " and ${words(paise)} Paise" else "") + " Only"
+}
+
+
+fun balanceLabel(b: Double): String = when {
+    b > 0.004 -> t("To Receive") + " " + money(b)
+    b < -0.004 -> t("To Pay") + " " + moneyAbs(b)
+    else -> t("Settled")
+}
