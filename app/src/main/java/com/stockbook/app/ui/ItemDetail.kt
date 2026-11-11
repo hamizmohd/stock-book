@@ -43,17 +43,17 @@ import java.io.File
 @Composable
 fun ItemDetailScreen(nav: NavController, id: String) {
     val ctx = LocalContext.current
-    val i = Db.item(id) ?: run { LaunchedEffect(Unit) { nav.popBackStack() }; return }
+    val i = Db.item(id) ?: run { LaunchedEffect(Unit) { nav.back() }; return }
     val stock = Db.stockOf(i.id)
     val avg = Db.avgCostMap()[i.id] ?: i.purchasePrice
-    val history = Db.entries.filter { e -> e.lines.any { it.itemId == i.id } }.sortedByDescending { it.date }
+    val history = remember(Db.revision, i.id) { Db.itemEntries(i.id).sortedByDescending { it.date } }
     var sheet by remember { mutableStateOf<String?>(null) }
     val inQ = history.filter { it.type.stockSign > 0 }.sumOf { e -> e.lines.filter { it.itemId == i.id }.sumOf { it.qty } }
     val outQ = history.filter { it.type.stockSign < 0 }.sumOf { e -> e.lines.filter { it.itemId == i.id }.sumOf { it.qty } }
 
     Scaffold(
         topBar = {
-            BackBar(i.name, { nav.popBackStack() }, subtitle = Db.store(i.storeId)?.name) {
+            BackBar(i.name, { nav.back() }, subtitle = Db.store(i.storeId)?.name) {
                 IconButton(onClick = {
                     val rows = history.map { e ->
                         val q = e.lines.filter { it.itemId == i.id }.sumOf { it.qty }
@@ -233,7 +233,7 @@ fun CategoriesScreen(nav: NavController) {
     var assign by remember { mutableStateOf<Category?>(null) }
     val items = Db.storeItems()
     Scaffold(
-        topBar = { BackBar(t("Manage Categories"), { nav.popBackStack() }) },
+        topBar = { BackBar(t("Manage Categories"), { nav.back() }) },
         floatingActionButton = { ExtendedFloatingActionButton(onClick = { add = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(t("Add Category")) }) },
     ) { pad ->
         LazyColumn(Modifier.padding(pad)) {
@@ -302,10 +302,10 @@ fun CopyItemsScreen(nav: NavController) {
     val list = Db.items.filter { it.storeId == src }.sortedBy { it.name.lowercase() }
     val existing = Db.storeItems().map { it.name.lowercase() }.toSet()
     Scaffold(
-        topBar = { BackBar(t("Copy Items"), { nav.popBackStack() }, subtitle = "Into ${Db.currentStore.name}") },
+        topBar = { BackBar(t("Copy Items"), { nav.back() }, subtitle = "Into ${Db.currentStore.name}") },
         bottomBar = {
             Button(
-                onClick = { val n = Db.copyItems(selected, Db.storeId); toast(ctx, tn(n, "{0} item copied", "{0} items copied")); nav.popBackStack() },
+                onClick = { val n = Db.copyItems(selected, Db.storeId); toast(ctx, tn(n, "{0} item copied", "{0} items copied")); nav.back() },
                 enabled = selected.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp).height(52.dp),
             ) { Text(tn(selected.size, "Copy {0} item", "Copy {0} items")) }

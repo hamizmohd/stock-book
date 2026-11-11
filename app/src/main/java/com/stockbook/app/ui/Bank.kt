@@ -41,7 +41,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 @Composable
 fun BankRecoScreen(nav: NavController, accountId: String) {
     val ctx = LocalContext.current
-    val account = Db.account(accountId) ?: run { LaunchedEffect(Unit) { nav.popBackStack() }; return }
+    val account = Db.account(accountId) ?: run { LaunchedEffect(Unit) { nav.back() }; return }
     var filter by remember { mutableIntStateOf(0) }
     var parsed by remember { mutableStateOf<BankImport.Parsed?>(null) }
     var createFor by remember { mutableStateOf<BankLine?>(null) }
@@ -100,7 +100,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
 
     Scaffold(
         topBar = {
-            BackBar(t("Bank Reconciliation"), { nav.popBackStack() }, subtitle = account.name) {
+            BackBar(t("Bank Reconciliation"), { nav.back() }, subtitle = account.name) {
                 if (lines.isNotEmpty()) IconButton(onClick = { share() }) { Icon(Icons.Default.PictureAsPdf, "Reconciliation PDF") }
                 if (lines.isNotEmpty()) MenuButton { close ->
                     DropdownMenuItem(text = { Text(t("Run auto-match again")) }, leadingIcon = { Icon(Icons.Default.AutoFixHigh, null) }, onClick = {

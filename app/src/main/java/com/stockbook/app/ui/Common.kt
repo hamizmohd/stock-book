@@ -173,6 +173,13 @@ private fun barColors() = TopAppBarDefaults.topAppBarColors(
     titleContentColor = Ink, navigationIconContentColor = Ink, actionIconContentColor = Ink,
 )
 
+/**
+ * Goes back one screen, but never past the home screen. A screen that is closing can ask to go back a second time
+ * (deleting a bill closes the bill screen, and the closing screen then notices its bill is gone; or a quick double
+ * tap on Back): without this check the home screen itself was removed and the app showed a blank white page.
+ */
+fun androidx.navigation.NavController.back() { if (previousBackStackEntry != null) popBackStack() }
+
 // ---------- building blocks ----------
 
 /** Round icon holder. Grey on white screens; pass [bg] = White when it sits on a grey card. */

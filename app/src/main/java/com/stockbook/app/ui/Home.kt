@@ -200,22 +200,14 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
     var from by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
     var to by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
 
-    val items = Db.storeItems()
-    val stock = Db.stockMap()
-    val avg = Db.avgCostMap()
     val range = period.range(from, to)
-    val es = Db.storeEntries().filter { it.date in range }
-
-    val stockValue = items.sumOf { (stock[it.id] ?: 0.0) * (avg[it.id] ?: 0.0) }
-    val saleValue = items.sumOf { (stock[it.id] ?: 0.0) * it.salePrice }
-    val totalQty = items.sumOf { stock[it.id] ?: 0.0 }
-    val inQty = es.filter { it.type.stockSign > 0 }.sumOf { it.totalQty }
-    val outQty = es.filter { it.type.stockSign < 0 }.sumOf { it.totalQty }
-    val sales = es.filter { it.type == EntryType.SALE }.sumOf { it.billTotal } - es.filter { it.type == EntryType.SALES_RETURN }.sumOf { it.billTotal }
-    val purchase = es.filter { it.type == EntryType.PURCHASE }.sumOf { it.billTotal } - es.filter { it.type == EntryType.PURCHASE_RETURN }.sumOf { it.billTotal }
-    val profit = Db.profit(es, avg)
-    val low = items.filter { isLow(it, stock[it.id] ?: 0.0) }
-    val recent = Db.storeEntries().sortedByDescending { it.date }.take(8)
+    // Worked out again only when data, store or period changes: with a year of bills, redoing these sums on
+    // every redraw froze the phone.
+    val d = remember(Db.revision, Db.storeId, range.first, range.last) { dashboard(range) }
+    val items = d.items; val es = d.entries
+    val stockValue = d.stockValue; val saleValue = d.saleValue
+    val inQty = d.inQty; val outQty = d.outQty; val sales = d.sales; val purchase = d.purchase; val profit = d.profit
+    val low = d.low; val recent = d.recent
 
     LazyColumn(contentPadding = PaddingValues(bottom = 32.dp)) {
         // ----- first-run checklist (owner only, hides itself when done) -----
@@ -280,6 +272,40 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
     }
 }
 
+/** Everything the Stock tab shows, added up in one go. */
+private class Dashboard(
+    val items: List<Item>, val entries: List<Entry>, val stockValue: Double, val saleValue: Double, val inQty: Double, val outQty: Double,
+    val sales: Double, val purchase: Double, val profit: Double, val low: List<Item>, val recent: List<Entry>,
+)
+
+private fun dashboard(range: LongRange): Dashboard {
+    val items = Db.storeItems()
+    val stock = Db.stockMap()
+    val avg = Db.avgCostMap()
+    val all = Db.storeEntries()
+    val es = all.filter { it.date in range }
+    var inQty = 0.0; var outQty = 0.0; var sales = 0.0; var purchase = 0.0
+    es.forEach { e ->
+        if (e.type.stockSign > 0) inQty += e.totalQty else if (e.type.stockSign < 0) outQty += e.totalQty
+        when (e.type) {
+            EntryType.SALE -> sales += e.billTotal
+            EntryType.SALES_RETURN -> sales -= e.billTotal
+            EntryType.PURCHASE -> purchase += e.billTotal
+            EntryType.PURCHASE_RETURN -> purchase -= e.billTotal
+            else -> {}
+        }
+    }
+    // The 8 newest without sorting every bill.
+    val recent = java.util.PriorityQueue<Entry>(9, compareBy { it.date }).also { q -> all.forEach { q.add(it); if (q.size > 8) q.poll() } }
+        .sortedByDescending { it.date }
+    return Dashboard(
+        items, es,
+        stockValue = items.sumOf { (stock[it.id] ?: 0.0) * (avg[it.id] ?: 0.0) }, saleValue = items.sumOf { (stock[it.id] ?: 0.0) * it.salePrice },
+        inQty = inQty, outQty = outQty, sales = sales, purchase = purchase, profit = Db.profit(es, avg),
+        low = items.filter { isLow(it, stock[it.id] ?: 0.0) }, recent = recent,
+    )
+}
+
 /**
  * The first thing the owner sees: today's sales and money, on an indigo "ledger page" (faint ruled lines and a
  * marigold margin rule, like the bahi-khata books shops have always used).
@@ -287,14 +313,18 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
 @Composable
 private fun TodayCard(nav: NavController) {
     val today = Period.TODAY.range()
-    val todays = Db.entries.filter { it.date in today }
-    val storeToday = todays.filter { it.storeId == Db.storeId }
-    val sales = storeToday.filter { it.type == EntryType.SALE }.sumOf { it.billTotal } -
-        storeToday.filter { it.type == EntryType.SALES_RETURN }.sumOf { it.billTotal }
-    val bills = storeToday.count { it.type == EntryType.SALE }
-    val moneyIn = todays.filter { it.type != EntryType.CONTRA && it.cashDelta > 0 }.sumOf { it.cashDelta }
-    val moneyOut = -todays.filter { it.type != EntryType.CONTRA && it.cashDelta < 0 }.sumOf { it.cashDelta }
-    val cash = Db.accounts.filter { it.type == AccountType.CASH }.sumOf { Db.accountBalance(it) }
+    val figures = remember(Db.revision, Db.storeId, today.first) {
+        val todays = Db.entries.filter { it.date in today }
+        val storeToday = todays.filter { it.storeId == Db.storeId }
+        doubleArrayOf(
+            storeToday.filter { it.type == EntryType.SALE }.sumOf { it.billTotal } - storeToday.filter { it.type == EntryType.SALES_RETURN }.sumOf { it.billTotal },
+            storeToday.count { it.type == EntryType.SALE }.toDouble(),
+            todays.filter { it.type != EntryType.CONTRA && it.cashDelta > 0 }.sumOf { it.cashDelta },
+            -todays.filter { it.type != EntryType.CONTRA && it.cashDelta < 0 }.sumOf { it.cashDelta },
+            Db.accounts.filter { it.type == AccountType.CASH }.sumOf { Db.accountBalance(it) },
+        )
+    }
+    val sales = figures[0]; val bills = figures[1].toInt(); val moneyIn = figures[2]; val moneyOut = figures[3]; val cash = figures[4]
     Column(
         Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
             .background(Brush.linearGradient(listOf(Brand, BrandDark)))
@@ -390,9 +420,12 @@ private class Attention(val text: String, val color: Color, val icon: ImageVecto
 /** Low stock, overdue dues and expiring batches in one place; says "All clear" when nothing needs doing. */
 @Composable
 private fun AttentionCard(nav: NavController, lowCount: Int) {
-    val now = System.currentTimeMillis()
-    val overdue = if (Session.canSeeMoney) Db.parties.flatMap { p -> Db.outstandingBills(p).filter { (b, _) -> b.dueDate in 1 until now } } else emptyList()
-    val expiring = Db.expiringBatches(30)
+    val canSeeMoney = Session.canSeeMoney
+    val overdue = remember(Db.revision, canSeeMoney) {
+        val now = System.currentTimeMillis()
+        if (canSeeMoney) Db.parties.flatMap { p -> Db.outstandingBills(p).filter { (b, _) -> b.dueDate in 1 until now } } else emptyList()
+    }
+    val expiring = remember(Db.revision, Db.storeId) { Db.expiringBatches(30) }
     val rows = buildList {
         if (lowCount > 0) add(Attention(tn(lowCount, "{0} item is low on stock", "{0} items are low on stock"), OutRed, Icons.Default.Inventory) {
             nav.navigate(Routes.report("low"))

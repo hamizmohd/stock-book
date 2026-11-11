@@ -41,7 +41,7 @@ fun SyncScreen(nav: NavController) {
         }.start()
     }
 
-    Scaffold(topBar = { BackBar(t("Sync shop phones"), { nav.popBackStack() }) }) { pad ->
+    Scaffold(topBar = { BackBar(t("Sync shop phones"), { nav.back() }) }) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(t("Use Stock Book on 2 or more phones in the shop. Phones sync directly over the shop Wi-Fi – no internet or account needed. Bills made on any phone show on all of them."),
                 fontSize = 13.sp, color = TextMuted)

@@ -75,7 +75,7 @@ fun CaExportScreen(nav: NavController) {
     fun eway() = runSafely(ctx) { ewayNow() }
     fun excel() = runSafely(ctx) { excelNow() }
 
-    Scaffold(topBar = { BackBar(t("Send to CA / Tally"), { nav.popBackStack() }, subtitle = Db.settings.businessName) }, containerColor = Color.White) { pad ->
+    Scaffold(topBar = { BackBar(t("Send to CA / Tally"), { nav.back() }, subtitle = Db.settings.businessName) }, containerColor = Color.White) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 32.dp)) {
             item {
                 Spacer(Modifier.height(8.dp))

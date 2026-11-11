@@ -68,7 +68,7 @@ fun BusinessScreen(nav: NavController) {
     var per100 by rememberSaveable { mutableStateOf(s.pointsPer100.q()) }
     var pointValue by rememberSaveable { mutableStateOf(s.pointValue.q()) }
     Scaffold(
-        topBar = { BackBar(t("Business & Bill Settings"), { nav.popBackStack() }) },
+        topBar = { BackBar(t("Business & Bill Settings"), { nav.back() }) },
         bottomBar = {
             Button(onClick = {
                 Db.updateSettings {
@@ -77,7 +77,7 @@ fun BusinessScreen(nav: NavController) {
                         billTheme = theme, roundOff = roundOff, composition = composition, compositionRate = num(compRate).takeIf { r -> r > 0 } ?: 1.0,
                         loyalty = loyalty, pointsPer100 = num(per100).coerceAtLeast(0.0), pointValue = num(pointValue).coerceAtLeast(0.0))
                 }
-                toast(ctx, t("Saved")); nav.popBackStack()
+                toast(ctx, t("Saved")); nav.back()
             }, modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(12.dp).height(48.dp)) { Text(t("Save")) }
         },
     ) { pad ->
@@ -137,7 +137,7 @@ fun StoresScreen(nav: NavController) {
     var del by remember { mutableStateOf<Store?>(null) }
     val stock = Db.stockMap()
     Scaffold(
-        topBar = { BackBar(t("Manage Stores"), { nav.popBackStack() }) },
+        topBar = { BackBar(t("Manage Stores"), { nav.back() }) },
         floatingActionButton = { ExtendedFloatingActionButton(onClick = { edit = Store(name = "") },
             icon = { Icon(Icons.Default.Add, null) }, text = { Text(t("Add New Store")) }) },
     ) { pad ->
@@ -157,7 +157,7 @@ fun StoresScreen(nav: NavController) {
                             if (Db.stores.size > 1) IconButton(onClick = { del = s }) { Icon(Icons.Default.Delete, "Delete") }
                         }
                     },
-                    modifier = Modifier.clickable { Db.selectStore(s.id); nav.popBackStack() },
+                    modifier = Modifier.clickable { Db.selectStore(s.id); nav.back() },
                 )
                 HorizontalDivider()
             }

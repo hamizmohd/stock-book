@@ -58,7 +58,7 @@ fun AccountsScreen(nav: NavController) {
     }
 
     Scaffold(topBar = {
-        BackBar(t("Accounts"), { nav.popBackStack() }, subtitle = Db.settings.businessName) {
+        BackBar(t("Accounts"), { nav.back() }, subtitle = Db.settings.businessName) {
             if (tab < 3) {
                 IconButton(onClick = { openFile(ctx, "application/pdf") { reportPdf(ctx, report()) } }) { Icon(Icons.Default.PictureAsPdf, "PDF") }
                 IconButton(onClick = { shareFile(ctx, "text/csv") { reportCsv(ctx, report()) } }) { Icon(Icons.Default.TableChart, "Excel") }

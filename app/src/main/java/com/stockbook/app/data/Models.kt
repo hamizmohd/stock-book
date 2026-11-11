@@ -343,12 +343,14 @@ data class EntryLine(
     /** Serial numbers / IMEIs of the pieces, comma separated. */
     val serials: String = "",
 ) {
-    val gross: Double get() = paise(qty * price)
+    // A line never changes after it is made, so its amounts are worked out once. Lists, reports and the dashboard
+    // read them for every bill on every redraw; recalculating each time made a year of bills freeze the phone.
+    val gross: Double = paise(qty * price)
     /** Taxable value after line discount. */
-    val amount: Double get() = paise(qty * price * (1 - discPct / 100.0))
+    val amount: Double = paise(qty * price * (1 - discPct / 100.0))
     /** GST on this line (cess is separate: [cessAmt]). */
-    val tax: Double get() = paise(amount * gst / 100.0)
-    val cessAmt: Double get() = paise(amount * cess / 100.0)
+    val tax: Double = paise(amount * gst / 100.0)
+    val cessAmt: Double = paise(amount * cess / 100.0)
     val serialList: List<String> get() = serials.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
 
     fun toJson(): JSONObject = JSONObject().put("itemId", itemId).put("name", name).put("qty", qty)
@@ -404,10 +406,11 @@ data class Entry(
     val distanceKm: Int = 0,
 ) {
     val numberStr: String get() = type.prefix + number
-    val subtotal: Double get() = paise(lines.sumOf { it.amount })
+    // Worked out once per bill (a bill is never changed in place; an edit makes a new one).
+    val subtotal: Double = paise(lines.sumOf { it.amount })
     /** GST only. */
-    val tax: Double get() = paise(lines.sumOf { it.tax })
-    val cess: Double get() = paise(lines.sumOf { it.cessAmt })
+    val tax: Double = paise(lines.sumOf { it.tax })
+    val cess: Double = paise(lines.sumOf { it.cessAmt })
     /** Total before round-off. */
     val rawTotal: Double get() = if (type.noItems) 0.0 else paise(subtotal + tax + cess - discount + charges)
     val billTotal: Double get() = if (type.noItems) 0.0 else paise(rawTotal + roundOff)
@@ -418,7 +421,7 @@ data class Entry(
     val due: Double get() = if (type.tracksPayment) billTotal - paid else 0.0
     /** Change in "party owes you" caused by this entry. */
     val partyDelta: Double get() = type.partySign * (billTotal - paid)
-    val totalQty: Double get() = lines.sumOf { it.qty }
+    val totalQty: Double = lines.sumOf { it.qty }
 
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("type", type.name).put("number", number).put("storeId", storeId)
@@ -628,6 +631,13 @@ data class Audit(
     }
 }
 
+
+/**
+ * GST on a bill split into CGST and SGST so that the two always add up to the tax on the bill. Half of an odd
+ * number of paise (10.71) can't be two equal amounts; rounding both halves up printed 5.36 + 5.36 = 10.72 under a
+ * tax of 10.71. CGST takes the extra paisa.
+ */
+fun gstHalves(tax: Double): Pair<Double, Double> { val c = paise(tax / 2); return c to paise(tax - c) }
 
 /** Rounds money to whole paise, half away from zero (tiny nudge so 2.675 becomes 2.68, not 2.67). */
 fun paise(v: Double): Double = if (!v.isFinite()) 0.0 else Math.round(v * 100.0 + (if (v >= 0) 1e-6 else -1e-6)) / 100.0

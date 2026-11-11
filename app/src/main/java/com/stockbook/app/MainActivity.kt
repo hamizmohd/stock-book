@@ -53,23 +53,42 @@ object Routes {
 
 /** FragmentActivity (a ComponentActivity) so the fingerprint prompt can attach to it. */
 class MainActivity : FragmentActivity() {
+    companion object {
+        /** The data is loaded once per app start, even if the screen is rotated while it loads. */
+        @Volatile private var loading = false
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CrashLog.install(this)
         PdfText.install(this)
         // A year of a busy shop's data takes a few seconds to read: do it off the main thread behind a loading screen.
-        if (!Db.ready) {
+        if (!Db.ready && !loading) {
+            loading = true
             val dir = filesDir
+            val app = applicationContext
+            val main = android.os.Handler(mainLooper)
             Thread {
+                val t0 = System.currentTimeMillis()
                 val data = Db.read(dir)
-                runOnUiThread {
-                    Db.apply(dir, data)
-                    // No PIN and no staff: open straight away. Setting a PIN later takes effect on the next start or "Lock app now".
-                    if (!Session.lockEnabled) Session.unlocked = true
-                    AutoBackup.runIfDue(this)
-                    val st = Db.settings
-                    if (st.syncCode.isNotBlank() && st.syncPeer.isBlank()) Sync.startServer()
-                    if (st.syncPeer.isNotBlank()) Sync.startAuto()
+                val t1 = System.currentTimeMillis()
+                main.post {
+                    Db.apply(dir, data, showNow = false)
+                    val t2 = System.currentTimeMillis()
+                    // Totals for the first screen are added up off the screen thread too, so the spinner keeps turning.
+                    Thread {
+                        runCatching { Db.warmUp() }
+                        main.post {
+                            Db.show()
+                            android.util.Log.i("StockBook", "Data read in ${t1 - t0} ms, put in memory in ${t2 - t1} ms, totals in ${System.currentTimeMillis() - t2} ms (${Db.entries.size} bills)")
+                            // No PIN and no staff: open straight away. Setting a PIN later takes effect on the next start or "Lock app now".
+                            if (!Session.lockEnabled) Session.unlocked = true
+                            AutoBackup.runIfDue(app)
+                            val st = Db.settings
+                            if (st.syncCode.isNotBlank() && st.syncPeer.isBlank()) Sync.startServer()
+                            if (st.syncPeer.isNotBlank()) Sync.startAuto()
+                        }
+                    }.start()
                 }
             }.start()
         }

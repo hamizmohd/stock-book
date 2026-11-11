@@ -191,84 +191,25 @@ fun EntryEditScreen(nav: NavController, typeName: String, editId: String, partyI
         notifyLowStock(ctx, before)
         if (bankLine != null && saved != null) Db.matchBankLine(bankLine.id, saved)
         toast(ctx, t("Saved successfully"))
-        nav.popBackStack()
+        nav.back()
         if (view && saved != null) nav.navigate(Routes.entryView(saved))
     }
 
     fun trySave(view: Boolean) {
         viewAfterSave = view
-        if (type.noItems) {
-            if (type.isPayment && party == null) { toast(ctx, t("Select a party")); return }
-            if (num(paid) <= 0) { toast(ctx, t("Enter amount")); return }
-            if (type == EntryType.CONTRA && account == toAccount) { toast(ctx, t("Choose two different accounts")); return }
-            doSave(view); return
+        when (val r = BillRules.check(draft, editing, source, typedDiscount = num(discount), creditAgreed = creditOk)) {
+            is BillRules.Result.Stop -> toast(ctx, r.message)
+            is BillRules.Result.AskCredit -> confirmCredit = r.over
+            is BillRules.Result.AskStock -> confirmNeg = r.short
+            BillRules.Result.Ok -> doSave(view)
         }
-        if (draft.lines.isEmpty()) { toast(ctx, t("Please enter quantity for at least 1 item")); return }
-        if (draft.lines.any { it.price < 0 } || num(discount) < 0 || num(charges) < 0 || num(paid) < 0) { toast(ctx, t("Amounts can't be negative")); return }
-        if (type.priceKind == PriceKind.SALE || type.tracksPayment) {
-            if (draft.billTotal < -0.004) { toast(ctx, t("Discount is more than the bill amount")); return }
-        }
-        // Money still due must belong to someone, or it silently disappears from the books.
-        if (type.tracksPayment && party == null && kotlin.math.abs(draft.due) > 0.004) {
-            toast(ctx,
-                t(if (draft.due > 0) "Select a party to keep the balance due, or take full payment" else "Paid more than the bill. Select a party or correct the amount")); return
-        }
-        if (type.stockSign != 0) {
-            val inThisBill = (editing?.lines ?: emptyList()).flatMap { it.serialList }.toSet()
-            draft.lines.forEach { l ->
-                val it = Db.item(l.itemId) ?: return@forEach
-                if (!it.trackSerial) return@forEach
-                val sn = l.serialList
-                if (sn.size.toDouble() != l.qty) { toast(ctx, t("{0}: enter {1} serial no. / IMEI (one per piece)", it.name, l.qty.q())); return }
-                if (sn.toSet().size != sn.size) { toast(ctx, t("{0}: the same serial no. is entered twice", it.name)); return }
-                if (type.stockSign < 0) {
-                    val have = Db.serialsInStock(it.id) + inThisBill
-                    sn.firstOrNull { s -> s !in have }?.let { s -> toast(ctx, t("{0}: serial no. {1} is not in stock", it.name, s)); return }
-                } else {
-                    val have = Db.serialsInStock(it.id) - inThisBill
-                    sn.firstOrNull { s -> s in have }?.let { s -> toast(ctx, t("{0}: serial no. {1} is already in stock", it.name, s)); return }
-                }
-            }
-        }
-        if (type == EntryType.SALE && !creditOk) {
-            val over = Db.overCreditLimit(partyObj, draft.due - (editing?.due ?: 0.0))
-            if (over > 0.004) {
-                if (!Session.isOwner) { toast(ctx, t("Credit limit crossed by {0}. Ask the owner.", money(over))); return }
-                confirmCredit = over; return
-            }
-        }
-        if (type == EntryType.TRANSFER_OUT && toStore == null) { toast(ctx, t("Select the store to transfer to")); return }
-        if (type.stockSign != 0) {
-            val missing = lines.filter { ls ->
-                val it = Db.item(ls.itemId) ?: return@filter false
-                it.trackBatch && ls.batch.isBlank() && num(ls.qty) > 0 &&
-                    (type.stockSign > 0 || Db.batches(it).any { b -> b.name.isNotBlank() && b.qty > 0 })
-            }.mapNotNull { Db.item(it.itemId)?.name }
-            if (missing.isNotEmpty()) { toast(ctx, (if (type.stockSign > 0) "Enter batch no. for: " else "Choose a batch for: ") + missing.joinToString()); return }
-        }
-        if (type.stockSign < 0) {
-            // Quantities already out of stock for this bill: the entry being edited, or the challan being billed.
-            val already = (editing?.lines ?: emptyList()) + (if (source?.type == EntryType.DELIVERY_CHALLAN) source.lines else emptyList())
-            val old = already.groupBy { it.itemId }.mapValues { e -> e.value.sumOf { it.qty } }
-            val short = draft.lines.groupBy { it.itemId }.mapNotNull { (id, ls) ->
-                val avail = (stock[id] ?: 0.0) + (old[id] ?: 0.0)
-                if (ls.sumOf { it.qty } > avail + 1e-9) "${ls.first().name} (available ${avail.q()})" else null
-            }
-            if (short.isNotEmpty()) {
-                if (type == EntryType.TRANSFER_OUT || settings.blockNegativeStock) {
-                    toast(ctx, t("Can't be more than current stock: {0}", short.joinToString())); return
-                }
-                confirmNeg = short; return
-            }
-        }
-        doSave(view)
     }
 
     Scaffold(
         topBar = {
             BackBar(
                 t(if (editing != null) "Edit {0}" else "New {0}", if (type == EntryType.TRANSFER_OUT) t("Stock Transfer") else type.label),
-                { nav.popBackStack() },
+                { nav.back() },
                 subtitle = (editing?.numberStr ?: (type.prefix + Db.nextNumber(type))) + "  •  " + (Db.store(storeId)?.name ?: ""),
             )
         },

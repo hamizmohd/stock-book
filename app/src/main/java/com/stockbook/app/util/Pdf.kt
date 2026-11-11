@@ -239,8 +239,18 @@ fun billTitle(e: Entry): String = when (e.type) {
 
 /** Tax split lines for a bill: IGST for inter-state, else CGST + SGST. */
 fun taxSplit(e: Entry): List<Pair<String, Double>> =
-    (if (e.tax <= 0) emptyList() else if (e.igst) listOf("IGST" to e.tax) else listOf("CGST" to e.tax / 2, "SGST" to e.tax / 2)) +
+    (if (e.tax <= 0) emptyList() else if (e.igst) listOf("IGST" to e.tax) else com.stockbook.app.data.gstHalves(e.tax).let { (c, s) -> listOf("CGST" to c, "SGST" to s) }) +
         (if (e.cess > 0.004) listOf("Cess" to e.cess) else emptyList())
+
+/**
+ * A rate for the bill: always two decimals like every other amount on it ("525.50", not "525.5"); a rate that needs
+ * more (a GST-inclusive price worked back to 84.7458) keeps up to four so the line still adds up.
+ */
+fun rate(v: Double): String {
+    val two = Math.rint(v * 100) / 100
+    return if (Math.abs(v - two) < 1e-6) String.format(java.util.Locale.US, "%.2f", two)
+    else java.math.BigDecimal(v).setScale(4, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+}
 
 /** Builds the bill / voucher PDF for an entry. */
 fun billPdf(ctx: Context, e: Entry): File {
@@ -299,11 +309,11 @@ fun billPdf(ctx: Context, e: Entry): File {
         e.lines.forEachIndexed { i, l ->
             val hsn = (Db.item(l.itemId)?.hsn?.takeIf { it.isNotBlank() }?.let { " (HSN $it)" } ?: "") +
                 (if (l.batch.isNotBlank()) " [Batch ${l.batch}${if (l.expiry > 0) " Exp " + l.expiry.dateStr() else ""}]" else "")
-            val cells = mutableListOf("${i + 1}", l.name + hsn, "${l.qty.q()} ${l.unit}", l.price.q()).apply {
+            val cells = mutableListOf("${i + 1}", l.name + hsn, "${l.qty.q()} ${l.unit}", rate(l.price)).apply {
                 if (showDisc) add(if (l.discPct > 0) l.discPct.q() else "")
-                if (showTax) { add(l.gst.q()); add("%.2f".format(l.tax)) }
-                if (showCess) add(if (l.cess > 0) "%.2f".format(l.cessAmt) else "")
-                add("%.2f".format(l.amount + l.tax + l.cessAmt))
+                if (showTax) { add(l.gst.q()); add("%.2f".format(java.util.Locale.US, l.tax)) }
+                if (showCess) add(if (l.cess > 0) "%.2f".format(java.util.Locale.US, l.cessAmt) else "")
+                add("%.2f".format(java.util.Locale.US, l.amount + l.tax + l.cessAmt))
             }
             p.row(cells, weights, rightFrom = 2)
             if (l.serials.isNotBlank()) p.text("     Serial / IMEI: " + l.serialList.joinToString(", "), 8f, color = Color.DKGRAY)

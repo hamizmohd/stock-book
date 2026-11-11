@@ -38,6 +38,7 @@ The first build downloads Gradle and libraries, so it needs internet and takes a
 | `app/build.gradle.kts` | App id, version, SDK levels, libraries |
 | `app/src/main/AndroidManifest.xml` | Permissions, activities, file sharing |
 | `data/Models.kt` | Store, Category, Item, Party, Entry, Settings. `EntryType` holds the rules: which entries add or remove stock and how they change party balance |
+| `data/BillRules.kt` | The checks a bill must pass before it is saved (amounts, party, serials, credit limit, batches, stock), separate from the bill screen |
 | `data/Db.kt` | Data in memory + fast storage: `stockbook.json` snapshot and `stockbook.log` journal (each save appends only what changed, in the background). Cached stock/balances, activity log & recycle bin, price lists, loyalty, serial numbers, production, reorder, sync merge |
 | `MainActivity.kt` | Screen routes (navigation) |
 | `ui/Common.kt` | Colours/theme and shared widgets (fields, dialogs, date picker, barcode scanner) |
@@ -89,7 +90,7 @@ The first build downloads Gradle and libraries, so it needs internet and takes a
 
 ## Tests
 
-`gradlew testDebugUnitTest` runs 116 tests in `app/src/test` (no phone needed):
+`gradlew testDebugUnitTest` runs 128 tests in `app/src/test` (no phone needed):
 
 - `AppLogicTest` – stock, transfers, challans, GST/IGST, party balances, overdue, cash & bank, profit, batches, every report, CSV import, backup, staff permissions, bank matching, Tally XML balances, e-invoice JSON, Hindi coverage
 - `StatementFormatsTest`, `BankImportTest`, `PdfReadTest` – statement files in every format (samples in `src/test/resources/statements`)
@@ -101,6 +102,7 @@ The first build downloads Gradle and libraries, so it needs internet and takes a
 - `MonkeyTest`, `MonkeyTest2` – 6 × 500 random taps, odd text and Back presses on the real app; any crash fails with the last 25 actions to reproduce it
 - `EdgeInputTest` – odd numbers (NaN, Infinity, 1e400, Indian-script digits), paise rounding, lakh grouping, control characters in Tally XML, CSV formula injection, reversed date ranges, broken backups, deleting things in use
 - `PinSecurityTest` – PINs stored only as salted PBKDF2 hashes, old plain PINs converted, guessing slowed down (all 10,000 PINs take over a week)
+- `RulesAndRolesTest` – staff roles enforced where data changes (not only by hidden buttons), every bill rule, and id lookups staying correct and fast with 20,000 bills
 - `SyncWireTest` – sync over a real socket: wrong code refused and locked out, right code syncs, zip bomb rejected
 - `RegressionTest` – one test per bug fixed in the code review: bank lines of deleted bills, restoring transfers and challan bills, statement amounts, long names on receipts, bills saved during a sync, duplicate bill numbers across phones, storage-full warning and recovery, sync traffic unreadable and tamper-proof on the Wi-Fi
 - `StoreAssetsTest` – makes the Play Store screenshots/icon (only with `STORE_ASSETS=1`)

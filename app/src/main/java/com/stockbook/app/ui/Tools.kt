@@ -40,14 +40,15 @@ fun LabelsScreen(nav: NavController) {
     val stock = Db.stockMap()
     val list = Db.storeItems().filter { q.isBlank() || it.name.contains(q, true) || it.barcode.contains(q) }.sortedBy { it.name.lowercase() }
     Scaffold(
-        topBar = { BackBar(t("Barcode labels"), { nav.popBackStack() }, subtitle = tn(copies.values.sum(), "{0} label", "{0} labels")) },
+        topBar = { BackBar(t("Barcode labels"), { nav.back() }, subtitle = tn(copies.values.sum(), "{0} label", "{0} labels")) },
         bottomBar = {
             Column(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().padding(12.dp)) {
                 CheckRow(showPrice, { showPrice = it }, t("Show sale price / MRP on labels"))
                 Button(onClick = {
                     val chosen = copies.filterValues { it > 0 }.mapNotNull { (id, n) -> Db.item(id)?.let { it to n } }
                     if (chosen.isEmpty()) { toast(ctx, t("Choose items first")); return@Button }
-                    val withCodes = chosen.map { (i, n) -> Labels.ensureBarcode(i) to n }
+                    val withCodes = chosen.map { (i, n) -> Labels.ensureBarcode(i) to n }.filter { it.first.barcode.isNotBlank() }
+                    if (withCodes.isEmpty()) { toast(ctx, t("Choose items first")); return@Button }
                     openFile(ctx, "application/pdf") { Labels.pdf(ctx, withCodes, showPrice) }
                 }, Modifier.fillMaxWidth().height(52.dp)) { Text(t("Make labels PDF")) }
             }
@@ -86,7 +87,7 @@ fun PriceListsScreen(nav: NavController) {
     var edit by remember { mutableStateOf<PriceList?>(null) }
     var newName by remember { mutableStateOf(false) }
     Scaffold(
-        topBar = { BackBar(t("Price lists"), { nav.popBackStack() }) },
+        topBar = { BackBar(t("Price lists"), { nav.back() }) },
         floatingActionButton = { ExtendedFloatingActionButton(onClick = { newName = true }, icon = { Icon(Icons.Default.Add,
             null) }, text = { Text(t("New price list")) }) },
     ) { pad ->
@@ -163,7 +164,7 @@ fun ActivityScreen(nav: NavController) {
     val ctx = LocalContext.current
     var tab by remember { mutableIntStateOf(0) }
     var q by remember { mutableStateOf("") }
-    Scaffold(topBar = { BackBar(t("Activity log & recycle bin"), { nav.popBackStack() }) }) { pad ->
+    Scaffold(topBar = { BackBar(t("Activity log & recycle bin"), { nav.back() }) }) { pad ->
         Column(Modifier.padding(pad)) {
             TabRow(tab) {
                 Tab(tab == 0, { tab = 0 }, text = { Text(t("Activity")) })

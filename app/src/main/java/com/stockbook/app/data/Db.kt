@@ -81,8 +81,8 @@ object Db {
 
     /** Puts data read by [read] into memory. Call on the main thread (only swaps lists, no parsing). */
     @Suppress("UNCHECKED_CAST")
-    fun apply(dir: File, data: Loaded?) {
-        if (ready) return
+    fun apply(dir: File, data: Loaded?, showNow: Boolean = true) {
+        if (ready || file != null) return
         file = File(dir, "stockbook.json"); journal = File(dir, "stockbook.log")
         stamps.clear(); tombs.clear()
         if (data != null) {
@@ -96,8 +96,21 @@ object Db {
         markAllWritten()
         ensureStore()
         Pins.upgradeStored()
-        ready = true
+        if (showNow) ready = true
     }
+
+    /**
+     * Adds up stock, balances and the grouped bill lists once, before the first screen is drawn. With a year of
+     * bills this takes a few seconds: the app start calls it on a background thread (after [apply] with
+     * showNow = false, before [show]) so the loading spinner keeps turning instead of the screen freezing.
+     */
+    fun warmUp() {
+        stockMap(); avgCostMap(); partyBalances(); accountMemo.get(rev); pointsMemo.get(rev)
+        byStoreMemo.get(rev); byPartyMemo.get(rev)
+    }
+
+    /** Lets the screens appear (after [apply] with showNow = false). */
+    fun show() { if (file != null) ready = true }
 
     /** Runs [f] over [list] on all cores, keeping order. */
     private fun <A, B> parallelMap(list: List<A>, f: (A) -> B): List<B> {
@@ -193,7 +206,19 @@ object Db {
     val storeId: String get() = currentStore.id
 
     fun storeItems(): List<Item> = items.filter { it.storeId == storeId }
-    fun storeEntries(): List<Entry> = entries.filter { it.storeId == storeId }
+    fun storeEntries(): List<Entry> = byStoreMemo.get(rev)[storeId] ?: emptyList()
+
+    /**
+     * Changes whenever any data changes. Screens redo their heavy sums only when this moves
+     * (`remember(Db.revision, …)`), not on every redraw.
+     */
+    val revision: Int get() = rev
+
+    /** All bills of a party, in the order they were added. */
+    fun partyEntries(partyId: String): List<Entry> = byPartyMemo.get(rev)[partyId] ?: emptyList()
+
+    /** All bills that have a line for this item. */
+    fun itemEntries(itemId: String): List<Entry> = byItemMemo.get(rev)[itemId] ?: emptyList()
 
     // ---------- persistence ----------
 
@@ -525,6 +550,23 @@ object Db {
         }
     }
 
+    // Bills grouped by store, party and item. Walking every bill for each party or item made screens freeze
+    // with a year of data (300 parties × 36,000 bills on the home screen alone); one walk per change is enough.
+    private val byStoreMemo = Memo { entries.groupBy { it.storeId } }
+    private val byPartyMemo = Memo {
+        val m = HashMap<String, ArrayList<Entry>>()
+        entries.forEach { e -> e.partyId?.let { m.getOrPut(it) { ArrayList() }.add(e) } }
+        m as Map<String, List<Entry>>
+    }
+    private val byItemMemo = Memo {
+        val m = HashMap<String, ArrayList<Entry>>()
+        entries.forEach { e ->
+            var last: String? = null
+            e.lines.forEach { l -> if (l.itemId != last) { val list = m.getOrPut(l.itemId) { ArrayList() }; if (list.lastOrNull() !== e) list.add(e); last = l.itemId } }
+        }
+        m as Map<String, List<Entry>>
+    }
+
     private fun <T> SnapshotStateList<T>.replace(v: List<T>) { clear(); addAll(v) }
 
     private fun <T> SnapshotStateList<T>.mapInPlace(f: (T) -> T) {
@@ -536,15 +578,28 @@ object Db {
         if (idx >= 0) this[idx] = v else add(v)
     }
 
+    // ---------- who may do what ----------
+
+    /**
+     * The lock behind the screens. Screens hide what a staff role may not do; these checks make sure that a hidden
+     * or forgotten button, or a screen reached another way, still can't change the data. A refused action changes
+     * nothing. Merging from another phone and restoring a backup are not staff actions and are not checked here.
+     */
+    private fun may(allowed: Boolean, action: String): Boolean {
+        if (!allowed) runCatching { Log.w("StockBook", "Refused for role ${Session.role}: $action") }
+        return allowed
+    }
+
     // ---------- mutations ----------
 
     fun updateSettings(f: (Settings) -> Settings) { settings = f(settings); save() }
 
     fun selectStore(id: String) = updateSettings { it.copy(currentStoreId = id) }
 
-    fun saveStore(s: Store) { stores.upsert(s) { it.id }; save() }
+    fun saveStore(s: Store) { if (!may(Session.canDelete, "save store")) return; stores.upsert(s) { it.id }; save() }
 
     fun deleteStore(id: String) {
+        if (!may(Session.canDelete, "delete store")) return
         if (stores.size <= 1) return
         val itemIds = items.filter { it.storeId == id }.map { it.id }.toSet()
         items.removeAll { it.id in itemIds }
@@ -554,12 +609,13 @@ object Db {
         ensureStore()
     }
 
-    fun saveCategory(c: Category) { categories.upsert(c) { it.id }; save() }
+    fun saveCategory(c: Category) { if (!may(Session.canManageItems, "save category")) return; categories.upsert(c) { it.id }; save() }
 
-    fun saveAccount(a: Account) { accounts.upsert(a) { it.id }; save() }
+    fun saveAccount(a: Account) { if (!may(Session.canSeeMoney, "save account")) return; accounts.upsert(a) { it.id }; save() }
 
     /** Deletes a bank account; its entries move to Cash in Hand. The two default accounts can't be deleted. */
     fun deleteAccount(id: String) {
+        if (!may(Session.canSeeMoney, "delete account")) return
         if (id == CASH_ACCOUNT || id == BANK_ACCOUNT) return
         accounts.removeAll { it.id == id }
         bankLines.removeAll { it.accountId == id }
@@ -573,16 +629,18 @@ object Db {
         save()
     }
 
-    fun saveStaff(s: Staff) { staff.upsert(s) { it.id }; save() }
-    fun deleteStaff(id: String) { staff.removeAll { it.id == id }; save() }
+    fun saveStaff(s: Staff) { if (!may(Session.isOwner, "save staff")) return; staff.upsert(s) { it.id }; save() }
+    fun deleteStaff(id: String) { if (!may(Session.isOwner, "delete staff")) return; staff.removeAll { it.id == id }; save() }
 
     fun deleteCategory(id: String) {
+        if (!may(Session.canManageItems, "delete category")) return
         categories.removeAll { it.id == id }
         items.mapInPlace { if (it.categoryId == id) it.copy(categoryId = null) else it }
         save()
     }
 
     fun saveItem(i: Item) {
+        if (!may(Session.canManageItems, "save item")) return
         items.upsert(i) { it.id }
         // keep line names in sync with renamed items
         val renamed = entries.any { e -> e.lines.any { it.itemId == i.id && it.name != i.name } }
@@ -594,6 +652,7 @@ object Db {
     }
 
     fun deleteItem(id: String) {
+        if (!may(Session.canDelete, "delete item")) return
         items.removeAll { it.id == id }
         File(imagesDir, "$id.jpg").delete()
         entries.mapInPlace { e -> if (e.lines.any { it.itemId == id }) e.copy(lines = e.lines.filter { it.itemId != id }) else e }
@@ -602,9 +661,10 @@ object Db {
         save()
     }
 
-    fun saveParty(p: Party) { parties.upsert(p) { it.id }; save() }
+    fun saveParty(p: Party) { if (!may(Session.canManageParties, "save party")) return; parties.upsert(p) { it.id }; save() }
 
     fun deleteParty(id: String) {
+        if (!may(Session.canDelete, "delete party")) return
         val name = party(id)?.name ?: ""
         entries.filter { it.partyId == id }.forEach { logAudit("delete", it, "${it.numberStr} deleted with party $name", it) }
         parties.removeAll { it.id == id }
@@ -617,6 +677,8 @@ object Db {
 
     fun saveEntry(e: Entry) {
         val old = entries.firstOrNull { it.id == e.id }
+        // A new bill needs the right to make that kind of bill; changing one needs the right to edit that bill.
+        if (!may(if (old == null) Session.canCreate(e.type) else Session.canEdit(old), "save ${e.type}")) return
         val isNew = old == null
         val toSave = if (e.number == 0) e.copy(number = nextNumber(e.type)) else e
         entries.upsert(toSave) { it.id }
@@ -635,6 +697,7 @@ object Db {
      * name in the destination store and created there if missing.
      */
     fun saveTransfer(out: Entry) {
+        if (!may(Session.canCreate(EntryType.TRANSFER_OUT), "stock transfer")) return
         val toStore = out.otherStoreId ?: return
         if (store(toStore) == null || toStore == out.storeId) return
         val inLines = out.lines.mapNotNull { line ->
@@ -663,6 +726,7 @@ object Db {
 
     /** Adds statement lines, skipping ones already imported. Returns how many were new. */
     fun addBankLines(lines: List<BankLine>): Int {
+        if (!may(Session.canSeeMoney, "import statement")) return 0
         val seen = bankLines.map { it.dupKey }.toHashSet()
         val fresh = lines.filter { seen.add(it.dupKey) }
         bankLines.addAll(fresh)
@@ -670,13 +734,13 @@ object Db {
         return fresh.size
     }
 
-    fun updateBankLine(l: BankLine) { bankLines.upsert(l) { it.id }; save() }
+    fun updateBankLine(l: BankLine) { if (!may(Session.canSeeMoney, "bank reconciliation")) return; bankLines.upsert(l) { it.id }; save() }
 
     fun matchBankLine(lineId: String, entryId: String, auto: Boolean = false) {
         bankLine(lineId)?.let { updateBankLine(it.copy(entryId = entryId, ignored = false, auto = auto)) }
     }
 
-    fun clearBankLines(accountId: String) { bankLines.removeAll { it.accountId == accountId }; save() }
+    fun clearBankLines(accountId: String) { if (!may(Session.canSeeMoney, "remove statement")) return; bankLines.removeAll { it.accountId == accountId }; save() }
 
     /**
      * Statement lines whose book entry no longer exists (deleted with its party, item or store, or on another phone)
@@ -692,6 +756,7 @@ object Db {
     fun reconciledIds(): Set<String> = bankLines.mapNotNull { it.entryId }.toHashSet()
 
     fun deleteEntry(id: String) {
+        if (!may(Session.canDelete, "delete entry")) return
         bankLines.mapInPlace { if (it.entryId == id) it.copy(entryId = null, auto = false) else it }
         val e = entries.firstOrNull { it.id == id } ?: return
         logAudit("delete", e, "${e.numberStr} deleted · ${money(e.amount)}", e)
@@ -705,6 +770,7 @@ object Db {
 
     /** Copies items (with 0 opening stock) from another store into the current one. */
     fun copyItems(ids: Collection<String>, toStore: String): Int {
+        if (!may(Session.canManageItems, "copy items")) return 0
         var n = 0
         items.filter { it.id in ids }.forEach { src ->
             if (items.none { it.storeId == toStore && it.name.equals(src.name, true) }) {
@@ -764,6 +830,7 @@ object Db {
      * challan as billed again, so stock is never counted on one side only or deducted twice.
      */
     fun restoreDeleted(a: Audit): Boolean {
+        if (!may(Session.canDelete, "restore deleted bill")) return false
         val back = restorable(a) ?: return false
         val restored = mutableListOf(a to back)
         if (back.type.isTransfer && back.linkId != null && entry(back.linkId) == null) {
@@ -788,8 +855,9 @@ object Db {
 
     // ---------- price lists ----------
 
-    fun savePriceList(p: PriceList) { priceLists.upsert(p) { it.id }; save() }
+    fun savePriceList(p: PriceList) { if (!may(Session.canManageItems, "save price list")) return; priceLists.upsert(p) { it.id }; save() }
     fun deletePriceList(id: String) {
+        if (!may(Session.canManageItems, "delete price list")) return
         priceLists.removeAll { it.id == id }
         parties.mapInPlace { if (it.priceListId == id) it.copy(priceListId = null) else it }
         save()
@@ -864,6 +932,7 @@ object Db {
      */
     fun produce(item: Item, qty: Double, date: Long = System.currentTimeMillis(), remark: String = ""): Entry? {
         if (item.bom.isEmpty() || qty <= 0) return null
+        if (!may(Session.canCreate(EntryType.STOCK_IN), "production")) return null
         val avg = avgCostMap()
         val raw = item.bom.mapNotNull { b -> item(b.itemId)?.let { r -> EntryLine(r.id, r.name, b.qty * qty, avg[r.id] ?: r.purchasePrice, 0.0, r.unit) } }
         val cost = raw.sumOf { it.amount } / qty
@@ -902,11 +971,38 @@ object Db {
 
     // ---------- queries ----------
 
-    fun item(id: String?): Item? = items.firstOrNull { it.id == id }
-    fun party(id: String?): Party? = parties.firstOrNull { it.id == id }
-    fun entry(id: String?): Entry? = entries.firstOrNull { it.id == id }
+    /**
+     * Finds a record by id without walking the whole list. Lists and reports ask for the item or party of every row,
+     * so with thousands of bills a walk per row made screens slow. The positions are rebuilt when the data changes;
+     * every hit is checked against the list itself and a miss falls back to a walk, so an answer is never stale.
+     */
+    private class Index<T>(private val list: SnapshotStateList<T>, private val idOf: (T) -> String) {
+        private var at = -1
+        private var size = -1
+        private var pos = HashMap<String, Int>()
+
+        @Synchronized fun get(id: String?, rev: Int): T? {
+            if (id.isNullOrEmpty()) return null
+            if (at != rev || size != list.size) {
+                val m = HashMap<String, Int>(list.size * 2)
+                list.forEachIndexed { i, v -> m.putIfAbsent(idOf(v), i) }
+                pos = m; at = rev; size = list.size
+            }
+            pos[id]?.let { i -> list.getOrNull(i)?.takeIf { idOf(it) == id }?.let { return it } }
+            return list.firstOrNull { idOf(it) == id }
+        }
+    }
+
+    private val itemIndex = Index(items) { it.id }
+    private val partyIndex = Index(parties) { it.id }
+    private val entryIndex = Index(entries) { it.id }
+    private val categoryIndex = Index(categories) { it.id }
+
+    fun item(id: String?): Item? = itemIndex.get(id, rev)
+    fun party(id: String?): Party? = partyIndex.get(id, rev)
+    fun entry(id: String?): Entry? = entryIndex.get(id, rev)
     fun store(id: String?): Store? = stores.firstOrNull { it.id == id }
-    fun category(id: String?): Category? = categories.firstOrNull { it.id == id }
+    fun category(id: String?): Category? = categoryIndex.get(id, rev)
 
     private val stockMemo = Memo {
         val m = HashMap<String, Double>(items.size * 2)
@@ -1039,7 +1135,7 @@ object Db {
     fun outstandingBills(p: Party): List<Pair<Entry, Double>> {
         var remaining = partyBalance(p)
         if (remaining <= 0.004) return emptyList()
-        val bills = entries.filter { it.partyId == p.id && it.type == EntryType.SALE && it.due > 0.004 }.sortedByDescending { it.date }
+        val bills = partyEntries(p.id).filter { it.type == EntryType.SALE && it.due > 0.004 }.sortedByDescending { it.date }
         val out = mutableListOf<Pair<Entry, Double>>()
         for (b in bills) {
             if (remaining <= 0.004) break

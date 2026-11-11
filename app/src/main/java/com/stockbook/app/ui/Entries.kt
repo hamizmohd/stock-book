@@ -44,7 +44,7 @@ fun EntriesTab(nav: NavController) {
     var q by rememberSaveable { mutableStateOf("") }
     var typeMenu by remember { mutableStateOf(false) }
     val range = period.range(from, to)
-    val list = Db.storeEntries()
+    val list = remember(Db.revision, Db.storeId, range.first, range.last, typeFilter, q) { Db.storeEntries()
         .filter { it.date in range }
         .filter {
             when (typeFilter) {
@@ -58,9 +58,9 @@ fun EntriesTab(nav: NavController) {
             q.isBlank() || e.numberStr.contains(q, true) || (Db.party(e.partyId)?.name?.contains(q, true) == true) ||
                 e.lines.any { it.name.contains(q, true) } || e.remark.contains(q, true)
         }
-        .sortedWith(compareByDescending<Entry> { it.date }.thenByDescending { it.createdAt })
-    val sales = list.filter { it.type == EntryType.SALE }.sumOf { it.billTotal }
-    val purchases = list.filter { it.type == EntryType.PURCHASE }.sumOf { it.billTotal }
+        .sortedWith(compareByDescending<Entry> { it.date }.thenByDescending { it.createdAt }) }
+    val sales = remember(list) { list.filter { it.type == EntryType.SALE }.sumOf { it.billTotal } }
+    val purchases = remember(list) { list.filter { it.type == EntryType.PURCHASE }.sumOf { it.billTotal } }
 
     Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.height(10.dp))

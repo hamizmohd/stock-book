@@ -20,6 +20,8 @@ object Labels {
     /** Gives the item a barcode if it has none (SB + 8 digits, unique in the shop) and saves it. */
     fun ensureBarcode(i: Item): Item {
         if (i.barcode.isNotBlank()) return i
+        // Giving an item a barcode changes the item: only for staff who may edit items.
+        if (!com.stockbook.app.data.Session.canManageItems) return i
         val used = Db.items.map { it.barcode }.toHashSet()
         var n = (System.currentTimeMillis() / 1000 % 100_000_000).toInt()
         var code: String

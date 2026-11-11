@@ -45,7 +45,7 @@ import java.io.File
 
 @Composable
 fun ReportsScreen(nav: NavController) {
-    Scaffold(topBar = { BackBar(t("Reports"), { nav.popBackStack() }, subtitle = Db.currentStore.name) }, containerColor = Surface2) { pad ->
+    Scaffold(topBar = { BackBar(t("Reports"), { nav.back() }, subtitle = Db.currentStore.name) }, containerColor = Surface2) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 InfoCard(Modifier.fillMaxWidth().clickable { nav.navigate(Routes.CA_EXPORT) }) {
@@ -84,11 +84,15 @@ fun ReportScreen(nav: NavController, key: String) {
     var period by rememberSaveable { mutableStateOf(Period.MONTH) }
     var from by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
     var to by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
-    val r = if (kind.usesPeriod) buildReport(key, period.range(from, to), period.describe(from, to)) else buildReport(key, Period.ALL.range(), "")
+    // Built again only when the data or the period changes, not on every redraw.
+    val reportRange = if (kind.usesPeriod) period.range(from, to) else Period.ALL.range()
+    val r = remember(Db.revision, Db.storeId, key, reportRange.first, reportRange.last, Db.settings.language) {
+        buildReport(key, reportRange, if (kind.usesPeriod) period.describe(from, to) else "")
+    }
 
     Scaffold(
         topBar = {
-            BackBar(t(r.title), { nav.popBackStack() }, subtitle = r.subtitle) {
+            BackBar(t(r.title), { nav.back() }, subtitle = r.subtitle) {
                 IconButton(onClick = { openFile(ctx, "application/pdf") { reportPdf(ctx, r) } }) { Icon(Icons.Default.PictureAsPdf, "PDF") }
                 MenuButton { close ->
                     DropdownMenuItem(text = { Text(t("Share PDF")) }, leadingIcon = { Icon(Icons.Default.Share, null) },

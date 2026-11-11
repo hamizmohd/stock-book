@@ -56,7 +56,7 @@ fun ItemsTab(nav: NavController) {
     }
     val stock = Db.stockMap()
     val avg = Db.avgCostMap()
-    val list = Db.storeItems()
+    val list = remember(Db.revision, Db.storeId, q, cat, lowOnly, sort) { Db.storeItems()
         .filter { q.isBlank() || it.name.contains(q, true) || it.barcode.contains(q) || it.hsn.contains(q) }
         .filter { cat.isEmpty() || it.categoryId == cat }
         .filter { !lowOnly || isLow(it, stock[it.id] ?: 0.0) }
@@ -67,7 +67,8 @@ fun ItemsTab(nav: NavController) {
                 3 -> l.sortedByDescending { it.createdAt }
                 else -> l.sortedBy { it.name.lowercase() }
             }
-        }
+        } }
+    val listValue = remember(list) { list.sumOf { (stock[it.id] ?: 0.0) * (avg[it.id] ?: 0.0) } }
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(start = 12.dp, top = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -113,7 +114,7 @@ fun ItemsTab(nav: NavController) {
                 leadingIcon = { Icon(Icons.Default.Add, null, Modifier.size(16.dp)) })
         }
         Text(
-            tn(list.size, "{0} item", "{0} items") + "  •  " + t("Stock value {0}", money(list.sumOf { (stock[it.id] ?: 0.0) * (avg[it.id] ?: 0.0) })),
+            tn(list.size, "{0} item", "{0} items") + "  •  " + t("Stock value {0}", money(listValue)),
             fontSize = 12.sp, color = TextMuted, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
         if (list.isEmpty()) {
@@ -289,7 +290,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
                 }
             }
             toast(ctx, tn(made, "{0} variant added", "{0} variants added"))
-            nav.popBackStack(); return
+            nav.back(); return
         }
         Db.saveItem(item)
         if (trackSerial && existing == null && openingSerials.isNotBlank() && num(opening) > 0) {
@@ -301,13 +302,13 @@ fun ItemEditScreen(nav: NavController, id: String) {
                 remark = "Opening stock"))
         }
         toast(ctx, t("Saved"))
-        nav.popBackStack()
+        nav.back()
         if (andNew) nav.navigate(Routes.itemEdit())
     }
 
     Scaffold(
         topBar = {
-            BackBar(if (existing == null) "Add Item" else "Edit Item", { nav.popBackStack() }) {
+            BackBar(if (existing == null) "Add Item" else "Edit Item", { nav.back() }) {
                 // Deleting an item also removes it from its bills: owner / admin only, like deleting a bill.
                 if (existing != null && Session.canDelete) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, "Delete") }
             }
@@ -342,10 +343,9 @@ fun ItemEditScreen(nav: NavController, id: String) {
                 Field(sale, { sale = it }, t("Sale price"), Modifier.weight(1f), number = true, prefix = Db.settings.currency)
             }
             Field(wholesale, { wholesale = it }, t("Wholesale price (for wholesale parties)"), number = true, prefix = Db.settings.currency)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Field(low, { low = it }, t("Low stock alert qty"), Modifier.weight(1f), number = true)
-                Field(location, { location = it }, t("Item location / rack"), Modifier.weight(1f))
-            }
+            // One per row: side by side these two labels wrapped onto two lines on a normal phone.
+            Field(low, { low = it }, t("Low stock alert qty"), number = true)
+            Field(location, { location = it }, t("Item location / rack"))
             Row(Modifier.fillMaxWidth().clickable { trackBatch = !trackBatch }, verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(trackBatch, { trackBatch = it })
                 Column {

@@ -38,14 +38,14 @@ import com.stockbook.app.util.*
 @Composable
 fun EntryViewScreen(nav: NavController, id: String) {
     val ctx = LocalContext.current
-    val e = Db.entry(id) ?: run { LaunchedEffect(Unit) { nav.popBackStack() }; return }
+    val e = Db.entry(id) ?: run { LaunchedEffect(Unit) { nav.back() }; return }
     val party = Db.party(e.partyId)
     val s = Db.settings
     var confirmDelete by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
-            BackBar(e.type.label + " " + e.numberStr, { nav.popBackStack() }) {
+            BackBar(e.type.label + " " + e.numberStr, { nav.back() }) {
                 if (!e.type.isTransfer && Session.canEdit(e)) IconButton(onClick = { nav.navigate(Routes.entryEdit(id = e.id)) }) { Icon(Icons.Default.Edit, "Edit") }
                 if (Session.canDelete) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, "Delete") }
             }
@@ -167,7 +167,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
     if (confirmDelete) ConfirmDialog(t("Delete entry?"),
         if (e.type.isTransfer) "This will delete both sides of the stock transfer and update stock in both stores." else "Stock and party balance will be updated. This can't be undone.",
         onDismiss = { confirmDelete = false },
-    ) { Db.deleteEntry(e.id); nav.popBackStack() }
+    ) { Db.deleteEntry(e.id); nav.back() }
 }
 
 /** One item on the bill screen: name and line total, then quantity × rate, tax, discount, batch and serials. */

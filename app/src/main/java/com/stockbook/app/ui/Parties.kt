@@ -153,12 +153,12 @@ fun PartyEditScreen(nav: NavController, id: String) {
                 365) ?: 0, wholesale = wholesale,
             creditLimit = num(creditLimit).coerceAtLeast(0.0), priceListId = priceList.ifBlank { null }))
         toast(ctx, t("Saved"))
-        nav.popBackStack()
+        nav.back()
     }
 
     Scaffold(
         topBar = {
-            BackBar(if (existing == null) "Add Party" else "Edit Party", { nav.popBackStack() }) {
+            BackBar(if (existing == null) "Add Party" else "Edit Party", { nav.back() }) {
                 // Deleting a party deletes all its bills: owner / admin only, like deleting a bill.
                 if (existing != null && Session.canDelete) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, "Delete") }
             }
@@ -217,14 +217,14 @@ fun PartyEditScreen(nav: NavController, id: String) {
 @Composable
 fun PartyDetailScreen(nav: NavController, id: String) {
     val ctx = LocalContext.current
-    val p = Db.party(id) ?: run { LaunchedEffect(Unit) { nav.popBackStack() }; return }
+    val p = Db.party(id) ?: run { LaunchedEffect(Unit) { nav.back() }; return }
     val balance = Db.partyBalance(p)
-    val list = Db.entries.filter { it.partyId == p.id }.sortedByDescending { it.date }
+    val list = remember(Db.revision, p.id) { Db.partyEntries(p.id).sortedByDescending { it.date } }
 
     fun statement() {
         var run = p.openingBalance
         val rows = mutableListOf(listOf("", "", "Opening Balance", "", "", inr(run)))
-        Db.entries.filter { it.partyId == p.id && it.partyDelta != 0.0 }.sortedBy { it.date }.forEach { e ->
+        Db.partyEntries(p.id).filter { it.partyDelta != 0.0 }.sortedBy { it.date }.forEach { e ->
             run += e.partyDelta
             rows += listOf(
                 e.date.dateStr(), e.numberStr, e.type.label + (if (e.paid > 0 && !e.type.isPayment) " (paid ${inr(e.paid)})" else ""),
@@ -243,7 +243,7 @@ fun PartyDetailScreen(nav: NavController, id: String) {
 
     Scaffold(
         topBar = {
-            BackBar(p.name, { nav.popBackStack() }, subtitle = p.phone.ifBlank { p.type.label }) {
+            BackBar(p.name, { nav.back() }, subtitle = p.phone.ifBlank { p.type.label }) {
                 IconButton(onClick = { statement() }) { Icon(Icons.Default.PictureAsPdf, "Statement PDF") }
                 if (Session.canManageParties) IconButton(onClick = { nav.navigate(Routes.partyEdit(p.id)) }) { Icon(Icons.Default.Edit, "Edit") }
             }

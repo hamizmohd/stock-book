@@ -51,19 +51,21 @@ fun CashBankScreen(nav: NavController) {
     var from by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var to by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val range = period.range(from, to)
-    val list = Db.entries.filter { it.date in range }
-        .mapNotNull { e ->
-            val d = selected?.let { Db.accountDelta(e, it) } ?: Db.accounts.sumOf { Db.accountDelta(e, it.id) }
-            val moved = e.type == EntryType.CONTRA && selected == null
-            if (d != 0.0 || moved) e to d else null
-        }
-        .sortedByDescending { it.first.date }
+    val list = remember(Db.revision, range.first, range.last, selected) {
+        Db.entries.filter { it.date in range }
+            .mapNotNull { e ->
+                val d = selected?.let { Db.accountDelta(e, it) } ?: Db.accounts.sumOf { Db.accountDelta(e, it.id) }
+                val moved = e.type == EntryType.CONTRA && selected == null
+                if (d != 0.0 || moved) e to d else null
+            }
+            .sortedByDescending { it.first.date }
+    }
     val totalIn = list.sumOf { if (it.second > 0) it.second else 0.0 }
     val totalOut = list.sumOf { if (it.second < 0) -it.second else 0.0 }
 
     Scaffold(
         topBar = {
-            BackBar(t("Cash & Bank"), { nav.popBackStack() }) {
+            BackBar(t("Cash & Bank"), { nav.back() }) {
                 IconButton(onClick = { edit = Account(name = "", type = AccountType.BANK) }) { Icon(Icons.Default.AddCard, "Add bank account") }
             }
         },
@@ -205,7 +207,7 @@ fun StaffScreen(nav: NavController) {
     var del by remember { mutableStateOf<Staff?>(null) }
     val hasOwnerPin = Db.settings.pin.isNotEmpty()
     Scaffold(
-        topBar = { BackBar(t("Staff & Roles"), { nav.popBackStack() }) },
+        topBar = { BackBar(t("Staff & Roles"), { nav.back() }) },
         floatingActionButton = {
             if (hasOwnerPin) ExtendedFloatingActionButton(
                 onClick = { edit = Staff() }, icon = { Icon(Icons.Default.PersonAdd, null) }, text = { Text(t("Add Staff")) },

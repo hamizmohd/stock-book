@@ -42,7 +42,7 @@ object TallyExport {
     private fun taxLines(e: Entry, input: Boolean, sign: Double): List<Line> {
         val p = if (input) "Input" else "Output"
         val gst = if (e.tax <= 0) emptyList() else if (e.igst) listOf(Line("$p IGST", sign * r2(e.tax)))
-        else listOf(Line("$p CGST", sign * r2(e.tax / 2)), Line("$p SGST", sign * r2(e.tax / 2)))
+        else gstHalves(e.tax).let { (c, s) -> listOf(Line("$p CGST", sign * c), Line("$p SGST", sign * s)) }
         return gst + if (e.cess > 0.004) listOf(Line("$p Cess", sign * r2(e.cess))) else emptyList()
     }
 
@@ -257,7 +257,7 @@ object EWayBill {
         val p = requireNotNull(Db.party(e.partyId)) { "An e-way bill needs a party (${e.numberStr})" }
         val from = EInvoice.stateCode(s.state, s.gstin).toIntOrNull() ?: 0
         val to = EInvoice.stateCode(p.state, p.gstin).toIntOrNull() ?: 0
-        val half = if (e.igst) 0.0 else r2(e.tax / 2)
+        val (cgst, sgst) = if (e.igst) 0.0 to 0.0 else gstHalves(e.tax)
         val items = JSONArray()
         e.lines.forEachIndexed { i, l ->
             val item = Db.item(l.itemId)
@@ -277,7 +277,7 @@ object EWayBill {
             .put("toGstin", p.gstin.ifBlank { "URP" }).put("toTrdName", p.name).put("toAddr1", p.address.take(120)).put("toAddr2", "")
             .put("toPlace", p.city.ifBlank { p.state }).put("toPincode", p.pincode.toIntOrNull() ?: 0)
             .put("toStateCode", to).put("actToStateCode", to)
-            .put("totalValue", r2(e.subtotal)).put("cgstValue", half).put("sgstValue", half)
+            .put("totalValue", r2(e.subtotal)).put("cgstValue", cgst).put("sgstValue", sgst)
             .put("igstValue", if (e.igst) r2(e.tax) else 0.0).put("cessValue", r2(e.cess)).put("cessNonAdvolValue", 0)
             .put("otherValue", r2(e.charges - e.discount + e.roundOff)).put("totInvValue", r2(e.billTotal))
             .put("transMode", 1).put("transDistance", e.distanceKm).put("transporterName", "").put("transporterId", "")

@@ -86,13 +86,18 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
                 listOf(3f, 2f, 1.5f, 1.5f), 2, rows, listOf(tn(rows.size, "{0} item", "{0} items"), "", "", ""))
         }
         "flow" -> {
-            val before = all.filter { it.date < range.first }
+            // One walk over the bills, adding up per item (not one walk per item).
+            val openBy = HashMap<String, Double>(); val inBy = HashMap<String, Double>(); val outBy = HashMap<String, Double>()
+            all.forEach { e ->
+                val sign = e.type.stockSign
+                if (sign == 0) return@forEach
+                if (e.date < range.first) e.lines.forEach { openBy[it.itemId] = (openBy[it.itemId] ?: 0.0) + sign * it.qty }
+                else if (e.date in range) e.lines.forEach { l ->
+                    if (sign > 0) inBy[l.itemId] = (inBy[l.itemId] ?: 0.0) + l.qty else outBy[l.itemId] = (outBy[l.itemId] ?: 0.0) + l.qty
+                }
+            }
             val rows = items.map { i ->
-                var open = i.openingStock; var inQ = 0.0; var outQ = 0.0
-                before.forEach { e -> e.lines.forEach { if (it.itemId == i.id) open += e.type.stockSign * it.qty } }
-                inRange.forEach { e -> e.lines.forEach { l ->
-                    if (l.itemId == i.id) { if (e.type.stockSign > 0) inQ += l.qty else if (e.type.stockSign < 0) outQ += l.qty }
-                } }
+                val open = i.openingStock + (openBy[i.id] ?: 0.0); val inQ = inBy[i.id] ?: 0.0; val outQ = outBy[i.id] ?: 0.0
                 listOf(i.name, i.unit, open.q(), inQ.q(), outQ.q(), (open + inQ - outQ).q())
             }
             Report("Stock In / Out Report", sub, listOf("Item", "Unit", "Opening", "In", "Out", "Closing"),
@@ -100,17 +105,20 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
         }
         "itemwise" -> {
             var tp = 0.0; var ts = 0.0
+            class Sums { var pq = 0.0; var pa = 0.0; var sq = 0.0; var sa = 0.0 }
+            val by = HashMap<String, Sums>()
+            inRange.forEach { e ->
+                when (e.type) {
+                    EntryType.PURCHASE -> e.lines.forEach { l -> by.getOrPut(l.itemId) { Sums() }.let { it.pq += l.qty; it.pa += l.amount + l.tax } }
+                    EntryType.PURCHASE_RETURN -> e.lines.forEach { l -> by.getOrPut(l.itemId) { Sums() }.let { it.pq -= l.qty; it.pa -= l.amount + l.tax } }
+                    EntryType.SALE -> e.lines.forEach { l -> by.getOrPut(l.itemId) { Sums() }.let { it.sq += l.qty; it.sa += l.amount + l.tax } }
+                    EntryType.SALES_RETURN -> e.lines.forEach { l -> by.getOrPut(l.itemId) { Sums() }.let { it.sq -= l.qty; it.sa -= l.amount + l.tax } }
+                    else -> {}
+                }
+            }
             val rows = items.mapNotNull { i ->
-                var pq = 0.0; var pa = 0.0; var sq = 0.0; var sa = 0.0
-                inRange.forEach { e -> e.lines.forEach { l ->
-                    if (l.itemId == i.id) when (e.type) {
-                        EntryType.PURCHASE -> { pq += l.qty; pa += l.amount + l.tax }
-                        EntryType.PURCHASE_RETURN -> { pq -= l.qty; pa -= l.amount + l.tax }
-                        EntryType.SALE -> { sq += l.qty; sa += l.amount + l.tax }
-                        EntryType.SALES_RETURN -> { sq -= l.qty; sa -= l.amount + l.tax }
-                        else -> {}
-                    }
-                } }
+                val t = by[i.id]
+                val pq = t?.pq ?: 0.0; val pa = t?.pa ?: 0.0; val sq = t?.sq ?: 0.0; val sa = t?.sa ?: 0.0
                 if (pq == 0.0 && sq == 0.0) null else {
                     tp += pa; ts += sa
                     listOf(i.name, "${pq.q()} ${i.unit}", f2(pa), "${sq.q()} ${i.unit}", f2(sa))
@@ -121,15 +129,16 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
         }
         "profit" -> {
             var tSales = 0.0; var tCost = 0.0
+            val qtyBy = HashMap<String, Double>(); val amtBy = HashMap<String, Double>()
+            inRange.forEach { e ->
+                val sign = when (e.type) { EntryType.SALE -> 1.0; EntryType.SALES_RETURN -> -1.0; else -> return@forEach }
+                e.lines.forEach { l ->
+                    qtyBy[l.itemId] = (qtyBy[l.itemId] ?: 0.0) + sign * l.qty
+                    amtBy[l.itemId] = (amtBy[l.itemId] ?: 0.0) + sign * l.amount
+                }
+            }
             val rows = items.mapNotNull { i ->
-                var q = 0.0; var amt = 0.0
-                inRange.forEach { e -> e.lines.forEach { l ->
-                    if (l.itemId == i.id) when (e.type) {
-                        EntryType.SALE -> { q += l.qty; amt += l.amount }
-                        EntryType.SALES_RETURN -> { q -= l.qty; amt -= l.amount }
-                        else -> {}
-                    }
-                } }
+                val q = qtyBy[i.id] ?: 0.0; val amt = amtBy[i.id] ?: 0.0
                 if (q == 0.0) null else {
                     val cost = q * (avg[i.id] ?: 0.0)
                     tSales += amt; tCost += cost
@@ -157,8 +166,9 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
                 listOf(tn(list.size, "{0} entry", "{0} entries"), "", "", t("Sales {0} | Purchase {1}", f2(sales), f2(purch)), "", ""))
         }
         "partywise" -> {
+            val byParty = inRange.groupBy { it.partyId }
             val rows = Db.parties.sortedBy { it.name.lowercase() }.mapNotNull { p ->
-                val pe = inRange.filter { it.partyId == p.id }
+                val pe = byParty[p.id] ?: emptyList()
                 if (pe.isEmpty()) null else {
                     val s = pe.filter { it.type == EntryType.SALE }.sumOf { it.billTotal } - pe.filter { it.type == EntryType.SALES_RETURN }.sumOf { it.billTotal }
                     val pu = pe.filter { it.type == EntryType.PURCHASE }.sumOf { it.billTotal } - pe.filter { it.type == EntryType.PURCHASE_RETURN }.sumOf { it.billTotal }
@@ -264,20 +274,21 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
             val sale = key == "gstr1"
             val types = if (sale) listOf(EntryType.SALE, EntryType.SALES_RETURN) else listOf(EntryType.PURCHASE, EntryType.PURCHASE_RETURN)
             val list = inRange.filter { it.type in types }.sortedBy { it.date }
-            var tv = 0.0; var ti = 0.0; var tc = 0.0; var tt = 0.0
+            var tv = 0.0; var ti = 0.0; var tc = 0.0; var ts = 0.0; var tt = 0.0
             val rows = list.map { e ->
                 val sign = if (e.type == types[1]) -1.0 else 1.0
                 val p = Db.party(e.partyId)
                 val taxable = sign * e.subtotal; val tax = sign * e.tax
-                val ig = if (e.igst) tax else 0.0; val half = if (e.igst) 0.0 else tax / 2
-                tv += taxable; ti += ig; tc += half; tt += sign * e.billTotal
+                val ig = if (e.igst) tax else 0.0
+                val (cg, sg) = if (e.igst) 0.0 to 0.0 else com.stockbook.app.data.gstHalves(tax)
+                tv += taxable; ti += ig; tc += cg; ts += sg; tt += sign * e.billTotal
                 listOf(e.date.dateStr(), e.numberStr, p?.name ?: "Cash", p?.gstin?.ifBlank { null } ?: if (sale) "B2C" else "-",
-                    f2(taxable), f2(ig), f2(half), f2(half), f2(sign * e.billTotal))
+                    f2(taxable), f2(ig), f2(cg), f2(sg), f2(sign * e.billTotal))
             }
             Report(if (sale) "GST Sales Register (GSTR-1)" else "GST Purchase Register", sub,
                 listOf("Date", "No.", "Party", "GSTIN", "Taxable", "IGST", "CGST", "SGST", "Total"),
                 listOf(1.3f, 0.9f, 1.8f, 1.8f, 1.2f, 1f, 1f, 1f, 1.2f), 4, rows,
-                listOf(tn(rows.size, "{0} bill", "{0} bills"), "", "", "", f2(tv), f2(ti), f2(tc), f2(tc), f2(tt)))
+                listOf(tn(rows.size, "{0} bill", "{0} bills"), "", "", "", f2(tv), f2(ti), f2(tc), f2(ts), f2(tt)))
         }
         "hsn" -> {
             data class H(var qty: Double = 0.0, var taxable: Double = 0.0, var tax: Double = 0.0, var rate: Double = 0.0, var unit: String = "")
@@ -304,7 +315,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
             val inTax = tot(EntryType.PURCHASE) { it.tax } - tot(EntryType.PURCHASE_RETURN) { it.tax }
             val inIgst = inRange.filter { it.igst && it.type == EntryType.PURCHASE }.sumOf { it.tax } - inRange.filter { it.igst && it.type == EntryType.PURCHASE_RETURN }.sumOf { it.tax }
             fun row(n: String, taxable: Double, tax: Double, ig: Double) =
-                listOf(n, f2(taxable), f2(ig), f2((tax - ig) / 2), f2((tax - ig) / 2), f2(tax))
+                com.stockbook.app.data.gstHalves(tax - ig).let { (c, s) -> listOf(n, f2(taxable), f2(ig), f2(c), f2(s), f2(tax)) }
             val rows = listOf(
                 row("3.1 Outward supplies (sales)", outTaxable, outTax, outIgst),
                 row("4. Input tax credit (purchases)", inTaxable, inTax, inIgst),
