@@ -87,15 +87,6 @@ The first build downloads Gradle and libraries, so it needs internet and takes a
 - **Units and GST rates offered:** `DEFAULT_UNITS` and `GST_RATES` in `data/Models.kt`
 - **Bill layout:** `billPdf()` in `util/Pdf.kt`
 
-## Before publishing on Google Play
-
-Full steps in `publish/PUBLISHING.md`. In short:
-
-- Set your own `applicationId` (targetSdk is already 36 / Android 16).
-- Create `keystore.properties` + your upload key; release builds pick it up automatically (otherwise they use the debug key).
-- Build with `gradlew bundleRelease` and upload the `.aab`.
-- **New text in the app:** wrap it in `t("...")` and add the Hindi to `util/Hindi.kt` – `AppLogicTest.everyPhraseHasHindi` fails if you forget.
-
 ## Tests
 
 `gradlew testDebugUnitTest` runs 116 tests in `app/src/test` (no phone needed):
