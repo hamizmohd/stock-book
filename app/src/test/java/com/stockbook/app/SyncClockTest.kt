@@ -140,4 +140,48 @@ class SyncClockTest {
         assertNull("the delete wins on the phone that had the record", onA)
         assertNull("…and on the phone that got the delete first", onB)
     }
+
+    private fun changes(puts: List<Pair<Party, Long>>, dels: List<Pair<String, Long>> = emptyList()) = JSONObject().put("now", real)
+        .put("puts", JSONArray().apply { puts.forEach { (p, at) -> put(JSONObject().put("t", "parties").put("at", at).put("v", p.toJson())) } })
+        .put("dels", JSONArray().apply { dels.forEach { (id, at) -> put(JSONObject().put("t", "parties").put("id", id).put("at", at)) } })
+
+    @Test fun aBatchOfAddsEditsAndDeletesMergesExactly() {
+        phone(a, offset = 0)
+        val t0 = real + 1_000
+        Db.applyChanges(changes((1..50).map { Party(id = "p$it", name = "Party $it", createdAt = 1) to t0 }))
+        assertEquals(50, Db.parties.size)
+        // One batch: edit the odd ones, delete every 5th, add ten new ones, re-add one that the same batch deletes,
+        // and an out-of-date edit that must be ignored.
+        val edits = (1..50 step 2).map { Party(id = "p$it", name = "Edited $it", createdAt = 1) to t0 + 10 }
+        val adds = (51..60).map { Party(id = "p$it", name = "New $it", createdAt = 1) to t0 + 10 }
+        val stale = listOf(Party(id = "p2", name = "Stale", createdAt = 1) to t0 - 500)
+        val dels = (5..50 step 5).map { "p$it" to t0 + 20 } + ("p51" to t0 + 20)
+        val changed = Db.applyChanges(changes(edits + adds + stale, dels))
+        assertEquals(25 + 10 + 11, changed)
+
+        val want = HashMap<String, String>()
+        (1..50).forEach { want["p$it"] = if (it % 2 == 1) "Edited $it" else "Party $it" }
+        (51..60).forEach { want["p$it"] = "New $it" }
+        (5..50 step 5).forEach { want.remove("p$it") }; want.remove("p51")
+        assertEquals(want, Db.parties.associate { it.id to it.name })
+        assertEquals("no record twice", Db.parties.size, Db.parties.map { it.id }.toSet().size)
+        // After a restart the same data is there (the journal recorded the batch).
+        phone(a, offset = 0)
+        assertEquals(want, Db.parties.associate { it.id to it.name })
+    }
+
+    @Test fun aLargeFirstSyncIsQuick() {
+        phone(a, offset = 0)
+        val n = 30_000
+        val all = changes((1..n).map { Party(id = "p$it", name = "Party $it", createdAt = 1) to real + 1 })
+        Db.applyChanges(all, force = true)
+        val t0 = System.nanoTime()
+        // The same 30,000 arrive again with newer stamps (every one is found and replaced), then are all deleted.
+        Db.applyChanges(changes((1..n).map { Party(id = "p$it", name = "Again $it", createdAt = 1) to real + 5 }))
+        Db.applyChanges(changes(emptyList(), (1..n).map { "p$it" to real + 9 }))
+        val ms = (System.nanoTime() - t0) / 1_000_000
+        assertTrue(Db.parties.isEmpty())
+        // Walking the list per record was 30,000 x 30,000 steps twice over; by position it is well under this.
+        assertTrue("merging and deleting $n records took $ms ms", ms < 8_000)
+    }
 }
