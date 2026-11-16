@@ -263,7 +263,7 @@ private fun StaffDialog(s: Staff, onDismiss: () -> Unit) {
     // A stored PIN is a hash: start empty when editing; leaving it empty keeps the old PIN.
     var pin by remember { mutableStateOf(if (Pins.isHashed(s.pin)) "" else s.pin) }
     var role by remember { mutableStateOf(s.role) }
-    val pinTaken = pin.length == 4 && (Pins.matches(pin, Db.settings.pin) || Db.staff.any { it.id != s.id && Pins.matches(pin, it.pin) })
+    val pinTaken = remember(pin) { pin.length == 4 && (Pins.matches(pin, Db.settings.pin) || Db.staff.any { it.id != s.id && Pins.matches(pin, it.pin) }) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color.White, shape = RoundedCornerShape(20.dp),
@@ -364,8 +364,17 @@ fun LockScreen(onUnlock: () -> Unit) {
                                             val typed = pin
                                             val staff = Db.staff.firstOrNull { Pins.matches(typed, it.pin) }
                                             when {
-                                                Pins.matches(typed, Db.settings.pin) -> { Pins.recordSuccess(); ownerIn() }
-                                                staff != null -> { Pins.recordSuccess(); Session.user = staff; onUnlock() }
+                                                Pins.matches(typed, Db.settings.pin) -> {
+                                                    Pins.recordSuccess()
+                                                    // An older, weaker hash is replaced now that the PIN is known to be right.
+                                                    Pins.strengthened(typed, Db.settings.pin)?.let { h -> Db.updateSettings { it.copy(pin = h) } }
+                                                    ownerIn()
+                                                }
+                                                staff != null -> {
+                                                    Pins.recordSuccess()
+                                                    Pins.strengthened(typed, staff.pin)?.let { h -> Db.saveStaff(staff.copy(pin = h)) }
+                                                    Session.user = Db.staff.firstOrNull { it.id == staff.id } ?: staff; onUnlock()
+                                                }
                                                 else -> { Pins.recordFailure(); error = true; pin = "" }
                                             }
                                         }

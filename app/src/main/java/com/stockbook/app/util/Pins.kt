@@ -8,31 +8,63 @@ import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 
 /**
- * PINs are never stored as typed: only a salted, slow hash ("p1:<salt>:<hash>"), so a shared backup file doesn't
- * reveal anyone's PIN. Wrong guesses on the lock screen are rate-limited: after 5 wrong PINs the screen waits
- * 30 s, doubling each further 5 wrong PINs (max 15 min); the count survives restarting the app.
+ * PINs are never stored as typed: only a salted, slow hash ("p2:<rounds>:<salt>:<hash>", PBKDF2-HMAC-SHA256), so a
+ * shared backup file doesn't reveal anyone's PIN at a glance. Wrong guesses on the lock screen are rate-limited:
+ * after 5 wrong PINs the screen waits 30 s, doubling each further 5 wrong PINs (max 15 min); the count survives
+ * restarting the app.
+ *
+ * What this does and doesn't protect: a 4-digit PIN has only 10,000 possibilities, so someone who has a copy of the
+ * data file or a backup can still try them all on a computer; more rounds only make that slower (seconds became
+ * minutes). The PIN is a lock for the app on a shared phone, not encryption of the data.
+ *
+ * Older hashes ("p1:<salt>:<hash>", 12,000 rounds) still open the app and are replaced by a current one the next
+ * time that PIN is typed correctly ([strengthened]).
  */
 object Pins {
-    private const val ITER = 12_000
+    /** Rounds for new hashes: about 0.1 s per try on a phone, eight times the first version's 12,000. */
+    const val ROUNDS = 100_000
+    private const val ROUNDS_V1 = 12_000
     private val rnd = SecureRandom()
 
-    fun isHashed(stored: String) = stored.startsWith("p1:")
+    fun isHashed(stored: String) = stored.startsWith("p1:") || stored.startsWith("p2:")
 
     fun hash(pin: String): String {
-        val salt = ByteArray(12).also { rnd.nextBytes(it) }
-        return "p1:" + b64(salt) + ":" + b64(derive(pin, salt))
+        val salt = ByteArray(16).also { rnd.nextBytes(it) }
+        return "p2:$ROUNDS:" + b64(salt) + ":" + b64(derive(pin, salt, ROUNDS))
     }
+
+    /** Rounds used by a stored hash (0 = not a hash this version understands). */
+    private fun roundsOf(stored: String): Int = when {
+        stored.startsWith("p1:") -> ROUNDS_V1
+        // The count comes from the data file: refuse absurd values instead of hanging the lock screen on them.
+        stored.startsWith("p2:") -> stored.split(':').getOrNull(1)?.toIntOrNull()?.takeIf { it in 1_000..5_000_000 } ?: 0
+        else -> 0
+    }
+
+    /**
+     * Call after [typed] opened [stored]: returns a current-strength hash to store instead when [stored] is an older
+     * or plain one, or null when it is already current.
+     */
+    fun strengthened(typed: String, stored: String): String? =
+        if (stored.startsWith("p2:") && roundsOf(stored) >= ROUNDS) null else hash(typed)
 
     /** True if [typed] is the PIN behind [stored] (also accepts old plain-text PINs until they are converted). */
     fun matches(typed: String, stored: String): Boolean {
         if (stored.isEmpty() || typed.isEmpty()) return false
         if (!isHashed(stored)) return MessageDigest.isEqual(typed.toByteArray(), stored.toByteArray())
-        val p = stored.split(':'); if (p.size != 3) return false
-        return MessageDigest.isEqual(derive(typed, unb64(p[1])), unb64(p[2]))
+        val rounds = roundsOf(stored); if (rounds == 0) return false
+        val p = stored.split(':')
+        // p1:<salt>:<hash>  /  p2:<rounds>:<salt>:<hash>
+        val (salt, hash) = when {
+            stored.startsWith("p1:") && p.size == 3 -> p[1] to p[2]
+            stored.startsWith("p2:") && p.size == 4 -> p[2] to p[3]
+            else -> return false
+        }
+        return runCatching { MessageDigest.isEqual(derive(typed, unb64(salt), rounds), unb64(hash)) }.getOrDefault(false)
     }
 
-    private fun derive(pin: String, salt: ByteArray): ByteArray =
-        SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(PBEKeySpec(pin.toCharArray(), salt, ITER, 256)).encoded
+    private fun derive(pin: String, salt: ByteArray, rounds: Int): ByteArray =
+        SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(PBEKeySpec(pin.toCharArray(), salt, rounds, 256)).encoded
 
     private fun b64(b: ByteArray) = Base64.getEncoder().withoutPadding().encodeToString(b)
     private fun unb64(s: String) = Base64.getDecoder().decode(s)
