@@ -10,6 +10,7 @@ import org.json.JSONObject
 import android.util.Log
 import java.io.File
 import com.stockbook.app.util.money
+import com.stockbook.app.util.t
 import com.stockbook.app.util.dateStr
 import com.stockbook.app.util.q
 import androidx.compose.runtime.mutableIntStateOf
@@ -613,11 +614,26 @@ object Db {
     /**
      * The lock behind the screens. Screens hide what a staff role may not do; these checks make sure that a hidden
      * or forgotten button, or a screen reached another way, still can't change the data. A refused action changes
-     * nothing. Merging from another phone and restoring a backup are not staff actions and are not checked here.
+     * nothing and comes back as [SaveResult.Denied] with the reason; it is also kept in [lastRefusal] so the app shows it
+     * on screen whichever screen asked. Merging from another phone and restoring a backup are not staff actions and are
+     * not checked here.
      */
-    private fun may(allowed: Boolean, action: String): Boolean {
-        if (!allowed) runCatching { Log.w("StockBook", "Refused for role ${Session.role}: $action") }
-        return allowed
+    private fun refuse(allowed: Boolean, action: String): SaveResult.Denied? {
+        if (allowed) return null
+        runCatching { Log.w("StockBook", "Refused for role ${Session.role}: $action") }
+        return denied(t("Your role ({0}) is not allowed to do this. Ask the owner.", Session.role.label))
+    }
+
+    /** A refusal, kept so the app can show it on screen wherever it happened. [seq] tells two equal refusals apart. */
+    class Refusal(val reason: String, val seq: Int)
+
+    var lastRefusal by mutableStateOf<Refusal?>(null)
+        private set
+    private var refusals = 0
+
+    private fun denied(reason: String): SaveResult.Denied {
+        lastRefusal = Refusal(reason, ++refusals)
+        return SaveResult.Denied(reason)
     }
 
     // ---------- mutations ----------
@@ -626,27 +642,28 @@ object Db {
 
     fun selectStore(id: String) = updateSettings { it.copy(currentStoreId = id) }
 
-    fun saveStore(s: Store) { if (!may(Session.canDelete, "save store")) return; stores.upsert(s) { it.id }; save() }
+    fun saveStore(s: Store): SaveResult { refuse(Session.canDelete, "save store")?.let { return it }; stores.upsert(s) { it.id }; save(); return SaveResult.Ok }
 
-    fun deleteStore(id: String) {
-        if (!may(Session.canDelete, "delete store")) return
-        if (stores.size <= 1) return
+    fun deleteStore(id: String): SaveResult {
+        refuse(Session.canDelete, "delete store")?.let { return it }
+        if (stores.size <= 1) return denied(t("The last store can't be deleted"))
         val itemIds = items.filter { it.storeId == id }.map { it.id }.toSet()
         items.removeAll { it.id in itemIds }
         entries.removeAll { it.storeId == id }
         stores.removeAll { it.id == id }
         unlinkOrphanBankLines()
         ensureStore()
+        return SaveResult.Ok
     }
 
-    fun saveCategory(c: Category) { if (!may(Session.canManageItems, "save category")) return; categories.upsert(c) { it.id }; save() }
+    fun saveCategory(c: Category): SaveResult { refuse(Session.canManageItems, "save category")?.let { return it }; categories.upsert(c) { it.id }; save(); return SaveResult.Ok }
 
-    fun saveAccount(a: Account) { if (!may(Session.canSeeMoney, "save account")) return; accounts.upsert(a) { it.id }; save() }
+    fun saveAccount(a: Account): SaveResult { refuse(Session.canSeeMoney, "save account")?.let { return it }; accounts.upsert(a) { it.id }; save(); return SaveResult.Ok }
 
     /** Deletes a bank account; its entries move to Cash in Hand. The two default accounts can't be deleted. */
-    fun deleteAccount(id: String) {
-        if (!may(Session.canSeeMoney, "delete account")) return
-        if (id == CASH_ACCOUNT || id == BANK_ACCOUNT) return
+    fun deleteAccount(id: String): SaveResult {
+        refuse(Session.canSeeMoney, "delete account")?.let { return it }
+        if (id == CASH_ACCOUNT || id == BANK_ACCOUNT) return denied(t("The Cash and Bank accounts that come with the app can't be deleted"))
         accounts.removeAll { it.id == id }
         bankLines.removeAll { it.accountId == id }
         entries.mapInPlace {
@@ -657,20 +674,22 @@ object Db {
             }
         }
         save()
+        return SaveResult.Ok
     }
 
-    fun saveStaff(s: Staff) { if (!may(Session.isOwner, "save staff")) return; staff.upsert(s) { it.id }; save() }
-    fun deleteStaff(id: String) { if (!may(Session.isOwner, "delete staff")) return; staff.removeAll { it.id == id }; save() }
+    fun saveStaff(s: Staff): SaveResult { refuse(Session.isOwner, "save staff")?.let { return it }; staff.upsert(s) { it.id }; save(); return SaveResult.Ok }
+    fun deleteStaff(id: String): SaveResult { refuse(Session.isOwner, "delete staff")?.let { return it }; staff.removeAll { it.id == id }; save(); return SaveResult.Ok }
 
-    fun deleteCategory(id: String) {
-        if (!may(Session.canManageItems, "delete category")) return
+    fun deleteCategory(id: String): SaveResult {
+        refuse(Session.canManageItems, "delete category")?.let { return it }
         categories.removeAll { it.id == id }
         items.mapInPlace { if (it.categoryId == id) it.copy(categoryId = null) else it }
         save()
+        return SaveResult.Ok
     }
 
-    fun saveItem(i: Item) {
-        if (!may(Session.canManageItems, "save item")) return
+    fun saveItem(i: Item): SaveResult {
+        refuse(Session.canManageItems, "save item")?.let { return it }
         items.upsert(i) { it.id }
         // keep line names in sync with renamed items
         val renamed = entries.any { e -> e.lines.any { it.itemId == i.id && it.name != i.name } }
@@ -679,36 +698,39 @@ object Db {
             else e.copy(lines = e.lines.map { if (it.itemId == i.id) it.copy(name = i.name, unit = i.unit) else it })
         }
         save()
+        return SaveResult.Ok
     }
 
-    fun deleteItem(id: String) {
-        if (!may(Session.canDelete, "delete item")) return
+    fun deleteItem(id: String): SaveResult {
+        refuse(Session.canDelete, "delete item")?.let { return it }
         items.removeAll { it.id == id }
         File(imagesDir, "$id.jpg").delete()
         entries.mapInPlace { e -> if (e.lines.any { it.itemId == id }) e.copy(lines = e.lines.filter { it.itemId != id }) else e }
         entries.removeAll { !it.type.noItems && it.lines.isEmpty() }
         unlinkOrphanBankLines()
         save()
+        return SaveResult.Ok
     }
 
-    fun saveParty(p: Party) { if (!may(Session.canManageParties, "save party")) return; parties.upsert(p) { it.id }; save() }
+    fun saveParty(p: Party): SaveResult { refuse(Session.canManageParties, "save party")?.let { return it }; parties.upsert(p) { it.id }; save(); return SaveResult.Ok }
 
-    fun deleteParty(id: String) {
-        if (!may(Session.canDelete, "delete party")) return
+    fun deleteParty(id: String): SaveResult {
+        refuse(Session.canDelete, "delete party")?.let { return it }
         val name = party(id)?.name ?: ""
         entries.filter { it.partyId == id }.forEach { logAudit("delete", it, "${it.numberStr} deleted with party $name", it) }
         parties.removeAll { it.id == id }
         entries.removeAll { it.partyId == id }
         unlinkOrphanBankLines()
         save()
+        return SaveResult.Ok
     }
 
     fun nextNumber(type: EntryType): Int = (entries.filter { it.type.prefix == type.prefix }.maxOfOrNull { it.number } ?: 0) + 1
 
-    fun saveEntry(e: Entry) {
+    fun saveEntry(e: Entry): SaveResult {
         val old = entries.firstOrNull { it.id == e.id }
         // A new bill needs the right to make that kind of bill; changing one needs the right to edit that bill.
-        if (!may(if (old == null) Session.canCreate(e.type) else Session.canEdit(old), "save ${e.type}")) return
+        refuse(if (old == null) Session.canCreate(e.type) else Session.canEdit(old), "save ${e.type}")?.let { return it }
         val isNew = old == null
         val toSave = if (e.number == 0) e.copy(number = nextNumber(e.type)) else e
         entries.upsert(toSave) { it.id }
@@ -720,16 +742,18 @@ object Db {
             if (idx >= 0) entries[idx] = entries[idx].copy(type = EntryType.CHALLAN_BILLED)
         }
         save()
+        return SaveResult.Ok
     }
 
     /**
      * Moves stock from the entry's store to [Entry.otherStoreId]. Items are matched by
      * name in the destination store and created there if missing.
      */
-    fun saveTransfer(out: Entry) {
-        if (!may(Session.canCreate(EntryType.TRANSFER_OUT), "stock transfer")) return
-        val toStore = out.otherStoreId ?: return
-        if (store(toStore) == null || toStore == out.storeId) return
+    fun saveTransfer(out: Entry): SaveResult {
+        refuse(Session.canCreate(EntryType.TRANSFER_OUT), "stock transfer")?.let { return it }
+        val nothing = { denied(t("Nothing was transferred: the other store or the items no longer exist")) }
+        val toStore = out.otherStoreId ?: return nothing()
+        if (store(toStore) == null || toStore == out.storeId) return nothing()
         val inLines = out.lines.mapNotNull { line ->
             val src = items.firstOrNull { it.id == line.itemId } ?: return@mapNotNull null
             val dest = items.firstOrNull { it.storeId == toStore && it.name.equals(src.name, true) }
@@ -737,7 +761,7 @@ object Db {
                     .also { items.add(it) }
             line.copy(itemId = dest.id)
         }
-        if (inLines.isEmpty()) return
+        if (inLines.isEmpty()) return nothing()
         // Only the lines that could be received leave the source store, so both halves always carry the same goods.
         val outE = out.copy(type = EntryType.TRANSFER_OUT, number = nextNumber(EntryType.TRANSFER_OUT),
             lines = out.lines.filter { l -> items.any { it.id == l.itemId } })
@@ -748,6 +772,7 @@ object Db {
         entries.add(outE.copy(linkId = inE.id))
         entries.add(inE)
         save()
+        return SaveResult.Ok
     }
 
     // ---------- bank statement lines ----------
@@ -756,7 +781,7 @@ object Db {
 
     /** Adds statement lines, skipping ones already imported. Returns how many were new. */
     fun addBankLines(lines: List<BankLine>): Int {
-        if (!may(Session.canSeeMoney, "import statement")) return 0
+        if (refuse(Session.canSeeMoney, "import statement") != null) return 0
         val seen = bankLines.map { it.dupKey }.toHashSet()
         val fresh = lines.filter { seen.add(it.dupKey) }
         bankLines.addAll(fresh)
@@ -764,13 +789,13 @@ object Db {
         return fresh.size
     }
 
-    fun updateBankLine(l: BankLine) { if (!may(Session.canSeeMoney, "bank reconciliation")) return; bankLines.upsert(l) { it.id }; save() }
+    fun updateBankLine(l: BankLine): SaveResult { refuse(Session.canSeeMoney, "bank reconciliation")?.let { return it }; bankLines.upsert(l) { it.id }; save(); return SaveResult.Ok }
 
     fun matchBankLine(lineId: String, entryId: String, auto: Boolean = false) {
         bankLine(lineId)?.let { updateBankLine(it.copy(entryId = entryId, ignored = false, auto = auto)) }
     }
 
-    fun clearBankLines(accountId: String) { if (!may(Session.canSeeMoney, "remove statement")) return; bankLines.removeAll { it.accountId == accountId }; save() }
+    fun clearBankLines(accountId: String): SaveResult { refuse(Session.canSeeMoney, "remove statement")?.let { return it }; bankLines.removeAll { it.accountId == accountId }; save(); return SaveResult.Ok }
 
     /**
      * Statement lines whose book entry no longer exists (deleted with its party, item or store, or on another phone)
@@ -785,10 +810,10 @@ object Db {
     /** Entry ids already reconciled with a statement line. */
     fun reconciledIds(): Set<String> = bankLines.mapNotNull { it.entryId }.toHashSet()
 
-    fun deleteEntry(id: String) {
-        if (!may(Session.canDelete, "delete entry")) return
+    fun deleteEntry(id: String): SaveResult {
+        refuse(Session.canDelete, "delete entry")?.let { return it }
         bankLines.mapInPlace { if (it.entryId == id) it.copy(entryId = null, auto = false) else it }
-        val e = entries.firstOrNull { it.id == id } ?: return
+        val e = entries.firstOrNull { it.id == id } ?: return denied(t("This entry no longer exists"))
         logAudit("delete", e, "${e.numberStr} deleted · ${money(e.amount)}", e)
         if (e.type.isTransfer) entries.firstOrNull { it.id == e.linkId }?.let { logAudit("delete", it, "${it.numberStr} deleted (other half of transfer)", it) }
         entries.removeAll { it.id == id || (e.type.isTransfer && it.id == e.linkId) }
@@ -796,11 +821,12 @@ object Db {
         val idx = entries.indexOfFirst { it.id == e.linkId && it.type == EntryType.CHALLAN_BILLED }
         if (idx >= 0 && e.type == EntryType.SALE) entries[idx] = entries[idx].copy(type = EntryType.DELIVERY_CHALLAN)
         save()
+        return SaveResult.Ok
     }
 
     /** Copies items (with 0 opening stock) from another store into the current one. */
     fun copyItems(ids: Collection<String>, toStore: String): Int {
-        if (!may(Session.canManageItems, "copy items")) return 0
+        if (refuse(Session.canManageItems, "copy items") != null) return 0
         var n = 0
         items.filter { it.id in ids }.forEach { src ->
             if (items.none { it.storeId == toStore && it.name.equals(src.name, true) }) {
@@ -860,7 +886,7 @@ object Db {
      * challan as billed again, so stock is never counted on one side only or deducted twice.
      */
     fun restoreDeleted(a: Audit): Boolean {
-        if (!may(Session.canDelete, "restore deleted bill")) return false
+        if (refuse(Session.canDelete, "restore deleted bill") != null) return false
         val back = restorable(a) ?: return false
         val restored = mutableListOf(a to back)
         if (back.type.isTransfer && back.linkId != null && entry(back.linkId) == null) {
@@ -885,12 +911,13 @@ object Db {
 
     // ---------- price lists ----------
 
-    fun savePriceList(p: PriceList) { if (!may(Session.canManageItems, "save price list")) return; priceLists.upsert(p) { it.id }; save() }
-    fun deletePriceList(id: String) {
-        if (!may(Session.canManageItems, "delete price list")) return
+    fun savePriceList(p: PriceList): SaveResult { refuse(Session.canManageItems, "save price list")?.let { return it }; priceLists.upsert(p) { it.id }; save(); return SaveResult.Ok }
+    fun deletePriceList(id: String): SaveResult {
+        refuse(Session.canManageItems, "delete price list")?.let { return it }
         priceLists.removeAll { it.id == id }
         parties.mapInPlace { if (it.priceListId == id) it.copy(priceListId = null) else it }
         save()
+        return SaveResult.Ok
     }
 
     /** Price for [item] on a sale to [party]: party's price list, then wholesale price, then sale price. */
@@ -962,7 +989,7 @@ object Db {
      */
     fun produce(item: Item, qty: Double, date: Long = System.currentTimeMillis(), remark: String = ""): Entry? {
         if (item.bom.isEmpty() || qty <= 0) return null
-        if (!may(Session.canCreate(EntryType.STOCK_IN), "production")) return null
+        if (refuse(Session.canCreate(EntryType.STOCK_IN), "production") != null) return null
         val avg = avgCostMap()
         val raw = item.bom.mapNotNull { b -> item(b.itemId)?.let { r -> EntryLine(r.id, r.name, b.qty * qty, avg[r.id] ?: r.purchasePrice, 0.0, r.unit) } }
         val cost = raw.sumOf { it.amount } / qty

@@ -167,7 +167,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
     if (confirmDelete) ConfirmDialog(t("Delete entry?"),
         if (e.type.isTransfer) "This will delete both sides of the stock transfer and update stock in both stores." else "Stock and party balance will be updated. This can't be undone.",
         onDismiss = { confirmDelete = false },
-    ) { Db.deleteEntry(e.id); nav.back() }
+    ) { if (Db.deleteEntry(e.id).ok) nav.back() }
 }
 
 /** One item on the bill screen: name and line total, then quantity × rate, tax, discount, batch and serials. */

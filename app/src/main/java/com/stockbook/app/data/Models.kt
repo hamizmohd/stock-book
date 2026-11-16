@@ -592,6 +592,16 @@ data class Settings(
 }
 
 
+/**
+ * What a save or delete did. Nothing is changed when it is [Denied]; [Denied.reason] says why, in the app's language,
+ * and is what the user is shown.
+ */
+sealed class SaveResult {
+    object Ok : SaveResult()
+    data class Denied(val reason: String) : SaveResult()
+    val ok: Boolean get() = this is Ok
+}
+
 /** One raw material in an item's bill of materials. */
 data class BomLine(val itemId: String, val qty: Double)
 

@@ -148,10 +148,11 @@ fun PartyEditScreen(nav: NavController, id: String) {
         val dup = Db.parties.any { it.id != base.id && it.name.equals(name.trim(), true) && it.phone == phone.trim() }
         if (dup) { err = "This party already exists"; return }
         val ob = num(opening).let { if (openingReceive) it else -it }
-        Db.saveParty(base.copy(name = name.trim(), phone = phone.trim(), type = type, openingBalance = ob, address = address.trim(), gstin = gstin.trim().uppercase(),
+        val result = Db.saveParty(base.copy(name = name.trim(), phone = phone.trim(), type = type, openingBalance = ob, address = address.trim(), gstin = gstin.trim().uppercase(),
             state = state, city = city.trim(), pincode = pincode.trim(), pan = pan.trim().uppercase(), creditDays = creditDays.toIntOrNull()?.coerceIn(0,
                 365) ?: 0, wholesale = wholesale,
             creditLimit = num(creditLimit).coerceAtLeast(0.0), priceListId = priceList.ifBlank { null }))
+        if (!result.ok) return   // refused: the reason is on screen, the form stays open
         toast(ctx, t("Saved"))
         nav.back()
     }
@@ -211,7 +212,7 @@ fun PartyEditScreen(nav: NavController, id: String) {
     if (confirmDelete) ConfirmDialog(t("Delete party?"),
         t("You will lose all the data of this party, including all of its entries, and will not be able to get it back."),
         onDismiss = { confirmDelete = false },
-    ) { Db.deleteParty(base.id); nav.popBackStack("home", false) }
+    ) { if (Db.deleteParty(base.id).ok) nav.popBackStack("home", false) }
 }
 
 @Composable

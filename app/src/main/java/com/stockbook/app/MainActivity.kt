@@ -115,6 +115,7 @@ fun App() {
     }
     CrashReportDialog()
     SaveErrorDialog()
+    RefusalNotice()
     val nav = rememberNavController()
     fun strArgs(vararg names: String) = names.map { n -> navArgument(n) { type = NavType.StringType; defaultValue = "" } }
 

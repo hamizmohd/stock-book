@@ -286,13 +286,13 @@ fun ItemEditScreen(nav: NavController, id: String) {
             combos.forEach { (sz, c) ->
                 val n = listOf(name.trim(), sz, c).filter { it.isNotBlank() }.joinToString(" - ")
                 if (others.none { it.name.equals(n, true) }) {
-                    Db.saveItem(item.copy(id = newId(), name = n, size = sz, color = c, variantGroup = name.trim(), barcode = "")); made++
+                    if (Db.saveItem(item.copy(id = newId(), name = n, size = sz, color = c, variantGroup = name.trim(), barcode = "")).ok) made++
                 }
             }
             toast(ctx, tn(made, "{0} variant added", "{0} variants added"))
             nav.back(); return
         }
-        Db.saveItem(item)
+        if (!Db.saveItem(item).ok) return   // refused: the reason is on screen, the form stays open
         if (trackSerial && existing == null && openingSerials.isNotBlank() && num(opening) > 0) {
             val sn = openingSerials.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
             // Opening pieces are recorded as a Stock In so each serial is known; opening stock itself stays 0.
@@ -432,5 +432,5 @@ fun ItemEditScreen(nav: NavController, id: String) {
     if (confirmDelete) ConfirmDialog(t("Delete item?"),
         t("You will lose all the data of this item (it will also be removed from its entries) and will not be able to get it back."),
         onDismiss = { confirmDelete = false },
-    ) { Db.deleteItem(base.id); nav.popBackStack("home", false) }
+    ) { if (Db.deleteItem(base.id).ok) nav.popBackStack("home", false) }
 }
