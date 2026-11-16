@@ -16,10 +16,28 @@ class PinSecurityTest {
 
     @Test fun pinsAreHashedAndStillWork() {
         val h = Pins.hash("4821")
-        assertTrue(h.startsWith("p1:")); assertFalse(h.contains("4821"))
+        assertTrue(h.startsWith("p2:${Pins.ROUNDS}:")); assertFalse(h.contains("4821"))
         assertTrue(Pins.matches("4821", h)); assertFalse(Pins.matches("4822", h)); assertFalse(Pins.matches("", h))
         assertNotEquals("same PIN, different salt", h, Pins.hash("4821"))
         assertTrue(Pins.matches("1234", "1234"))  // old plain PIN still opens until converted
+    }
+
+    @Test fun olderHashesStillOpenAndAreStrengthened() {
+        // A hash made by the first version of the app (12,000 rounds), for PIN 4821.
+        val salt = ByteArray(12) { it.toByte() }
+        val v1 = "p1:" + java.util.Base64.getEncoder().withoutPadding().encodeToString(salt) + ":" +
+            java.util.Base64.getEncoder().withoutPadding().encodeToString(javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(javax.crypto.spec.PBEKeySpec("4821".toCharArray(), salt, 12_000, 256)).encoded)
+        assertTrue(Pins.isHashed(v1))
+        assertTrue("an old hash still opens the app", Pins.matches("4821", v1)); assertFalse(Pins.matches("4822", v1))
+        val better = Pins.strengthened("4821", v1)!!
+        assertTrue(better.startsWith("p2:${Pins.ROUNDS}:")); assertTrue(Pins.matches("4821", better))
+        assertNull("a current hash is left alone", Pins.strengthened("4821", better))
+        assertNotNull("a plain old PIN is hashed", Pins.strengthened("1234", "1234"))
+        assertTrue(Pins.ROUNDS >= 100_000)
+        // Damaged or hostile values never match and never hang.
+        for (bad in listOf("p2:", "p2:abc:x:y", "p2:0:AAAA:AAAA", "p2:999999999:AAAA:AAAA", "p2:100000:!!:!!", "p1:only-two", "p3:1:2:3"))
+            assertFalse(bad, Pins.matches("4821", bad))
     }
 
     @Test fun oldPlainPinsAreConvertedAndNeverReachBackups() {
