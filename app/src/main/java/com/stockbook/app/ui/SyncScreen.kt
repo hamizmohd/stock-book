@@ -69,6 +69,10 @@ fun SyncScreen(nav: NavController) {
                 if (isOther) Text(t("Syncs every minute while the app is open. Last sync: {0}",
                     if (s.lastSync > 0) s.lastSync.dateTimeStr() else "-"), fontSize = 12.sp, color = TextMuted)
             }
+            Sync.clockSkewMs?.takeIf { kotlin.math.abs(it) > Sync.SKEW_WARN_MS }?.let { skew ->
+                Text(t("The two phones' clocks differ by about {0} minutes. Turn on automatic date and time on both phones; otherwise an older change can replace a newer one.",
+                    (kotlin.math.abs(skew) + 30_000) / 60_000), fontSize = 13.sp, color = OutRed, fontWeight = FontWeight.Medium)
+            }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (msg.isNotBlank()) Text(msg, fontSize = 13.sp)
             Text(t("Works only inside the shop's Wi-Fi. To check the shop from home you still need a cloud service; this app keeps data on your phones only."),

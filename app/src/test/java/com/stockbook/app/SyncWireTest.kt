@@ -54,6 +54,19 @@ class SyncWireTest {
         val r = background { Sync.syncWith("127.0.0.1", "654321") }
         assertTrue("sync failed: ${r.exceptionOrNull()}", r.isSuccess)
         assertEquals("Rice", Db.items.single().name)
+        // Both ends are this computer, so the measured clock difference is tiny and no warning is due.
+        val skew = r.getOrThrow().skewMs
+        assertNotNull("the clock difference is measured on every sync", skew)
+        assertTrue("skew $skew", kotlin.math.abs(skew!!) < 5_000)
+        assertEquals(skew, Sync.clockSkewMs)
+    }
+
+    @Test fun clockDifferenceIsMeasuredFromTheExchange() {
+        // We sent at 1000 and got the answer at 1200 on our clock; their clock read 61100 in between: one minute ahead.
+        assertEquals(60_000L, Sync.skew(theirWall = 61_100, sentAt = 1_000, receivedAt = 1_200))
+        assertEquals(-3_600_000L, Sync.skew(theirWall = 1_100 - 3_600_000, sentAt = 1_000, receivedAt = 1_200))
+        assertEquals(0L, Sync.skew(theirWall = 1_100, sentAt = 1_000, receivedAt = 1_200))
+        assertTrue(Sync.SKEW_WARN_MS in 30_000L..120_000L)
     }
 
     @Test fun zipBombIsRejectedWithoutCrashing() {
