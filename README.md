@@ -31,6 +31,33 @@ or connect a phone with USB debugging on and run the **Install on connected phon
 
 The first build downloads Gradle and libraries, so it needs internet and takes a few minutes.
 
+## How it fits together
+
+```mermaid
+flowchart TD
+    UI["Screens (ui/)<br/>Jetpack Compose"] -->|"read lists, totals"| DB
+    UI -->|"save / delete → SaveResult"| DB
+    UI --> RULES["BillRules<br/>may this bill be saved?"]
+    RULES --> DB
+    DB["Db (data/Db.kt)<br/>records in memory, cached totals,<br/>role checks, activity log"]
+    DB -->|"append changes"| LOG[("stockbook.log<br/>journal")]
+    DB -->|"every 4,000 changes"| SNAP[("stockbook.json<br/>snapshot")]
+    DB <-->|"changes since last sync"| SYNC["Sync (util/Sync.kt)<br/>encrypted, phone to phone"]
+    SYNC <-->|"shop Wi-Fi"| OTHER["Other shop phones"]
+    DB --> OUT["Reports, PDF bills, Tally / e-invoice exports,<br/>backups (util/)"]
+    IN["Bank statements, item CSV"] --> DB
+```
+
+- **One source of truth.** Everything is in `Db`: immutable records in observable lists, so screens redraw when
+  data changes. Saves and deletes return `SaveResult` (`Ok` or `Denied(reason)`).
+- **Storage.** A snapshot plus an append-only journal; a save writes only what changed. See
+  [docs/DATA_FORMAT.md](docs/DATA_FORMAT.md).
+- **Sync.** Phones exchange changes directly over the shop Wi-Fi, encrypted, with a hybrid logical clock deciding
+  which edit is newer. See [docs/SYNC.md](docs/SYNC.md).
+- **Security.** What is and is not protected: [SECURITY.md](SECURITY.md).
+
+Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Where things are
 
 | File | What it does |
@@ -90,7 +117,7 @@ The first build downloads Gradle and libraries, so it needs internet and takes a
 
 ## Tests
 
-`gradlew testDebugUnitTest` runs 128 tests in `app/src/test` (no phone needed):
+`gradlew testDebugUnitTest` runs 139 tests in `app/src/test` (no phone needed):
 
 - `AppLogicTest` – stock, transfers, challans, GST/IGST, party balances, overdue, cash & bank, profit, batches, every report, CSV import, backup, staff permissions, bank matching, Tally XML balances, e-invoice JSON, Hindi coverage
 - `StatementFormatsTest`, `BankImportTest`, `PdfReadTest` – statement files in every format (samples in `src/test/resources/statements`)
@@ -103,6 +130,7 @@ The first build downloads Gradle and libraries, so it needs internet and takes a
 - `EdgeInputTest` – odd numbers (NaN, Infinity, 1e400, Indian-script digits), paise rounding, lakh grouping, control characters in Tally XML, CSV formula injection, reversed date ranges, broken backups, deleting things in use
 - `PinSecurityTest` – PINs stored only as salted PBKDF2 hashes, old plain PINs converted, guessing slowed down (all 10,000 PINs take over a week)
 - `RulesAndRolesTest` – staff roles enforced where data changes (not only by hidden buttons), every bill rule, and id lookups staying correct and fast with 20,000 bills
+- `SyncClockTest` – two phones with wrong clocks: a later edit wins whatever the clocks say, the clock survives a restart, equal stamps resolve the same on both phones, large merges stay quick
 - `SyncWireTest` – sync over a real socket: wrong code refused and locked out, right code syncs, zip bomb rejected
 - `RegressionTest` – one test per bug fixed in the code review: bank lines of deleted bills, restoring transfers and challan bills, statement amounts, long names on receipts, bills saved during a sync, duplicate bill numbers across phones, storage-full warning and recovery, sync traffic unreadable and tamper-proof on the Wi-Fi
 - `StoreAssetsTest` – makes the Play Store screenshots/icon (only with `STORE_ASSETS=1`)
