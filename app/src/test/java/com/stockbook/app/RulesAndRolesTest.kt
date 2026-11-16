@@ -88,6 +88,35 @@ class RulesAndRolesTest {
         assertTrue(Db.staff.isEmpty())
     }
 
+    @Test fun aRefusalSaysWhyAndIsKeptForTheScreen() {
+        val bill = sale().also { assertSame(SaveResult.Ok, Db.saveEntry(it)) }
+        assertSame(SaveResult.Ok, Db.saveItem(rice.copy(salePrice = 16.0)))
+        assertSame(SaveResult.Ok, Db.saveParty(ravi.copy(phone = "1")))
+
+        login(Role.SALES, "Ramesh")
+        val before = Db.lastRefusal?.seq ?: 0
+        val refused = Db.deleteEntry(bill.id)
+        assertTrue(refused is SaveResult.Denied)
+        val reason = (refused as SaveResult.Denied).reason
+        assertTrue("the reason names the role: $reason", reason.contains(Role.SALES.label))
+        assertEquals(reason, Db.lastRefusal!!.reason)
+        assertEquals("each refusal is a new event for the screen", before + 1, Db.lastRefusal!!.seq)
+        assertFalse(Db.deleteParty(ravi.id).ok); assertFalse(Db.deleteItem(rice.id).ok); assertFalse(Db.saveStaff(Staff(name = "x")).ok)
+        assertFalse(Db.saveEntry(Entry(type = EntryType.PURCHASE, storeId = Db.storeId, lines = listOf(line(rice, 1.0)))).ok)
+        assertTrue("what the role may do still works", Db.saveEntry(sale()).ok)
+        assertEquals(before + 5, Db.lastRefusal!!.seq)
+        // Functions that return a count or a flag record the refusal too.
+        assertEquals(0, Db.copyItems(listOf(rice.id), "elsewhere")); assertEquals(before + 6, Db.lastRefusal!!.seq)
+
+        Session.user = null
+        // Refusals that are not about roles also say why.
+        assertTrue((Db.deleteStore(Db.storeId) as SaveResult.Denied).reason.contains("last store"))
+        assertTrue((Db.deleteAccount(CASH_ACCOUNT) as SaveResult.Denied).reason.contains("Cash"))
+        assertTrue((Db.deleteEntry("no-such-bill") as SaveResult.Denied).reason.contains("no longer exists"))
+        assertFalse(Db.saveTransfer(Entry(type = EntryType.TRANSFER_OUT, storeId = Db.storeId, otherStoreId = "gone", lines = listOf(line(rice, 1.0)))).ok)
+        assertSame(SaveResult.Ok, Db.deleteEntry(bill.id))
+    }
+
     // ---------- bill rules ----------
 
     private fun stop(r: BillRules.Result): String = (r as? BillRules.Result.Stop)?.message ?: fail("expected a refusal, got $r").let { "" }

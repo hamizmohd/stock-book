@@ -183,11 +183,10 @@ fun EntryEditScreen(nav: NavController, typeName: String, editId: String, partyI
         if (saving) return
         saving = true
         val before = Db.stockMap()
-        val saved = if (type == EntryType.TRANSFER_OUT && editing == null) {
-            Db.saveTransfer(draft); null
-        } else {
-            Db.saveEntry(draft); draft.id
-        }
+        val transfer = type == EntryType.TRANSFER_OUT && editing == null
+        // Refused (the reason is shown on screen): stay on the bill so nothing typed is lost.
+        if (!(if (transfer) Db.saveTransfer(draft) else Db.saveEntry(draft)).ok) { saving = false; return }
+        val saved = if (transfer) null else draft.id
         notifyLowStock(ctx, before)
         if (bankLine != null && saved != null) Db.matchBankLine(bankLine.id, saved)
         toast(ctx, t("Saved successfully"))

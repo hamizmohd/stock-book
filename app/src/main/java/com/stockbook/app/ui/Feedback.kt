@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -103,6 +104,20 @@ fun SaveErrorDialog() {
         confirmButton = { TextButton(onClick = { Db.retrySave() }) { Text(t("Try again")) } },
         dismissButton = { TextButton(onClick = { closedAt = Db.saveFailures }) { Text(t("Close")) } },
     )
+}
+
+/**
+ * Shows every refused save or delete (a staff role that may not do it, the last store, …) as a short message,
+ * whichever screen asked for it, so a refusal is never silent.
+ */
+@Composable
+fun RefusalNotice() {
+    val ctx = LocalContext.current
+    val refusal = Db.lastRefusal
+    var shown by rememberSaveable { mutableIntStateOf(Db.lastRefusal?.seq ?: 0) }
+    LaunchedEffect(refusal?.seq) {
+        if (refusal != null && refusal.seq > shown) { shown = refusal.seq; com.stockbook.app.util.toast(ctx, refusal.reason) }
+    }
 }
 
 private val Int.dp get() = Dp(this.toFloat())
