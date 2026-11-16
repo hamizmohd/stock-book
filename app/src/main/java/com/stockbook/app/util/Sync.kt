@@ -1,6 +1,9 @@
 package com.stockbook.app.util
 
 import android.os.Handler
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import android.os.Looper
 import com.stockbook.app.data.Db
 import org.json.JSONObject
@@ -64,6 +67,18 @@ object Sync {
 
     val serverRunning: Boolean get() = server?.isClosed == false
 
+    /**
+     * How far the other phone's clock was from this phone's at the last sync, in milliseconds (positive = theirs is
+     * ahead), or null before the first sync. When two phones edit the same record between syncs the later stamp wins,
+     * so a clock that is minutes off can let the older edit win; the sync screen warns above [SKEW_WARN_MS].
+     */
+    var clockSkewMs by mutableStateOf<Long?>(null)
+        private set
+    const val SKEW_WARN_MS = 60_000L
+
+    /** The other phone's clock minus ours; [sentAt]..[receivedAt] is our clock around the exchange (their reading is taken as the middle). */
+    fun skew(theirWall: Long, sentAt: Long, receivedAt: Long): Long = theirWall - (sentAt + receivedAt) / 2
+
     // ---------- main phone ----------
 
     /** Wrong pairing codes in a row; after 5 the main phone stops answering for a while (stops code guessing). */
@@ -113,16 +128,18 @@ object Sync {
         ch.write(JSONObject().put("ok", true).put("proof", ch.proof("server", code)).toString())
 
         val req = JSONObject(ch.read())
+        val received = Db.wallClock()
         val reply = onMain {
+            if (req.has("wall")) clockSkewMs = skew(req.optLong("wall"), received, received)
             req.optJSONObject("changes")?.let { Db.applyChanges(it) }
             Db.changesSince(req.optLong("since", 0))
         }
-        ch.write(JSONObject().put("ok", true).put("changes", reply).toString())
+        ch.write(JSONObject().put("ok", true).put("changes", reply).put("wall", Db.wallClock()).toString())
     }
 
     // ---------- other phones ----------
 
-    data class Outcome(val sent: Int, val received: Int)
+    data class Outcome(val sent: Int, val received: Int, val skewMs: Long? = null)
 
     /** Two-way sync with the main phone at [host]. Call off the main thread. */
     fun syncWith(host: String, code: String): Outcome = syncVia(host, PORT, code)
@@ -152,11 +169,14 @@ object Sync {
             welcome.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
             if (!ch.proves("server", pin, welcome.optString("proof"))) error("the other phone does not know the pairing code")
 
-            ch.write(JSONObject().put("since", since).put("changes", mine).toString())
+            val sentAt = Db.wallClock()
+            ch.write(JSONObject().put("since", since).put("changes", mine).put("wall", sentAt).toString())
             val reply = JSONObject(ch.read())
             reply.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
             val theirs = reply.getJSONObject("changes")
+            val skewMs = if (reply.has("wall")) skew(reply.optLong("wall"), sentAt, Db.wallClock()) else null
             val got = onMain {
+                clockSkewMs = skewMs
                 val n = Db.applyChanges(theirs, force = fresh)
                 if (fresh) Db.dropEmptyLocalStores()
                 // Only what was packed at [myNow] has been sent. A bill saved while the sync was on the wire is newer
@@ -165,7 +185,7 @@ object Sync {
                 Db.updateSettings { it.copy(lastSync = myNow, peerClock = theirs.optLong("now")) }
                 n
             }
-            return Outcome(mine.getJSONArray("puts").length() + mine.getJSONArray("dels").length(), got)
+            return Outcome(mine.getJSONArray("puts").length() + mine.getJSONArray("dels").length(), got, skewMs)
         }
     }
 

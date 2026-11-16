@@ -93,6 +93,11 @@ object Db {
             priceLists.replace(l("priceLists")); audits.replace(l("audits"))
             stamps.putAll(data.stamps); tombs.putAll(data.tombs)
         }
+        // The clock carries on from the newest stamp on disk (ours or one received from another phone), so a
+        // restart can't make this phone stamp new edits earlier than records it already holds.
+        lastClock = 0L
+        stamps.values.forEach { observe(maxOf(it[0], it[1])) }; tombs.values.forEach { observe(maxOf(it[0], it[1])) }
+        observe(settings.lastSync)
         markAllWritten()
         ensureStore()
         Pins.upgradeStored()
@@ -427,8 +432,20 @@ object Db {
     /** Deleted records, same layout, so a delete on one phone also deletes on the other. */
     private val tombs = HashMap<String, LongArray>()
     private var lastClock = 0L
+
+    /** This phone's own clock. Tests replace it to act as a phone whose clock is wrong. */
+    var wallClock: () -> Long = { System.currentTimeMillis() }
     /** Strictly increasing milliseconds, so two changes never share a stamp. */
-    fun clock(): Long { val n = maxOf(System.currentTimeMillis(), lastClock + 1); lastClock = n; return n }
+    fun clock(): Long { val n = maxOf(wallClock(), lastClock + 1); lastClock = n; return n }
+
+    /**
+     * The hybrid part of the clock: every stamp seen from another phone moves this phone's clock past it. An edit
+     * made here after a sync is therefore always "newer" than everything received in that sync, whatever the two
+     * phones' own clocks say. Without this, a phone whose clock ran an hour fast kept winning for an hour:
+     * the other phone's later corrections were stamped earlier and were thrown away.
+     * (Edits made on two phones between syncs still go by each phone's clock; see Sync.clockSkewMs.)
+     */
+    private fun observe(stamp: Long) { if (stamp > lastClock) lastClock = stamp }
 
     /** Records changed on this phone (or received from others) after [since], for sending to another phone. */
     fun changesSince(since: Long): JSONObject {
@@ -444,8 +461,15 @@ object Db {
         return JSONObject().put("now", clock()).put("puts", puts).put("dels", dels)
     }
 
-    /** Merges changes from another phone: for each record the newer edit wins. Returns how many records changed here. */
+    /**
+     * Merges changes from another phone: for each record the newer edit wins. Returns how many records changed here.
+     * Two edits with exactly the same stamp are settled the same way on every phone (a delete beats an edit;
+     * between two edits the one whose text sorts higher wins), so phones can't end up disagreeing.
+     */
     fun applyChanges(o: JSONObject, force: Boolean = false): Int {
+        // Move our clock past everything the other phone has stamped before stamping anything ourselves.
+        o.optJSONArray("puts")?.let { a -> for (i in 0 until a.length()) observe(a.optJSONObject(i)?.optLong("at") ?: 0L) }
+        o.optJSONArray("dels")?.let { a -> for (i in 0 until a.length()) observe(a.optJSONObject(i)?.optLong("at") ?: 0L) }
         val now = clock()
         val ops = ArrayList<String>()
         var n = 0
@@ -455,10 +479,13 @@ object Db {
             for (i in 0 until a.length()) {
                 val c = a.getJSONObject(i); val t = byName[c.optString("t")] ?: continue
                 val v = c.optJSONObject("v") ?: continue; val id = v.optString("id"); val k = "${t.name}/$id"; val at = c.optLong("at")
-                val exists = t.list().any { t.id(it) == id }
-                if (!force && exists && at <= localAt(k)) continue
+                val mine = t.list().firstOrNull { t.id(it) == id }
+                val exists = mine != null
+                if (!force && exists && at < localAt(k)) continue
                 if (!force && !exists && tombs[k]?.let { it[0] >= at } == true) continue
                 val obj = runCatching { t.from(v) }.getOrNull() ?: continue
+                // Same stamp on both phones: keep the copy whose text sorts higher (identical copies change nothing).
+                if (!force && mine != null && at == localAt(k) && t.json(obj).toString() <= t.json(mine).toString()) continue
                 @Suppress("UNCHECKED_CAST") val list = t.list() as MutableList<Any>
                 val idx = list.indexOfFirst { t.id(it) == id }
                 if (idx >= 0) list[idx] = obj else list.add(obj)
@@ -471,7 +498,7 @@ object Db {
             for (i in 0 until a.length()) {
                 val c = a.getJSONObject(i); val t = byName[c.optString("t")] ?: continue
                 val id = c.optString("id"); val k = "${t.name}/$id"; val at = c.optLong("at")
-                if (!force && at <= (stamps[k]?.get(0) ?: -1)) continue
+                if (!force && at < (stamps[k]?.get(0) ?: -1)) continue   // on an exact tie the delete wins, on every phone
                 @Suppress("UNCHECKED_CAST") val list = t.list() as MutableList<Any>
                 val idx = list.indexOfFirst { t.id(it) == id }
                 if (idx >= 0) { list.removeAt(idx); n++ }
@@ -525,8 +552,11 @@ object Db {
 
     /** After joining: drop this phone's own blank default store(s) now that the main phone's stores are here. */
     fun dropEmptyLocalStores() {
+        // Only this phone's own blank store goes, and only when the main phone's stores are here to replace it.
+        // (Removing every unused store emptied the list, and crashed, when the main phone had no items or bills yet.)
         val used = (items.map { it.storeId } + entries.map { it.storeId }).toHashSet()
-        if (stores.size > 1) stores.removeAll { it.id !in used && stores.size > 1 }
+        val own = settings.currentStoreId
+        if (stores.size > 1 && own !in used) stores.removeAll { it.id == own }
         if (stores.none { it.id == settings.currentStoreId }) settings = settings.copy(currentStoreId = stores.first().id)
         save()
     }
