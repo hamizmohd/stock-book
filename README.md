@@ -142,3 +142,7 @@ Each test class runs in its own JVM (`forkEvery = 1`) so one heavy UI test can't
 Known limits of the simulator (not app bugs): PDF *writing* (bills/reports) can't run in Robolectric, so check those on a phone;
 and a focused text box inside a pop-up never "settles" under Robolectric (proved with a plain Material dialog and no app code),
 so the monkey test doesn't type inside pop-ups.
+
+## Licence
+
+Proprietary, all rights reserved. See [LICENSE](LICENSE). Third-party libraries keep their own licences.

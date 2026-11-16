@@ -24,6 +24,8 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - Bills that got the same number on two phones are renumbered after a sync.
 - PIN hashes use 100,000 PBKDF2 rounds; older hashes are upgraded when the PIN is next typed.
 - GitHub Actions workflow running tests, lint and a debug build.
+- Release builds are minified and resource-shrunk (about 15 MB to 5 MB), with keep rules in `app/proguard-rules.pro`.
+- LICENSE file (proprietary, all rights reserved).
 
 ### Changed
 - Sync merges find records by position instead of scanning lists (large first syncs are much faster).
