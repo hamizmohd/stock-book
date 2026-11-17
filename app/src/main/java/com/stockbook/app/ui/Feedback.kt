@@ -20,6 +20,7 @@ import java.io.PrintWriter
 import java.io.StringWriter
 import androidx.compose.ui.unit.Dp
 import java.util.Date
+import androidx.core.net.toUri
 
 /** Saves the error when the app crashes, so the shop owner can send it to you on the next start. */
 object CrashLog {
@@ -58,8 +59,8 @@ fun sendFeedback(ctx: Context) {
 
 fun rateApp(ctx: Context) {
     val id = ctx.packageName
-    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$id"))) }
-        .onFailure { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$id"))) } }
+    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, "market://details?id=$id".toUri())) }
+        .onFailure { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=$id".toUri())) } }
 }
 
 /** Shown once after a crash: offers to send the saved error report. */

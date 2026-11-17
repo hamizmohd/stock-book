@@ -32,12 +32,24 @@ fun inr(v: Double): String {
 fun money(v: Double): String = (if (v < -0.004) "-" else "") + Db.settings.currency + inr(abs(v))
 fun moneyAbs(v: Double): String = money(abs(v))
 
-private val dateFmt = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
-private val dateTimeFmt = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault())
+// Date formats follow the phone's language. They are made again only when the language changes (lists format
+// thousands of dates, so a new formatter per date would be slow); fixing them once at start-up kept the old
+// language after the phone's language was changed while the app was open.
+private var fmtLocale: Locale? = null
+private lateinit var dateFmt: SimpleDateFormat
+private lateinit var dateTimeFmt: SimpleDateFormat
 private val fileFmt = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US)
 
-fun Long.dateStr(): String = dateFmt.format(Date(this))
-fun Long.dateTimeStr(): String = dateTimeFmt.format(Date(this))
+@Synchronized private fun formats(): Pair<SimpleDateFormat, SimpleDateFormat> {
+    val l = Locale.getDefault()
+    if (l != fmtLocale) {
+        dateFmt = SimpleDateFormat("dd MMM yyyy", l); dateTimeFmt = SimpleDateFormat("dd MMM yyyy, hh:mm a", l); fmtLocale = l
+    }
+    return dateFmt to dateTimeFmt
+}
+
+fun Long.dateStr(): String = formats().first.format(Date(this))
+fun Long.dateTimeStr(): String = formats().second.format(Date(this))
 fun fileStamp(): String = fileFmt.format(Date())
 
 /**

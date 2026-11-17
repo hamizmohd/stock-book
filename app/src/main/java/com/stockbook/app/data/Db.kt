@@ -780,7 +780,7 @@ object Db {
         val toSave = if (e.number == 0) e.copy(number = nextNumber(e.type)) else e
         entries.upsert(toSave) { it.id }
         if (isNew) logAudit("add", toSave, "${toSave.numberStr} added · ${money(toSave.amount)}")
-        else if (old != null && old != toSave) logAudit("edit", toSave, "${toSave.numberStr} changed: ${changeSummary(old, toSave)}", old)
+        else if (old != toSave) logAudit("edit", toSave, "${toSave.numberStr} changed: ${changeSummary(old, toSave)}", old)
         // A sale made from a delivery challan: the challan stops counting stock so it isn't deducted twice.
         if (isNew && e.type == EntryType.SALE) {
             val idx = entries.indexOfFirst { it.id == e.linkId && it.type == EntryType.DELIVERY_CHALLAN }

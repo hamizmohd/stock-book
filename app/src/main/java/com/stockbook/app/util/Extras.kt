@@ -43,7 +43,7 @@ fun notifyLowStock(ctx: Context, before: Map<String, Double>) {
     }
     if (newlyLow.isEmpty()) return
     val nm = ctx.getSystemService(NotificationManager::class.java)
-    if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
+    if (nm.getNotificationChannel(CHANNEL) == null) {
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Low stock alerts", NotificationManager.IMPORTANCE_DEFAULT))
     }
     val open = PendingIntent.getActivity(

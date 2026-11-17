@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.exifinterface.media.ExifInterface
 import com.stockbook.app.data.Db
 import java.io.File
+import androidx.core.graphics.createBitmap
 
 /** Item photos live in <app files>/images/<itemId>.jpg, resized to at most 1000 px. */
 object Photos {
@@ -41,7 +42,7 @@ object Photos {
         }.getOrDefault(0f)
         val rotated = if (rotation != 0f) Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(rotation) }, true) else bmp
         // Transparent PNGs (logos, signatures) would turn black as JPEG: put them on white first.
-        val upright = Bitmap.createBitmap(rotated.width, rotated.height, Bitmap.Config.ARGB_8888).also { out ->
+        val upright = createBitmap(rotated.width, rotated.height).also { out ->
             android.graphics.Canvas(out).apply { drawColor(android.graphics.Color.WHITE); drawBitmap(rotated, 0f, 0f, null) }
         }
         Db.imagesDir.mkdirs()

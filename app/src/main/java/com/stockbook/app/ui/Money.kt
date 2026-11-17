@@ -329,7 +329,7 @@ fun LockScreen(onUnlock: () -> Unit) {
     }
     val bio = Db.settings.bioUnlock && Db.settings.pin.isNotEmpty() && activity != null && biometricAvailable(ctx)
     fun ownerIn() { Session.user = null; onUnlock() }
-    LaunchedEffect(Unit) { if (bio && activity != null) askFingerprint(activity) { ownerIn() } }
+    LaunchedEffect(Unit) { if (bio) askFingerprint(activity) { ownerIn() } }
 
     Column(
         Modifier.fillMaxSize().background(Brand).systemBarsPadding().padding(32.dp),

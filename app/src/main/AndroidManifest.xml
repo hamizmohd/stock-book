@@ -35,9 +35,13 @@
             </intent-filter>
         </activity>
 
+        <!-- The scanner library locks its screen to landscape. This lets it turn with the phone. Android 16+ ignores
+             orientation settings on large screens only; on phones the library's landscape lock would still apply,
+             so the override stays (hence the DiscouragedApi warning is silenced here). -->
         <activity
             android:name="com.journeyapps.barcodescanner.CaptureActivity"
             android:screenOrientation="fullSensor"
+            tools:ignore="DiscouragedApi"
             tools:replace="screenOrientation" />
 
         <provider

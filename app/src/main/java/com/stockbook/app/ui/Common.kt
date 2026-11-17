@@ -47,6 +47,7 @@ import com.stockbook.app.util.localToUtcPick
 import com.stockbook.app.util.startOfDay
 import com.stockbook.app.util.utcPickToLocal
 import androidx.compose.ui.semantics.Role
+import android.annotation.SuppressLint
 
 // ---------- theme: "the modern bahi-khata" ----------
 // Deep indigo ink and a marigold accent, from the red-and-gold ledger books Indian shops have always kept,
@@ -319,6 +320,8 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedLabelColor = Brand, cursorColor = Brand, unfocusedLabelColor = TextMuted,
 )
 
+// Fills the width unless the caller passes its own modifier: every form in the app relies on that default.
+@SuppressLint("ModifierParameter")
 @Composable
 fun Field(
     value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier.fillMaxWidth(),
@@ -338,6 +341,8 @@ fun Field(
 }
 
 /** A read-only field that opens a picker when tapped. */
+// Fills the width unless the caller passes its own modifier: every form in the app relies on that default.
+@SuppressLint("ModifierParameter")
 @Composable
 fun PickField(label: String, value: String, modifier: Modifier = Modifier.fillMaxWidth(), onClick: () -> Unit) {
     Box(modifier) {

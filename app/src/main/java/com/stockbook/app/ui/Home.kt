@@ -42,6 +42,7 @@ import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 
 fun isLow(i: Item, stock: Double) = if (i.lowStock > 0) stock <= i.lowStock else stock <= 0
 
@@ -255,7 +256,7 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
                     StatBox(t("Total Purchase"), money(purchase), Modifier.weight(1f), icon = Icons.Default.LocalShipping)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatBox(t("Profit"), money(profit), Modifier.weight(1f), if (profit >= 0) InGreen else OutRed, Icons.Default.TrendingUp)
+                    StatBox(t("Profit"), money(profit), Modifier.weight(1f), if (profit >= 0) InGreen else OutRed, Icons.AutoMirrored.Filled.TrendingUp)
                     StatBox(t("Entries"), es.size.toString(), Modifier.weight(1f), icon = Icons.Default.Receipt)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

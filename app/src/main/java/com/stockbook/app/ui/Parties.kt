@@ -35,6 +35,8 @@ import com.stockbook.app.Routes
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import kotlin.math.abs
+import androidx.core.net.toUri
+import androidx.compose.material.icons.automirrored.filled.Chat
 
 @Composable
 fun PartiesTab(nav: NavController) {
@@ -262,15 +264,15 @@ fun PartyDetailScreen(nav: NavController, id: String) {
                     if (p.phone.isNotBlank()) FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         // Tablets without a phone or SMS app have nothing to open these: do nothing instead of crashing.
                         AssistChip(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_DIAL,
-                            Uri.parse("tel:${p.phone}"))) } }, label = { Text(t("Call")) }, leadingIcon = { Icon(Icons.Default.Call, null, Modifier.size(16.dp)) })
+                            "tel:${p.phone}".toUri())) } }, label = { Text(t("Call")) }, leadingIcon = { Icon(Icons.Default.Call, null, Modifier.size(16.dp)) })
                         if (abs(balance) > 0.004) {
                             AssistChip(onClick = {
                                 val digits = p.phone.filter { it.isDigit() }.let { if (it.length == 10) "91$it" else it }
-                                runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits?text=" + Uri.encode(reminderText())))) }
+                                runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, ("https://wa.me/$digits?text=" + Uri.encode(reminderText())).toUri())) }
                                     .onFailure { toast(ctx, t("WhatsApp is not installed")) }
-                            }, label = { Text(t("WhatsApp Reminder")) }, leadingIcon = { Icon(Icons.Default.Chat, null, Modifier.size(16.dp)) })
+                            }, label = { Text(t("WhatsApp Reminder")) }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.Chat, null, Modifier.size(16.dp)) })
                             AssistChip(onClick = {
-                                runCatching { ctx.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${p.phone}")).putExtra("sms_body", reminderText())) }
+                                runCatching { ctx.startActivity(Intent(Intent.ACTION_SENDTO, "smsto:${p.phone}".toUri()).putExtra("sms_body", reminderText())) }
                             }, label = { Text(t("SMS")) }, leadingIcon = { Icon(Icons.Default.Sms, null, Modifier.size(16.dp)) })
                         }
                     }

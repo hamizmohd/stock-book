@@ -1,5 +1,6 @@
 package com.stockbook.app.util
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -12,6 +13,7 @@ import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import androidx.core.net.toUri
 
 /**
  * Daily automatic backup. Runs when the app is opened and the last backup is older than ~20 hours.
@@ -41,6 +43,9 @@ object AutoBackup {
         return err
     }
 
+    // Lint's Recycle check reports the backup-folder stream as never closed, but it is closed by use{} (lint does not
+    // follow use{} on a nullable stream). Nothing else in this function opens a resource.
+    @SuppressLint("Recycle")
     private fun write(ctx: Context, json: String): String? {
         val name = "StockBook_auto_" + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) + ".json"
         var err: String? = null
@@ -51,7 +56,7 @@ object AutoBackup {
         }.onFailure { err = "Phone backup failed: ${it.message}" }
         val folder = Db.settings.backupFolder
         if (folder.isNotBlank()) runCatching {
-            val tree = Uri.parse(folder)
+            val tree = folder.toUri()
             val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
             val doc = DocumentsContract.createDocument(ctx.contentResolver, parent, "application/json", name)
                 ?: error("could not create file")

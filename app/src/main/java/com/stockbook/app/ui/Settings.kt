@@ -40,6 +40,11 @@ import com.stockbook.app.Routes
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import java.io.File
+import androidx.core.net.toUri
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.Notes
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 
 @Composable
 fun SettingsTab(nav: NavController) {
@@ -108,14 +113,14 @@ fun SettingsTab(nav: NavController) {
             SettingRow(Icons.Default.Group, t("Staff & Roles"), staffSummary, { nav.navigate(Routes.STAFF) })
         }
         item { SettingRow(Icons.Default.Assessment, t("Reports"), t("Stock, sales, profit, party & day book reports"), { nav.navigate(Routes.REPORTS) }) }
-        if (Session.canSeeReports) item { SettingRow(Icons.Default.MenuBook, t("Accounts"),
+        if (Session.canSeeReports) item { SettingRow(Icons.AutoMirrored.Filled.MenuBook, t("Accounts"),
             t("Ledgers, trial balance, balance sheet"), { nav.navigate(Routes.ACCOUNTS) }) }
         if (Session.canDelete) item { SettingRow(Icons.Default.History, t("Activity log & recycle bin"),
             t("Who added, changed or deleted bills; restore deleted bills"), { nav.navigate(Routes.ACTIVITY) }) }
         if (Session.canManageItems) item { SettingRow(Icons.Default.Sell, t("Price lists"), t("Special rates for some customers"), { nav.navigate(Routes.PRICE_LISTS) }) }
         if (Session.canSettings) item { SettingRow(Icons.Default.Wifi, t("Sync shop phones"),
             t("Use Stock Book on 2 or more phones on the same Wi-Fi"), { nav.navigate(Routes.SYNC) }) }
-        item { SettingRow(Icons.Default.ReceiptLong, t("Bill Settings"), t("Business details, bank / UPI and footer on bills"), { nav.navigate(Routes.BUSINESS) }) }
+        item { SettingRow(Icons.AutoMirrored.Filled.ReceiptLong, t("Bill Settings"), t("Business details, bank / UPI and footer on bills"), { nav.navigate(Routes.BUSINESS) }) }
         item { HorizontalDivider(); SectionTitle(t("App Settings")) }
         item { SettingRow(Icons.Default.Language, t("Language"), (LANGUAGES.firstOrNull { it.first == s.language } ?: LANGUAGES.first()).second, { langDlg = true }) }
         item { SettingRow(Icons.Default.CurrencyRupee, t("Currency"), s.currency, { currencyDlg = true }) }
@@ -126,7 +131,7 @@ fun SettingsTab(nav: NavController) {
             }
         }
         item {
-            SettingRow(Icons.Default.Notes, t("Remark field"), t("Show remark / note on entries"), { Db.updateSettings { it.copy(showRemark = !it.showRemark) } }) {
+            SettingRow(Icons.AutoMirrored.Filled.Notes, t("Remark field"), t("Show remark / note on entries"), { Db.updateSettings { it.copy(showRemark = !it.showRemark) } }) {
                 Switch(s.showRemark, { v -> Db.updateSettings { it.copy(showRemark = v) } })
             }
         }
@@ -138,11 +143,12 @@ fun SettingsTab(nav: NavController) {
         }
         item {
             SettingRow(Icons.Default.NotificationsActive, t("Low stock alerts"), t("Phone notification when an item runs low"), {
-                if (!s.lowStockAlert && !canNotify(ctx) && android.os.Build.VERSION.SDK_INT >= 33) notifyPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                // canNotify() is always true before Android 13, so the permission is only asked for where it exists.
+                if (!s.lowStockAlert && !canNotify(ctx)) notifyPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                 else Db.updateSettings { it.copy(lowStockAlert = !it.lowStockAlert) }
             }) {
                 Switch(s.lowStockAlert && canNotify(ctx), { v ->
-                    if (v && !canNotify(ctx) && android.os.Build.VERSION.SDK_INT >= 33) notifyPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    if (v && !canNotify(ctx)) notifyPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                     else Db.updateSettings { it.copy(lowStockAlert = v) }
                 })
             }
@@ -161,7 +167,7 @@ fun SettingsTab(nav: NavController) {
                 Switch(s.bioUnlock, { v -> Db.updateSettings { it.copy(bioUnlock = v) } })
             }
         }
-        if (Session.lockEnabled) item { SettingRow(Icons.Default.Logout, t("Lock app now"), t("Ask for PIN again (switch user)"), { Session.lock() }) }
+        if (Session.lockEnabled) item { SettingRow(Icons.AutoMirrored.Filled.Logout, t("Lock app now"), t("Ask for PIN again (switch user)"), { Session.lock() }) }
         item {
             SettingRow(Icons.Default.Print, t("Thermal Printer"), if (s.printerAddress.isBlank()) "Bluetooth 58 mm / 80 mm receipt printer"
                 else "${s.printerName} · ${if (s.printerChars >= 48) "80 mm" else "58 mm"}", { printerDlg = true })
@@ -183,7 +189,7 @@ fun SettingsTab(nav: NavController) {
         }
         item {
             SettingRow(Icons.Default.Folder, t("Choose backup folder"), if (s.backupFolder.isBlank()) "Pick e.g. Download/StockBook so backups survive uninstall"
-                else (android.net.Uri.parse(s.backupFolder).lastPathSegment ?: "Folder chosen"), { folderPicker.launch(null) })
+                else (s.backupFolder.toUri().lastPathSegment ?: "Folder chosen"), { folderPicker.launch(null) })
         }
         item { SettingRow(Icons.Default.History, t("Restore automatic backup"), t("Last 7 daily backups on this phone"), { autoList = true }) }
         item { SettingRow(Icons.Default.Backup, t("Back up to Google Drive now"),
@@ -286,7 +292,7 @@ private fun StaffSettingsTab() {
             Text(Session.role.description, fontSize = 13.sp, color = TextMuted)
         }
         Button(onClick = { Session.lock() }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-            Icon(Icons.Default.Logout, null); Spacer(Modifier.width(8.dp)); Text(t("Lock app / switch user"))
+            Icon(Icons.AutoMirrored.Filled.Logout, null); Spacer(Modifier.width(8.dp)); Text(t("Lock app / switch user"))
         }
         Text(t("Ask the owner for settings, reports or backup."), fontSize = 13.sp, color = TextMuted)
     }

@@ -40,6 +40,7 @@ import com.stockbook.app.Routes
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import java.io.File
+import androidx.compose.material.icons.automirrored.filled.Send
 
 // Report list, one report on screen, and the table that scrolls sideways when a report is wide.
 
@@ -50,7 +51,7 @@ fun ReportsScreen(nav: NavController) {
             item {
                 InfoCard(Modifier.fillMaxWidth().clickable { nav.navigate(Routes.CA_EXPORT) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Send, null, tint = Brand)
+                        Icon(Icons.AutoMirrored.Filled.Send, null, tint = Brand)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(t("Send to CA / Tally / e-Invoice"), fontWeight = FontWeight.SemiBold)
