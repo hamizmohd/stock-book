@@ -4,10 +4,6 @@ Stock Book is proprietary software (see [LICENSE](LICENSE)). **Outside contribut
 open pull requests. Bug reports are welcome as issues. The rest of this page is for the owner and anyone working on
 the code with the owner's permission.
 
-Stock Book is proprietary software (see [LICENSE](LICENSE)). **Outside contributions are not accepted:** please don't
-open pull requests. Bug reports are welcome as issues. The rest of this page is for the owner and anyone working on
-the code with the owner's permission.
-
 ## Work rule
 
 - One change per branch and pull request. Keep commits small.

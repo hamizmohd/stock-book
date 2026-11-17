@@ -27,6 +27,7 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
   current AndroidX libraries, Robolectric 4.18, current GitHub Actions. Android lint reports no issues.
 - Code style: ktlint (120-character lines) runs in CI; all code reformatted. Short conditions, assignments and
   if/else values the formatter had split over several lines are back on one line.
+- CI also builds the release APK, so a broken R8 keep rule fails CI. CONTRIBUTING.md no longer repeats its notice.
 - CI builds with JDK 21, the same version the release builds are made and tested with (it used JDK 17).
 - The ktlint setup no longer uses a Gradle feature that Gradle 10 removes.
 - `util/Backup.kt` is now `util/AutoBackup.kt` and `util/Printer.kt` is now `util/ThermalPrinter.kt`.
