@@ -218,6 +218,16 @@ class RulesAndRolesTest {
         assertTrue(voucher.lines.none { it.ledger == com.stockbook.app.util.TallyExport.ROUND })
     }
 
+    @Test fun balancesAddUpExactlyInPaise() {
+        // 10,000 payments of 10 paise: as Double this summed to 1000.0000000001588.
+        val list = (1..10_000).map { Entry(id = "r$it", type = EntryType.PAYMENT_IN, number = it, storeId = Db.storeId, partyId = ravi.id, paid = 0.10) }
+        Db.applyChanges(JSONObject().put("now", 1).put("dels", JSONArray())
+            .put("puts", JSONArray().apply { list.forEach { put(JSONObject().put("t", "entries").put("at", 1).put("v", it.toJson())) } }), force = true)
+        assertEquals("cash went up by exactly 1,000", 1000.0, Db.accountBalance(Db.account(CASH_ACCOUNT)!!), 0.0)
+        assertEquals("party balance went down by exactly 1,000", -1000.0, Db.partyBalance(Db.party(ravi.id)!!), 0.0)
+        assertEquals(1000L * 100, toPaise(1000.0)); assertEquals(268L, toPaise(2.675)); assertEquals(-268L, toPaise(-2.675))
+    }
+
     // ---------- lookups ----------
 
     @Test fun lookupsAlwaysMatchTheLists() {

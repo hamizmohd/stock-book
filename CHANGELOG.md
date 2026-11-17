@@ -28,6 +28,7 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved).
 
 ### Changed
+- Party and cash/bank balances are added up in whole paise, so thousands of small amounts no longer drift.
 - Sync merges find records by position instead of scanning lists (large first syncs are much faster).
 - Bill rules moved out of the bill screen into `data/BillRules.kt`.
 

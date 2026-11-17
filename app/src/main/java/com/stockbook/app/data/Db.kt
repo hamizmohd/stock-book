@@ -1131,11 +1131,14 @@ object Db {
 
     fun partyBalance(p: Party): Double = partyBalances()[p.id] ?: p.openingBalance
 
+    // Balances are added up in whole paise (Long), not in Double: summing thousands of amounts like 0.10 as
+    // floating point drifts (10,000 x 0.10 came to 1000.0000000001588). Every amount is first rounded to paise
+    // with the same rule the bills use.
     private val partyMemo = Memo {
-        val m = HashMap<String, Double>()
-        parties.forEach { m[it.id] = it.openingBalance }
-        entries.forEach { e -> e.partyId?.let { pid -> m[pid]?.let { m[pid] = it + e.partyDelta } } }
-        m as Map<String, Double>
+        val m = HashMap<String, Long>()
+        parties.forEach { m[it.id] = toPaise(it.openingBalance) }
+        entries.forEach { e -> e.partyId?.let { pid -> m[pid]?.let { m[pid] = it + toPaise(e.partyDelta) } } }
+        m.mapValues { it.value / 100.0 }
     }
 
     fun partyBalances(): Map<String, Double> = partyMemo.get(rev)
@@ -1182,15 +1185,16 @@ object Db {
     }
 
     private val accountMemo = Memo {
-        val m = HashMap<String, Double>()
-        accounts.forEach { m[it.id] = it.openingBalance }
+        val m = HashMap<String, Long>()
+        accounts.forEach { m[it.id] = toPaise(it.openingBalance) }
         entries.forEach { e ->
             if (e.type == EntryType.CONTRA) {
-                m[e.accountId]?.let { m[e.accountId] = it - e.paid }
-                e.toAccountId?.let { to -> m[to]?.let { m[to] = it + e.paid } }
-            } else m[e.accountId]?.let { m[e.accountId] = it + e.cashDelta }
+                val moved = toPaise(e.paid)
+                m[e.accountId]?.let { m[e.accountId] = it - moved }
+                e.toAccountId?.let { to -> m[to]?.let { m[to] = it + moved } }
+            } else m[e.accountId]?.let { m[e.accountId] = it + toPaise(e.cashDelta) }
         }
-        m as Map<String, Double>
+        m.mapValues { it.value / 100.0 }
     }
 
     fun accountBalance(a: Account): Double = accountMemo.get(rev)[a.id] ?: a.openingBalance
