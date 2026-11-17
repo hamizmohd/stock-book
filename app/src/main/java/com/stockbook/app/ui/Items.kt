@@ -85,7 +85,7 @@ fun ItemsTab(nav: NavController) {
                         close(); importLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/vnd.ms-excel", "*/*"))
                     })
                     DropdownMenuItem(text = { Text(t("Get import template")) }, leadingIcon = { Icon(Icons.Default.Description, null) }, onClick = {
-                        close(); shareFile(ctx, itemTemplateCsv(ctx), "text/csv", "Save or send template")
+                        close(); shareFile(ctx, "text/csv", "Save or send template") { itemTemplateCsv(ctx) }
                     })
                 }
                 DropdownMenuItem(text = { Text(t("Print barcode labels")) }, leadingIcon = { Icon(Icons.Default.QrCode, null) },
