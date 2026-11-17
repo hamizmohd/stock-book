@@ -13,6 +13,8 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - A save refused by the data layer (staff role, last store, missing store) no longer reports "Saved".
 
 ### Added
+- `Paise` (`data/Paise.kt`): money as whole paise with exact sums and the bills' one rounding rule (half away from
+  zero). First step of storing all money as paise; the money fields still use Double for now.
 - Golden test (`GoldenReportsTest`): a fixed sample shop (2 stores, 40 items, 30 parties, about 600 entries of every
   type, bank lines) writes every report, the books, all balances, stock, loyalty points, Tally XML and e-invoice /
   e-way bill JSON to text and compares it with `golden/shop.txt`, so a refactor that changes any number fails.
