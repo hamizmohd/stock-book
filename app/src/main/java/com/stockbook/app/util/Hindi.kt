@@ -909,4 +909,16 @@ val HINDI: Map<String, String> = mapOf(
         "कुछ ट्रांसफ़र नहीं हुआ: दूसरा स्टोर या आइटम अब मौजूद नहीं हैं",
     "The two phones' clocks differ by about {0} minutes. Turn on automatic date and time on both phones; otherwise an older change can replace a newer one." to
         "दोनों फ़ोन की घड़ी में लगभग {0} मिनट का फ़र्क है। दोनों फ़ोन में तारीख और समय \"अपने-आप\" पर रखें; वरना पुराना बदलाव नए बदलाव की जगह ले सकता है।",
+    "Backup password" to "बैकअप पासवर्ड",
+    "On: a backup can be restored only with the password" to "चालू: बैकअप सिर्फ़ पासवर्ड से वापस लाया जा सकता है",
+    "Off: anyone with a backup file can read it" to "बंद: जिसके पास बैकअप फ़ाइल है, वह उसे पढ़ सकता है",
+    "New backups are locked with this password. Without it they can't be restored, so keep it safe." to "नए बैकअप इस पासवर्ड से बंद होंगे। इसके बिना वे वापस नहीं लाए जा सकते, इसलिए इसे संभालकर रखें।",
+    "Password (at least 6 characters)" to "पासवर्ड (कम से कम 6 अक्षर)",
+    "Type it again" to "फिर से लिखें",
+    "Passwords don't match" to "पासवर्ड मेल नहीं खाते",
+    "Backup password set" to "बैकअप पासवर्ड लग गया",
+    "Backup password removed" to "बैकअप पासवर्ड हटा दिया गया",
+    "Remove password" to "पासवर्ड हटाएँ",
+    "This backup is locked. Type its backup password." to "यह बैकअप बंद है। इसका बैकअप पासवर्ड लिखें।",
+    "Wrong backup password" to "गलत बैकअप पासवर्ड",
 )

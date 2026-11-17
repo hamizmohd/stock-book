@@ -582,6 +582,8 @@ data class Settings(
     val autoBackup: Boolean = true,
     /** Folder picked by the user (content:// tree) for daily backups; survives uninstall. */
     val backupFolder: String = "",
+    /** Key for password-protected backups, as "salt:key" (BackupCrypto); empty: backups are not protected. */
+    val backupKey: String = "",
     val lastAutoBackup: Long = 0,
     /** Bill design: "classic", "modern" or "simple". */
     val billTheme: String = "classic",
@@ -613,6 +615,7 @@ data class Settings(
             bioUnlock,
         ).put("lowStockAlert", lowStockAlert).put("showQrOnBill", showQrOnBill)
         .put("printerAddress", printerAddress).put("printerName", printerName).put("printerChars", printerChars)
+        .put("backupKey", backupKey)
         .put("autoBackup", autoBackup).put("backupFolder", backupFolder).put("lastAutoBackup", lastAutoBackup)
         .put("businessName", businessName).put("ownerName", ownerName).put("phone", phone).put("email", email)
         .put("address", address).put("gstin", gstin).put("upi", upi).put("bankDetails", bankDetails)
@@ -659,6 +662,7 @@ data class Settings(
             printerChars = o.optInt("printerChars", 32),
             autoBackup = o.optBoolean("autoBackup", true),
             backupFolder = o.optString("backupFolder"),
+            backupKey = o.optString("backupKey"),
             lastAutoBackup = o.optLong("lastAutoBackup", 0),
             billTheme = o.optString("billTheme", "classic"),
             roundOff = o.optBoolean("roundOff", true),

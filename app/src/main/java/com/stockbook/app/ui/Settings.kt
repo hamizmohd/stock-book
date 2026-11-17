@@ -62,6 +62,7 @@ fun SettingsTab(nav: NavController) {
     var langDlg by remember { mutableStateOf(false) }
     var pinDlg by remember { mutableStateOf(false) }
     var restoreBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var backupPwDlg by remember { mutableStateOf(false) }
     var printerDlg by remember { mutableStateOf(false) }
     var autoList by remember { mutableStateOf(false) }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -412,6 +413,18 @@ fun SettingsTab(nav: NavController) {
         }
         item {
             SettingRow(
+                Icons.Default.Lock,
+                t("Backup password"),
+                if (s.backupKey.isNotBlank()) {
+                    t("On: a backup can be restored only with the password")
+                } else {
+                    t("Off: anyone with a backup file can read it")
+                },
+                { backupPwDlg = true },
+            )
+        }
+        item {
+            SettingRow(
                 Icons.Default.Restore,
                 t("Restore from backup"),
                 t("From Google Drive, Downloads or WhatsApp (.zip or .json)"),
@@ -492,18 +505,23 @@ fun SettingsTab(nav: NavController) {
             }.onSuccess { restoreBytes = it }.onFailure { toast(ctx, t("Could not read backup")) }
         }
     }
+    if (backupPwDlg) BackupPasswordDialog { backupPwDlg = false }
     restoreBytes?.let { bytes ->
-        ConfirmDialog(
-            t("Restore backup?"),
-            t("All current data on this phone will be replaced by the backup. Take a backup first if unsure."),
-            t("Restore"),
-            onDismiss = { restoreBytes = null },
-        ) {
-            runCatching {
-                AutoBackup.restoreAny(bytes)
-            }.onSuccess {
-                toast(ctx, t("Data restored"))
-            }.onFailure { toast(ctx, t("This is not a Stock Book backup file")) }
+        if (BackupCrypto.isLocked(bytes)) {
+            LockedRestoreDialog(bytes) { restoreBytes = null }
+        } else {
+            ConfirmDialog(
+                t("Restore backup?"),
+                t("All current data on this phone will be replaced by the backup. Take a backup first if unsure."),
+                t("Restore"),
+                onDismiss = { restoreBytes = null },
+            ) {
+                runCatching {
+                    AutoBackup.restoreAny(bytes)
+                }.onSuccess {
+                    toast(ctx, t("Data restored"))
+                }.onFailure { toast(ctx, t("This is not a Stock Book backup file")) }
+            }
         }
     }
 }
@@ -599,6 +617,116 @@ private fun StaffSettingsTab() {
         }
         Text(t("Ask the owner for settings, reports or backup."), fontSize = 13.sp, color = TextMuted)
     }
+}
+
+/** Sets, changes or removes the password that locks backup files. */
+@Composable
+private fun BackupPasswordDialog(onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val hasKey = Db.settings.backupKey.isNotBlank()
+    var pw by remember { mutableStateOf("") }
+    var again by remember { mutableStateOf("") }
+    val mismatch = again.isNotEmpty() && again != pw
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(t("Backup password")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    t("New backups are locked with this password. Without it they can't be restored, so keep it safe."),
+                    fontSize = 13.sp,
+                )
+                OutlinedTextField(
+                    pw,
+                    { pw = it },
+                    label = { Text(t("Password (at least 6 characters)")) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    again,
+                    { again = it },
+                    label = { Text(t("Type it again")) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    isError = mismatch,
+                )
+                if (mismatch) Text(t("Passwords don't match"), color = OutRed, fontSize = 12.sp)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = pw.length >= BackupCrypto.MIN_PASSWORD && pw == again,
+                onClick = {
+                    Db.updateSettings { it.copy(backupKey = BackupCrypto.newStoredKey(pw)) }
+                    toast(ctx, t("Backup password set"))
+                    onDismiss()
+                },
+            ) { Text(t("Save")) }
+        },
+        dismissButton = {
+            Row {
+                if (hasKey) {
+                    TextButton(onClick = {
+                        Db.updateSettings { it.copy(backupKey = "") }
+                        toast(ctx, t("Backup password removed"))
+                        onDismiss()
+                    }) { Text(t("Remove password")) }
+                }
+                TextButton(onClick = onDismiss) { Text(t("Cancel")) }
+            }
+        },
+    )
+}
+
+/** Restoring a backup locked with a backup password: asks for it, and says plainly when it is wrong. */
+@Composable
+private fun LockedRestoreDialog(bytes: ByteArray, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    var pw by remember { mutableStateOf("") }
+    var wrong by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(t("Restore backup?")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(t("All current data on this phone will be replaced by the backup. Take a backup first if unsure."))
+                Text(t("This backup is locked. Type its backup password."), fontWeight = FontWeight.SemiBold)
+                OutlinedTextField(
+                    pw,
+                    {
+                        pw = it
+                        wrong = false
+                    },
+                    label = { Text(t("Backup password")) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    isError = wrong,
+                )
+                if (wrong) Text(t("Wrong backup password"), color = OutRed, fontSize = 12.sp)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = pw.isNotEmpty(), onClick = {
+                runCatching { AutoBackup.restoreAny(bytes, pw) }
+                    .onSuccess {
+                        toast(ctx, t("Data restored"))
+                        onDismiss()
+                    }.onFailure { e ->
+                        if (e is BackupCrypto.WrongPassword) {
+                            wrong = true
+                        } else {
+                            toast(ctx, t("This is not a Stock Book backup file"))
+                            onDismiss()
+                        }
+                    }
+            }) { Text(t("Restore")) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
+    )
 }
 
 @Composable
