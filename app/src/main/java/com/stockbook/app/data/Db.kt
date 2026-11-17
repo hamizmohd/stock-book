@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import com.stockbook.app.data.storage.FileShopStorage
+import com.stockbook.app.data.storage.ShopStorage
 import com.stockbook.app.data.sync.HybridClock
 import com.stockbook.app.util.Pins
 import com.stockbook.app.util.dateStr
@@ -28,9 +30,8 @@ import java.util.concurrent.Executors
  * a half-written last line (power cut) is skipped.
  */
 object Db {
-    private var file: File? = null
-    private var journal: File? = null
-    private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "db-writer").apply { isDaemon = true } }
+    /** Where the data is kept (files on the phone; memory in some tests). Set when the data is opened. */
+    private var storage: ShopStorage? = null
 
     /** Bumped on every change; cached totals (stock, balances…) are recomputed only when it moves. */
     private var rev by mutableIntStateOf(0)
@@ -52,9 +53,11 @@ object Db {
         private set
 
     /** Loads synchronously (tests, small data). */
-    fun init(dir: File) {
-        if (file != null) return
-        apply(dir, read(dir))
+    fun init(dir: File) = init(FileShopStorage(dir))
+
+    fun init(s: ShopStorage) {
+        if (storage != null) return
+        apply(s, read(s))
     }
 
     /** Everything read from disk, already turned into app records (done off the main thread). */
@@ -69,25 +72,23 @@ object Db {
      * Reads and parses the data files on all CPU cores; call on a background thread.
      * If the files can't be read they are kept aside (never overwritten) and the app starts empty.
      */
-    fun read(dir: File): Loaded? {
-        val snap = File(dir, "stockbook.json")
-        val log = File(dir, "stockbook.log")
-        return try {
-            load(snap, log)
-        } catch (e: Throwable) {
-            val tag = System.currentTimeMillis()
-            runCatching { if (snap.exists()) snap.copyTo(File(dir, "stockbook.json.unreadable-$tag")) }
-            runCatching { if (log.exists()) log.copyTo(File(dir, "stockbook.log.unreadable-$tag")) }
-            null
-        }
+    fun read(dir: File): Loaded? = read(FileShopStorage(dir))
+
+    fun read(s: ShopStorage): Loaded? = try {
+        load(s)
+    } catch (e: Throwable) {
+        s.keepUnreadable()
+        null
     }
 
     /** Puts data read by [read] into memory. Call on the main thread (only swaps lists, no parsing). */
+    fun apply(dir: File, data: Loaded?, showNow: Boolean = true) = apply(FileShopStorage(dir), data, showNow)
+
+    /** As [apply], for data read from any storage. */
     @Suppress("UNCHECKED_CAST")
-    fun apply(dir: File, data: Loaded?, showNow: Boolean = true) {
-        if (ready || file != null) return
-        file = File(dir, "stockbook.json")
-        journal = File(dir, "stockbook.log")
+    fun apply(s: ShopStorage, data: Loaded?, showNow: Boolean = true) {
+        if (ready || storage != null) return
+        storage = s
         stamps.clear()
         tombs.clear()
         if (data != null) {
@@ -146,7 +147,7 @@ object Db {
 
     /** Lets the screens appear (after [apply] with showNow = false). */
     fun show() {
-        if (file != null) ready = true
+        if (storage != null) ready = true
     }
 
     /** Runs [f] over [list] on all cores, keeping order. */
@@ -171,8 +172,8 @@ object Db {
         val changedAt: Long,
     )
 
-    private fun load(snap: File, log: File): Loaded? {
-        if (!snap.exists() && !log.exists()) return null
+    private fun load(s: ShopStorage): Loaded? {
+        if (!s.hasData()) return null
         val byName = tableDefs.associateBy { it.name }
         val tables = LinkedHashMap<String, LinkedHashMap<String, Any>>().apply {
             TABLES.forEach { put(it, LinkedHashMap()) }
@@ -186,8 +187,8 @@ object Db {
             }
         }
 
-        if (snap.exists() && snap.length() > 0) {
-            val text = snap.readText()
+        val text = s.readSnapshot()
+        if (text != null) {
             val firstLine = text.substringBefore('\n')
             val v3 = runCatching { JSONObject(firstLine).optInt("version") == 3 }.getOrDefault(false)
             if (!v3) {
@@ -227,37 +228,33 @@ object Db {
                 }
             }
         }
-        if (log.exists() && log.length() > 0) {
-            log.bufferedReader().useLines { lines ->
-                lines.forEach { line ->
-                    val op = runCatching { JSONObject(line) }.getOrNull() ?: return@forEach // torn last line
-                    val t = op.optString("t")
-                    val at = op.optLong("at", 0)
-                    val seq = op.optLong("seq", at)
-                    when (op.optString("op")) {
-                        "put" -> {
-                            val def = byName[t] ?: return@forEach
-                            val obj = runCatching { def.from(op.getJSONObject("v")) }.getOrNull() ?: return@forEach
-                            val id = def.id(obj)
-                            tables.getValue(t)[id] = obj
-                            if (at > 0) {
-                                st["$t/$id"] = longArrayOf(at, seq)
-                                tb.remove("$t/$id")
-                            }
-                        }
-
-                        "del" -> {
-                            val id = op.optString("id")
-                            tables[t]?.remove(id)
-                            if (at > 0) {
-                                tb["$t/$id"] = longArrayOf(at, seq)
-                                st.remove("$t/$id")
-                            }
-                        }
-
-                        "settings" -> op.optJSONObject("v")?.let { settings = Settings.from(it) }
+        s.readJournal { line ->
+            val op = runCatching { JSONObject(line) }.getOrNull() ?: return@readJournal // torn last line
+            val t = op.optString("t")
+            val at = op.optLong("at", 0)
+            val seq = op.optLong("seq", at)
+            when (op.optString("op")) {
+                "put" -> {
+                    val def = byName[t] ?: return@readJournal
+                    val obj = runCatching { def.from(op.getJSONObject("v")) }.getOrNull() ?: return@readJournal
+                    val id = def.id(obj)
+                    tables.getValue(t)[id] = obj
+                    if (at > 0) {
+                        st["$t/$id"] = longArrayOf(at, seq)
+                        tb.remove("$t/$id")
                     }
                 }
+
+                "del" -> {
+                    val id = op.optString("id")
+                    tables[t]?.remove(id)
+                    if (at > 0) {
+                        tb["$t/$id"] = longArrayOf(at, seq)
+                        st.remove("$t/$id")
+                    }
+                }
+
+                "settings" -> op.optJSONObject("v")?.let { settings = Settings.from(it) }
             }
         }
         return Loaded(settings, tables.mapValues { it.value.values }, st, tb)
@@ -284,7 +281,7 @@ object Db {
     }
 
     /** Folder for item photos, next to the data file. */
-    val imagesDir: File get() = File(file?.parentFile ?: File("."), "images")
+    val imagesDir: File get() = File(storage?.dir ?: File("."), "images")
 
     val currentStore: Store get() = stores.firstOrNull { it.id == settings.currentStoreId } ?: stores.first()
     val storeId: String get() = currentStore.id
@@ -362,15 +359,17 @@ object Db {
     }
 
     /** Tests: forget what is in memory and load again from [dir], as after an app restart. */
-    fun reopen(dir: File) {
+    fun reopen(dir: File) = reopen(FileShopStorage(dir))
+
+    /** Tests: as [reopen], from any storage. */
+    fun reopen(s: ShopStorage) {
         flush()
-        file = null
-        journal = null
+        storage = null
         ready = false
         rewriteAll = false
         saveError = null
         fromJson(JSONObject())
-        init(dir)
+        init(s)
     }
 
     // ---------- journal ----------
@@ -443,15 +442,6 @@ object Db {
         save()
     }
 
-    private fun appendJournal(j: File, text: String) {
-        io.execute {
-            try {
-                j.appendText(text)
-            } catch (e: Throwable) {
-                writeFailed(e)
-            }
-        }
-    }
     private const val COMPACT_AFTER = 4000
 
     private fun markAllWritten() {
@@ -460,13 +450,13 @@ object Db {
             written[t.name] = HashMap<String, Any>().also { m -> t.list().forEach { m[t.id(it)] = it } }
         }
         writtenSettings = settings
-        journalLines = journal?.takeIf { it.exists() }?.let { f -> f.bufferedReader().useLines { it.count() } } ?: 0
+        journalLines = storage?.journalLineCount() ?: 0
     }
 
     /** Records what changed since the last save and writes it in the background. */
     fun save() {
         rev++
-        if (file == null) return
+        if (storage == null) return
         val now = clock()
         val ops = ArrayList<String>()
         tableDefs.forEach { t ->
@@ -503,11 +493,9 @@ object Db {
             rewriteAll = false
             journalLines = 0
             val snap = snapshotLists()
-            io.execute { writeSnapshot(snap) }
+            writeSnapshot(snap)
         } else {
-            val text = ops.joinToString("\n", postfix = "\n")
-            val j = journal ?: return
-            appendJournal(j, text)
+            storage?.append(ops.joinToString("\n", postfix = "\n"), ::writeFailed)
         }
     }
 
@@ -556,20 +544,14 @@ object Db {
     }
 
     private fun writeSnapshot(make: () -> String) {
-        val f = file ?: return
-        try {
-            val tmp = File(f.parentFile, f.name + ".tmp")
-            tmp.writeText(make())
-            if (!tmp.renameTo(f)) {
-                f.delete()
-                if (!tmp.renameTo(f)) error("could not replace the data file")
+        storage?.writeSnapshot(make) { e ->
+            if (e == null) {
+                // Everything is on disk again (unless another write failed while this one ran).
+                if (!rewriteAll) saveError = null
+            } else {
+                // The changes of this save were not appended to the journal either: write everything again next time.
+                writeFailed(e)
             }
-            journal?.writeText("")
-            // Everything is on disk again (unless another write failed while this one ran).
-            if (!rewriteAll) saveError = null
-        } catch (e: Throwable) {
-            // The changes of this save were not appended to the journal either: write everything again next time.
-            writeFailed(e)
         }
     }
 
@@ -734,10 +716,10 @@ object Db {
             @Suppress("UNCHECKED_CAST")
             (t.list() as SnapshotStateList<Any>).replace(list)
         }
-        val j = journal
-        if (ops.isNotEmpty() && j != null) {
+        val st = storage
+        if (ops.isNotEmpty() && st != null) {
             journalLines += ops.size
-            appendJournal(j, ops.joinToString("\n", postfix = "\n"))
+            st.append(ops.joinToString("\n", postfix = "\n"), ::writeFailed)
         }
         renumberDuplicates()
         unlinkOrphanBankLines()
@@ -803,8 +785,7 @@ object Db {
 
     /** Waits until everything is on disk (before a backup copy or in tests). */
     fun flush() {
-        if (file == null) return
-        io.submit { }.get()
+        storage?.flush()
     }
 
     // ---------- cached totals ----------
