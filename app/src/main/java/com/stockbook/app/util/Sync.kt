@@ -132,9 +132,7 @@ object Sync {
         val out = DataOutputStream(s.getOutputStream())
         val hello = JSONObject(readPlain(inp))
         if (hello.optString("magic") != MAGIC) return
-        if (System.currentTimeMillis() <
-            lockedUntil
-        ) {
+        if (System.currentTimeMillis() < lockedUntil) {
             writePlain(out, JSONObject().put("error", "too many wrong codes, try again in 10 minutes").toString())
             return
         }
@@ -147,9 +145,7 @@ object Sync {
         val proof = JSONObject(ch.read()).optString("proof")
         if (code.isBlank() || !ch.proves("client", code, proof)) {
             Thread.sleep(1_000) // slow down guessing
-            if (failures.incrementAndGet() >=
-                5
-            ) {
+            if (failures.incrementAndGet() >= 5) {
                 lockedUntil = System.currentTimeMillis() + 10 * 60_000L
                 failures.set(0)
             }
@@ -375,9 +371,7 @@ object Sync {
             var total = 0L
             while (true) {
                 val r = z.read(buf)
-                if (r <
-                    0
-                ) {
+                if (r < 0) {
                     break
                 }
                 total += r

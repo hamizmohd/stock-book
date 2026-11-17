@@ -46,9 +46,7 @@ fun ItemsTab(nav: NavController) {
     var sort by rememberSaveable { mutableIntStateOf(0) }
     val scan = rememberScanner { code ->
         val m = Db.storeItems().firstOrNull { it.barcode == code }
-        if (m !=
-            null
-        ) {
+        if (m != null) {
             nav.navigate(Routes.itemDetail(m.id))
         } else {
             q = code
@@ -93,9 +91,7 @@ fun ItemsTab(nav: NavController) {
                         s,
                     ->
                     DropdownMenuItem(text = { Text(s) }, leadingIcon = {
-                        if (sort ==
-                            i
-                        ) {
+                        if (sort == i) {
                             Icon(Icons.Default.Check, null)
                         }
                     }, onClick = {
@@ -155,9 +151,7 @@ fun ItemsTab(nav: NavController) {
                         },
                     )
                 }
-                if (Db.stores.size > 1 &&
-                    Session.canManageItems
-                ) {
+                if (Db.stores.size > 1 && Session.canManageItems) {
                     DropdownMenuItem(
                         text = { Text(t("Copy items from another store")) },
                         leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
@@ -207,13 +201,7 @@ fun ItemsTab(nav: NavController) {
             )
             Db.categories.sortedBy { it.name.lowercase() }.forEach { c ->
                 FilterChip(selected = cat == c.id, onClick = {
-                    cat = if (cat ==
-                        c.id
-                    ) {
-                        ""
-                    } else {
-                        c.id
-                    }
+                    cat = if (cat == c.id) "" else c.id
                 }, label = { Text(c.name) })
             }
             AssistChip(
@@ -265,9 +253,7 @@ fun ItemsTab(nav: NavController) {
 fun ItemThumb(i: Item, size: Int = 44) {
     val v = Photos.version.intValue
     val bmp = remember(i.id, v) { Photos.load(i.id, size * 3)?.asImageBitmap() }
-    if (bmp !=
-        null
-    ) {
+    if (bmp != null) {
         Image(bmp, i.name, Modifier.size(size.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
     } else {
         LetterChip(i.name)
@@ -430,25 +416,18 @@ fun ItemEditScreen(nav: NavController, id: String) {
             return
         }
         if (others.any { it.name.equals(name.trim(), true) }) {
-            nameErr =
-                "This store already has an item with this name"
+            nameErr = "This store already has an item with this name"
             return
         }
-        if (barcode.isNotBlank() &&
-            others.any { it.barcode == barcode.trim() }
-        ) {
+        if (barcode.isNotBlank() && others.any { it.barcode == barcode.trim() }) {
             barErr = "This barcode already exists"
             return
         }
-        if (hasSec &&
-            (secUnit.isBlank() || num(conversion) <= 0)
-        ) {
+        if (hasSec && (secUnit.isBlank() || num(conversion) <= 0)) {
             toast(ctx, t("Enter secondary unit and a valid conversion rate"))
             return
         }
-        if (hasSec &&
-            secUnit.equals(unit, true)
-        ) {
+        if (hasSec && secUnit.equals(unit, true)) {
             toast(ctx, t("Secondary unit can't be same as primary unit"))
             return
         }
@@ -464,15 +443,9 @@ fun ItemEditScreen(nav: NavController, id: String) {
             salePrice = num(sale), wholesalePrice = num(wholesale), mrp = num(mrp), gst = gst, hsn = hsn.trim(),
             barcode = barcode.trim(), openingStock = num(opening), lowStock = num(low), location = location.trim(),
             trackBatch = trackBatch, openingBatch = if (trackBatch) openingBatch.trim() else "",
-            openingExpiry = if (trackBatch) {
-                openingExpiry
-            } else {
-                0L
-            },
+            openingExpiry = if (trackBatch) openingExpiry else 0L,
             cess = num(cess).coerceAtLeast(0.0), trackSerial = trackSerial,
-            variantGroup = if (showVariants &&
-                (size.isNotBlank() || color.isNotBlank() || making)
-            ) {
+            variantGroup = if (showVariants && (size.isNotBlank() || color.isNotBlank() || making)) {
                 base.variantGroup.ifBlank { name.trim() }
             } else {
                 ""
@@ -544,9 +517,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
         topBar = {
             BackBar(if (existing == null) "Add Item" else "Edit Item", { nav.back() }) {
                 // Deleting an item also removes it from its bills: owner / admin only, like deleting a bill.
-                if (existing != null &&
-                    Session.canDelete
-                ) {
+                if (existing != null && Session.canDelete) {
                     IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, "Delete") }
                 }
             }
@@ -556,9 +527,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
                 Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().imePadding().padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (existing ==
-                    null
-                ) {
+                if (existing == null) {
                     OutlinedButton(onClick = {
                         save(true)
                     }, Modifier.weight(1f).height(52.dp)) { Text(t("Save & New")) }
@@ -582,13 +551,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
                 Field(
                     opening,
                     { opening = it },
-                    if (existing ==
-                        null
-                    ) {
-                        "Opening stock"
-                    } else {
-                        "Opening stock"
-                    },
+                    "Opening stock",
                     Modifier.weight(1f),
                     number = true,
                 )
@@ -647,26 +610,14 @@ fun ItemEditScreen(nav: NavController, id: String) {
                     Field(openingBatch, { openingBatch = it }, t("Opening stock batch"), Modifier.weight(1f))
                     PickField(
                         t("Expiry"),
-                        if (openingExpiry >
-                            0
-                        ) {
-                            openingExpiry.dateStr()
-                        } else {
-                            "Set date"
-                        },
+                        if (openingExpiry > 0) openingExpiry.dateStr() else "Set date",
                         Modifier.weight(1f),
                     ) { pickOpenExp = true }
                 }
             }
             if (pickOpenExp) {
                 DatePick(
-                    if (openingExpiry >
-                        0
-                    ) {
-                        openingExpiry
-                    } else {
-                        System.currentTimeMillis()
-                    },
+                    if (openingExpiry > 0) openingExpiry else System.currentTimeMillis(),
                     { pickOpenExp = false },
                 ) { openingExpiry = it }
             }
@@ -714,9 +665,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
                     val n =
                         maxOf(1, sizes.split(',').count { it.isNotBlank() }) *
                             maxOf(1, colors.split(',').count { it.isNotBlank() })
-                    if (sizes.isNotBlank() ||
-                        colors.isNotBlank()
-                    ) {
+                    if (sizes.isNotBlank() || colors.isNotBlank()) {
                         Text(
                             t("{0} items will be made, one for each size and colour", n),
                             fontSize = 12.sp,
@@ -795,13 +744,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
                     GST_RATES.forEach { r ->
                         FilterChip(selected = gst == r, onClick = { gst = r }, label = {
                             Text(
-                                if (r ==
-                                    0.0
-                                ) {
-                                    "None"
-                                } else {
-                                    "${r.q()}%"
-                                },
+                                if (r == 0.0) "None" else "${r.q()}%",
                             )
                         })
                     }

@@ -127,9 +127,7 @@ class MoreFlowsTest {
         type("Amount paid *", "99")
         val save = rule.onAllNodesWithText("Save", useUnmergedTree = true).fetchSemanticsNodes().firstNotNullOf { st ->
             var n: SemanticsNode? = st
-            while (n != null &&
-                !n.config.contains(SemanticsActions.OnClick)
-            ) {
+            while (n != null && !n.config.contains(SemanticsActions.OnClick)) {
                 n = n.parent
             }
             n
@@ -244,19 +242,9 @@ class MoreFlowsTest {
             val e =
                 Entry(
                     type = t, storeId = Db.storeId, partyId = if (t.usesParty) ravi.id else null,
-                    lines = if (t.noItems) {
-                        emptyList()
-                    } else {
-                        lines
-                    },
+                    lines = if (t.noItems) emptyList() else lines,
                     paid = 100.0, accountId = BANK_ACCOUNT,
-                    toAccountId = if (t ==
-                        EntryType.CONTRA
-                    ) {
-                        CASH_ACCOUNT
-                    } else {
-                        null
-                    },
+                    toAccountId = if (t == EntryType.CONTRA) CASH_ACCOUNT else null,
                     category = if (t.usesCategory) "Rent" else "",
                     igst = true, dueDate = now + day, remark = "Test remark", number = 1,
                 )

@@ -56,8 +56,7 @@ private val fileFmt = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US)
     if (l != fmtLocale) {
         dateFmt = SimpleDateFormat("dd MMM yyyy", l)
         dateTimeFmt = SimpleDateFormat("dd MMM yyyy, hh:mm a", l)
-        fmtLocale =
-            l
+        fmtLocale = l
     }
     return dateFmt to dateTimeFmt
 }

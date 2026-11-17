@@ -333,9 +333,7 @@ fun AmountText(
         color = color, fontSize = size, fontWeight = fontWeight,
         textAlign = textAlign, maxLines = 1, softWrap = false,
         onTextLayout = { r ->
-            if (r.didOverflowWidth &&
-                size.value > fontSize.value * 0.6f
-            ) {
+            if (r.didOverflowWidth && size.value > fontSize.value * 0.6f) {
                 size = (size.value * 0.92f).sp
             } else {
                 ready = true
@@ -575,9 +573,7 @@ fun PeriodBar(
                     Spacer(Modifier.width(6.dp))
                 }
                 Text(
-                    if (p == Period.CUSTOM &&
-                        period == Period.CUSTOM
-                    ) {
+                    if (p == Period.CUSTOM && period == Period.CUSTOM) {
                         "${from.dateStr()} - ${to.dateStr()}"
                     } else {
                         p.label
@@ -718,13 +714,7 @@ fun StoreSwitcher(onManage: () -> Unit) {
                     text = {
                         Text(
                             s.name,
-                            fontWeight = if (s.id ==
-                                Db.storeId
-                            ) {
-                                FontWeight.Bold
-                            } else {
-                                FontWeight.Normal
-                            },
+                            fontWeight = if (s.id == Db.storeId) FontWeight.Bold else FontWeight.Normal,
                         )
                     },
                     leadingIcon = { if (s.id == Db.storeId) Icon(Icons.Default.Check, null, tint = Brand) },

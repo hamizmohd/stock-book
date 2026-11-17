@@ -181,8 +181,7 @@ object Db {
         var settings: Settings? = null
         fun tombsFrom(j: JSONObject?) = j?.keys()?.forEach { k ->
             j.optJSONArray(k)?.let { a ->
-                tb[k] =
-                    longArrayOf(a.optLong(0), a.optLong(1))
+                tb[k] = longArrayOf(a.optLong(0), a.optLong(1))
             }
         }
 
@@ -198,15 +197,13 @@ object Db {
                     val a = o.optJSONArray(t) ?: return@forEach
                     val def = byName.getValue(t)
                     parallelMap((0 until a.length()).map { a.getJSONObject(it) }) { def.from(it) }.forEach {
-                        tables.getValue(t)[def.id(it)] =
-                            it
+                        tables.getValue(t)[def.id(it)] = it
                     }
                 }
                 o.optJSONObject("_stamps")?.let { j ->
                     j.keys().forEach { k ->
                         j.optJSONArray(k)?.let { a ->
-                            st[k] =
-                                longArrayOf(a.optLong(0), a.optLong(1))
+                            st[k] = longArrayOf(a.optLong(0), a.optLong(1))
                         }
                     }
                 }
@@ -459,8 +456,7 @@ object Db {
     private fun markAllWritten() {
         written.clear()
         tableDefs.forEach { t ->
-            written[t.name] =
-                HashMap<String, Any>().also { m -> t.list().forEach { m[t.id(it)] = it } }
+            written[t.name] = HashMap<String, Any>().also { m -> t.list().forEach { m[t.id(it)] = it } }
         }
         writtenSettings = settings
         journalLines = journal?.takeIf { it.exists() }?.let { f -> f.bufferedReader().useLines { it.count() } } ?: 0
@@ -481,8 +477,7 @@ object Db {
                 if (seen[id] !== obj) {
                     ops +=
                         JSONObject().put("op", "put").put("t", t.name).put("at", now).put("v", t.json(obj)).toString()
-                    seen[id] =
-                        obj
+                    seen[id] = obj
                     stamps["${t.name}/$id"] = longArrayOf(now, now)
                     tombs.remove("${t.name}/$id")
                 }
@@ -496,12 +491,9 @@ object Db {
                 }
             }
         }
-        if (writtenSettings !==
-            settings
-        ) {
+        if (writtenSettings !== settings) {
             ops += JSONObject().put("op", "settings").put("v", settings.toJson()).toString()
-            writtenSettings =
-                settings
+            writtenSettings = settings
         }
         if (ops.isEmpty() && !compactNext && !rewriteAll) return
         journalLines += ops.size
@@ -596,13 +588,7 @@ object Db {
     fun clock(): Long {
         val n = maxOf(
             wallClock(),
-            if (lastClock ==
-                Long.MAX_VALUE
-            ) {
-                lastClock
-            } else {
-                lastClock + 1
-            },
+            if (lastClock == Long.MAX_VALUE) lastClock else lastClock + 1,
         )
         lastClock = n
         return n
@@ -630,13 +616,7 @@ object Db {
     /** The latest stamp this phone accepts from another phone (or from its own files) right now. */
     private fun stampLimit(): Long {
         val w = wallClock()
-        return if (w >
-            Long.MAX_VALUE - MAX_AHEAD_MS
-        ) {
-            Long.MAX_VALUE
-        } else {
-            w + MAX_AHEAD_MS
-        }
+        return if (w > Long.MAX_VALUE - MAX_AHEAD_MS) Long.MAX_VALUE else w + MAX_AHEAD_MS
     }
 
     /** How many records the last merge ignored because their stamp was too far ahead. Shown on the sync screen. */
@@ -651,17 +631,13 @@ object Db {
             t.list().forEach { obj ->
                 val k = t.name + "/" + t.id(obj)
                 val st = stamps[k] ?: longArrayOf(0, 0)
-                if (st[1] > since ||
-                    since == 0L
-                ) {
+                if (st[1] > since || since == 0L) {
                     puts.put(JSONObject().put("t", t.name).put("at", st[0]).put("v", t.json(obj)))
                 }
             }
         }
         tombs.forEach { (k, v) ->
-            if (v[1] >
-                since
-            ) {
+            if (v[1] > since) {
                 dels.put(JSONObject().put("t", k.substringBefore('/')).put("id", k.substringAfter('/')).put("at", v[0]))
             }
         }
@@ -681,9 +657,7 @@ object Db {
         o.optJSONArray("puts")?.let { a ->
             for (i in 0 until a.length()) {
                 a.optJSONObject(i)?.optLong("at")?.let {
-                    if (it <=
-                        limit
-                    ) {
+                    if (it <= limit) {
                         observe(it)
                     }
                 }
@@ -692,9 +666,7 @@ object Db {
         o.optJSONArray("dels")?.let { a ->
             for (i in 0 until a.length()) {
                 a.optJSONObject(i)?.optLong("at")?.let {
-                    if (it <=
-                        limit
-                    ) {
+                    if (it <= limit) {
                         observe(it)
                     }
                 }
@@ -722,8 +694,7 @@ object Db {
             for (i in 0 until a.length()) {
                 val c = a.getJSONObject(i)
                 val t = byName[c.optString("t")] ?: continue
-                val v =
-                    c.optJSONObject("v") ?: continue
+                val v = c.optJSONObject("v") ?: continue
                 val id = v.optString("id")
                 val k = "${t.name}/$id"
                 val at = c.optLong("at")
@@ -738,9 +709,7 @@ object Db {
                 if (!force && !exists && tombs[k]?.let { it[0] >= at } == true) continue
                 val obj = runCatching { t.from(v) }.getOrNull() ?: continue
                 // Same stamp on both phones: keep the copy whose text sorts higher (identical copies change nothing).
-                if (!force && mine != null && at == localAt(k) &&
-                    t.json(obj).toString() <= t.json(mine).toString()
-                ) {
+                if (!force && mine != null && at == localAt(k) && t.json(obj).toString() <= t.json(mine).toString()) {
                     continue
                 }
                 val list = workOf(t)
@@ -772,9 +741,7 @@ object Db {
                 }
                 // on an exact tie the delete wins, on every phone
                 if (!force && at < (stamps[k]?.get(0) ?: -1)) continue
-                if (positionsOf(t).remove(id) !=
-                    null
-                ) {
+                if (positionsOf(t).remove(id) != null) {
                     gone.getOrPut(t.name) { HashSet() } += id
                     changed += t.name
                     n++
@@ -858,8 +825,7 @@ object Db {
         val own = settings.currentStoreId
         if (stores.size > 1 && own !in used) stores.removeAll { it.id == own }
         if (stores.none { it.id == settings.currentStoreId }) {
-            settings =
-                settings.copy(currentStoreId = stores.first().id)
+            settings = settings.copy(currentStoreId = stores.first().id)
         }
         save()
     }
@@ -900,13 +866,9 @@ object Db {
         entries.forEach { e ->
             var last: String? = null
             e.lines.forEach { l ->
-                if (l.itemId !=
-                    last
-                ) {
+                if (l.itemId != last) {
                     val list = m.getOrPut(l.itemId) { ArrayList() }
-                    if (list.lastOrNull() !==
-                        e
-                    ) {
+                    if (list.lastOrNull() !== e) {
                         list.add(e)
                     }
                     last = l.itemId
@@ -1005,9 +967,7 @@ object Db {
     /** Deletes a bank account; its entries move to Cash in Hand. The two default accounts can't be deleted. */
     fun deleteAccount(id: String): SaveResult {
         refuse(Session.canSeeMoney, "delete account")?.let { return it }
-        if (id == CASH_ACCOUNT ||
-            id == BANK_ACCOUNT
-        ) {
+        if (id == CASH_ACCOUNT || id == BANK_ACCOUNT) {
             return denied(t("The Cash and Bank accounts that come with the app can't be deleted"))
         }
         accounts.removeAll { it.id == id }
@@ -1105,13 +1065,7 @@ object Db {
         val old = entries.firstOrNull { it.id == e.id }
         // A new bill needs the right to make that kind of bill; changing one needs the right to edit that bill.
         refuse(
-            if (old ==
-                null
-            ) {
-                Session.canCreate(e.type)
-            } else {
-                Session.canEdit(old)
-            },
+            if (old == null) Session.canCreate(e.type) else Session.canEdit(old),
             "save ${e.type}",
         )?.let { return it }
         val isNew = old == null
@@ -1119,9 +1073,7 @@ object Db {
         entries.upsert(toSave) { it.id }
         if (isNew) {
             logAudit("add", toSave, "${toSave.numberStr} added · ${money(toSave.amount)}")
-        } else if (old !=
-            toSave
-        ) {
+        } else if (old != toSave) {
             logAudit("edit", toSave, "${toSave.numberStr} changed: ${changeSummary(old, toSave)}", old)
         }
         // A sale made from a delivery challan: the challan stops counting stock so it isn't deducted twice.
@@ -1215,9 +1167,7 @@ object Db {
         if (bankLines.none { it.entryId != null }) return
         val ids = entries.mapTo(HashSet()) { it.id }
         bankLines.mapInPlace {
-            if (it.entryId != null &&
-                it.entryId !in ids
-            ) {
+            if (it.entryId != null && it.entryId !in ids) {
                 it.copy(entryId = null, auto = false)
             } else {
                 it
@@ -1374,9 +1324,7 @@ object Db {
     fun salePriceFor(item: Item, party: Party?): Double {
         party?.priceListId?.let { pl ->
             priceLists.firstOrNull { it.id == pl }?.prices?.get(item.id)?.let {
-                if (it >
-                    0
-                ) {
+                if (it > 0) {
                     return it
                 }
             }
@@ -1536,9 +1484,7 @@ object Db {
             val stock = st[i.id] ?: 0.0
             val need = maxOf(perDay * cover, i.lowStock * 2) - stock
             val daysLeft = if (perDay > 0) stock / perDay else Double.MAX_VALUE
-            if (need > 0.0001 &&
-                (daysLeft < 14 || stock <= i.lowStock)
-            ) {
+            if (need > 0.0001 && (daysLeft < 14 || stock <= i.lowStock)) {
                 Reorder(i, stock, perDay, daysLeft, kotlin.math.ceil(need))
             } else {
                 null

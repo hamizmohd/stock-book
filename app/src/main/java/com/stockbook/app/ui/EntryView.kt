@@ -49,9 +49,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
     Scaffold(
         topBar = {
             BackBar(e.type.label + " " + e.numberStr, { nav.back() }) {
-                if (!e.type.isTransfer &&
-                    Session.canEdit(e)
-                ) {
+                if (!e.type.isTransfer && Session.canEdit(e)) {
                     IconButton(onClick = {
                         nav.navigate(Routes.entryEdit(id = e.id))
                     }) { Icon(Icons.Default.Edit, "Edit") }
@@ -70,13 +68,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
             ) {
                 if (e.type.isOrder &&
                     Session.canCreate(
-                        if (e.type ==
-                            EntryType.PURCHASE_ORDER
-                        ) {
-                            EntryType.PURCHASE
-                        } else {
-                            EntryType.SALE
-                        },
+                        if (e.type == EntryType.PURCHASE_ORDER) EntryType.PURCHASE else EntryType.SALE,
                     )
                 ) {
                     Button(
@@ -248,9 +240,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                                     color = TextMuted,
                                 )
                                 Text(
-                                    (Db.account(e.accountId)?.name ?: "") + if (e.mode !=
-                                        "Cash"
-                                    ) {
+                                    (Db.account(e.accountId)?.name ?: "") + if (e.mode != "Cash") {
                                         " · ${e.mode}"
                                     } else {
                                         ""
@@ -276,17 +266,13 @@ fun EntryViewScreen(nav: NavController, id: String) {
                                 Text(money(v))
                             }
                         }
-                        if (e.discount >
-                            0
-                        ) {
+                        if (e.discount > 0) {
                             Row {
                                 Text(t("Discount"), Modifier.weight(1f), color = TextMuted)
                                 Text(t("- ") + money(e.discount))
                             }
                         }
-                        if (e.charges >
-                            0
-                        ) {
+                        if (e.charges > 0) {
                             Row {
                                 Text(t("Extra charges"), Modifier.weight(1f), color = TextMuted)
                                 Text(money(e.charges))
@@ -346,16 +332,10 @@ fun EntryViewScreen(nav: NavController, id: String) {
                             color = TextMuted,
                         )
                     }
-                    val payable = if (e.type ==
-                        EntryType.SALE
-                    ) {
-                        e.due
-                    } else if (e.type == EntryType.QUOTATION ||
-                        e.type == EntryType.SALES_ORDER
-                    ) {
-                        e.billTotal
-                    } else {
-                        0.0
+                    val payable = when (e.type) {
+                        EntryType.SALE -> e.due
+                        EntryType.QUOTATION, EntryType.SALES_ORDER -> e.billTotal
+                        else -> 0.0
                     }
                     if (s.showQrOnBill && payable > 0.004) {
                         upiLink(payable, e.numberStr)?.let { link ->

@@ -74,9 +74,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                 }
 
                 StatementReader.Result.NeedsPassword -> {
-                    if (password !=
-                        null
-                    ) {
+                    if (password != null) {
                         toast(ctx, t("Wrong password, try again"))
                     }
                     lockedPdf = bytes
@@ -122,13 +120,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                     it.date.dateStr(),
                     it.ref,
                     "In bank, not in books: ${it.desc}",
-                    if (it.amount >
-                        0
-                    ) {
-                        "+"
-                    } else {
-                        "-"
-                    },
+                    if (it.amount > 0) "+" else "-",
                     inr(abs(it.amount)),
                 )
         }
@@ -137,13 +129,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                 it.date.dateStr(),
                 it.numberStr,
                 "In books, not in bank: ${it.type.label} ${Db.party(it.partyId)?.name ?: it.category}",
-                if (Db.accountDelta(it, accountId) >
-                    0
-                ) {
-                    "+"
-                } else {
-                    "-"
-                },
+                if (Db.accountDelta(it, accountId) > 0) "+" else "-",
                 inr(abs(Db.accountDelta(it, accountId))),
             )
         }
@@ -254,9 +240,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                                 money(it)
                             } ?: "Not in file",
                             Modifier.weight(1f),
-                            if (bankBalance != null &&
-                                abs(bankBalance - bookBalance) > 0.01
-                            ) {
+                            if (bankBalance != null && abs(bankBalance - bookBalance) > 0.01) {
                                 Amber
                             } else {
                                 Color.Unspecified
@@ -384,13 +368,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                 Column {
                     Text(
                         t(
-                            if (l.amount >
-                                0
-                            ) {
-                                "Money in {0} on {1}"
-                            } else {
-                                "Money out {0} on {1}"
-                            },
+                            if (l.amount > 0) "Money in {0} on {1}" else "Money out {0} on {1}",
                             moneyAbs(l.amount),
                             l.date.dateStr(),
                         ),
@@ -416,13 +394,9 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                             Spacer(Modifier.width(12.dp))
                             Column {
                                 Text(
-                                    if (t ==
-                                        EntryType.CONTRA
-                                    ) {
+                                    if (t == EntryType.CONTRA) {
                                         (
-                                            if (l.amount >
-                                                0
-                                            ) {
+                                            if (l.amount > 0) {
                                                 "Cash deposited / transfer in"
                                             } else {
                                                 "Cash withdrawn / transfer out"
@@ -486,22 +460,14 @@ private fun LineHeader(l: BankLine, modifier: Modifier, trailing: @Composable ()
         Column(horizontalAlignment = Alignment.End) {
             Text(
                 (
-                    if (l.amount >
-                        0
-                    ) {
+                    if (l.amount > 0) {
                         "+ "
                     } else {
                         "- "
                     }
                     ) + moneyAbs(l.amount),
                 fontWeight = FontWeight.Bold,
-                color = if (l.amount >
-                    0
-                ) {
-                    InGreen
-                } else {
-                    OutRed
-                },
+                color = if (l.amount > 0) InGreen else OutRed,
             )
             trailing()
         }
@@ -563,9 +529,7 @@ private fun MatchedCard(l: BankLine, nav: NavController) {
             Icon(Icons.Default.CheckCircle, null, tint = InGreen, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text(
-                if (e ==
-                    null
-                ) {
+                if (e == null) {
                     t("Entry deleted")
                 } else {
                     "${e.type.label} ${e.numberStr} · ${Db.party(e.partyId)?.name ?: e.category}" +
@@ -638,28 +602,18 @@ private fun MappingDialog(p: BankImport.Parsed, account: Account, onDismiss: () 
                         )
                         Text(
                             (
-                                if (l.amount >
-                                    0
-                                ) {
+                                if (l.amount > 0) {
                                     "+"
                                 } else {
                                     ""
                                 }
                                 ) + inr(l.amount),
                             fontSize = 12.sp,
-                            color = if (l.amount >
-                                0
-                            ) {
-                                InGreen
-                            } else {
-                                OutRed
-                            },
+                            color = if (l.amount > 0) InGreen else OutRed,
                         )
                     }
                 }
-                if (skipped >
-                    0
-                ) {
+                if (skipped > 0) {
                     Text(
                         t(
                             "{0} rows without a date or amount will be skipped (headers, totals, blank lines).",
@@ -713,13 +667,7 @@ private fun MappingDialog(p: BankImport.Parsed, account: Account, onDismiss: () 
 
                 "Single amount column" -> m.copy(
                     amount = i,
-                    debit = if (i >=
-                        0
-                    ) {
-                        -1
-                    } else {
-                        m.debit
-                    },
+                    debit = if (i >= 0) -1 else m.debit,
                     credit = if (i >= 0) -1 else m.credit,
                 )
 

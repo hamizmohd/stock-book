@@ -38,9 +38,7 @@ import com.stockbook.app.util.*
  * A quantity or price for an editable box with up to 6 decimals ("0.083333"), where [field] keeps only 3.
  * Opening a saved bill and saving it again must not change it: 1 PCS of a 12-PCS box is 0.083333 BOX, not 0.083.
  */
-private fun Double.exact(): String = if (this == 0.0 ||
-    !isFinite()
-) {
+private fun Double.exact(): String = if (this == 0.0 || !isFinite()) {
     ""
 } else {
     java.math.BigDecimal(this).setScale(6, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
@@ -250,9 +248,7 @@ fun EntryEditScreen(
     )
     // Round the grand total to the nearest rupee (bills, not stock vouchers).
     val rounds = settings.roundOff && !type.isTransfer && type != EntryType.STOCK_IN && type != EntryType.STOCK_OUT
-    val draft = if (rounds &&
-        !type.noItems
-    ) {
+    val draft = if (rounds && !type.noItems) {
         draft0.copy(roundOff = kotlin.math.round(draft0.rawTotal) - draft0.rawTotal)
     } else {
         draft0
@@ -260,11 +256,8 @@ fun EntryEditScreen(
     // For cash sales without a party the full amount is considered received.
     LaunchedEffect(draft.billTotal, party) {
         // Always a dot as the decimal mark: on phones set to a comma-decimal language "12,50" would be read back as 1250.
-        if (type.tracksPayment && !paidTouched &&
-            party == null
-        ) {
-            paid =
-                draft.billTotal.takeIf { it > 0 }?.let { "%.2f".format(java.util.Locale.US, it) } ?: ""
+        if (type.tracksPayment && !paidTouched && party == null) {
+            paid = draft.billTotal.takeIf { it > 0 }?.let { "%.2f".format(java.util.Locale.US, it) } ?: ""
         }
         if (type.tracksPayment && !paidTouched && party != null) paid = ""
     }
@@ -301,20 +294,8 @@ fun EntryEditScreen(
         topBar = {
             BackBar(
                 t(
-                    if (editing !=
-                        null
-                    ) {
-                        "Edit {0}"
-                    } else {
-                        "New {0}"
-                    },
-                    if (type ==
-                        EntryType.TRANSFER_OUT
-                    ) {
-                        t("Stock Transfer")
-                    } else {
-                        type.label
-                    },
+                    if (editing != null) "Edit {0}" else "New {0}",
+                    if (type == EntryType.TRANSFER_OUT) t("Stock Transfer") else type.label,
                 ),
                 { nav.back() },
                 subtitle =
@@ -345,9 +326,7 @@ fun EntryEditScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     OutlinedButton(onClick = { trySave(false) }, Modifier.weight(1f).height(52.dp)) { Text(t("Save")) }
-                    if (type != EntryType.TRANSFER_OUT ||
-                        editing != null
-                    ) {
+                    if (type != EntryType.TRANSFER_OUT || editing != null) {
                         Button(onClick = { trySave(true) }, Modifier.weight(1f).height(52.dp)) {
                             Text(t(if (type.noItems) "Save & View" else "Save & View Bill"), maxLines = 1)
                         }
@@ -370,22 +349,13 @@ fun EntryEditScreen(
                             PickField(
                                 t(if (type.isPayment) "Party *" else "Party"),
                                 Db.party(party)?.name ?: t(
-                                    if (type ==
-                                        EntryType.SALE
-                                    ) {
-                                        "Cash Sale"
-                                    } else {
-                                        "Select party"
-                                    },
+                                    if (type == EntryType.SALE) "Cash Sale" else "Select party",
                                 ),
                             ) { pickParty = true }
                         }
-                        if (type ==
-                            EntryType.TRANSFER_OUT
-                        ) {
+                        if (type == EntryType.TRANSFER_OUT) {
                             PickField(t("To store *"), Db.store(toStore)?.name ?: t("Select")) {
-                                pickStore =
-                                    true
+                                pickStore = true
                             }
                         }
                         PickField(t("Date"), date.dateStr()) { pickDate = true }
@@ -404,18 +374,14 @@ fun EntryEditScreen(
                                 color = TextMuted,
                             )
                         }
-                        if (p.wholesale &&
-                            type.priceKind == PriceKind.SALE
-                        ) {
+                        if (p.wholesale && type.priceKind == PriceKind.SALE) {
                             Text(
                                 t("Wholesale party: wholesale prices are used"),
                                 fontSize = 12.sp,
                                 color = TextMuted,
                             )
                         }
-                        if (dueDate >
-                            0
-                        ) {
+                        if (dueDate > 0) {
                             Text(
                                 t("Payment due by {0} ({1} days credit)", dueDate.dateStr(), p.creditDays),
                                 fontSize = 12.sp,
@@ -489,13 +455,7 @@ fun EntryEditScreen(
                             AccountChips(toAccount) { toAccount = it }
                         } else {
                             Text(
-                                if (type.cashSign >
-                                    0
-                                ) {
-                                    "Received in"
-                                } else {
-                                    "Paid from"
-                                },
+                                if (type.cashSign > 0) "Received in" else "Paid from",
                                 fontSize = 13.sp,
                                 color = TextMuted,
                             )
@@ -582,9 +542,7 @@ fun EntryEditScreen(
                                 )
                                 Text(
                                     (
-                                        if (draft.roundOff >
-                                            0
-                                        ) {
+                                        if (draft.roundOff > 0) {
                                             "+ "
                                         } else {
                                             "- "
@@ -605,9 +563,7 @@ fun EntryEditScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Field(vehicleNo, { vehicleNo = it }, t("Vehicle no."), Modifier.weight(1.3f))
                                 Field(distance, { v ->
-                                    if (v.all(Char::isDigit) &&
-                                        v.length <= 4
-                                    ) {
+                                    if (v.all(Char::isDigit) && v.length <= 4) {
                                         distance = v
                                     }
                                 }, t("Distance km"), Modifier.weight(1f), number = true)
@@ -626,23 +582,15 @@ fun EntryEditScreen(
                                         paidTouched = true
                                     },
                                     t(
-                                        if (type.partySign >
-                                            0
-                                        ) {
-                                            "Received now"
-                                        } else {
-                                            "Paid now"
-                                        },
+                                        if (type.partySign > 0) "Received now" else "Paid now",
                                     ),
                                     Modifier.weight(1f),
                                     number = true,
                                     prefix = settings.currency,
                                 )
                                 TextButton(onClick = {
-                                    paid =
-                                        "%.2f".format(java.util.Locale.US, draft.billTotal.coerceAtLeast(0.0))
-                                    paidTouched =
-                                        true
+                                    paid = "%.2f".format(java.util.Locale.US, draft.billTotal.coerceAtLeast(0.0))
+                                    paidTouched = true
                                 }) { Text(t("Full")) }
                             }
                             AccountChips(account) { account = it }
@@ -654,9 +602,7 @@ fun EntryEditScreen(
                                         money(draft.due),
                                     ) +
                                         (
-                                            if (party ==
-                                                null
-                                            ) {
+                                            if (party == null) {
                                                 "  " + t("(select a party to track dues)")
                                             } else {
                                                 ""
@@ -707,8 +653,7 @@ fun EntryEditScreen(
     }
     if (pickStore) {
         PickerDialog(t("Transfer to store"), Db.stores.filter { it.id != storeId }, { it.name }, onDismiss = {
-            pickStore =
-                false
+            pickStore = false
         }) { toStore = it.id }
     }
     if (pickItems) {
@@ -753,8 +698,7 @@ fun EntryEditScreen(
                     confirmCredit = null
                     creditOk = true
                     trySave(viewAfterSave)
-                    creditOk =
-                        false
+                    creditOk = false
                 }) { Text(t("Save anyway")) }
             },
             dismissButton = { TextButton(onClick = { confirmCredit = null }) { Text(t("Cancel")) } },
@@ -821,13 +765,7 @@ fun AccountChips(selected: String, onChange: (String) -> Unit) {
                 label = { Text(t(a.name)) },
                 leadingIcon = {
                     Icon(
-                        if (a.type ==
-                            AccountType.CASH
-                        ) {
-                            Icons.Default.Payments
-                        } else {
-                            Icons.Default.AccountBalance
-                        },
+                        if (a.type == AccountType.CASH) Icons.Default.Payments else Icons.Default.AccountBalance,
                         null,
                         Modifier.size(16.dp),
                     )
@@ -862,9 +800,7 @@ private fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType, 
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Field(ls.disc, { ls.disc = it }, t("Disc %"), Modifier.width(96.dp), number = true)
-            if (ls.gst >
-                0
-            ) {
+            if (ls.gst > 0) {
                 FilterChip(selected = ls.incl, onClick = {
                     ls.incl = !ls.incl
                 }, label = { Text(t("Price incl. GST")) })
@@ -875,8 +811,7 @@ private fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType, 
                 FilterChip(selected = !ls.useSec, onClick = {
                     if (ls.useSec) {
                         ls.qty = (num(ls.qty) / item.conversion).exact()
-                        ls.price =
-                            (num(ls.price) * item.conversion).exact()
+                        ls.price = (num(ls.price) * item.conversion).exact()
                         ls.useSec = false
                     }
                 }, label = { Text(item.unit) })
@@ -884,8 +819,7 @@ private fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType, 
                 FilterChip(selected = ls.useSec, onClick = {
                     if (!ls.useSec) {
                         ls.qty = (num(ls.qty) * item.conversion).exact()
-                        ls.price =
-                            (num(ls.price) / item.conversion).exact()
+                        ls.price = (num(ls.price) / item.conversion).exact()
                         ls.useSec = true
                     }
                 }, label = { Text(item.secUnit) })
@@ -912,9 +846,7 @@ private fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType, 
                         color = TextMuted,
                     )
                 }
-                if (num(ls.disc) >
-                    0
-                ) {
+                if (num(ls.disc) > 0) {
                     Text(t("after {0}% discount", num(ls.disc).q()), fontSize = 11.sp, color = TextMuted)
                 }
             }
@@ -925,25 +857,13 @@ private fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType, 
                 Field(ls.batch, { ls.batch = it }, t("Batch no. *"), Modifier.weight(1f))
                 PickField(
                     t("Expiry"),
-                    if (ls.expiry >
-                        0
-                    ) {
-                        ls.expiry.dateStr()
-                    } else {
-                        "Set date"
-                    },
+                    if (ls.expiry > 0) ls.expiry.dateStr() else "Set date",
                     Modifier.weight(1f),
                 ) { pickExp = true }
             }
             if (pickExp) {
                 DatePick(
-                    if (ls.expiry >
-                        0
-                    ) {
-                        ls.expiry
-                    } else {
-                        System.currentTimeMillis()
-                    },
+                    if (ls.expiry > 0) ls.expiry else System.currentTimeMillis(),
                     { pickExp = false },
                 ) { ls.expiry = it }
             }
@@ -977,9 +897,7 @@ private fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType, 
                 ) {
                     Text(t("This batch has expired"), fontSize = 12.sp, color = OutRed)
                 }
-                if (num(ls.qty) >
-                    b.qty + 1e-9
-                ) {
+                if (num(ls.qty) > b.qty + 1e-9) {
                     Text(t("Only {0} left in this batch", b.qty.q()), fontSize = 12.sp, color = Amber)
                 }
             }
@@ -1005,18 +923,10 @@ private fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType, 
             Text(
                 t("{0} of {1} entered", entered.size, num(ls.qty).q()),
                 fontSize = 11.sp,
-                color = if (entered.size.toDouble() ==
-                    num(ls.qty)
-                ) {
-                    TextMuted
-                } else {
-                    Amber
-                },
+                color = if (entered.size.toDouble() == num(ls.qty)) TextMuted else Amber,
             )
         }
-        if (num(ls.qty) <=
-            0
-        ) {
+        if (num(ls.qty) <= 0) {
             Text(t("Quantity can't be empty, this item will not be saved"), fontSize = 11.sp, color = OutRed)
         }
     }
@@ -1039,9 +949,7 @@ private fun ItemPickerDialog(
     val all = Db.items.filter { it.storeId == storeId }.sortedBy { it.name.lowercase() }
     val scan = rememberScanner { code ->
         val m = all.firstOrNull { it.barcode == code }
-        if (m !=
-            null
-        ) {
+        if (m != null) {
             chosen[m.id] = (chosen[m.id] ?: 0.0) + 1
             toast(ctx, t("{0} added", m.name))
         } else {
@@ -1092,9 +1000,7 @@ private fun ItemPickerDialog(
                             }
                             if (c > 0) {
                                 IconButton(onClick = {
-                                    if (c <=
-                                        1
-                                    ) {
+                                    if (c <= 1) {
                                         chosen.remove(i.id)
                                     } else {
                                         chosen[i.id] = c - 1

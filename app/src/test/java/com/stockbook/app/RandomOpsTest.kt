@@ -44,9 +44,7 @@ class RandomOpsTest {
         Db.accounts.forEach { a ->
             var b = a.openingBalance
             Db.entries.forEach { e ->
-                if (e.type ==
-                    EntryType.CONTRA
-                ) {
+                if (e.type == EntryType.CONTRA) {
                     if (e.accountId == a.id) b -= e.paid
                     if (e.toAccountId == a.id) b += e.paid
                 } else if (e.accountId == a.id) {
@@ -136,28 +134,10 @@ class RandomOpsTest {
         val parties = (1..6).map { k ->
             Party(
                 name = "Party $k",
-                type = if (k % 2 ==
-                    0
-                ) {
-                    PartyType.SUPPLIER
-                } else {
-                    PartyType.CUSTOMER
-                },
+                type = if (k % 2 == 0) PartyType.SUPPLIER else PartyType.CUSTOMER,
                 openingBalance = money(5000) - 2500,
-                state = if (k ==
-                    3
-                ) {
-                    "Gujarat"
-                } else {
-                    "Madhya Pradesh"
-                },
-                creditLimit = if (k ==
-                    1
-                ) {
-                    3000.0
-                } else {
-                    0.0
-                },
+                state = if (k == 3) "Gujarat" else "Madhya Pradesh",
+                creditLimit = if (k == 1) 3000.0 else 0.0,
             ).also { Db.saveParty(it) }
         }
         Db.savePriceList(PriceList(name = "Hotels", prices = mapOf(items[0].id to 99.5)))
@@ -176,22 +156,14 @@ class RandomOpsTest {
                             val q = if (i.trackSerial) 1.0 else (r.nextInt(1, 400) / 10.0)
                             val sn = if (i.trackSerial && t.stockSign > 0) {
                                 "SN$seed-${++serial}"
-                            } else if (i.trackSerial &&
-                                t.stockSign < 0
-                            ) {
+                            } else if (i.trackSerial && t.stockSign < 0) {
                                 Db.serialsInStock(i.id).firstOrNull() ?: ""
                             } else {
                                 ""
                             }
                             EntryLine(
                                 i.id, i.name, q, money(800) + 0.5, i.gst, i.unit,
-                                discPct = if (r.nextInt(5) ==
-                                    0
-                                ) {
-                                    r.nextInt(0, 30).toDouble()
-                                } else {
-                                    0.0
-                                },
+                                discPct = if (r.nextInt(5) == 0) r.nextInt(0, 30).toDouble() else 0.0,
                                 batch = if (i.trackBatch) "B" + r.nextInt(3) else "",
                                 expiry = if (i.trackBatch) {
                                     System.currentTimeMillis() +
@@ -206,31 +178,20 @@ class RandomOpsTest {
                     if (!t.noItems && lines.isEmpty()) return@repeat
                     var e = Entry(
                         type = t, storeId = Db.storeId, partyId = p?.id, lines = lines,
-                        discount = if (r.nextInt(6) ==
-                            0
-                        ) {
-                            money(50)
-                        } else {
-                            0.0
-                        },
+                        discount = if (r.nextInt(6) == 0) money(50) else 0.0,
                         charges = if (r.nextInt(6) == 0) money(80) else 0.0,
                         accountId = if (r.nextBoolean()) CASH_ACCOUNT else BANK_ACCOUNT, igst = Db.isInterState(p),
                         category = if (t.usesCategory) listOf("Rent", "Tea & Food", "Commission").random(r) else "",
                         date = System.currentTimeMillis() - r.nextInt(0, 60) * 86_400_000L,
                         otherStoreId = if (t == EntryType.TRANSFER_OUT) godown.id else null,
-                        toAccountId = if (t ==
-                            EntryType.CONTRA
-                        ) {
+                        toAccountId = if (t == EntryType.CONTRA) {
                             (if (r.nextBoolean()) BANK_ACCOUNT else CASH_ACCOUNT)
                         } else {
                             null
                         },
                     )
-                    if (t == EntryType.CONTRA &&
-                        e.accountId == e.toAccountId
-                    ) {
-                        e =
-                            e.copy(toAccountId = if (e.accountId == CASH_ACCOUNT) BANK_ACCOUNT else CASH_ACCOUNT)
+                    if (t == EntryType.CONTRA && e.accountId == e.toAccountId) {
+                        e = e.copy(toAccountId = if (e.accountId == CASH_ACCOUNT) BANK_ACCOUNT else CASH_ACCOUNT)
                     }
                     e =
                         e.copy(
@@ -245,9 +206,7 @@ class RandomOpsTest {
                     val paid = when {
                         t.noItems -> money(3000) + 1
 
-                        t.tracksPayment -> if (p ==
-                            null
-                        ) {
+                        t.tracksPayment -> if (p == null) {
                             e.billTotal.coerceAtLeast(0.0)
                         } else {
                             listOf(0.0, e.billTotal, money(1000)).random(r)
@@ -263,22 +222,13 @@ class RandomOpsTest {
                     // edit
                     val ls = old.lines.map {
                         it.copy(
-                            qty = if (Db.item(it.itemId)?.trackSerial ==
-                                true
-                            ) {
-                                it.qty
-                            } else {
-                                it.qty + 1
-                            },
+                            qty = if (Db.item(it.itemId)?.trackSerial == true) it.qty else it.qty + 1,
                             price = it.price + 1,
                         )
                     }
                     var e = old.copy(lines = ls, paid = if (old.type.noItems) old.paid + 1 else old.paid)
-                    if (!old.type.noItems &&
-                        old.roundOff != 0.0
-                    ) {
-                        e =
-                            e.copy(roundOff = 0.0).let { x -> x.copy(roundOff = Math.round(x.rawTotal) - x.rawTotal) }
+                    if (!old.type.noItems && old.roundOff != 0.0) {
+                        e = e.copy(roundOff = 0.0).let { x -> x.copy(roundOff = Math.round(x.rawTotal) - x.rawTotal) }
                     }
                     Db.saveEntry(e)
                 }

@@ -25,7 +25,8 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 ### Changed
 - Build: Android Gradle plugin 9.5.1, Gradle 9.9.1, Kotlin 2.4.21, compile and target SDK 37, Compose BOM 2026.09.00,
   current AndroidX libraries, Robolectric 4.18, current GitHub Actions. Android lint reports no issues.
-- Code style: ktlint (120-character lines) runs in CI; all code reformatted.
+- Code style: ktlint (120-character lines) runs in CI; all code reformatted. Short conditions, assignments and
+  if/else values the formatter had split over several lines are back on one line.
 - `util/Backup.kt` is now `util/AutoBackup.kt` and `util/Printer.kt` is now `util/ThermalPrinter.kt`.
 - Sync merges apply changes to a plain copy and update each list once: replacing 30,000 records went from about 4.9 s to well under a second. The large-sync test now checks that merge time grows in proportion to the number of records instead of using a fixed time limit.
 - Party and cash/bank balances are added up in whole paise, so thousands of small amounts no longer drift.

@@ -254,13 +254,7 @@ object TallyExport {
             when {
                 party != null -> Ledger(
                     n,
-                    if (party.type ==
-                        PartyType.SUPPLIER
-                    ) {
-                        "Sundry Creditors"
-                    } else {
-                        "Sundry Debtors"
-                    },
+                    if (party.type == PartyType.SUPPLIER) "Sundry Creditors" else "Sundry Debtors",
                     party.gstin,
                     party.state,
                     billWise = true,
@@ -414,13 +408,7 @@ object EInvoice {
                 "DocDtls",
                 JSONObject().put(
                     "Typ",
-                    if (e.type ==
-                        EntryType.SALES_RETURN
-                    ) {
-                        "CRN"
-                    } else {
-                        "INV"
-                    },
+                    if (e.type == EntryType.SALES_RETURN) "CRN" else "INV",
                 ).put("No", e.numberStr).put("Dt", dmy.format(Date(e.date))),
             )
             .put(
@@ -538,13 +526,7 @@ object EWayBill {
             .put("userGstin", s.gstin).put("supplyType", "O").put("subSupplyType", 1).put("subSupplyDesc", "")
             .put(
                 "docType",
-                if (e.tax > 0 &&
-                    !s.composition
-                ) {
-                    "INV"
-                } else {
-                    "BIL"
-                },
+                if (e.tax > 0 && !s.composition) "INV" else "BIL",
             ).put("docNo", e.numberStr).put("docDate", dmy.format(Date(e.date)))
             .put("transType", 1)
             .put(

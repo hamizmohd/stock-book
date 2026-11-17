@@ -88,8 +88,7 @@ fun CashBankScreen(nav: NavController) {
                         Icons.Default.AccountBalanceWallet,
                         onEdit = null,
                     ) {
-                        selected =
-                            null
+                        selected = null
                     }
                     Db.accounts.forEach { a ->
                         AccountCard(
@@ -191,9 +190,7 @@ fun CashBankScreen(nav: NavController) {
                     Column(Modifier.weight(1f)) {
                         Text(
                             Db.party(e.partyId)?.name ?: e.category.ifBlank { null }
-                                ?: if (e.type ==
-                                    EntryType.CONTRA
-                                ) {
+                                ?: if (e.type == EntryType.CONTRA) {
                                     "${Db.account(e.accountId)?.name} → ${Db.account(e.toAccountId)?.name}"
                                 } else {
                                     e.type.label
@@ -213,15 +210,11 @@ fun CashBankScreen(nav: NavController) {
                     }
                     Spacer(Modifier.width(8.dp))
                     AmountText(
-                        if (d ==
-                            0.0
-                        ) {
+                        if (d == 0.0) {
                             money(e.paid)
                         } else {
                             (
-                                if (d >
-                                    0
-                                ) {
+                                if (d > 0) {
                                     "+ "
                                 } else {
                                     "- "
@@ -294,14 +287,10 @@ private fun AccountCard(
             money(balance),
             fontWeight = FontWeight.Bold,
             fontSize = 18.sp,
-            color = if (selected) {
-                Color.White
-            } else if (balance <
-                0
-            ) {
-                OutRed
-            } else {
-                Ink
+            color = when {
+                selected -> Color.White
+                balance < 0 -> OutRed
+                else -> Ink
             },
             maxLines = 1,
         )
@@ -326,9 +315,7 @@ private fun AccountDialog(a: Account, onDismiss: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field(name, { name = it }, t("Account name *"))
                 Field(opening, { opening = it }, t("Opening balance"), number = true, prefix = Db.settings.currency)
-                if (a.type ==
-                    AccountType.BANK
-                ) {
+                if (a.type == AccountType.BANK) {
                     Field(details, { details = it }, t("Bank, A/c no., IFSC (optional)"), singleLine = false)
                 }
             }
@@ -347,9 +334,7 @@ private fun AccountDialog(a: Account, onDismiss: () -> Unit) {
         },
         dismissButton = {
             Row {
-                if (!isNew && a.id != CASH_ACCOUNT &&
-                    a.id != BANK_ACCOUNT
-                ) {
+                if (!isNew && a.id != CASH_ACCOUNT && a.id != BANK_ACCOUNT) {
                     TextButton(onClick = { confirmDelete = true }) { Text(t("Delete"), color = OutRed) }
                 }
                 TextButton(onClick = onDismiss) { Text(t("Cancel")) }
@@ -358,8 +343,7 @@ private fun AccountDialog(a: Account, onDismiss: () -> Unit) {
     )
     if (confirmDelete) {
         ConfirmDialog("Delete ${a.name}?", "Its entries will move to Cash in Hand.", onDismiss = {
-            confirmDelete =
-                false
+            confirmDelete = false
         }) {
             Db.deleteAccount(a.id)
             onDismiss()
@@ -444,8 +428,7 @@ fun StaffScreen(nav: NavController) {
     edit?.let { s -> StaffDialog(s) { edit = null } }
     del?.let { s ->
         ConfirmDialog("Remove ${s.name}?", "They will no longer be able to open the app.", "Remove", onDismiss = {
-            del =
-                null
+            del = null
         }) { Db.deleteStaff(s.id) }
     }
 }
@@ -470,9 +453,7 @@ private fun StaffDialog(s: Staff, onDismiss: () -> Unit) {
                 Field(name, { name = it }, t("Staff name *"))
                 OutlinedTextField(
                     pin, {
-                        if (it.length <= 4 &&
-                            it.all(Char::isDigit)
-                        ) {
+                        if (it.length <= 4 && it.all(Char::isDigit)) {
                             pin = it
                         }
                     }, label = {
@@ -511,13 +492,7 @@ private fun StaffDialog(s: Staff, onDismiss: () -> Unit) {
                     Db.saveStaff(
                         s.copy(
                             name = name.trim(),
-                            pin = if (pin.isEmpty() ||
-                                pin == s.pin
-                            ) {
-                                s.pin.ifEmpty { pin }
-                            } else {
-                                Pins.hash(pin)
-                            },
+                            pin = if (pin.isEmpty() || pin == s.pin) s.pin.ifEmpty { pin } else Pins.hash(pin),
                             role = role,
                         ),
                     )
@@ -600,9 +575,7 @@ fun LockScreen(onUnlock: () -> Unit) {
             repeat(4) { i ->
                 Box(
                     Modifier.size(16.dp).background(
-                        if (i <
-                            pin.length
-                        ) {
+                        if (i < pin.length) {
                             Color.White
                         } else {
                             Color.White.copy(alpha = .3f)
@@ -612,9 +585,7 @@ fun LockScreen(onUnlock: () -> Unit) {
                 )
             }
         }
-        if (waitSec >
-            0
-        ) {
+        if (waitSec > 0) {
             Text(
                 t("Too many wrong PINs. Try again in {0} s", waitSec),
                 color = OnBrandError,
@@ -674,9 +645,7 @@ fun LockScreen(onUnlock: () -> Unit) {
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (k ==
-                            "☝"
-                        ) {
+                        if (k == "☝") {
                             Icon(
                                 Icons.Default.Fingerprint,
                                 "Fingerprint",

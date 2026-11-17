@@ -27,9 +27,7 @@ class SyncWireTest {
         val r = AtomicReference<Result<T>>()
         val th = Thread { r.set(runCatching(f)) }.apply { start() }
         val until = System.currentTimeMillis() + 30_000
-        while (th.isAlive &&
-            System.currentTimeMillis() < until
-        ) {
+        while (th.isAlive && System.currentTimeMillis() < until) {
             shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(5)
         }

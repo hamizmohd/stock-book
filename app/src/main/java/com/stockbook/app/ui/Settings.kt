@@ -284,9 +284,7 @@ fun SettingsTab(nav: NavController) {
                 t("Phone notification when an item runs low"),
                 {
                     // canNotify() is always true before Android 13, so the permission is only asked for where it exists.
-                    if (!s.lowStockAlert &&
-                        !canNotify(ctx)
-                    ) {
+                    if (!s.lowStockAlert && !canNotify(ctx)) {
                         notifyPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                     } else {
                         Db.updateSettings { it.copy(lowStockAlert = !it.lowStockAlert) }
@@ -367,9 +365,7 @@ fun SettingsTab(nav: NavController) {
                 Icons.Default.CloudSync,
                 t("Automatic daily backup"),
                 (
-                    if (s.lastAutoBackup >
-                        0
-                    ) {
+                    if (s.lastAutoBackup > 0) {
                         "Last: ${s.lastAutoBackup.dateTimeStr()}"
                     } else {
                         "Runs once a day when you open the app"
@@ -395,8 +391,7 @@ fun SettingsTab(nav: NavController) {
         }
         item {
             SettingRow(Icons.Default.History, t("Restore automatic backup"), t("Last 7 daily backups on this phone"), {
-                autoList =
-                    true
+                autoList = true
             })
         }
         item {
@@ -469,8 +464,7 @@ fun SettingsTab(nav: NavController) {
     if (currencyDlg) {
         val options = listOf("₹", "$", "€", "£", "AED ", "SAR ", "Rs ", "৳", "Rp ", "RM ", "₦", "KSh ", "")
         PickerDialog(t("Select Currency"), options, { if (it.isEmpty()) "No symbol" else it.trim() }, onDismiss = {
-            currencyDlg =
-                false
+            currencyDlg = false
         }) { c ->
             Db.updateSettings { it.copy(currency = c) }
         }
@@ -627,9 +621,7 @@ private fun PinSetupDialog(onDismiss: () -> Unit) {
                 OutlinedTextField(
                     pin,
                     {
-                        if (it.length <= 4 &&
-                            it.all(Char::isDigit)
-                        ) {
+                        if (it.length <= 4 && it.all(Char::isDigit)) {
                             pin = it
                         }
                     },
@@ -641,9 +633,7 @@ private fun PinSetupDialog(onDismiss: () -> Unit) {
                 OutlinedTextField(
                     confirm,
                     {
-                        if (it.length <= 4 &&
-                            it.all(Char::isDigit)
-                        ) {
+                        if (it.length <= 4 && it.all(Char::isDigit)) {
                             confirm = it
                         }
                     },

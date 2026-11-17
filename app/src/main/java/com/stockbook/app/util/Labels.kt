@@ -77,9 +77,7 @@ object Labels {
             text.textAlign = Paint.Align.CENTER
             val name = i.name.let {
                 val n = text.breakText(it, true, cw - 12, null)
-                if (n <
-                    it.length
-                ) {
+                if (n < it.length) {
                     it.take(n - 1) + "…"
                 } else {
                     it

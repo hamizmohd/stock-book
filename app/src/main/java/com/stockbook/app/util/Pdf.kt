@@ -51,8 +51,7 @@ class PdfWriter {
         paint.textSize = 8f
         paint.typeface = Typeface.DEFAULT
         paint.color = Color.GRAY
-        paint.textAlign =
-            Paint.Align.RIGHT
+        paint.textAlign = Paint.Align.RIGHT
         canvas.drawText("Page $pageNo", w - m, h - 14f, paint)
         onNewPage?.invoke()
     }
@@ -290,9 +289,7 @@ fun billTitle(e: Entry): String = when (e.type) {
 
 /** Tax split lines for a bill: IGST for inter-state, else CGST + SGST. */
 fun taxSplit(e: Entry): List<Pair<String, Double>> = (
-    if (e.tax <=
-        0
-    ) {
+    if (e.tax <= 0) {
         emptyList()
     } else if (e.igst) {
         listOf("IGST" to e.tax)
@@ -337,9 +334,7 @@ fun billPdf(ctx: Context, e: Entry): File {
         } ?: (if (e.dueDate > 0 && e.due > 0.004) "Due date: ${e.dueDate.dateStr()}" else ""),
         10f,
     )
-    if (Db.settings.state.isNotBlank() &&
-        e.lines.any { it.gst > 0 }
-    ) {
+    if (Db.settings.state.isNotBlank() && e.lines.any { it.gst > 0 }) {
         p.text("Place of supply: ${party?.state?.ifBlank { null } ?: Db.settings.state}", 9f)
     }
     if (party != null) {
@@ -435,9 +430,7 @@ fun billPdf(ctx: Context, e: Entry): File {
         if (e.discount > 0) p.pair("Discount", "- " + money(e.discount))
         if (e.charges > 0) p.pair("Extra Charges", money(e.charges))
         if (e.pointsUsed > 0) p.pair("Loyalty points used", e.pointsUsed.q())
-        if (kotlin.math.abs(e.roundOff) >
-            0.004
-        ) {
+        if (kotlin.math.abs(e.roundOff) > 0.004) {
             p.pair("Round Off", (if (e.roundOff > 0) "+ " else "- ") + money(kotlin.math.abs(e.roundOff)))
         }
         p.rule()

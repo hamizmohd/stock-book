@@ -73,9 +73,7 @@ fun CaExportScreen(nav: NavController) {
         val (obj, bad) = EWayBill.build(range)
         val n = obj.getJSONArray("billLists").length()
         missing = bad.map { (e, p) -> "${e.numberStr}: add ${p.joinToString(", ")}" }
-        if (n ==
-            0
-        ) {
+        if (n == 0) {
             toast(
                 ctx,
                 if (bad.isEmpty()) {
