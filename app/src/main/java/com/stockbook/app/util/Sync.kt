@@ -139,7 +139,8 @@ object Sync {
 
     // ---------- other phones ----------
 
-    data class Outcome(val sent: Int, val received: Int, val skewMs: Long? = null)
+    /** [skipped]: records from the other phone ignored because they were dated too far ahead ([Db.MAX_AHEAD_MS]). */
+    data class Outcome(val sent: Int, val received: Int, val skewMs: Long? = null, val skipped: Int = 0)
 
     /** Two-way sync with the main phone at [host]. Call off the main thread. */
     fun syncWith(host: String, code: String): Outcome = syncVia(host, PORT, code)
@@ -185,7 +186,7 @@ object Sync {
                 Db.updateSettings { it.copy(lastSync = myNow, peerClock = theirs.optLong("now")) }
                 n
             }
-            return Outcome(mine.getJSONArray("puts").length() + mine.getJSONArray("dels").length(), got, skewMs)
+            return Outcome(mine.getJSONArray("puts").length() + mine.getJSONArray("dels").length(), got, skewMs, onMain { Db.skippedFuture })
         }
     }
 
