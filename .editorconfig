@@ -12,3 +12,11 @@ max_line_length = 120
 ktlint_code_style = intellij_idea
 # Compose functions start with a capital letter.
 ktlint_function_naming_ignore_when_annotated_with = Composable
+# Wildcard imports are kept for Compose (each screen uses dozens of names from these packages) and the app's own
+# packages; everything else is imported by name.
+ij_kotlin_packages_to_use_import_on_demand = androidx.compose.**,com.stockbook.app.**,org.junit.Assert.*
+
+# Translation tables: each line is one English phrase and its translation. The English text must match the
+# screens exactly, so phrases are kept whole on one line (and stay searchable) even when longer than 120 characters.
+[app/src/main/java/com/stockbook/app/util/{Hindi,Marathi,Gujarati,Tamil,Telugu,Kannada,Malayalam}.kt]
+ktlint_standard_max-line-length = disabled

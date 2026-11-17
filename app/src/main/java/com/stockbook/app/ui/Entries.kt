@@ -44,46 +44,92 @@ fun EntriesTab(nav: NavController) {
     var q by rememberSaveable { mutableStateOf("") }
     var typeMenu by remember { mutableStateOf(false) }
     val range = period.range(from, to)
-    val list = remember(Db.revision, Db.storeId, range.first, range.last, typeFilter, q) { Db.storeEntries()
-        .filter { it.date in range }
-        .filter {
-            when (typeFilter) {
-                "" -> true
-                "IN" -> it.type.stockSign > 0
-                "OUT" -> it.type.stockSign < 0
-                else -> it.type.name == typeFilter
+    val list = remember(Db.revision, Db.storeId, range.first, range.last, typeFilter, q) {
+        Db.storeEntries()
+            .filter { it.date in range }
+            .filter {
+                when (typeFilter) {
+                    "" -> true
+                    "IN" -> it.type.stockSign > 0
+                    "OUT" -> it.type.stockSign < 0
+                    else -> it.type.name == typeFilter
+                }
             }
-        }
-        .filter { e ->
-            q.isBlank() || e.numberStr.contains(q, true) || (Db.party(e.partyId)?.name?.contains(q, true) == true) ||
-                e.lines.any { it.name.contains(q, true) } || e.remark.contains(q, true)
-        }
-        .sortedWith(compareByDescending<Entry> { it.date }.thenByDescending { it.createdAt }) }
+            .filter { e ->
+                q.isBlank() || e.numberStr.contains(
+                    q,
+                    true,
+                ) || (Db.party(e.partyId)?.name?.contains(q, true) == true) ||
+                    e.lines.any { it.name.contains(q, true) } || e.remark.contains(q, true)
+            }
+            .sortedWith(compareByDescending<Entry> { it.date }.thenByDescending { it.createdAt })
+    }
     val sales = remember(list) { list.filter { it.type == EntryType.SALE }.sumOf { it.billTotal } }
     val purchases = remember(list) { list.filter { it.type == EntryType.PURCHASE }.sumOf { it.billTotal } }
 
     Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.height(10.dp))
-        PeriodBar(period, from, to, { p, f, t -> period = p; from = f; to = t })
+        PeriodBar(period, from, to, { p, f, t ->
+            period = p
+            from = f
+            to = t
+        })
         Row(Modifier.padding(start = 12.dp, end = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             SearchBox(q, { q = it }, t("Search no., party, item"), Modifier.weight(1f))
             Box {
-                IconButton(onClick = { typeMenu = true }) { Icon(Icons.Default.FilterList, "Filter", tint = if (typeFilter.isNotEmpty()) Brand else TextMuted) }
+                IconButton(onClick = {
+                    typeMenu = true
+                }) {
+                    Icon(Icons.Default.FilterList, "Filter", tint = if (typeFilter.isNotEmpty()) Brand else TextMuted)
+                }
                 DropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
-                    (listOf("" to "All entries", "IN" to "All Stock In", "OUT" to "All Stock Out") + EntryType.entries.map { it.name to it.label }).forEach { (k, v) ->
-                        DropdownMenuItem(text = { Text(v) }, leadingIcon = { if (typeFilter == k) Icon(Icons.Default.Check,
-                            null) }, onClick = { typeFilter = k; typeMenu = false })
+                    (
+                        listOf("" to "All entries", "IN" to "All Stock In", "OUT" to "All Stock Out") +
+                            EntryType.entries.map { it.name to it.label }
+                        ).forEach { (k, v) ->
+                        DropdownMenuItem(text = { Text(v) }, leadingIcon = {
+                            if (typeFilter ==
+                                k
+                            ) {
+                                Icon(
+                                    Icons.Default.Check,
+                                    null,
+                                )
+                            }
+                        }, onClick = {
+                            typeFilter = k
+                            typeMenu = false
+                        })
                     }
                 }
             }
             IconButton(onClick = {
                 val rows = list.map { e ->
-                    listOf(e.date.dateStr(), e.numberStr, e.type.label, Db.party(e.partyId)?.name ?: e.otherStoreId?.let { Db.store(it)?.name } ?: "-",
-                        if (e.type.noItems) "-" else e.totalQty.q(), inr(e.amount))
+                    listOf(
+                        e.date.dateStr(),
+                        e.numberStr,
+                        e.type.label,
+                        Db.party(e.partyId)?.name ?: e.otherStoreId?.let { Db.store(it)?.name } ?: "-",
+                        if (e.type.noItems) "-" else e.totalQty.q(),
+                        inr(e.amount),
+                    )
                 }
-                val r = Report("All Entries", "${Db.currentStore.name}  •  ${period.describe(from, to)}",
-                    listOf("Date", "No.", "Type", "Party / Store", "Qty", "Amount"), listOf(1.5f, 1.1f, 1.5f, 2.6f, 0.9f, 1.4f), 4, rows,
-                    listOf(tn(list.size, "{0} entry", "{0} entries"), "", "", t("Sales {0} | Purchase {1}", inr(sales), inr(purchases)), "", ""))
+                val r = Report(
+                    "All Entries",
+                    "${Db.currentStore.name}  •  ${period.describe(from, to)}",
+                    listOf("Date", "No.", "Type", "Party / Store", "Qty", "Amount"),
+                    listOf(1.5f, 1.1f, 1.5f, 2.6f, 0.9f, 1.4f),
+                    4,
+                    rows,
+                    listOf(
+                        tn(list.size, "{0} entry", "{0} entries"),
+                        "",
+                        "",
+                        t("Sales {0} | Purchase {1}", inr(sales), inr(purchases)),
+                        "",
+                        "",
+                    ),
+                )
                 openFile(ctx, "application/pdf") { reportPdf(ctx, r) }
             }) { Icon(Icons.Default.PictureAsPdf, "PDF", tint = TextMuted) }
         }
@@ -91,11 +137,28 @@ fun EntriesTab(nav: NavController) {
             StatBox(t("Sales"), money(sales), Modifier.weight(1f), InGreen)
             StatBox(t("Purchases"), money(purchases), Modifier.weight(1f), OutRed)
         }
-        if (typeFilter.isNotEmpty()) Text(
-            "Filter: " + (EntryType.entries.firstOrNull { it.name == typeFilter }?.label ?: if (typeFilter == "IN") "Stock In" else "Stock Out") + "  ✕",
-            color = Brand, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp).clickable { typeFilter = "" },
-        )
-        if (list.isEmpty()) EmptyState(Icons.Default.Receipt, t("No transaction added"), t("Change the date filter or add a new entry"))
+        if (typeFilter.isNotEmpty()) {
+            Text(
+                "Filter: " +
+                    (
+                        EntryType.entries.firstOrNull { it.name == typeFilter }?.label
+                            ?: if (typeFilter == "IN") "Stock In" else "Stock Out"
+                        ) +
+                    "  ✕",
+                color = Brand,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(horizontal = 16.dp).clickable {
+                    typeFilter = ""
+                },
+            )
+        }
+        if (list.isEmpty()) {
+            EmptyState(
+                Icons.Default.Receipt,
+                t("No transaction added"),
+                t("Change the date filter or add a new entry"),
+            )
+        }
         LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
             items(list, key = { it.id }) { e -> EntryRow(e) { nav.navigate(Routes.entryView(e.id)) } }
         }

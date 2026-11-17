@@ -18,7 +18,10 @@ class BankImportTest {
         val (lines, _) = BankImport.toLines(p, m, "bank")
         return lines.map { Triple(d(it.date), it.desc, it.amount) }
     }
-    private fun <T> assertNotNullP(v: T?): T { assertNotNull("header row not found", v); return v!! }
+    private fun <T> assertNotNullP(v: T?): T {
+        assertNotNull("header row not found", v)
+        return v!!
+    }
 
     @Test fun hdfcStyle() {
         val csv = """
@@ -48,8 +51,10 @@ class BankImportTest {
         """.trimIndent()
         val r = run(csv)
         assertEquals(2, r.size)
-        assertEquals("2026-11-01", r[0].first); assertEquals(2000.0, r[0].third, 0.001)
-        assertEquals("2026-11-07", r[1].first); assertEquals(-12000.0, r[1].third, 0.001)
+        assertEquals("2026-11-01", r[0].first)
+        assertEquals(2000.0, r[0].third, 0.001)
+        assertEquals("2026-11-07", r[1].first)
+        assertEquals(-12000.0, r[1].third, 0.001)
     }
 
     @Test fun iciciSingleAmountWithType() {
@@ -60,7 +65,8 @@ class BankImportTest {
         """.trimIndent()
         val r = run(csv)
         assertEquals(2, r.size)
-        assertEquals("2026-11-02", r[0].first); assertEquals(-4608.0, r[0].third, 0.001)
+        assertEquals("2026-11-02", r[0].first)
+        assertEquals(-4608.0, r[0].third, 0.001)
         assertEquals(215.0, r[1].third, 0.001)
     }
 
@@ -72,7 +78,8 @@ class BankImportTest {
         """.trimIndent()
         val r = run(csv)
         assertEquals(2, r.size)
-        assertEquals("2026-11-08", r[0].first); assertEquals(5000.0, r[0].third, 0.001)
+        assertEquals("2026-11-08", r[0].first)
+        assertEquals(5000.0, r[0].third, 0.001)
         assertEquals(-2000.0, r[1].third, 0.001)
     }
 

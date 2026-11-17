@@ -1,13 +1,18 @@
 package com.stockbook.app
 
 import android.os.Bundle
-import androidx.activity.compose.setContent
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.unit.dp
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -17,11 +22,6 @@ import androidx.navigation.navArgument
 import com.stockbook.app.data.Db
 import com.stockbook.app.data.Session
 import com.stockbook.app.ui.*
-import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import com.stockbook.app.util.AutoBackup
 import com.stockbook.app.util.PdfText
 import com.stockbook.app.util.Sync
@@ -31,8 +31,14 @@ object Routes {
     fun itemDetail(id: String) = "itemDetail/$id"
     fun partyEdit(id: String = "") = "partyEdit?id=$id"
     fun partyDetail(id: String) = "partyDetail/$id"
-    fun entryEdit(type: String = "", id: String = "", party: String = "", item: String = "", from: String = "", bank: String = "") =
-        "entryEdit?type=$type&id=$id&party=$party&item=$item&from=$from&bank=$bank"
+    fun entryEdit(
+        type: String = "",
+        id: String = "",
+        party: String = "",
+        item: String = "",
+        from: String = "",
+        bank: String = "",
+    ) = "entryEdit?type=$type&id=$id&party=$party&item=$item&from=$from&bank=$bank"
     fun bankReco(accountId: String) = "bankReco/$accountId"
     fun entryView(id: String) = "entryView/$id"
     fun report(key: String) = "report/$key"
@@ -80,7 +86,10 @@ class MainActivity : FragmentActivity() {
                         runCatching { Db.warmUp() }
                         main.post {
                             Db.show()
-                            android.util.Log.i("StockBook", "Data read in ${t1 - t0} ms, put in memory in ${t2 - t1} ms, totals in ${System.currentTimeMillis() - t2} ms (${Db.entries.size} bills)")
+                            android.util.Log.i(
+                                "StockBook",
+                                "Data read in ${t1 - t0} ms, put in memory in ${t2 - t1} ms, totals in ${System.currentTimeMillis() - t2} ms (${Db.entries.size} bills)",
+                            )
                             // No PIN and no staff: open straight away. Setting a PIN later takes effect on the next start or "Lock app now".
                             if (!Session.lockEnabled) Session.unlocked = true
                             AutoBackup.runIfDue(app)
@@ -93,7 +102,10 @@ class MainActivity : FragmentActivity() {
             }.start()
         }
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            statusBarStyle = SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT,
+            ),
             navigationBarStyle = SystemBarStyle.light(android.graphics.Color.WHITE, android.graphics.Color.WHITE),
         )
         setContent { AppTheme { App() } }
@@ -117,16 +129,28 @@ fun App() {
     SaveErrorDialog()
     RefusalNotice()
     val nav = rememberNavController()
-    fun strArgs(vararg names: String) = names.map { n -> navArgument(n) { type = NavType.StringType; defaultValue = "" } }
+    fun strArgs(vararg names: String) = names.map { n ->
+        navArgument(n) {
+            type = NavType.StringType
+            defaultValue = ""
+        }
+    }
 
     ReadableWidth {
         NavHost(nav, startDestination = "home") {
             composable("home") { HomeScreen(nav) }
-            composable("itemEdit?id={id}", strArgs("id")) { ItemEditScreen(nav, it.arguments?.getString("id").orEmpty()) }
+            composable("itemEdit?id={id}", strArgs("id")) {
+                ItemEditScreen(nav, it.arguments?.getString("id").orEmpty())
+            }
             composable("itemDetail/{id}") { ItemDetailScreen(nav, it.arguments?.getString("id").orEmpty()) }
-            composable("partyEdit?id={id}", strArgs("id")) { PartyEditScreen(nav, it.arguments?.getString("id").orEmpty()) }
+            composable("partyEdit?id={id}", strArgs("id")) {
+                PartyEditScreen(nav, it.arguments?.getString("id").orEmpty())
+            }
             composable("partyDetail/{id}") { PartyDetailScreen(nav, it.arguments?.getString("id").orEmpty()) }
-            composable("entryEdit?type={type}&id={id}&party={party}&item={item}&from={from}&bank={bank}", strArgs("type", "id", "party", "item", "from", "bank")) {
+            composable(
+                "entryEdit?type={type}&id={id}&party={party}&item={item}&from={from}&bank={bank}",
+                strArgs("type", "id", "party", "item", "from", "bank"),
+            ) {
                 val a = it.arguments
                 EntryEditScreen(
                     nav,

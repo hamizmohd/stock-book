@@ -6,10 +6,10 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.net.Uri
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.core.graphics.createBitmap
 import androidx.exifinterface.media.ExifInterface
 import com.stockbook.app.data.Db
 import java.io.File
-import androidx.core.graphics.createBitmap
 
 /** Item photos live in <app files>/images/<itemId>.jpg, resized to at most 1000 px. */
 object Photos {
@@ -19,7 +19,10 @@ object Photos {
     fun file(itemId: String): File = File(Db.imagesDir, "$itemId.jpg")
     fun has(itemId: String): Boolean = file(itemId).exists()
 
-    fun delete(itemId: String) { file(itemId).delete(); version.intValue++ }
+    fun delete(itemId: String) {
+        file(itemId).delete()
+        version.intValue++
+    }
 
     /** Copies, rotates upright and shrinks the picked image. Returns false if it can't be read. */
     fun save(ctx: Context, itemId: String, uri: Uri): Boolean = runCatching {
@@ -32,7 +35,11 @@ object Photos {
         } ?: return false
         val rotation = runCatching {
             ctx.contentResolver.openInputStream(uri)?.use {
-                when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                when (
+                    ExifInterface(
+                        it,
+                    ).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+                ) {
                     ExifInterface.ORIENTATION_ROTATE_90 -> 90f
                     ExifInterface.ORIENTATION_ROTATE_180 -> 180f
                     ExifInterface.ORIENTATION_ROTATE_270 -> 270f
@@ -40,10 +47,19 @@ object Photos {
                 }
             } ?: 0f
         }.getOrDefault(0f)
-        val rotated = if (rotation != 0f) Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(rotation) }, true) else bmp
+        val rotated = if (rotation !=
+            0f
+        ) {
+            Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(rotation) }, true)
+        } else {
+            bmp
+        }
         // Transparent PNGs (logos, signatures) would turn black as JPEG: put them on white first.
         val upright = createBitmap(rotated.width, rotated.height).also { out ->
-            android.graphics.Canvas(out).apply { drawColor(android.graphics.Color.WHITE); drawBitmap(rotated, 0f, 0f, null) }
+            android.graphics.Canvas(out).apply {
+                drawColor(android.graphics.Color.WHITE)
+                drawBitmap(rotated, 0f, 0f, null)
+            }
         }
         Db.imagesDir.mkdirs()
         file(itemId).outputStream().use { upright.compress(Bitmap.CompressFormat.JPEG, 88, it) }

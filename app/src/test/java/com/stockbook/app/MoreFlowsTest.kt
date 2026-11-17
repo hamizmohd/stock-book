@@ -24,27 +24,48 @@ import java.io.File
 class MoreFlowsTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
     private val now = System.currentTimeMillis()
-    private val DAY = 86_400_000L
+    private val day = 86_400_000L
     private lateinit var rice: Item
     private lateinit var ravi: Party
 
     @Before fun seed() {
         rule.runOnUiThread {
             Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-            Db.updateSettings { it.copy(businessName = "Test Shop", state = "Madhya Pradesh", upi = "shop@upi", pin = "") }
-            Session.user = null; Session.unlocked = true
-            rice = Item(storeId = Db.storeId, name = "Rice Bag", openingStock = 20.0, purchasePrice = 100.0, salePrice = 150.0, gst = 5.0, hsn = "1006")
+            Db.updateSettings {
+                it.copy(businessName = "Test Shop", state = "Madhya Pradesh", upi = "shop@upi", pin = "")
+            }
+            Session.user = null
+            Session.unlocked = true
+            rice =
+                Item(
+                    storeId = Db.storeId,
+                    name = "Rice Bag",
+                    openingStock = 20.0,
+                    purchasePrice = 100.0,
+                    salePrice = 150.0,
+                    gst = 5.0,
+                    hsn = "1006",
+                )
             Db.saveItem(rice)
-            ravi = Party(name = "Ravi Kirana", type = PartyType.CUSTOMER, state = "Gujarat", gstin = "24ABCDE1234F1Z5", creditDays = 10)
+            ravi =
+                Party(
+                    name = "Ravi Kirana",
+                    type = PartyType.CUSTOMER,
+                    state = "Gujarat",
+                    gstin = "24ABCDE1234F1Z5",
+                    creditDays = 10,
+                )
             Db.saveParty(ravi)
             Db.saveStore(Store(name = "Godown 2"))
         }
         rule.waitForIdle()
     }
 
-    private fun exists(t: String, sub: Boolean = false) = rule.onAllNodesWithText(t, substring = sub, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    private fun exists(t: String, sub: Boolean = false) =
+        rule.onAllNodesWithText(t, substring = sub, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun scrollTo(t: String, sub: Boolean = false) {
-        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(t, substring = sub)); rule.waitForIdle()
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(t, substring = sub))
+        rule.waitForIdle()
     }
     private fun see(t: String, sub: Boolean = false) {
         if (!exists(t, sub)) runCatching { scrollTo(t, sub) }
@@ -62,15 +83,36 @@ class MoreFlowsTest {
         rule.waitForIdle()
     }
     private fun type(label: String, v: String) {
-        rule.onAllNodes(hasSetTextAction() and hasText(label, substring = true)).onFirst().performTextReplacement(v); rule.waitForIdle()
+        rule.onAllNodes(hasSetTextAction() and hasText(label, substring = true)).onFirst().performTextReplacement(v)
+        rule.waitForIdle()
     }
-    private fun back() { rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }; rule.waitForIdle() }
-    private fun tab(n: String) { rule.onAllNodesWithText(n).filter(hasClickAction()).onLast().performClick(); rule.waitForIdle() }
-    private fun clickDesc(d: String) { rule.onAllNodesWithContentDescription(d).onFirst().performClick(); rule.waitForIdle() }
+    private fun back() {
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+    }
+    private fun tab(n: String) {
+        rule.onAllNodesWithText(n).filter(hasClickAction()).onLast().performClick()
+        rule.waitForIdle()
+    }
+    private fun clickDesc(d: String) {
+        rule.onAllNodesWithContentDescription(d).onFirst().performClick()
+        rule.waitForIdle()
+    }
 
     @Test fun paymentInFromPartyPageReducesBalance() {
-        rule.runOnUiThread { Db.saveEntry(Entry(type = EntryType.SALE, storeId = Db.storeId, partyId = ravi.id, lines = listOf(EntryLine(rice.id, rice.name, 2.0, 150.0, 5.0, "PCS")), igst = true)) }
-        tab("Parties"); click("Ravi Kirana")
+        rule.runOnUiThread {
+            Db.saveEntry(
+                Entry(
+                    type = EntryType.SALE,
+                    storeId = Db.storeId,
+                    partyId = ravi.id,
+                    lines = listOf(EntryLine(rice.id, rice.name, 2.0, 150.0, 5.0, "PCS")),
+                    igst = true,
+                ),
+            )
+        }
+        tab("Parties")
+        click("Ravi Kirana")
         see("You will receive")
         click("Payment In", last = true)
         type("Amount received *", "100")
@@ -79,18 +121,31 @@ class MoreFlowsTest {
     }
 
     @Test fun doubleTapOnSaveMakesOneEntry() {
-        tab("Entries"); click("New Entry"); click("Expense", last = true)
+        tab("Entries")
+        click("New Entry")
+        click("Expense", last = true)
         type("Amount paid *", "99")
         val save = rule.onAllNodesWithText("Save", useUnmergedTree = true).fetchSemanticsNodes().firstNotNullOf { st ->
-            var n: SemanticsNode? = st; while (n != null && !n.config.contains(SemanticsActions.OnClick)) n = n.parent; n
+            var n: SemanticsNode? = st
+            while (n != null &&
+                !n.config.contains(SemanticsActions.OnClick)
+            ) {
+                n = n.parent
+            }
+            n
         }
-        rule.runOnUiThread { save.config[SemanticsActions.OnClick].action!!.invoke(); save.config[SemanticsActions.OnClick].action!!.invoke() }
+        rule.runOnUiThread {
+            save.config[SemanticsActions.OnClick].action!!.invoke()
+            save.config[SemanticsActions.OnClick].action!!.invoke()
+        }
         rule.waitForIdle()
         assertEquals(1, Db.entries.count { it.type == EntryType.EXPENSE })
     }
 
     @Test fun cashToBankTransfer() {
-        tab("Entries"); click("New Entry"); click("Cash / Bank Transfer", last = true)
+        tab("Entries")
+        click("New Entry")
+        click("Cash / Bank Transfer", last = true)
         type("Amount to move *", "500")
         click("Save")
         assertEquals(-500.0, Db.accountBalance(Db.account(CASH_ACCOUNT)!!), 1e-9)
@@ -98,7 +153,10 @@ class MoreFlowsTest {
     }
 
     @Test fun stockTransferToGodown() {
-        tab("Items"); click("Rice Bag"); click("Stock Out"); click("Transfer to Store", last = true)
+        tab("Items")
+        click("Rice Bag")
+        click("Stock Out")
+        click("Transfer to Store", last = true)
         type("Qty", "4")
         click("Save")
         assertEquals(16.0, Db.stockOf(rice.id), 1e-9)
@@ -108,15 +166,31 @@ class MoreFlowsTest {
 
     @Test fun bankReconciliationEndToEnd() {
         rule.runOnUiThread {
-            Db.saveEntry(Entry(type = EntryType.PAYMENT_IN, storeId = Db.storeId, partyId = ravi.id, paid = 5000.0, accountId = BANK_ACCOUNT, date = now - DAY))
-            Db.addBankLines(listOf(
-                BankLine(accountId = BANK_ACCOUNT, date = now, desc = "UPI-RAVI KIRANA-123", amount = 5000.0),
-                BankLine(accountId = BANK_ACCOUNT, date = now, desc = "SMS ALERT CHARGES", amount = -17.70),
-            ))
+            Db.saveEntry(
+                Entry(
+                    type = EntryType.PAYMENT_IN,
+                    storeId = Db.storeId,
+                    partyId = ravi.id,
+                    paid = 5000.0,
+                    accountId = BANK_ACCOUNT,
+                    date =
+                    now - day,
+                ),
+            )
+            Db.addBankLines(
+                listOf(
+                    BankLine(accountId = BANK_ACCOUNT, date = now, desc = "UPI-RAVI KIRANA-123", amount = 5000.0),
+                    BankLine(accountId = BANK_ACCOUNT, date = now, desc = "SMS ALERT CHARGES", amount = -17.70),
+                ),
+            )
             BankImport.autoMatch(BANK_ACCOUNT)
         }
-        tab("Settings"); click("Cash & Bank"); click("Reconcile Bank Account", sub = true)
-        see("Bank Reconciliation"); see("To check (1)"); see("SMS ALERT CHARGES")
+        tab("Settings")
+        click("Cash & Bank")
+        click("Reconcile Bank Account", sub = true)
+        see("Bank Reconciliation")
+        see("To check (1)")
+        see("SMS ALERT CHARGES")
         click("Add to books")
         click("Expense", last = true)
         see("New Expense")
@@ -129,24 +203,31 @@ class MoreFlowsTest {
     }
 
     @Test fun addPartyWithAllFieldsAndEditItem() {
-        tab("Parties"); click("Add Party")
+        tab("Parties")
+        click("Add Party")
         type("Party name *", "Meena Stores")
         type("Mobile number", "9876500033")
         type("Credit days", "7")
         click("Wholesale party")
         click("Save")
         val m = Db.parties.first { it.name == "Meena Stores" }
-        assertEquals(7, m.creditDays); assertTrue(m.wholesale); assertEquals("9876500033", m.phone)
-        tab("Items"); click("Rice Bag"); clickDesc("Edit")
+        assertEquals(7, m.creditDays)
+        assertTrue(m.wholesale)
+        assertEquals("9876500033", m.phone)
+        tab("Items")
+        click("Rice Bag")
+        clickDesc("Edit")
         type("Wholesale price", "140")
         click("Track batch & expiry")
         click("Save")
         val r = Db.item(rice.id)!!
-        assertEquals(140.0, r.wholesalePrice, 1e-9); assertTrue(r.trackBatch)
+        assertEquals(140.0, r.wholesalePrice, 1e-9)
+        assertTrue(r.trackBatch)
     }
 
     @Test fun businessSettingsSave() {
-        tab("Settings"); click("Bill Settings")
+        tab("Settings")
+        click("Bill Settings")
         type("Business name", "Gupta Mart")
         type("UPI ID", "gupta@upi")
         click("Save")
@@ -155,13 +236,30 @@ class MoreFlowsTest {
     }
 
     @org.junit.Ignore("Robolectric has no PdfDocument; bill PDFs are checked on a phone")
-    @Test fun billPdfForEveryEntryType() {
+    @Test
+    fun billPdfForEveryEntryType() {
         val ctx = rule.activity
-        val lines = listOf(EntryLine(rice.id, rice.name, 2.0, 150.0, 5.0, "PCS", 10.0, "B1", now + 30 * DAY))
+        val lines = listOf(EntryLine(rice.id, rice.name, 2.0, 150.0, 5.0, "PCS", 10.0, "B1", now + 30 * day))
         for (t in EntryType.entries) {
-            val e = Entry(type = t, storeId = Db.storeId, partyId = if (t.usesParty) ravi.id else null, lines = if (t.noItems) emptyList() else lines,
-                paid = 100.0, accountId = BANK_ACCOUNT, toAccountId = if (t == EntryType.CONTRA) CASH_ACCOUNT else null, category = if (t.usesCategory) "Rent" else "",
-                igst = true, dueDate = now + DAY, remark = "Test remark", number = 1)
+            val e =
+                Entry(
+                    type = t, storeId = Db.storeId, partyId = if (t.usesParty) ravi.id else null,
+                    lines = if (t.noItems) {
+                        emptyList()
+                    } else {
+                        lines
+                    },
+                    paid = 100.0, accountId = BANK_ACCOUNT,
+                    toAccountId = if (t ==
+                        EntryType.CONTRA
+                    ) {
+                        CASH_ACCOUNT
+                    } else {
+                        null
+                    },
+                    category = if (t.usesCategory) "Rent" else "",
+                    igst = true, dueDate = now + day, remark = "Test remark", number = 1,
+                )
             val f = billPdf(ctx, e)
             assertTrue("$t pdf", f.exists() && f.length() > 500)
         }
@@ -169,7 +267,16 @@ class MoreFlowsTest {
 
     @Test fun everyReportCsvAndThermalReceipt() {
         val ctx = rule.activity
-        rule.runOnUiThread { Db.saveEntry(Entry(type = EntryType.SALE, storeId = Db.storeId, partyId = ravi.id, lines = listOf(EntryLine(rice.id, rice.name, 2.0, 150.0, 5.0, "PCS")))) }
+        rule.runOnUiThread {
+            Db.saveEntry(
+                Entry(
+                    type = EntryType.SALE,
+                    storeId = Db.storeId,
+                    partyId = ravi.id,
+                    lines = listOf(EntryLine(rice.id, rice.name, 2.0, 150.0, 5.0, "PCS")),
+                ),
+            )
+        }
         for (k in REPORT_KINDS) {
             val r = buildReport(k.key, Period.ALL.range(), "All time")
             assertTrue("${k.key} csv", reportCsv(ctx, r).readText().lines().first().isNotBlank())
@@ -180,13 +287,19 @@ class MoreFlowsTest {
     }
 
     @Test fun fullZipBackupRestoresDataAndPhotos() {
-        val photo = File(Db.imagesDir.apply { mkdirs() }, "${rice.id}.jpg").apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
+        val photo = File(
+            Db.imagesDir.apply {
+                mkdirs()
+            },
+            "${rice.id}.jpg",
+        ).apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
         val zip = AutoBackup.fullZip()
         rule.runOnUiThread { Db.deleteItem(rice.id) }
         assertTrue(!photo.exists() && Db.items.isEmpty())
         rule.runOnUiThread { AutoBackup.restoreAny(zip) }
         assertEquals("Rice Bag", Db.items.single().name)
-        assertTrue(photo.exists()); assertEquals(4, photo.readBytes().size)
+        assertTrue(photo.exists())
+        assertEquals(4, photo.readBytes().size)
         // a plain .json backup still restores
         rule.runOnUiThread { AutoBackup.restoreAny(Db.toJson().toString().toByteArray()) }
         assertEquals(1, Db.items.size)

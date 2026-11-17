@@ -10,17 +10,26 @@ import androidx.compose.runtime.setValue
  */
 object Session {
     var user by mutableStateOf<Staff?>(null)
+
     /** Kept here (not in saved UI state) so a restarted app always asks for the PIN again. */
     var unlocked by mutableStateOf(false)
 
-    fun lock() { user = null; unlocked = false }
+    fun lock() {
+        user = null
+        unlocked = false
+    }
 
     val role: Role get() = user?.role ?: Role.OWNER
     val name: String get() = user?.name ?: ""
     val isOwner: Boolean get() = role == Role.OWNER
 
     private val salesTypes = setOf(
-        EntryType.SALE, EntryType.SALES_RETURN, EntryType.SALES_ORDER, EntryType.QUOTATION, EntryType.PAYMENT_IN, EntryType.DELIVERY_CHALLAN,
+        EntryType.SALE,
+        EntryType.SALES_RETURN,
+        EntryType.SALES_ORDER,
+        EntryType.QUOTATION,
+        EntryType.PAYMENT_IN,
+        EntryType.DELIVERY_CHALLAN,
     )
 
     fun canCreate(t: EntryType): Boolean = when (role) {
@@ -41,6 +50,7 @@ object Session {
     val canManageItems: Boolean get() = role == Role.OWNER || role == Role.ADMIN || role == Role.SALES_PURCHASE
     val canManageParties: Boolean get() = role != Role.VIEWER
     val canSeeReports: Boolean get() = role == Role.OWNER || role == Role.ADMIN
+
     /** Purchase prices, stock value and profit. */
     val canSeeCost: Boolean get() = role == Role.OWNER || role == Role.ADMIN || role == Role.SALES_PURCHASE
     val canSeeMoney: Boolean get() = role == Role.OWNER || role == Role.ADMIN

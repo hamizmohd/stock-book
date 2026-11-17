@@ -36,8 +36,11 @@ object Pins {
     /** Rounds used by a stored hash (0 = not a hash this version understands). */
     private fun roundsOf(stored: String): Int = when {
         stored.startsWith("p1:") -> ROUNDS_V1
+
         // The count comes from the data file: refuse absurd values instead of hanging the lock screen on them.
-        stored.startsWith("p2:") -> stored.split(':').getOrNull(1)?.toIntOrNull()?.takeIf { it in 1_000..5_000_000 } ?: 0
+        stored.startsWith("p2:") -> stored.split(':').getOrNull(1)?.toIntOrNull()?.takeIf { it in 1_000..5_000_000 }
+            ?: 0
+
         else -> 0
     }
 
@@ -52,7 +55,8 @@ object Pins {
     fun matches(typed: String, stored: String): Boolean {
         if (stored.isEmpty() || typed.isEmpty()) return false
         if (!isHashed(stored)) return MessageDigest.isEqual(typed.toByteArray(), stored.toByteArray())
-        val rounds = roundsOf(stored); if (rounds == 0) return false
+        val rounds = roundsOf(stored)
+        if (rounds == 0) return false
         val p = stored.split(':')
         // p1:<salt>:<hash>  /  p2:<rounds>:<salt>:<hash>
         val (salt, hash) = when {
@@ -60,11 +64,14 @@ object Pins {
             stored.startsWith("p2:") && p.size == 4 -> p[2] to p[3]
             else -> return false
         }
-        return runCatching { MessageDigest.isEqual(derive(typed, unb64(salt), rounds), unb64(hash)) }.getOrDefault(false)
+        return runCatching {
+            MessageDigest.isEqual(derive(typed, unb64(salt), rounds), unb64(hash))
+        }.getOrDefault(false)
     }
 
-    private fun derive(pin: String, salt: ByteArray, rounds: Int): ByteArray =
-        SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(PBEKeySpec(pin.toCharArray(), salt, rounds, 256)).encoded
+    private fun derive(pin: String, salt: ByteArray, rounds: Int): ByteArray = SecretKeyFactory.getInstance(
+        "PBKDF2WithHmacSHA256",
+    ).generateSecret(PBEKeySpec(pin.toCharArray(), salt, rounds, 256)).encoded
 
     private fun b64(b: ByteArray) = Base64.getEncoder().withoutPadding().encodeToString(b)
     private fun unb64(s: String) = Base64.getDecoder().decode(s)
@@ -73,7 +80,9 @@ object Pins {
     fun upgradeStored() {
         val s = Db.settings
         if (s.pin.isNotEmpty() && !isHashed(s.pin)) Db.updateSettings { it.copy(pin = hash(it.pin)) }
-        Db.staff.filter { it.pin.isNotEmpty() && !isHashed(it.pin) }.forEach { Db.saveStaff(it.copy(pin = hash(it.pin))) }
+        Db.staff.filter {
+            it.pin.isNotEmpty() && !isHashed(it.pin)
+        }.forEach { Db.saveStaff(it.copy(pin = hash(it.pin))) }
     }
 
     // ---------- wrong-guess limit ----------
@@ -86,9 +95,13 @@ object Pins {
         val lock = if (fails % 5 == 0) {
             val rounds = fails / 5 // 1st round 30 s, then 60 s, 120 s … max 15 min
             now + (30_000L shl (rounds - 1).coerceAtMost(5)).coerceAtMost(15 * 60_000L)
-        } else Db.settings.pinLockUntil
+        } else {
+            Db.settings.pinLockUntil
+        }
         Db.updateSettings { it.copy(pinFails = fails, pinLockUntil = lock) }
     }
 
-    fun recordSuccess() { if (Db.settings.pinFails != 0) Db.updateSettings { it.copy(pinFails = 0, pinLockUntil = 0) } }
+    fun recordSuccess() {
+        if (Db.settings.pinFails != 0) Db.updateSettings { it.copy(pinFails = 0, pinLockUntil = 0) }
+    }
 }

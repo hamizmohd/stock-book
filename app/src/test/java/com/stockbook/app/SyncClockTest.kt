@@ -15,19 +15,22 @@ import java.nio.file.Files
  * [phone] switches between them and sets that phone's own clock.
  */
 class SyncClockTest {
-    private val real = 1_800_000_000_000L          // "now" on a correct clock
+    private val real = 1_800_000_000_000L // "now" on a correct clock
     private val hour = 3_600_000L
     private lateinit var a: File
     private lateinit var b: File
-    private var tick = 0L                           // real time passing between steps
+    private var tick = 0L // real time passing between steps
 
     @Before fun setUp() {
         Session.user = null
-        a = Files.createTempDirectory("phoneA").toFile(); b = Files.createTempDirectory("phoneB").toFile()
+        a = Files.createTempDirectory("phoneA").toFile()
+        b = Files.createTempDirectory("phoneB").toFile()
         tick = 0
     }
 
-    @After fun tearDown() { Db.wallClock = { System.currentTimeMillis() } }
+    @After fun tearDown() {
+        Db.wallClock = { System.currentTimeMillis() }
+    }
 
     /** Switch to a phone (as if it had just been restarted); its clock is [offset] away from the real time. */
     private fun phone(dir: File, offset: Long) {
@@ -36,7 +39,9 @@ class SyncClockTest {
         Db.reopen(dir)
     }
 
-    private fun later(ms: Long = 60_000) { tick += ms }
+    private fun later(ms: Long = 60_000) {
+        tick += ms
+    }
 
     @Test fun aPhoneWithAFastClockCannotOverwriteALaterEdit() {
         // Phone A's clock runs one hour fast. It has the shop's data and edits the customer's phone number.
@@ -46,7 +51,8 @@ class SyncClockTest {
 
         // Phone B (correct clock) joins, then corrects the number five minutes LATER in real time.
         phone(b, offset = 0)
-        Db.applyChanges(fromA, force = true); Db.dropEmptyLocalStores()
+        Db.applyChanges(fromA, force = true)
+        Db.dropEmptyLocalStores()
         val bSince = Db.clock()
         later(5 * 60_000)
         Db.saveParty(Db.party(ravi.id)!!.copy(phone = "corrected"))
@@ -71,8 +77,15 @@ class SyncClockTest {
         val mainStore = Db.storeId
         val fromA = Db.changesSince(0)
         phone(b, offset = 0)
-        Db.applyChanges(fromA, force = true); Db.dropEmptyLocalStores()
-        assertEquals("this phone's blank store is replaced by the main phone's", listOf(mainStore), Db.stores.map { it.id })
+        Db.applyChanges(fromA, force = true)
+        Db.dropEmptyLocalStores()
+        assertEquals(
+            "this phone's blank store is replaced by the main phone's",
+            listOf(mainStore),
+            Db.stores.map {
+                it.id
+            },
+        )
         assertEquals(mainStore, Db.storeId)
     }
 
@@ -80,16 +93,24 @@ class SyncClockTest {
         phone(a, offset = hour)
         val ravi = Party(name = "Ravi", phone = "old").also { Db.saveParty(it) }
         val fromA = Db.changesSince(0)
-        val stampFromA = fromA.getJSONArray("puts").let { p -> (0 until p.length()).maxOf { p.getJSONObject(it).getLong("at") } }
+        val stampFromA = fromA.getJSONArray("puts").let { p ->
+            (0 until p.length()).maxOf { p.getJSONObject(it).getLong("at") }
+        }
 
         phone(b, offset = 0)
         Db.applyChanges(fromA, force = true)
-        phone(b, offset = 0)                                    // B is restarted before it edits anything
+        phone(b, offset = 0) // B is restarted before it edits anything
         later()
         Db.saveParty(Db.party(ravi.id)!!.copy(phone = "after restart"))
         val out = Db.changesSince(1).getJSONArray("puts")
-        val mine = (0 until out.length()).map { out.getJSONObject(it) }.first { it.getJSONObject("v").optString("phone") == "after restart" }
-        assertTrue("an edit made after a restart is still newer than what was received before it", mine.getLong("at") > stampFromA)
+        val mine = (0 until out.length()).map { out.getJSONObject(it) }.first {
+            it.getJSONObject("v").optString("phone") ==
+                "after restart"
+        }
+        assertTrue(
+            "an edit made after a restart is still newer than what was received before it",
+            mine.getLong("at") > stampFromA,
+        )
     }
 
     @Test fun aSlowClockDoesNotMakeEditsLose() {
@@ -98,7 +119,8 @@ class SyncClockTest {
         val item = Item(storeId = Db.storeId, name = "Rice", salePrice = 50.0).also { Db.saveItem(it) }
         val fromA = Db.changesSince(0)
         phone(b, offset = -24 * hour)
-        Db.applyChanges(fromA, force = true); Db.dropEmptyLocalStores()
+        Db.applyChanges(fromA, force = true)
+        Db.dropEmptyLocalStores()
         val since = Db.clock()
         later()
         Db.saveItem(Db.item(item.id)!!.copy(salePrice = 55.0))
@@ -120,11 +142,16 @@ class SyncClockTest {
         val one = Party(id = "p1", name = "Ravi", phone = "111", createdAt = 1)
         val two = one.copy(phone = "222")
         // Phone A holds "111", phone B holds "222", both stamped at exactly the same millisecond.
-        phone(a, offset = 0); Db.applyChanges(put(one, stamp))
-        phone(b, offset = 0); Db.applyChanges(put(two, stamp))
+        phone(a, offset = 0)
+        Db.applyChanges(put(one, stamp))
+        phone(b, offset = 0)
+        Db.applyChanges(put(two, stamp))
         // They swap.
-        Db.applyChanges(put(one, stamp)); val onB = Db.party("p1")!!.phone
-        phone(a, offset = 0); Db.applyChanges(put(two, stamp)); val onA = Db.party("p1")!!.phone
+        Db.applyChanges(put(one, stamp))
+        val onB = Db.party("p1")!!.phone
+        phone(a, offset = 0)
+        Db.applyChanges(put(two, stamp))
+        val onA = Db.party("p1")!!.phone
         assertEquals("both phones keep the same copy", onA, onB)
         // Receiving an identical copy again is not a change.
         assertEquals(0, Db.applyChanges(put(Db.party("p1")!!, stamp)))
@@ -133,17 +160,32 @@ class SyncClockTest {
     @Test fun aDeleteAndAnEditWithTheSameStampEndUpTheSameOnBothPhones() {
         val stamp = real + 5_000
         val p = Party(id = "p1", name = "Ravi", createdAt = 1)
-        phone(a, offset = 0); Db.applyChanges(put(p, stamp)); Db.applyChanges(del("p1", stamp))      // A: edit, then the delete arrives
+        phone(a, offset = 0)
+        Db.applyChanges(put(p, stamp))
+        Db.applyChanges(del("p1", stamp)) // A: edit, then the delete arrives
         val onA = Db.party("p1")
-        phone(b, offset = 0); Db.applyChanges(del("p1", stamp)); Db.applyChanges(put(p, stamp))      // B: delete, then the edit arrives
+        phone(b, offset = 0)
+        Db.applyChanges(del("p1", stamp))
+        Db.applyChanges(put(p, stamp)) // B: delete, then the edit arrives
         val onB = Db.party("p1")
         assertNull("the delete wins on the phone that had the record", onA)
         assertNull("…and on the phone that got the delete first", onB)
     }
 
-    private fun changes(puts: List<Pair<Party, Long>>, dels: List<Pair<String, Long>> = emptyList()) = JSONObject().put("now", real)
-        .put("puts", JSONArray().apply { puts.forEach { (p, at) -> put(JSONObject().put("t", "parties").put("at", at).put("v", p.toJson())) } })
-        .put("dels", JSONArray().apply { dels.forEach { (id, at) -> put(JSONObject().put("t", "parties").put("id", id).put("at", at)) } })
+    private fun changes(puts: List<Pair<Party, Long>>, dels: List<Pair<String, Long>> = emptyList()) =
+        JSONObject().put("now", real)
+            .put(
+                "puts",
+                JSONArray().apply {
+                    puts.forEach { (p, at) -> put(JSONObject().put("t", "parties").put("at", at).put("v", p.toJson())) }
+                },
+            )
+            .put(
+                "dels",
+                JSONArray().apply {
+                    dels.forEach { (id, at) -> put(JSONObject().put("t", "parties").put("id", id).put("at", at)) }
+                },
+            )
 
     @Test fun aBatchOfAddsEditsAndDeletesMergesExactly() {
         phone(a, offset = 0)
@@ -162,7 +204,8 @@ class SyncClockTest {
         val want = HashMap<String, String>()
         (1..50).forEach { want["p$it"] = if (it % 2 == 1) "Edited $it" else "Party $it" }
         (51..60).forEach { want["p$it"] = "New $it" }
-        (5..50 step 5).forEach { want.remove("p$it") }; want.remove("p51")
+        (5..50 step 5).forEach { want.remove("p$it") }
+        want.remove("p51")
         assertEquals(want, Db.parties.associate { it.id to it.name })
         assertEquals("no record twice", Db.parties.size, Db.parties.map { it.id }.toSet().size)
         // After a restart the same data is there (the journal recorded the batch).
@@ -195,16 +238,25 @@ class SyncClockTest {
         // which would be about 400x. Best of three for each size, to keep one slow moment from deciding the result.
         val small = (1..3).minOf { mergeCycle(1_500, run = it) }
         val large = (4..6).minOf { mergeCycle(30_000, run = it) }
-        println("merge timing: 1,500 records ${small / 1_000_000} ms, 30,000 records ${large / 1_000_000} ms, ratio ${"%.1f".format(java.util.Locale.US, large.toDouble() / small)}")
-        assertTrue("30,000 records took ${large / 1_000_000} ms, 1,500 took ${small / 1_000_000} ms: " +
-            "more than 30x, so the merge is not linear", large < 30 * small)
+        val ratio = "%.1f".format(java.util.Locale.US, large.toDouble() / small)
+        println(
+            "merge timing: 1,500 records ${small / 1_000_000} ms, 30,000 records ${large / 1_000_000} ms, ratio $ratio",
+        )
+        assertTrue(
+            "30,000 records took ${large / 1_000_000} ms, 1,500 took ${small / 1_000_000} ms: " +
+                "more than 30x, so the merge is not linear",
+            large < 30 * small,
+        )
     }
 
     // ---------- stamps from the far future (T2) ----------
 
     /** The stamp the next local edit gets, without changing anything. */
-    private fun nextStamp(): Long { Db.saveCategory(Category(name = "probe ${tick++}")); val o = Db.changesSince(1).getJSONArray("puts")
-        return (0 until o.length()).maxOf { o.getJSONObject(it).getLong("at") } }
+    private fun nextStamp(): Long {
+        Db.saveCategory(Category(name = "probe ${tick++}"))
+        val o = Db.changesSince(1).getJSONArray("puts")
+        return (0 until o.length()).maxOf { o.getJSONObject(it).getLong("at") }
+    }
 
     @Test fun stampsFarAheadAreIgnoredAndDoNotMoveTheClock() {
         phone(a, offset = 0)
@@ -238,8 +290,14 @@ class SyncClockTest {
         phone(a, offset = 0)
         Party(id = "p1", name = "Ravi", phone = "stuck", createdAt = 1).also { Db.saveParty(it) }
         Db.flush()
-        File(a, "stockbook.log").appendText(JSONObject().put("op", "put").put("t", "parties").put("at", Long.MAX_VALUE - 5)
-            .put("seq", Long.MAX_VALUE - 5).put("v", Party(id = "p1", name = "Ravi", phone = "stuck", createdAt = 1).toJson()).toString() + "\n")
+        File(a, "stockbook.log").appendText(
+            JSONObject().put("op", "put").put("t", "parties").put("at", Long.MAX_VALUE - 5)
+                .put(
+                    "seq",
+                    Long.MAX_VALUE - 5,
+                ).put("v", Party(id = "p1", name = "Ravi", phone = "stuck", createdAt = 1).toJson()).toString() +
+                "\n",
+        )
         phone(a, offset = 0)
         assertEquals("stuck", Db.party("p1")!!.phone)
         assertTrue("the clock was not dragged forward", nextStamp() < real + tick + hour)

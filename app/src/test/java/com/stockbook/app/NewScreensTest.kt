@@ -3,6 +3,7 @@ package com.stockbook.app
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -22,7 +23,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import androidx.compose.runtime.mutableStateOf
 
 /** Opens every new screen on a simulated phone with real data and checks it shows and works. */
 @RunWith(RobolectricTestRunner::class)
@@ -35,15 +35,49 @@ class NewScreensTest {
     @Before fun seed() {
         rule.runOnUiThread {
             Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-            Db.updateSettings { it.copy(businessName = "Test Shop", state = "Madhya Pradesh", pincode = "452001", gstin = "23AAAPG1234K1Z9", composition = true) }
-            Session.user = null; Session.unlocked = true
-            rice = Item(storeId = Db.storeId, name = "Rice Bag", openingStock = 20.0, purchasePrice = 100.0, salePrice = 150.0, hsn = "1006").also { Db.saveItem(it) }
-            val flour = Item(storeId = Db.storeId, name = "Flour", openingStock = 10.0, purchasePrice = 30.0).also { Db.saveItem(it) }
+            Db.updateSettings {
+                it.copy(
+                    businessName = "Test Shop",
+                    state = "Madhya Pradesh",
+                    pincode = "452001",
+                    gstin = "23AAAPG1234K1Z9",
+                    composition = true,
+                )
+            }
+            Session.user = null
+            Session.unlocked = true
+            rice =
+                Item(
+                    storeId = Db.storeId,
+                    name = "Rice Bag",
+                    openingStock = 20.0,
+                    purchasePrice = 100.0,
+                    salePrice = 150.0,
+                    hsn = "1006",
+                ).also {
+                    Db.saveItem(it)
+                }
+            val flour = Item(storeId = Db.storeId, name = "Flour", openingStock = 10.0, purchasePrice = 30.0).also {
+                Db.saveItem(it)
+            }
             Db.saveItem(rice.copy(bom = listOf(BomLine(flour.id, 2.0))))
             phone = Item(storeId = Db.storeId, name = "Phone", trackSerial = true).also { Db.saveItem(it) }
-            Db.saveEntry(Entry(type = EntryType.PURCHASE, storeId = Db.storeId, lines = listOf(EntryLine(phone.id, "Phone", 2.0, 9000.0, 0.0, "PCS", serials = "IMEI-A, IMEI-B"))))
-            val e = Entry(type = EntryType.SALE, storeId = Db.storeId, lines = listOf(EntryLine(rice.id, "Rice Bag", 2.0, 150.0, 0.0, "PCS")), paid = 300.0)
-            Db.saveEntry(e); Db.deleteEntry(e.id)
+            Db.saveEntry(
+                Entry(
+                    type = EntryType.PURCHASE,
+                    storeId = Db.storeId,
+                    lines = listOf(EntryLine(phone.id, "Phone", 2.0, 9000.0, 0.0, "PCS", serials = "IMEI-A, IMEI-B")),
+                ),
+            )
+            val e =
+                Entry(
+                    type = EntryType.SALE,
+                    storeId = Db.storeId,
+                    lines = listOf(EntryLine(rice.id, "Rice Bag", 2.0, 150.0, 0.0, "PCS")),
+                    paid = 300.0,
+                )
+            Db.saveEntry(e)
+            Db.deleteEntry(e.id)
             Db.savePriceList(PriceList(name = "Hotels", prices = mapOf(rice.id to 140.0)))
         }
     }
@@ -56,7 +90,10 @@ class NewScreensTest {
         rule.runOnUiThread { screen = content }
         if (!started) {
             started = true
-            rule.setContent { val nav = rememberNavController(); NavHost(nav, "x") { composable("x") { screen?.invoke(nav) } } }
+            rule.setContent {
+                val nav = rememberNavController()
+                NavHost(nav, "x") { composable("x") { screen?.invoke(nav) } }
+            }
         }
         rule.waitForIdle()
     }
@@ -66,11 +103,14 @@ class NewScreensTest {
         rule.waitForIdle()
     }
 
-    private fun see(text: String) = rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).onFirst().assertExists()
+    private fun see(text: String) =
+        rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).onFirst().assertExists()
 
     @Test fun accountsScreenShowsATalliedBalanceSheet() {
         show { AccountsScreen(it) }
-        see("Balance Sheet"); see("Closing Stock"); see("Balance sheet tallies")
+        see("Balance Sheet")
+        see("Closing Stock")
+        see("Balance sheet tallies")
         tap("Trial Balance")
         see("Capital Account")
     }
@@ -85,15 +125,25 @@ class NewScreensTest {
     }
 
     @Test fun labelsPriceListsSyncAndCaScreensOpen() {
-        show { LabelsScreen(it) }; see("Rice Bag"); see("Make labels PDF")
-        show { PriceListsScreen(it) }; see("Hotels"); see("1 items")
-        show { SyncScreen(it) }; see("Make this the main phone")
-        show { CaExportScreen(it) }; see("e-Way Bill JSON"); see("CMP-08")
+        show { LabelsScreen(it) }
+        see("Rice Bag")
+        see("Make labels PDF")
+        show { PriceListsScreen(it) }
+        see("Hotels")
+        see("1 items")
+        show { SyncScreen(it) }
+        see("Make this the main phone")
+        show { CaExportScreen(it) }
+        see("e-Way Bill JSON")
+        see("CMP-08")
     }
 
     @Test fun itemPageShowsSerialsAndProduction() {
-        show { ItemDetailScreen(it, phone.id) }; see("IMEI-A, IMEI-B")
-        show { ItemDetailScreen(it, rice.id) }; see("Make / Production"); see("Flour")
+        show { ItemDetailScreen(it, phone.id) }
+        see("IMEI-A, IMEI-B")
+        show { ItemDetailScreen(it, rice.id) }
+        see("Make / Production")
+        see("Flour")
     }
 
     @Test fun billEditorNeedsImeiAndRoundsTheTotal() {
@@ -101,22 +151,28 @@ class NewScreensTest {
         see("1 of 1 entered".replace("1 of", "0 of"))
         tap("Save")
         assertEquals(0, Db.entries.count { it.type == EntryType.SALE }) // blocked: no IMEI yet
-        rule.onAllNodes(hasSetTextAction() and hasText("Price/PCS", substring = true)).onFirst().performTextReplacement("99.6")
-        rule.onAllNodes(hasSetTextAction() and hasText("Serial no. / IMEI", substring = true)).onFirst().performTextReplacement("IMEI-A")
+        rule.onAllNodes(
+            hasSetTextAction() and hasText("Price/PCS", substring = true),
+        ).onFirst().performTextReplacement("99.6")
+        rule.onAllNodes(
+            hasSetTextAction() and hasText("Serial no. / IMEI", substring = true),
+        ).onFirst().performTextReplacement("IMEI-A")
         rule.waitForIdle()
         tap("Save")
         val sale = Db.entries.single { it.type == EntryType.SALE }
         assertEquals("IMEI-A", sale.lines.single().serials)
-        assertEquals(100.0, sale.billTotal, 1e-9)           // 99.60 rounded to 100
+        assertEquals(100.0, sale.billTotal, 1e-9) // 99.60 rounded to 100
         assertEquals(0.4, sale.roundOff, 1e-9)
-        assertEquals(0.0, sale.tax, 1e-9)                   // composition dealer: no GST on sales
+        assertEquals(0.0, sale.tax, 1e-9) // composition dealer: no GST on sales
         assertEquals(setOf("IMEI-B"), Db.serialsInStock(phone.id))
     }
 
     @Test fun businessSettingsShowBillDesignAndSchemes() {
         show { BusinessScreen(it) }
         rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Give loyalty points to customers"))
-        see("Bill design"); see("Composition scheme"); see("Give loyalty points to customers")
+        see("Bill design")
+        see("Composition scheme")
+        see("Give loyalty points to customers")
         assertTrue(Db.settings.composition)
     }
 }

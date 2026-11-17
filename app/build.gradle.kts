@@ -24,11 +24,13 @@ android {
         if (f.exists()) f.inputStream().use { load(it) }
     }
     signingConfigs {
-        if (keyProps.getProperty("storeFile") != null) create("upload") {
-            storeFile = rootProject.file(keyProps.getProperty("storeFile"))
-            storePassword = keyProps.getProperty("storePassword")
-            keyAlias = keyProps.getProperty("keyAlias")
-            keyPassword = keyProps.getProperty("keyPassword")
+        if (keyProps.getProperty("storeFile") != null) {
+            create("upload") {
+                storeFile = rootProject.file(keyProps.getProperty("storeFile"))
+                storePassword = keyProps.getProperty("storePassword")
+                keyAlias = keyProps.getProperty("keyAlias")
+                keyPassword = keyProps.getProperty("keyPassword")
+            }
         }
     }
 

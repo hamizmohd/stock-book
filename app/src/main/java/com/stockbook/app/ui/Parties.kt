@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,13 +31,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import kotlin.math.abs
-import androidx.core.net.toUri
-import androidx.compose.material.icons.automirrored.filled.Chat
 
 @Composable
 fun PartiesTab(nav: NavController) {
@@ -67,41 +67,76 @@ fun PartiesTab(nav: NavController) {
         Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             SearchBox(q, { q = it }, t("Search party name / phone"), Modifier.weight(1f))
             MenuButton { close ->
-                DropdownMenuItem(text = { Text(t("Party balances PDF")) }, leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) }, onClick = {
-                    close(); openFile(ctx, "application/pdf") { reportPdf(ctx, buildReport("balances", Period.ALL.range(), "")) }
+                DropdownMenuItem(text = {
+                    Text(t("Party balances PDF"))
+                }, leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) }, onClick = {
+                    close()
+                    openFile(ctx, "application/pdf") { reportPdf(ctx, buildReport("balances", Period.ALL.range(), "")) }
                 })
-                DropdownMenuItem(text = { Text(t("Party-wise report")) }, leadingIcon = { Icon(Icons.Default.Assessment, null) }, onClick = {
-                    close(); nav.navigate(Routes.report("partywise"))
+                DropdownMenuItem(text = {
+                    Text(t("Party-wise report"))
+                }, leadingIcon = { Icon(Icons.Default.Assessment, null) }, onClick = {
+                    close()
+                    nav.navigate(Routes.report("partywise"))
                 })
             }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             listOf("All", "Customers", "Suppliers", "To Receive", "To Pay").map { t(it) }.forEachIndexed { i, s ->
                 FilterChip(selected = filter == i, onClick = { filter = i }, label = { Text(s) })
             }
         }
-        if (list.isEmpty()) EmptyState(Icons.Default.People, if (Db.parties.isEmpty()) "No party added yet" else "Results not found",
-            if (Db.parties.isEmpty()) "Add customers and suppliers to track dues" else "")
+        if (list.isEmpty()) {
+            EmptyState(
+                Icons.Default.People,
+                if (Db.parties.isEmpty()) "No party added yet" else "Results not found",
+                if (Db.parties.isEmpty()) "Add customers and suppliers to track dues" else "",
+            )
+        }
         LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
-            items(list, key = { it.id }) { p -> PartyRow(p, bal[p.id] ?: 0.0) { nav.navigate(Routes.partyDetail(p.id)) } }
+            items(list, key = {
+                it.id
+            }) { p -> PartyRow(p, bal[p.id] ?: 0.0) { nav.navigate(Routes.partyDetail(p.id)) } }
         }
     }
 }
 
 @Composable
 fun PartyRow(p: Party, balance: Double, onClick: () -> Unit) {
-    val balColor = when { balance > 0.004 -> InGreen; balance < -0.004 -> OutRed; else -> TextMuted }
+    val balColor = when {
+        balance > 0.004 -> InGreen
+        balance < -0.004 -> OutRed
+        else -> TextMuted
+    }
     Row(Modifier.listCard(onClick), verticalAlignment = Alignment.CenterVertically) {
         LetterChip(p.name, if (p.type == PartyType.SUPPLIER) Amber else Brand, CircleShape)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(p.name, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(listOf(p.type.label, p.phone).filter { it.isNotBlank() }.joinToString(" • "), fontSize = 12.sp, color = TextMuted)
+            Text(
+                listOf(p.type.label, p.phone).filter {
+                    it.isNotBlank()
+                }.joinToString(" • "),
+                fontSize = 12.sp,
+                color = TextMuted,
+            )
         }
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
             Text(moneyAbs(balance), fontWeight = FontWeight.Bold, color = balColor)
-            TagBadge(t(when { balance > 0.004 -> "To Receive"; balance < -0.004 -> "To Pay"; else -> "Settled" }), balColor)
+            TagBadge(
+                t(
+                    when {
+                        balance > 0.004 -> "To Receive"
+                        balance < -0.004 -> "To Pay"
+                        else -> "Settled"
+                    },
+                ),
+                balColor,
+            )
         }
     }
 }
@@ -135,8 +170,16 @@ fun PartyEditScreen(nav: NavController, id: String) {
         val uri: Uri = r.data?.data ?: return@rememberLauncherForActivityResult
         if (r.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
         runCatching {
-            ctx.contentResolver.query(uri, arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER,
-                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME), null, null, null)?.use { c ->
+            ctx.contentResolver.query(
+                uri,
+                arrayOf(
+                    ContactsContract.CommonDataKinds.Phone.NUMBER,
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                ),
+                null,
+                null,
+                null,
+            )?.use { c ->
                 if (c.moveToFirst()) {
                     phone = c.getString(0).orEmpty().replace(" ", "").replace("-", "")
                     if (name.isBlank()) name = c.getString(1).orEmpty()
@@ -146,15 +189,31 @@ fun PartyEditScreen(nav: NavController, id: String) {
     }
 
     fun save() {
-        if (name.isBlank()) { err = "Please enter party name"; return }
+        if (name.isBlank()) {
+            err = "Please enter party name"
+            return
+        }
         val dup = Db.parties.any { it.id != base.id && it.name.equals(name.trim(), true) && it.phone == phone.trim() }
-        if (dup) { err = "This party already exists"; return }
+        if (dup) {
+            err = "This party already exists"
+            return
+        }
         val ob = num(opening).let { if (openingReceive) it else -it }
-        val result = Db.saveParty(base.copy(name = name.trim(), phone = phone.trim(), type = type, openingBalance = ob, address = address.trim(), gstin = gstin.trim().uppercase(),
-            state = state, city = city.trim(), pincode = pincode.trim(), pan = pan.trim().uppercase(), creditDays = creditDays.toIntOrNull()?.coerceIn(0,
-                365) ?: 0, wholesale = wholesale,
-            creditLimit = num(creditLimit).coerceAtLeast(0.0), priceListId = priceList.ifBlank { null }))
-        if (!result.ok) return   // refused: the reason is on screen, the form stays open
+        val result = Db.saveParty(
+            base.copy(
+                name = name.trim(), phone = phone.trim(), type = type, openingBalance = ob, address = address.trim(),
+                gstin = gstin.trim().uppercase(),
+                state = state, city = city.trim(), pincode = pincode.trim(), pan = pan.trim().uppercase(),
+                creditDays =
+                creditDays.toIntOrNull()?.coerceIn(
+                    0,
+                    365,
+                ) ?: 0,
+                wholesale = wholesale,
+                creditLimit = num(creditLimit).coerceAtLeast(0.0), priceListId = priceList.ifBlank { null },
+            ),
+        )
+        if (!result.ok) return // refused: the reason is on screen, the form stays open
         toast(ctx, t("Saved"))
         nav.back()
     }
@@ -163,45 +222,99 @@ fun PartyEditScreen(nav: NavController, id: String) {
         topBar = {
             BackBar(if (existing == null) "Add Party" else "Edit Party", { nav.back() }) {
                 // Deleting a party deletes all its bills: owner / admin only, like deleting a bill.
-                if (existing != null && Session.canDelete) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, "Delete") }
+                if (existing != null &&
+                    Session.canDelete
+                ) {
+                    IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, "Delete") }
+                }
             }
         },
         bottomBar = {
-            Button(onClick = { save() }, modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(12.dp).height(52.dp)) { Text(t("Save")) }
+            Button(onClick = {
+                save()
+            }, modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(12.dp).height(52.dp)) {
+                Text(t("Save"))
+            }
         },
     ) { pad ->
-        Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(
+            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 PartyType.entries.forEachIndexed { i, t ->
-                    SegmentedButton(selected = type == t, onClick = { type = t }, shape = SegmentedButtonDefaults.itemShape(i, PartyType.entries.size)) { Text(t.label) }
+                    SegmentedButton(selected = type == t, onClick = {
+                        type = t
+                    }, shape = SegmentedButtonDefaults.itemShape(i, PartyType.entries.size)) { Text(t.label) }
                 }
             }
-            Field(name, { name = it; err = null }, t("Party name *"), error = err)
+            Field(name, {
+                name = it
+                err = null
+            }, t("Party name *"), error = err)
             Field(phone, { phone = it }, t("Mobile number"), phone = true, trailing = {
                 IconButton(onClick = {
-                    contactPicker.launch(Intent(Intent.ACTION_PICK).setType(ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE))
+                    contactPicker.launch(
+                        Intent(Intent.ACTION_PICK).setType(ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE),
+                    )
                 }) { Icon(Icons.Default.Contacts, "Add from contacts") }
             })
             Text(t("Opening balance"), fontSize = 13.sp, color = TextMuted)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Field(opening, { opening = it }, t("Amount"), Modifier.weight(1f), number = true, prefix = Db.settings.currency)
-                FilterChip(selected = openingReceive, onClick = { openingReceive = true }, label = { Text(t("To Receive")) })
-                FilterChip(selected = !openingReceive, onClick = { openingReceive = false }, label = { Text(t("To Pay")) })
+                Field(opening, {
+                    opening = it
+                }, t("Amount"), Modifier.weight(1f), number = true, prefix = Db.settings.currency)
+                FilterChip(selected = openingReceive, onClick = {
+                    openingReceive = true
+                }, label = { Text(t("To Receive")) })
+                FilterChip(selected = !openingReceive, onClick = {
+                    openingReceive = false
+                }, label = { Text(t("To Pay")) })
             }
             Field(address, { address = it }, t("Billing address"), singleLine = false, minLines = 2)
             Field(gstin, { gstin = it }, t("GSTIN (optional)"))
             PickField(t("State"), state.ifBlank { "Select state (for IGST)" }) { pickState = true }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Field(city, { city = it }, t("City"), Modifier.weight(1f))
-                Field(pincode, { v -> if (v.length <= 6 && v.all(Char::isDigit)) pincode = v }, t("Pincode"), Modifier.weight(1f), number = true)
+                Field(pincode, { v ->
+                    if (v.length <= 6 &&
+                        v.all(Char::isDigit)
+                    ) {
+                        pincode = v
+                    }
+                }, t("Pincode"), Modifier.weight(1f), number = true)
             }
             Field(pan, { pan = it }, t("PAN (optional)"))
-            Field(creditDays, { v -> if (v.all(Char::isDigit) && v.length <= 3) creditDays = v }, t("Credit days (payment due after bill date)"), number = true)
-            Field(creditLimit, { creditLimit = it }, t("Credit limit (0 = no limit)"), number = true, prefix = Db.settings.currency)
-            if (Db.priceLists.isNotEmpty()) PickField(t("Price list"), Db.priceLists.firstOrNull { it.id == priceList }?.name ?: t("Normal prices")) { pickList = true }
-            if (pickList) PickerDialog(t("Price list"), listOf(PriceList(id = "", name = t("Normal prices"))) + Db.priceLists, { it.name },
-                onDismiss = { pickList = false }) { priceList = it.id }
-            Row(Modifier.fillMaxWidth().clickable { wholesale = !wholesale }, verticalAlignment = Alignment.CenterVertically) {
+            Field(creditDays, { v ->
+                if (v.all(Char::isDigit) &&
+                    v.length <= 3
+                ) {
+                    creditDays = v
+                }
+            }, t("Credit days (payment due after bill date)"), number = true)
+            Field(creditLimit, {
+                creditLimit = it
+            }, t("Credit limit (0 = no limit)"), number = true, prefix = Db.settings.currency)
+            if (Db.priceLists.isNotEmpty()) {
+                PickField(
+                    t("Price list"),
+                    Db.priceLists.firstOrNull { it.id == priceList }?.name ?: t("Normal prices"),
+                ) { pickList = true }
+            }
+            if (pickList) {
+                PickerDialog(
+                    t("Price list"),
+                    listOf(PriceList(id = "", name = t("Normal prices"))) + Db.priceLists,
+                    { it.name },
+                    onDismiss = { pickList = false },
+                ) { priceList = it.id }
+            }
+            Row(
+                Modifier.fillMaxWidth().clickable {
+                    wholesale = !wholesale
+                },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Checkbox(wholesale, { wholesale = it })
                 Column {
                     Text(t("Wholesale party"), fontWeight = FontWeight.Medium)
@@ -210,17 +323,30 @@ fun PartyEditScreen(nav: NavController, id: String) {
             }
         }
     }
-    if (pickState) PickerDialog(t("Select State"), INDIAN_STATES, { it }, onDismiss = { pickState = false }) { state = it }
-    if (confirmDelete) ConfirmDialog(t("Delete party?"),
-        t("You will lose all the data of this party, including all of its entries, and will not be able to get it back."),
-        onDismiss = { confirmDelete = false },
-    ) { if (Db.deleteParty(base.id).ok) nav.popBackStack("home", false) }
+    if (pickState) {
+        PickerDialog(t("Select State"), INDIAN_STATES, { it }, onDismiss = { pickState = false }) {
+            state =
+                it
+        }
+    }
+    if (confirmDelete) {
+        ConfirmDialog(
+            t("Delete party?"),
+            t(
+                "You will lose all the data of this party, including all of its entries, and will not be able to get it back.",
+            ),
+            onDismiss = { confirmDelete = false },
+        ) { if (Db.deleteParty(base.id).ok) nav.popBackStack("home", false) }
+    }
 }
 
 @Composable
 fun PartyDetailScreen(nav: NavController, id: String) {
     val ctx = LocalContext.current
-    val p = Db.party(id) ?: run { LaunchedEffect(Unit) { nav.back() }; return }
+    val p = Db.party(id) ?: run {
+        LaunchedEffect(Unit) { nav.back() }
+        return
+    }
     val balance = Db.partyBalance(p)
     val list = remember(Db.revision, p.id) { Db.partyEntries(p.id).sortedByDescending { it.date } }
 
@@ -230,79 +356,188 @@ fun PartyDetailScreen(nav: NavController, id: String) {
         Db.partyEntries(p.id).filter { it.partyDelta != 0.0 }.sortedBy { it.date }.forEach { e ->
             run += e.partyDelta
             rows += listOf(
-                e.date.dateStr(), e.numberStr, e.type.label + (if (e.paid > 0 && !e.type.isPayment) " (paid ${inr(e.paid)})" else ""),
-                if (e.partyDelta > 0) inr(e.partyDelta) else "", if (e.partyDelta < 0) inr(-e.partyDelta) else "",
+                e.date.dateStr(),
+                e.numberStr,
+                e.type.label + (if (e.paid > 0 && !e.type.isPayment) " (paid ${inr(e.paid)})" else ""),
+                if (e.partyDelta > 0) inr(e.partyDelta) else "",
+                if (e.partyDelta < 0) inr(-e.partyDelta) else "",
                 inr(run),
             )
         }
-        val r = Report("${p.name} – Statement", listOf(p.phone, balanceLabel(balance)).filter { it.isNotBlank() }.joinToString("  •  "),
-            listOf("Date", "No.", "Particulars", "Debit (+)", "Credit (-)", "Balance"), listOf(1.4f, 1f, 2.8f, 1.3f, 1.3f, 1.4f), 3, rows,
-            listOf("", "", "Closing Balance", "", "", balanceLabel(balance)))
+        val r =
+            Report(
+                "${p.name} – Statement",
+                listOf(p.phone, balanceLabel(balance)).filter {
+                    it.isNotBlank()
+                }.joinToString("  •  "),
+                listOf("Date", "No.", "Particulars", "Debit (+)", "Credit (-)", "Balance"),
+                listOf(1.4f, 1f, 2.8f, 1.3f, 1.3f, 1.4f),
+                3,
+                rows,
+                listOf("", "", "Closing Balance", "", "", balanceLabel(balance)),
+            )
         openFile(ctx, "application/pdf") { reportPdf(ctx, r) }
     }
 
     fun reminderText() = "Hi ${p.name}, this is a gentle reminder that ${moneyAbs(balance)} is pending " +
-        (if (balance > 0) "from you" else "to you") + " at ${Db.settings.businessName.ifBlank { "our shop" }}. Thank you!"
+        (if (balance > 0) "from you" else "to you") +
+        " at ${Db.settings.businessName.ifBlank { "our shop" }}. Thank you!"
 
     Scaffold(
         topBar = {
             BackBar(p.name, { nav.back() }, subtitle = p.phone.ifBlank { p.type.label }) {
                 IconButton(onClick = { statement() }) { Icon(Icons.Default.PictureAsPdf, "Statement PDF") }
-                if (Session.canManageParties) IconButton(onClick = { nav.navigate(Routes.partyEdit(p.id)) }) { Icon(Icons.Default.Edit, "Edit") }
+                if (Session.canManageParties) {
+                    IconButton(onClick = {
+                        nav.navigate(Routes.partyEdit(p.id))
+                    }) { Icon(Icons.Default.Edit, "Edit") }
+                }
             }
         },
         containerColor = Surface2,
     ) { pad ->
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(
+            Modifier.padding(pad),
+            contentPadding = PaddingValues(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             item {
                 InfoCard(Modifier.fillMaxWidth()) {
-                    Text(t(when { balance > 0.004 -> "You will receive"; balance < -0.004 -> "You will pay"; else -> "Balance" }), color = TextMuted, fontSize = 12.sp)
-                    Text(moneyAbs(balance), fontSize = 26.sp, fontWeight = FontWeight.Bold,
-                        color = when { balance > 0.004 -> InGreen; balance < -0.004 -> OutRed; else -> Color.Unspecified })
+                    Text(
+                        t(
+                            when {
+                                balance > 0.004 -> "You will receive"
+                                balance < -0.004 -> "You will pay"
+                                else -> "Balance"
+                            },
+                        ),
+                        color = TextMuted,
+                        fontSize = 12.sp,
+                    )
+                    Text(
+                        moneyAbs(balance),
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = when {
+                            balance > 0.004 -> InGreen
+                            balance < -0.004 -> OutRed
+                            else -> Color.Unspecified
+                        },
+                    )
                     if (p.address.isNotBlank()) Text(p.address, fontSize = 13.sp, color = TextMuted)
                     if (p.gstin.isNotBlank()) Text("GSTIN: ${p.gstin}", fontSize = 13.sp, color = TextMuted)
-                    if (p.phone.isNotBlank()) FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        // Tablets without a phone or SMS app have nothing to open these: do nothing instead of crashing.
-                        AssistChip(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_DIAL,
-                            "tel:${p.phone}".toUri())) } }, label = { Text(t("Call")) }, leadingIcon = { Icon(Icons.Default.Call, null, Modifier.size(16.dp)) })
-                        if (abs(balance) > 0.004) {
+                    if (p.phone.isNotBlank()) {
+                        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            // Tablets without a phone or SMS app have nothing to open these: do nothing instead of crashing.
                             AssistChip(onClick = {
-                                val digits = p.phone.filter { it.isDigit() }.let { if (it.length == 10) "91$it" else it }
-                                runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, ("https://wa.me/$digits?text=" + Uri.encode(reminderText())).toUri())) }
-                                    .onFailure { toast(ctx, t("WhatsApp is not installed")) }
-                            }, label = { Text(t("WhatsApp Reminder")) }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.Chat, null, Modifier.size(16.dp)) })
-                            AssistChip(onClick = {
-                                runCatching { ctx.startActivity(Intent(Intent.ACTION_SENDTO, "smsto:${p.phone}".toUri()).putExtra("sms_body", reminderText())) }
-                            }, label = { Text(t("SMS")) }, leadingIcon = { Icon(Icons.Default.Sms, null, Modifier.size(16.dp)) })
+                                runCatching {
+                                    ctx.startActivity(
+                                        Intent(
+                                            Intent.ACTION_DIAL,
+                                            "tel:${p.phone}".toUri(),
+                                        ),
+                                    )
+                                }
+                            }, label = {
+                                Text(t("Call"))
+                            }, leadingIcon = { Icon(Icons.Default.Call, null, Modifier.size(16.dp)) })
+                            if (abs(balance) > 0.004) {
+                                AssistChip(onClick = {
+                                    val digits = p.phone.filter { it.isDigit() }.let {
+                                        if (it.length ==
+                                            10
+                                        ) {
+                                            "91$it"
+                                        } else {
+                                            it
+                                        }
+                                    }
+                                    runCatching {
+                                        ctx.startActivity(
+                                            Intent(
+                                                Intent.ACTION_VIEW,
+                                                (
+                                                    "https://wa.me/$digits?text=" +
+                                                        Uri.encode(reminderText())
+                                                    ).toUri(),
+                                            ),
+                                        )
+                                    }
+                                        .onFailure { toast(ctx, t("WhatsApp is not installed")) }
+                                }, label = {
+                                    Text(t("WhatsApp Reminder"))
+                                }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.Chat, null, Modifier.size(16.dp)) })
+                                AssistChip(onClick = {
+                                    runCatching {
+                                        ctx.startActivity(
+                                            Intent(
+                                                Intent.ACTION_SENDTO,
+                                                "smsto:${p.phone}".toUri(),
+                                            ).putExtra("sms_body", reminderText()),
+                                        )
+                                    }
+                                }, label = {
+                                    Text(t("SMS"))
+                                }, leadingIcon = { Icon(Icons.Default.Sms, null, Modifier.size(16.dp)) })
+                            }
                         }
                     }
                 }
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val acts = if (p.type == PartyType.CUSTOMER) listOf(EntryType.SALE, EntryType.PAYMENT_IN, EntryType.SALES_RETURN)
-                    else listOf(EntryType.PURCHASE, EntryType.PAYMENT_OUT, EntryType.PURCHASE_RETURN)
+                    val acts = if (p.type ==
+                        PartyType.CUSTOMER
+                    ) {
+                        listOf(EntryType.SALE, EntryType.PAYMENT_IN, EntryType.SALES_RETURN)
+                    } else {
+                        listOf(EntryType.PURCHASE, EntryType.PAYMENT_OUT, EntryType.PURCHASE_RETURN)
+                    }
                     acts.filter { Session.canCreate(it) }.forEach { t ->
-                        OutlinedButton(onClick = { nav.navigate(Routes.entryEdit(type = t.name, party = p.id)) },
-                            Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) {
+                        OutlinedButton(
+                            onClick = { nav.navigate(Routes.entryEdit(type = t.name, party = p.id)) },
+                            Modifier.weight(1f),
+                            contentPadding = PaddingValues(4.dp),
+                        ) {
                             Text(t.label, color = typeColor(t), fontSize = 13.sp, maxLines = 1)
                         }
                     }
                 }
             }
             val overdue = Db.outstandingBills(p).filter { (b, _) -> b.dueDate in 1 until System.currentTimeMillis() }
-            if (overdue.isNotEmpty()) item {
-                InfoCard(Modifier.fillMaxWidth()) {
-                    Text(t("Overdue: {0}", money(overdue.sumOf { it.second })), fontWeight = FontWeight.Bold, color = OutRed)
-                    overdue.forEach { (b, o) ->
-                        Text("${b.numberStr} · " + t("due {0}", b.dueDate.dateStr()) + " · ${money(o)}", fontSize = 13.sp, color = TextMuted,
-                            modifier = Modifier.clickable { nav.navigate(Routes.entryView(b.id)) })
+            if (overdue.isNotEmpty()) {
+                item {
+                    InfoCard(Modifier.fillMaxWidth()) {
+                        Text(
+                            t(
+                                "Overdue: {0}",
+                                money(
+                                    overdue.sumOf {
+                                        it.second
+                                    },
+                                ),
+                            ),
+                            fontWeight = FontWeight.Bold,
+                            color = OutRed,
+                        )
+                        overdue.forEach { (b, o) ->
+                            Text(
+                                "${b.numberStr} · " + t("due {0}", b.dueDate.dateStr()) + " · ${money(o)}",
+                                fontSize = 13.sp,
+                                color = TextMuted,
+                                modifier = Modifier.clickable { nav.navigate(Routes.entryView(b.id)) },
+                            )
+                        }
                     }
                 }
             }
-            item { Text(t("Entries ({0})", list.size), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(4.dp)) }
+            item {
+                Text(t("Entries ({0})", list.size), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(4.dp))
+            }
             if (list.isEmpty()) item { EmptyState(Icons.Default.Receipt, t("No transaction added")) }
-            items(list, key = { it.id }) { e -> EntryRow(e, showStore = Db.stores.size > 1) { nav.navigate(Routes.entryView(e.id)) } }
+            items(list, key = {
+                it.id
+            }) { e -> EntryRow(e, showStore = Db.stores.size > 1) { nav.navigate(Routes.entryView(e.id)) } }
         }
     }
 }

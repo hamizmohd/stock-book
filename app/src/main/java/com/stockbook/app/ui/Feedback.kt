@@ -12,15 +12,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
-import com.stockbook.app.util.t
+import androidx.core.net.toUri
 import com.stockbook.app.data.Db
+import com.stockbook.app.util.t
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
-import androidx.compose.ui.unit.Dp
 import java.util.Date
-import androidx.core.net.toUri
 
 /** Saves the error when the app crashes, so the shop owner can send it to you on the next start. */
 object CrashLog {
@@ -34,7 +34,8 @@ object CrashLog {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, e ->
             runCatching {
-                val sw = StringWriter(); e.printStackTrace(PrintWriter(sw))
+                val sw = StringWriter()
+                e.printStackTrace(PrintWriter(sw))
                 file(app).writeText(deviceInfo(app) + "\nTime: " + Date() + "\n\n" + sw.toString().take(20_000))
             }
             previous?.uncaughtException(thread, e)
@@ -43,24 +44,41 @@ object CrashLog {
 
     fun deviceInfo(ctx: Context): String {
         val v = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
-        return "Stock Book $v · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})"
+        return "Stock Book $v · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (SDK " +
+            "${Build.VERSION.SDK_INT})"
     }
 }
 
 fun shareText(ctx: Context, text: String, title: String) {
-    val i = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_SUBJECT, "Stock Book"); putExtra(Intent.EXTRA_TEXT, text) }
+    val i = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, "Stock Book")
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
     ctx.startActivity(Intent.createChooser(i, title))
 }
 
 /** Feedback message the shop owner sends over WhatsApp / email (they pick the app and the recipient). */
 fun sendFeedback(ctx: Context) {
-    shareText(ctx, "Stock Book feedback\n\nWhat I was doing:\n\nWhat went wrong / what I want:\n\n---\n" + CrashLog.deviceInfo(ctx), t("Send feedback"))
+    shareText(
+        ctx,
+        "Stock Book feedback\n\nWhat I was doing:\n\nWhat went wrong / what I want:\n\n---\n" + CrashLog.deviceInfo(
+            ctx,
+        ),
+        t("Send feedback"),
+    )
 }
 
 fun rateApp(ctx: Context) {
     val id = ctx.packageName
     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, "market://details?id=$id".toUri())) }
-        .onFailure { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=$id".toUri())) } }
+        .onFailure {
+            runCatching {
+                ctx.startActivity(
+                    Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=$id".toUri()),
+                )
+            }
+        }
 }
 
 /** Shown once after a crash: offers to send the saved error report. */
@@ -70,13 +88,37 @@ fun CrashReportDialog() {
     var report by remember { mutableStateOf(CrashLog.file(ctx).takeIf { it.exists() }?.readText()) }
     report?.let { r ->
         AlertDialog(
-            onDismissRequest = { CrashLog.file(ctx).delete(); report = null },
-            containerColor = Color.White, shape = RoundedCornerShape(20.dp),
+            onDismissRequest = {
+                CrashLog.file(ctx).delete()
+                report = null
+            },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(20.dp),
             title = { Text(t("Sorry, Stock Book closed unexpectedly"), fontWeight = FontWeight.Bold) },
-            text = { Text(t("An error report was saved. Sending it helps fix the problem. It contains no business data."), fontSize = 14.sp, color = TextMuted) },
-            confirmButton = { TextButton(onClick = { shareText(ctx, r,
-                t("Send error report")); CrashLog.file(ctx).delete(); report = null }) { Text(t("Send report")) } },
-            dismissButton = { TextButton(onClick = { CrashLog.file(ctx).delete(); report = null }) { Text(t("Not now")) } },
+            text = {
+                Text(
+                    t("An error report was saved. Sending it helps fix the problem. It contains no business data."),
+                    fontSize = 14.sp,
+                    color = TextMuted,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    shareText(
+                        ctx,
+                        r,
+                        t("Send error report"),
+                    )
+                    CrashLog.file(ctx).delete()
+                    report = null
+                }) { Text(t("Send report")) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    CrashLog.file(ctx).delete()
+                    report = null
+                }) { Text(t("Not now")) }
+            },
         )
     }
 }
@@ -93,12 +135,17 @@ fun SaveErrorDialog() {
     if (closedAt == Db.saveFailures) return
     AlertDialog(
         onDismissRequest = { closedAt = Db.saveFailures },
-        containerColor = Color.White, shape = RoundedCornerShape(20.dp),
+        containerColor = Color.White,
+        shape = RoundedCornerShape(20.dp),
         title = { Text(t("Your data is not being saved"), fontWeight = FontWeight.Bold, color = OutRed) },
         text = {
             Column {
-                Text(t("The phone's storage is full or can't be written. New bills are kept only until the app closes. Free up space on the phone, then tap Try again."),
-                    fontSize = 14.sp)
+                Text(
+                    t(
+                        "The phone's storage is full or can't be written. New bills are kept only until the app closes. Free up space on the phone, then tap Try again.",
+                    ),
+                    fontSize = 14.sp,
+                )
                 Text(error, fontSize = 12.sp, color = TextMuted)
             }
         },
@@ -117,12 +164,16 @@ fun RefusalNotice() {
     val refusal = Db.lastRefusal
     var shown by rememberSaveable { mutableIntStateOf(Db.lastRefusal?.seq ?: 0) }
     LaunchedEffect(refusal?.seq) {
-        if (refusal != null && refusal.seq > shown) { shown = refusal.seq; com.stockbook.app.util.toast(ctx, refusal.reason) }
+        if (refusal != null &&
+            refusal.seq > shown
+        ) {
+            shown = refusal.seq
+            com.stockbook.app.util.toast(ctx, refusal.reason)
+        }
     }
 }
 
 private val Int.dp get() = Dp(this.toFloat())
-
 
 /** The installed app's version name, e.g. "3.0". */
 fun appVersion(ctx: Context): String =

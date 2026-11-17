@@ -1,8 +1,11 @@
 package com.stockbook.app
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.stockbook.app.data.*
+import com.stockbook.app.util.REPORT_KINDS
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -13,9 +16,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsNode
-import com.stockbook.app.util.REPORT_KINDS
 import java.io.File
 
 /** Taps through the real app screens like a user would, on a simulated phone. */
@@ -32,23 +32,63 @@ class UiFlowTest {
     @Before fun seed() {
         rule.runOnUiThread {
             Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-            Db.updateSettings { it.copy(businessName = "Test Shop", state = "Madhya Pradesh", upi = "shop@upi", pin = "") }
-            Session.user = null; Session.unlocked = true
-            rice = Item(storeId = Db.storeId, name = "Rice Bag", openingStock = 20.0, purchasePrice = 100.0, salePrice = 150.0, gst = 5.0, wholesalePrice = 140.0)
-            med = Item(storeId = Db.storeId, name = "Paracetamol", openingStock = 10.0, purchasePrice = 1.0, salePrice = 2.0,
-                trackBatch = true, openingBatch = "A1", openingExpiry = now + 10 * 86_400_000L)
-            Db.saveItem(rice); Db.saveItem(med)
-            ravi = Party(name = "Ravi Kirana", type = PartyType.CUSTOMER, state = "Madhya Pradesh", creditDays = 15, wholesale = true)
+            Db.updateSettings {
+                it.copy(businessName = "Test Shop", state = "Madhya Pradesh", upi = "shop@upi", pin = "")
+            }
+            Session.user = null
+            Session.unlocked = true
+            rice =
+                Item(
+                    storeId = Db.storeId,
+                    name = "Rice Bag",
+                    openingStock = 20.0,
+                    purchasePrice = 100.0,
+                    salePrice = 150.0,
+                    gst = 5.0,
+                    wholesalePrice = 140.0,
+                )
+            med =
+                Item(
+                    storeId = Db.storeId,
+                    name = "Paracetamol",
+                    openingStock = 10.0,
+                    purchasePrice = 1.0,
+                    salePrice = 2.0,
+                    trackBatch = true,
+                    openingBatch = "A1",
+                    openingExpiry = now + 10 * 86_400_000L,
+                )
+            Db.saveItem(rice)
+            Db.saveItem(med)
+            ravi =
+                Party(
+                    name = "Ravi Kirana",
+                    type = PartyType.CUSTOMER,
+                    state = "Madhya Pradesh",
+                    creditDays = 15,
+                    wholesale = true,
+                )
             Db.saveParty(ravi)
-            Db.saveEntry(Entry(type = EntryType.SALE, storeId = Db.storeId, partyId = ravi.id, lines = listOf(EntryLine(rice.id, rice.name, 2.0, 140.0, 5.0, "PCS")), paid = 100.0,
-                dueDate = now + 15 * 86_400_000L))
+            Db.saveEntry(
+                Entry(
+                    type = EntryType.SALE,
+                    storeId = Db.storeId,
+                    partyId = ravi.id,
+                    lines = listOf(EntryLine(rice.id, rice.name, 2.0, 140.0, 5.0, "PCS")),
+                    paid = 100.0,
+                    dueDate = now + 15 * 86_400_000L,
+                ),
+            )
             Db.saveStore(Store(name = "Godown 2"))
         }
         rule.waitForIdle()
     }
 
-    private fun node(text: String, substring: Boolean = false) = rule.onAllNodesWithText(text, substring = substring, useUnmergedTree = true).onFirst()
-    private fun exists(text: String, substring: Boolean = false) = rule.onAllNodesWithText(text, substring = substring, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    private fun node(text: String, substring: Boolean = false) =
+        rule.onAllNodesWithText(text, substring = substring, useUnmergedTree = true).onFirst()
+    private fun exists(text: String, substring: Boolean = false) =
+        rule.onAllNodesWithText(text, substring = substring, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
     /** Runs the click action of the nearest clickable parent of the text (works inside sheets and dialogs too). */
     private fun click(text: String, substring: Boolean = false, last: Boolean = false) {
         if (!exists(text, substring)) scrollTo(text, substring)
@@ -64,31 +104,55 @@ class UiFlowTest {
         rule.waitForIdle()
     }
     private fun scrollTo(text: String, substring: Boolean = false) {
-        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(text, substring = substring)); rule.waitForIdle()
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(text, substring = substring))
+        rule.waitForIdle()
     }
-    private fun step(s: String) { File("build/ui-steps.txt").appendText(s + System.lineSeparator()) }
+    private fun step(s: String) {
+        File("build/ui-steps.txt").appendText(s + System.lineSeparator())
+    }
     private fun see(text: String, substring: Boolean = false) {
         step("see $text")
         if (!exists(text, substring)) runCatching { scrollTo(text, substring) }
         assertTrue("expected to see '$text'", exists(text, substring))
     }
     private fun type(label: String, value: String) {
-        rule.onAllNodes(hasSetTextAction() and hasText(label, substring = true)).onFirst().performTextInput(value); rule.waitForIdle()
+        rule.onAllNodes(hasSetTextAction() and hasText(label, substring = true)).onFirst().performTextInput(value)
+        rule.waitForIdle()
     }
-    private fun back() { rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }; rule.waitForIdle() }
-    private fun tab(name: String) { rule.onAllNodesWithText(name).filter(hasClickAction()).onLast().performClick(); rule.waitForIdle() }
+    private fun back() {
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+    }
+    private fun tab(name: String) {
+        rule.onAllNodesWithText(name).filter(hasClickAction()).onLast().performClick()
+        rule.waitForIdle()
+    }
 
     @Test fun homeTabsAndCards() {
-        see("Test Shop"); see("Sales today"); see("Sale"); see("Purchase"); see("Cash in hand")
+        see("Test Shop")
+        see("Sales today")
+        see("Sale")
+        see("Purchase")
+        see("Cash in hand")
         see("1 batch expires within 30 days")
-        tab("Items"); see("Rice Bag"); see("Paracetamol")
-        tab("Parties"); see("Ravi Kirana"); see("Total To Receive")
-        tab("Entries"); see("Sale"); see("S-1 · ", substring = true)
-        tab("Settings"); see("Cash & Bank"); see("Staff & Roles"); see("Thermal Printer", false)
+        tab("Items")
+        see("Rice Bag")
+        see("Paracetamol")
+        tab("Parties")
+        see("Ravi Kirana")
+        see("Total To Receive")
+        tab("Entries")
+        see("Sale")
+        see("S-1 · ", substring = true)
+        tab("Settings")
+        see("Cash & Bank")
+        see("Staff & Roles")
+        see("Thermal Printer", false)
     }
 
     @Test fun addItemThenSellItWithBatchAndViewBill() {
-        tab("Items"); click("Add Item")
+        tab("Items")
+        click("Add Item")
         type("Item name *", "Sugar")
         click("Save")
         see("Sugar")
@@ -105,11 +169,17 @@ class UiFlowTest {
     }
 
     @Test fun everyEntryTypeEditorOpens() {
-        val types = listOf("Purchase", "Sales Return", "Stock In", "Sale", "Delivery Challan", "Purchase Return", "Stock Out",
-            "Transfer to Store", "Sales Order", "Purchase Order", "Quotation", "Payment In", "Payment Out", "Expense", "Other Income", "Cash / Bank Transfer")
+        val types =
+            listOf(
+                "Purchase", "Sales Return", "Stock In", "Sale", "Delivery Challan", "Purchase Return", "Stock Out",
+                "Transfer to Store", "Sales Order", "Purchase Order", "Quotation", "Payment In", "Payment Out",
+                "Expense", "Other Income",
+                "Cash / Bank Transfer",
+            )
         for (t in types) {
-            tab("Entries"); click("New Entry")
-            click(t, last = true)   // the option in the sheet, not an entry in the list behind it
+            tab("Entries")
+            click("New Entry")
+            click(t, last = true) // the option in the sheet, not an entry in the list behind it
             assertTrue("editor for $t", exists("Save"))
             back()
             rule.waitForIdle()
@@ -117,23 +187,34 @@ class UiFlowTest {
     }
 
     @Test fun expenseUpdatesCash() {
-        click("Expense")   // quick action on the home screen opens the expense form directly
+        click("Expense") // quick action on the home screen opens the expense form directly
         click("Rent")
         type("Amount paid *", "250")
         click("Save")
         assertEquals(1, Db.entries.count { it.type == EntryType.EXPENSE && it.category == "Rent" && it.paid == 250.0 })
-        see("-₹150.00", substring = true)   // cash: +100 from the seeded sale, -250 rent
+        see("-₹150.00", substring = true) // cash: +100 from the seeded sale, -250 rent
     }
 
     @Test fun billViewForExistingSaleAndConvertChallan() {
         val sale = Db.entries.first()
         rule.runOnUiThread {
-            Db.saveEntry(Entry(type = EntryType.DELIVERY_CHALLAN, storeId = Db.storeId, partyId = ravi.id, lines = listOf(EntryLine(rice.id, rice.name, 3.0, 140.0, 5.0, "PCS"))))
+            Db.saveEntry(
+                Entry(
+                    type = EntryType.DELIVERY_CHALLAN,
+                    storeId = Db.storeId,
+                    partyId = ravi.id,
+                    lines = listOf(EntryLine(rice.id, rice.name, 3.0, 140.0, 5.0, "PCS")),
+                ),
+            )
         }
-        tab("Entries"); click(sale.numberStr + " · ", substring = true)
-        see("TAX INVOICE"); see("Payment due by", substring = true); see("Scan with any UPI app", substring = true)
+        tab("Entries")
+        click(sale.numberStr + " · ", substring = true)
+        see("TAX INVOICE")
+        see("Payment due by", substring = true)
+        see("Scan with any UPI app", substring = true)
         back()
-        click("DC-1 · ", substring = true); click("Make Sale Bill from Challan")
+        click("DC-1 · ", substring = true)
+        click("Make Sale Bill from Challan")
         click("Save")
         assertEquals(EntryType.CHALLAN_BILLED, Db.entries.first { it.number == 1 && it.type.prefix == "DC-" }.type)
         assertEquals(20.0 - 2 - 3, Db.stockOf(rice.id), 1e-9)
@@ -141,22 +222,45 @@ class UiFlowTest {
 
     @Test fun settingsScreensAndReportsOpen() {
         tab("Settings")
-        click("Cash & Bank"); see("Cash in Hand"); see("Match with bank statement"); click("Reconcile Bank Account"); see("Bank Reconciliation"); see("Import statement")
-        back(); back()
-        click("Staff & Roles"); see("Staff share this phone"); back()
-        click("Manage Stores / Godowns"); see("Godown 2"); back()
-        click("Bill Settings"); see("Business Information"); back()
-        click("Manage Categories"); back()
-        tab("Settings"); click("Reports")
+        click("Cash & Bank")
+        see("Cash in Hand")
+        see("Match with bank statement")
+        click("Reconcile Bank Account")
+        see("Bank Reconciliation")
+        see("Import statement")
+        back()
+        back()
+        click("Staff & Roles")
+        see("Staff share this phone")
+        back()
+        click("Manage Stores / Godowns")
+        see("Godown 2")
+        back()
+        click("Bill Settings")
+        see("Business Information")
+        back()
+        click("Manage Categories")
+        back()
+        tab("Settings")
+        click("Reports")
         val titles = REPORT_KINDS.map { it.title }
-        for (t in titles) { click(t); see(t.substringBefore(" /").substringBefore(" (").take(14), substring = true); back() }
+        for (t in titles) {
+            click(t)
+            see(t.substringBefore(" /").substringBefore(" (").take(14), substring = true)
+            back()
+        }
     }
 
     @Test fun partyAndItemDetails() {
-        tab("Parties"); click("Ravi Kirana")
-        see("You will receive"); see("Payment In")
+        tab("Parties")
+        click("Ravi Kirana")
+        see("You will receive")
+        see("Payment In")
         back()
-        tab("Items"); click("Paracetamol"); see("Batches"); see("Remaining Stock")
+        tab("Items")
+        click("Paracetamol")
+        see("Batches")
+        see("Remaining Stock")
     }
 
     @Test fun staffLoginRestrictsScreens() {
@@ -174,7 +278,9 @@ class UiFlowTest {
         click("More")
         assertTrue("sales operator may only add sales returns", exists("Sales Return") && !exists("Purchase"))
         back()
-        tab("Settings"); see("Logged in as"); see("Ramesh")
+        tab("Settings")
+        see("Logged in as")
+        see("Ramesh")
         click("Lock app / switch user")
         listOf("1", "2", "3", "4").forEach { click(it) }
         see("Cash in hand")

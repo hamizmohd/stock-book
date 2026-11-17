@@ -16,20 +16,56 @@ class NewFeaturesTest {
     @Before fun reset() {
         Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
         Db.updateSettings {
-            Settings(state = "Madhya Pradesh", businessName = "Test Shop", gstin = "23AAAPG1234K1Z9", pincode = "452001", city = "Indore",
-                address = "12 Sadar Bazaar", currentStoreId = Db.storeId)
+            Settings(
+                state = "Madhya Pradesh",
+                businessName = "Test Shop",
+                gstin = "23AAAPG1234K1Z9",
+                pincode = "452001",
+                city = "Indore",
+                address = "12 Sadar Bazaar",
+                currentStoreId = Db.storeId,
+            )
         }
         Session.user = null
     }
 
-    private fun item(name: String, open: Double = 100.0, pp: Double = 10.0, sp: Double = 15.0, gst: Double = 0.0, f: (Item) -> Item = { it }) =
-        f(Item(storeId = Db.storeId, name = name, openingStock = open, purchasePrice = pp, salePrice = sp, gst = gst, hsn = "1006")).also { Db.saveItem(it) }
+    private fun item(
+        name: String,
+        open: Double = 100.0,
+        pp: Double = 10.0,
+        sp: Double = 15.0,
+        gst: Double = 0.0,
+        f: (Item) -> Item = {
+            it
+        },
+    ) = f(
+        Item(
+            storeId = Db.storeId,
+            name = name,
+            openingStock = open,
+            purchasePrice = pp,
+            salePrice = sp,
+            gst = gst,
+            hsn = "1006",
+        ),
+    ).also {
+        Db.saveItem(it)
+    }
 
     private fun party(name: String, f: (Party) -> Party = { it }) =
         f(Party(name = name, state = "Madhya Pradesh", pincode = "452010", city = "Indore")).also { Db.saveParty(it) }
 
     private fun sale(vararg l: EntryLine, p: Party? = null, paid: Double = 0.0, f: (Entry) -> Entry = { it }): Entry =
-        f(Entry(type = EntryType.SALE, storeId = Db.storeId, partyId = p?.id, lines = l.toList(), paid = paid, igst = Db.isInterState(p)))
+        f(
+            Entry(
+                type = EntryType.SALE,
+                storeId = Db.storeId,
+                partyId = p?.id,
+                lines = l.toList(),
+                paid = paid,
+                igst = Db.isInterState(p),
+            ),
+        )
             .also { Db.saveEntry(it) }.let { Db.entry(it.id)!! }
 
     private fun line(i: Item, q: Double, price: Double = i.salePrice, cess: Double = 0.0, serials: String = "") =
@@ -40,8 +76,8 @@ class NewFeaturesTest {
         val ravi = party("Ravi") { it.copy(gstin = "23AAKPR5678M1Z3") }
         val raw = Entry(type = EntryType.SALE, lines = listOf(line(cola, 3.0, cess = 12.0))).rawTotal
         val e = sale(line(cola, 3.0, cess = 12.0), p = ravi) { it.copy(roundOff = Math.round(raw) - raw) }
-        assertEquals(28.00, e.tax, 1e-9)   // 99.99 × 28% = 27.9972 → rounded to paise on the bill
-        assertEquals(12.00, e.cess, 1e-9)  // 99.99 × 12% = 11.9988 → 12.00
+        assertEquals(28.00, e.tax, 1e-9) // 99.99 × 28% = 27.9972 → rounded to paise on the bill
+        assertEquals(12.00, e.cess, 1e-9) // 99.99 × 12% = 11.9988 → 12.00
         assertEquals(Math.round(raw).toDouble(), e.billTotal, 1e-9)
         assertTrue(taxSplit(e).any { it.first == "Cess" })
         val vs = TallyExport.vouchers(listOf(e))
@@ -57,24 +93,32 @@ class NewFeaturesTest {
 
     @Test fun eWayBillAndComposition() {
         val tv = item("LED TV", gst = 18.0, sp = 30_000.0, pp = 25_000.0)
-        val p = party("Far Away Traders") { it.copy(gstin = "27ABCDE1234F1Z5", state = "Maharashtra", pincode = "400001", city = "Mumbai") }
+        val p =
+            party("Far Away Traders") {
+                it.copy(gstin = "27ABCDE1234F1Z5", state = "Maharashtra", pincode = "400001", city = "Mumbai")
+            }
         val big = sale(line(tv, 2.0), p = p)
         var (obj, bad) = EWayBill.build(0..Long.MAX_VALUE)
         assertEquals(0, obj.getJSONArray("billLists").length())
         assertTrue(bad.single().second.containsAll(listOf("Distance in km", "Vehicle no.")))
         Db.saveEntry(big.copy(vehicleNo = "MP09 AB 1234", distanceKm = 590))
-        EWayBill.build(0..Long.MAX_VALUE).let { obj = it.first; bad = it.second }
+        EWayBill.build(0..Long.MAX_VALUE).let {
+            obj = it.first
+            bad = it.second
+        }
         assertTrue(bad.isEmpty())
         val b = obj.getJSONArray("billLists").getJSONObject(0)
         assertEquals("MP09AB1234", b.getString("vehicleNo"))
-        assertEquals(23, b.getInt("fromStateCode")); assertEquals(27, b.getInt("toStateCode"))
+        assertEquals(23, b.getInt("fromStateCode"))
+        assertEquals(27, b.getInt("toStateCode"))
         assertEquals(r(big.tax), b.getDouble("igstValue"), 0.001)
         assertEquals(1006, b.getJSONArray("itemList").getJSONObject(0).getLong("hsnCode"))
 
         Db.updateSettings { it.copy(composition = true, compositionRate = 1.0) }
         assertEquals("BILL OF SUPPLY", billTitle(big))
         val c = Composition.summary(0..Long.MAX_VALUE)
-        assertEquals(60_000.0, c.turnover, 1e-6); assertEquals(600.0, c.tax, 1e-6)
+        assertEquals(60_000.0, c.turnover, 1e-6)
+        assertEquals(600.0, c.tax, 1e-6)
     }
 
     @Test fun booksBalanceAndBalanceSheetTallies() {
@@ -82,7 +126,15 @@ class NewFeaturesTest {
         val ravi = party("Ravi") { it.copy(openingBalance = 500.0) }
         val sup = party("Supplier") { it.copy(type = PartyType.SUPPLIER, openingBalance = -2000.0) }
         Db.saveAccount(Db.account(CASH_ACCOUNT)!!.copy(openingBalance = 1000.0))
-        Db.saveEntry(Entry(type = EntryType.PURCHASE, storeId = Db.storeId, partyId = sup.id, lines = listOf(line(rice, 20.0, 110.0)), paid = 1000.0))
+        Db.saveEntry(
+            Entry(
+                type = EntryType.PURCHASE,
+                storeId = Db.storeId,
+                partyId = sup.id,
+                lines = listOf(line(rice, 20.0, 110.0)),
+                paid = 1000.0,
+            ),
+        )
         sale(line(rice, 5.0), p = ravi, paid = 300.0)
         sale(line(rice, 2.0), paid = 315.0)
         Db.saveEntry(Entry(type = EntryType.EXPENSE, storeId = Db.storeId, paid = 200.0, category = "Rent"))
@@ -137,7 +189,13 @@ class NewFeaturesTest {
 
     @Test fun serialNumbersProductionAndReorder() {
         val phone = item("Phone", open = 0.0) { it.copy(trackSerial = true) }
-        Db.saveEntry(Entry(type = EntryType.PURCHASE, storeId = Db.storeId, lines = listOf(line(phone, 3.0, 9000.0, serials = "IMEI1, IMEI2, IMEI3"))))
+        Db.saveEntry(
+            Entry(
+                type = EntryType.PURCHASE,
+                storeId = Db.storeId,
+                lines = listOf(line(phone, 3.0, 9000.0, serials = "IMEI1, IMEI2, IMEI3")),
+            ),
+        )
         assertEquals(setOf("IMEI1", "IMEI2", "IMEI3"), Db.serialsInStock(phone.id))
         sale(line(phone, 1.0, 12000.0, serials = "IMEI2"), paid = 12000.0)
         assertEquals(setOf("IMEI1", "IMEI3"), Db.serialsInStock(phone.id))
@@ -160,25 +218,44 @@ class NewFeaturesTest {
     }
 
     @Test fun twoPhonesSyncMergeAndDeletes() {
-        val a = Files.createTempDirectory("phoneA").toFile(); val b = Files.createTempDirectory("phoneB").toFile()
+        val a = Files.createTempDirectory("phoneA").toFile()
+        val b = Files.createTempDirectory("phoneB").toFile()
         // Phone A (main) has the shop's data.
         Db.reopen(a)
-        val rice = Item(storeId = Db.storeId, name = "Rice", openingStock = 50.0, salePrice = 60.0).also { Db.saveItem(it) }
+        val rice = Item(storeId = Db.storeId, name = "Rice", openingStock = 50.0, salePrice = 60.0).also {
+            Db.saveItem(it)
+        }
         val ravi = Party(name = "Ravi").also { Db.saveParty(it) }
         Db.saveAccount(Db.account(BANK_ACCOUNT)!!.copy(name = "HDFC Bank", openingBalance = 5000.0))
-        Db.saveEntry(Entry(type = EntryType.SALE, storeId = Db.storeId, partyId = ravi.id, lines = listOf(EntryLine(rice.id, "Rice", 5.0, 60.0, 0.0, "PCS"))))
+        Db.saveEntry(
+            Entry(
+                type = EntryType.SALE,
+                storeId = Db.storeId,
+                partyId = ravi.id,
+                lines = listOf(EntryLine(rice.id, "Rice", 5.0, 60.0, 0.0, "PCS")),
+            ),
+        )
         val fromA = Db.changesSince(0)
         Db.flush()
 
         // Phone B joins empty: takes A's data as it is (A's bank name wins over B's blank default).
         Db.reopen(b)
         assertTrue(Db.isEmptyShop())
-        Db.applyChanges(fromA, force = true); Db.dropEmptyLocalStores()
-        assertEquals(1, Db.stores.size); assertEquals(45.0, Db.stockOf(rice.id), 1e-9)
+        Db.applyChanges(fromA, force = true)
+        Db.dropEmptyLocalStores()
+        assertEquals(1, Db.stores.size)
+        assertEquals(45.0, Db.stockOf(rice.id), 1e-9)
         assertEquals("HDFC Bank", Db.account(BANK_ACCOUNT)!!.name)
         val bSince = Db.clock()
         Thread.sleep(5)
-        Db.saveEntry(Entry(type = EntryType.SALE, storeId = Db.storeId, lines = listOf(EntryLine(rice.id, "Rice", 2.0, 60.0, 0.0, "PCS")), paid = 120.0))
+        Db.saveEntry(
+            Entry(
+                type = EntryType.SALE,
+                storeId = Db.storeId,
+                lines = listOf(EntryLine(rice.id, "Rice", 2.0, 60.0, 0.0, "PCS")),
+                paid = 120.0,
+            ),
+        )
         Db.saveParty(Db.party(ravi.id)!!.copy(phone = "98765"))
         val fromB = Db.changesSince(bSince)
         assertEquals(3, fromB.getJSONArray("puts").length()) // sale + its activity-log row, party
@@ -206,16 +283,34 @@ class NewFeaturesTest {
 
     @Test fun regionalLanguagesMatchRealPhrasesAndKeepPlaceholders() {
         val ph = Regex("\\{\\d}")
-        listOf("mr" to MARATHI, "gu" to GUJARATI, "ta" to TAMIL, "te" to TELUGU, "kn" to KANNADA, "ml" to MALAYALAM).forEach { (code, map) ->
+        listOf(
+            "mr" to MARATHI,
+            "gu" to GUJARATI,
+            "ta" to TAMIL,
+            "te" to TELUGU,
+            "kn" to KANNADA,
+            "ml" to MALAYALAM,
+        ).forEach { (code, map) ->
             assertTrue(code, map.size >= 290)
             map.forEach { (en, tr) ->
                 assertTrue("$code: '$en' is not a phrase the app shows", en in HINDI)
-                assertEquals("$code: placeholders in '$en'", ph.findAll(en).map { it.value }.sorted().toList(), ph.findAll(tr).map { it.value }.sorted().toList())
+                assertEquals(
+                    "$code: placeholders in '$en'",
+                    ph.findAll(en).map {
+                        it.value
+                    }.sorted().toList(),
+                    ph.findAll(tr).map { it.value }.sorted().toList(),
+                )
             }
             Db.updateSettings { it.copy(language = code) }
             assertEquals(map["Stock In"], t("Stock In"))
             assertTrue("$code is in the language list", LANGUAGES.any { it.first == code })
-            assertEquals("Reconcile HDFC".let { _ -> t("Reconcile {0}", "HDFC") }, map["Reconcile {0}"]!!.replace("{0}", "HDFC"))
+            assertEquals(
+                "Reconcile HDFC".let { _ ->
+                    t("Reconcile {0}", "HDFC")
+                },
+                map["Reconcile {0}"]!!.replace("{0}", "HDFC"),
+            )
         }
         Db.updateSettings { it.copy(language = "en") }
     }
@@ -225,7 +320,8 @@ class NewFeaturesTest {
         sale(line(cola, 2.0, cess = 12.0), paid = 10.0) { it.copy(roundOff = 0.3) }
         val vs = TallyExport.vouchers(Db.entries.toList())
         val f = DocumentBuilderFactory.newInstance().newDocumentBuilder()
-        f.parse(TallyExport.vouchersXml(vs).byteInputStream()); f.parse(TallyExport.mastersXml(TallyExport.ledgers(vs)).byteInputStream())
+        f.parse(TallyExport.vouchersXml(vs).byteInputStream())
+        f.parse(TallyExport.mastersXml(TallyExport.ledgers(vs)).byteInputStream())
         assertTrue(vs.all { v -> abs(v.lines.sumOf { it.amount }) < 0.001 })
     }
 }

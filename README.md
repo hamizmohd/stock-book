@@ -86,8 +86,8 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 | `ui/Money.kt` | Cash & Bank screen, Staff & Roles screen, lock screen with staff PINs and fingerprint |
 | `util/Extras.kt` | Low stock notifications, UPI QR code, Excel/CSV item import |
 | `util/Photos.kt` | Item photos (saved in app storage, resized) |
-| `util/Printer.kt` | Bluetooth ESC/POS thermal receipt printing (58 / 80 mm) |
-| `util/Backup.kt` | Automatic daily backup to phone + chosen folder |
+| `util/ThermalPrinter.kt` | Bluetooth ESC/POS thermal receipt printing (58 / 80 mm) |
+| `util/AutoBackup.kt` | Automatic daily backup to phone + chosen folder |
 | `util/BankImport.kt` | Bank statement column guessing, dates, amounts and auto-matching |
 | `util/StatementReader.kt` | Reads statements in any format: CSV/TXT, Excel .xlsx and .xls, web .xls, PDF (incl. password) |
 | `util/PdfText.kt` | PDF text extraction (PdfBox for Android) |

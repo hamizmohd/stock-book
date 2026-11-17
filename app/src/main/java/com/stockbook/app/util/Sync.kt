@@ -1,12 +1,13 @@
 package com.stockbook.app.util
 
 import android.os.Handler
+import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import android.os.Looper
 import com.stockbook.app.data.Db
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.net.Inet4Address
@@ -14,11 +15,6 @@ import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.zip.GZIPInputStream
-import java.util.zip.GZIPOutputStream
-import java.io.ByteArrayOutputStream
 import java.security.KeyFactory
 import java.security.KeyPair
 import java.security.KeyPairGenerator
@@ -28,6 +24,10 @@ import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
 import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
 import javax.crypto.Cipher
 import javax.crypto.KeyAgreement
 import javax.crypto.Mac
@@ -44,6 +44,7 @@ import javax.crypto.spec.SecretKeySpec
  */
 object Sync {
     const val PORT = 47_651
+
     /** Version 2: encrypted. Phones still on the older, unencrypted version are refused (update both phones). */
     private const val MAGIC = "SB-SYNC-2"
     private var server: ServerSocket? = null
@@ -54,7 +55,10 @@ object Sync {
         if (Looper.myLooper() == Looper.getMainLooper()) return f()
         var r: Result<T>? = null
         val latch = CountDownLatch(1)
-        main.post { r = runCatching(f); latch.countDown() }
+        main.post {
+            r = runCatching(f)
+            latch.countDown()
+        }
         if (!latch.await(60, TimeUnit.SECONDS)) error("timed out")
         return checkNotNull(r) { "no result" }.getOrThrow()
     }
@@ -62,7 +66,9 @@ object Sync {
     /** This phone's Wi-Fi address, e.g. 192.168.1.23. */
     fun localIp(): String? = runCatching {
         NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback }
-            .flatMap { it.inetAddresses.toList() }.filterIsInstance<Inet4Address>().firstOrNull { it.isSiteLocalAddress }?.hostAddress
+            .flatMap {
+                it.inetAddresses.toList()
+            }.filterIsInstance<Inet4Address>().firstOrNull { it.isSiteLocalAddress }?.hostAddress
     }.getOrNull()
 
     val serverRunning: Boolean get() = server?.isClosed == false
@@ -83,35 +89,55 @@ object Sync {
 
     /** Wrong pairing codes in a row; after 5 the main phone stops answering for a while (stops code guessing). */
     private val failures = java.util.concurrent.atomic.AtomicInteger(0)
+
     @Volatile private var lockedUntil = 0L
 
     fun startServer() {
         if (serverRunning || starting) return
         starting = true
-        failures.set(0); lockedUntil = 0 // a (new) pairing code starts with a clean slate
+        failures.set(0)
+        lockedUntil = 0 // a (new) pairing code starts with a clean slate
         // Opening a network port is not allowed on the screen thread.
         Thread({
-            val ss = runCatching { ServerSocket().apply { reuseAddress = true; bind(InetSocketAddress(PORT)) } }.getOrNull()
+            val ss = runCatching {
+                ServerSocket().apply {
+                    reuseAddress = true
+                    bind(InetSocketAddress(PORT))
+                }
+            }.getOrNull()
             starting = false
             if (ss == null) return@Thread
             server = ss
             while (!ss.isClosed) {
                 val s = runCatching { ss.accept() }.getOrNull() ?: break
-                Thread({ runCatching { serve(s) }; runCatching { s.close() } }, "sync-client").start()
+                Thread({
+                    runCatching { serve(s) }
+                    runCatching { s.close() }
+                }, "sync-client").start()
             }
         }, "sync-server").apply { isDaemon = true }.start()
     }
 
     @Volatile private var starting = false
 
-    fun stopServer() { val s = server; server = null; Thread { runCatching { s?.close() } }.start() }
+    fun stopServer() {
+        val s = server
+        server = null
+        Thread { runCatching { s?.close() } }.start()
+    }
 
     private fun serve(s: Socket) {
         s.soTimeout = 60_000
-        val inp = DataInputStream(s.getInputStream()); val out = DataOutputStream(s.getOutputStream())
+        val inp = DataInputStream(s.getInputStream())
+        val out = DataOutputStream(s.getOutputStream())
         val hello = JSONObject(readPlain(inp))
         if (hello.optString("magic") != MAGIC) return
-        if (System.currentTimeMillis() < lockedUntil) { writePlain(out, JSONObject().put("error", "too many wrong codes, try again in 10 minutes").toString()); return }
+        if (System.currentTimeMillis() <
+            lockedUntil
+        ) {
+            writePlain(out, JSONObject().put("error", "too many wrong codes, try again in 10 minutes").toString())
+            return
+        }
         val pair = newKeyPair()
         val theirPub = Base64.getDecoder().decode(hello.optString("pub"))
         writePlain(out, JSONObject().put("pub", Base64.getEncoder().encodeToString(pair.public.encoded)).toString())
@@ -121,8 +147,14 @@ object Sync {
         val proof = JSONObject(ch.read()).optString("proof")
         if (code.isBlank() || !ch.proves("client", code, proof)) {
             Thread.sleep(1_000) // slow down guessing
-            if (failures.incrementAndGet() >= 5) { lockedUntil = System.currentTimeMillis() + 10 * 60_000L; failures.set(0) }
-            ch.write(JSONObject().put("error", "wrong code").toString()); return
+            if (failures.incrementAndGet() >=
+                5
+            ) {
+                lockedUntil = System.currentTimeMillis() + 10 * 60_000L
+                failures.set(0)
+            }
+            ch.write(JSONObject().put("error", "wrong code").toString())
+            return
         }
         failures.set(0)
         ch.write(JSONObject().put("ok", true).put("proof", ch.proof("server", code)).toString())
@@ -157,9 +189,16 @@ object Sync {
         Socket().use { sock ->
             sock.connect(InetSocketAddress(host.trim(), port), 5_000)
             sock.soTimeout = 120_000
-            val out = DataOutputStream(sock.getOutputStream()); val inp = DataInputStream(sock.getInputStream())
+            val out = DataOutputStream(sock.getOutputStream())
+            val inp = DataInputStream(sock.getInputStream())
             val pair = newKeyPair()
-            writePlain(out, JSONObject().put("magic", MAGIC).put("pub", Base64.getEncoder().encodeToString(pair.public.encoded)).toString())
+            writePlain(
+                out,
+                JSONObject().put(
+                    "magic",
+                    MAGIC,
+                ).put("pub", Base64.getEncoder().encodeToString(pair.public.encoded)).toString(),
+            )
             val hello = JSONObject(readPlain(inp))
             hello.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
             val ch = Channel(inp, out, pair, Base64.getDecoder().decode(hello.optString("pub")), client = true)
@@ -168,7 +207,14 @@ object Sync {
             ch.write(JSONObject().put("proof", ch.proof("client", pin)).toString())
             val welcome = JSONObject(ch.read())
             welcome.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
-            if (!ch.proves("server", pin, welcome.optString("proof"))) error("the other phone does not know the pairing code")
+            if (!ch.proves(
+                    "server",
+                    pin,
+                    welcome.optString("proof"),
+                )
+            ) {
+                error("the other phone does not know the pairing code")
+            }
 
             val sentAt = Db.wallClock()
             ch.write(JSONObject().put("since", since).put("changes", mine).put("wall", sentAt).toString())
@@ -186,7 +232,14 @@ object Sync {
                 Db.updateSettings { it.copy(lastSync = myNow, peerClock = theirs.optLong("now")) }
                 n
             }
-            return Outcome(mine.getJSONArray("puts").length() + mine.getJSONArray("dels").length(), got, skewMs, onMain { Db.skippedFuture })
+            return Outcome(
+                mine.getJSONArray("puts").length() + mine.getJSONArray("dels").length(),
+                got,
+                skewMs,
+                onMain {
+                    Db.skippedFuture
+                },
+            )
         }
     }
 
@@ -203,11 +256,19 @@ object Sync {
     private fun newKeyPair(): KeyPair =
         KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
 
-    private fun hmac(key: ByteArray, vararg parts: ByteArray): ByteArray =
-        Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(key, "HmacSHA256")); parts.forEach { update(it) } }.doFinal()
+    private fun hmac(key: ByteArray, vararg parts: ByteArray): ByteArray = Mac.getInstance("HmacSHA256").apply {
+        init(SecretKeySpec(key, "HmacSHA256"))
+        parts.forEach { update(it) }
+    }.doFinal()
 
     /** One encrypted connection. [client] says which end this phone is. */
-    private class Channel(val inp: DataInputStream, val out: DataOutputStream, pair: KeyPair, theirPub: ByteArray, val client: Boolean) {
+    private class Channel(
+        val inp: DataInputStream,
+        val out: DataOutputStream,
+        pair: KeyPair,
+        theirPub: ByteArray,
+        val client: Boolean,
+    ) {
         private val sendKey: SecretKeySpec
         private val readKey: SecretKeySpec
         private val authKey: ByteArray
@@ -220,8 +281,13 @@ object Sync {
             val peer = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(theirPub)) as ECPublicKey
             val mine = pair.public as ECPublicKey
             // Only the curve this app uses: no weak or unexpected curve chosen by the other end.
-            require(peer.params.order == mine.params.order && peer.params.curve == mine.params.curve) { "unexpected key" }
-            val shared = KeyAgreement.getInstance("ECDH").apply { init(pair.private); doPhase(peer, true) }.generateSecret()
+            require(peer.params.order == mine.params.order && peer.params.curve == mine.params.curve) {
+                "unexpected key"
+            }
+            val shared = KeyAgreement.getInstance("ECDH").apply {
+                init(pair.private)
+                doPhase(peer, true)
+            }.generateSecret()
             val clientPub = if (client) pair.public.encoded else theirPub
             val serverPub = if (client) theirPub else pair.public.encoded
             val c2s = SecretKeySpec(hmac(shared, "SB-SYNC-2 client".toByteArray(), clientPub, serverPub), "AES")
@@ -234,7 +300,9 @@ object Sync {
 
         /** Proof that this end knows the pairing code, valid for this connection only. */
         fun proof(role: String, code: String): String {
-            val stretched = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(PBEKeySpec(code.toCharArray(), salt, 10_000, 256)).encoded
+            val stretched = SecretKeyFactory.getInstance(
+                "PBKDF2WithHmacSHA256",
+            ).generateSecret(PBEKeySpec(code.toCharArray(), salt, 10_000, 256)).encoded
             return Base64.getEncoder().encodeToString(hmac(authKey, role.toByteArray(), stretched))
         }
 
@@ -242,22 +310,41 @@ object Sync {
             MessageDigest.isEqual(proof(role, code).toByteArray(), given.toByteArray())
 
         /** Message number and direction are part of what is authenticated, so a message can't be replayed or sent back. */
-        private fun aad(n: Int, fromClient: Boolean) = byteArrayOf(if (fromClient) 1 else 2, (n shr 24).toByte(), (n shr 16).toByte(), (n shr 8).toByte(), n.toByte())
+        private fun aad(n: Int, fromClient: Boolean) = byteArrayOf(
+            if (fromClient) 1 else 2,
+            (n shr 24).toByte(),
+            (
+                n shr
+                    16
+                ).toByte(),
+            (n shr 8).toByte(),
+            n.toByte(),
+        )
 
         fun write(text: String) {
-            val plain = ByteArrayOutputStream().also { b -> GZIPOutputStream(b).use { it.write(text.toByteArray()) } }.toByteArray()
+            val plain = ByteArrayOutputStream().also { b ->
+                GZIPOutputStream(b).use { it.write(text.toByteArray()) }
+            }.toByteArray()
             val nonce = ByteArray(12).also { random.nextBytes(it) }
-            val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, sendKey, GCMParameterSpec(128, nonce)); updateAAD(aad(sent++, client)) }
+            val c = Cipher.getInstance("AES/GCM/NoPadding").apply {
+                init(Cipher.ENCRYPT_MODE, sendKey, GCMParameterSpec(128, nonce))
+                updateAAD(aad(sent++, client))
+            }
             val sealed = c.doFinal(plain)
-            out.writeInt(nonce.size + sealed.size); out.write(nonce); out.write(sealed); out.flush()
+            out.writeInt(nonce.size + sealed.size)
+            out.write(nonce)
+            out.write(sealed)
+            out.flush()
         }
 
         fun read(): String {
             val n = inp.readInt()
             require(n in 29..200_000_000) { "bad size" }
-            val b = ByteArray(n); inp.readFully(b)
+            val b = ByteArray(n)
+            inp.readFully(b)
             val c = Cipher.getInstance("AES/GCM/NoPadding").apply {
-                init(Cipher.DECRYPT_MODE, readKey, GCMParameterSpec(128, b, 0, 12)); updateAAD(aad(received++, !client))
+                init(Cipher.DECRYPT_MODE, readKey, GCMParameterSpec(128, b, 0, 12))
+                updateAAD(aad(received++, !client))
             }
             return gunzip(c.doFinal(b, 12, n - 12))
         }
@@ -265,13 +352,17 @@ object Sync {
 
     /** The two short unencrypted "hello" messages (public keys only). Small on purpose: nothing big is read before the keys are agreed. */
     private fun writePlain(out: DataOutputStream, text: String) {
-        val bytes = text.toByteArray(); out.writeInt(bytes.size); out.write(bytes); out.flush()
+        val bytes = text.toByteArray()
+        out.writeInt(bytes.size)
+        out.write(bytes)
+        out.flush()
     }
 
     private fun readPlain(inp: DataInputStream): String {
         val n = inp.readInt()
         require(n in 1..8_192) { "bad size" }
-        val b = ByteArray(n); inp.readFully(b)
+        val b = ByteArray(n)
+        inp.readFully(b)
         return String(b, Charsets.UTF_8)
     }
 
@@ -280,8 +371,19 @@ object Sync {
         val limit = 400L * 1024 * 1024
         val out = ByteArrayOutputStream()
         GZIPInputStream(b.inputStream()).use { z ->
-            val buf = ByteArray(64 * 1024); var total = 0L
-            while (true) { val r = z.read(buf); if (r < 0) break; total += r; require(total <= limit) { "data too large" }; out.write(buf, 0, r) }
+            val buf = ByteArray(64 * 1024)
+            var total = 0L
+            while (true) {
+                val r = z.read(buf)
+                if (r <
+                    0
+                ) {
+                    break
+                }
+                total += r
+                require(total <= limit) { "data too large" }
+                out.write(buf, 0, r)
+            }
         }
         return out.toString(Charsets.UTF_8.name())
     }
@@ -298,6 +400,9 @@ object Sync {
                 }
                 Thread.sleep(60_000)
             }
-        }, "sync-auto").apply { isDaemon = true; start() }
+        }, "sync-auto").apply {
+            isDaemon = true
+            start()
+        }
     }
 }

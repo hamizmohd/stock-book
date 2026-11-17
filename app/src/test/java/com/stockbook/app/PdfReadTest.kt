@@ -16,7 +16,9 @@ import org.robolectric.RobolectricTestRunner
 class PdfReadTest {
     private fun bytes(name: String) = javaClass.getResourceAsStream("/statements/$name")!!.readBytes()
 
-    @Before fun setUp() { PdfText.install(ApplicationProvider.getApplicationContext()) }
+    @Before fun setUp() {
+        PdfText.install(ApplicationProvider.getApplicationContext())
+    }
 
     @Test fun readsPdfStatement() {
         val r = StatementReader.read(bytes("icici.pdf"))

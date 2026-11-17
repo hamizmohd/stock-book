@@ -40,8 +40,8 @@ class StatementFormatsTest {
         val r = lines("sbi_big.xls")
         assertEquals(200, r.size)
         assertEquals("2026-11-01", r[0].first)
-        assertEquals(1000.0, r[0].third, 0.001)          // i=0 is a credit
-        assertEquals(-1010.5, r[1].third, 0.001)         // i=1 is a debit
+        assertEquals(1000.0, r[0].third, 0.001) // i=0 is a credit
+        assertEquals(-1010.5, r[1].third, 0.001) // i=1 is a debit
         assertEquals("TO TRANSFER-RENT 1", r[1].second)
     }
 
@@ -62,7 +62,7 @@ class StatementFormatsTest {
     @Test fun utf16TabTextSavedAsXls() {
         val r = lines("tabs.xls")
         assertEquals(2, r.size)
-        assertEquals("UPI, RAVI, KIRANA", r[0].second)   // commas inside a tab file stay in the narration
+        assertEquals("UPI, RAVI, KIRANA", r[0].second) // commas inside a tab file stay in the narration
         assertEquals(-12000.0, r[1].third, 0.001)
     }
 
@@ -87,11 +87,13 @@ class StatementFormatsTest {
     }
 
     @Test fun pdfWithoutBalanceUsesWords() {
-        val p = PdfStatement.parse(listOf(
-            "05/11/2026 BY TRANSFER NEFT CR MEENA 2,500.00",
-            "06/11/2026 TO CHQ 000123 SHARMA 1,200.00",
-            "07/11/2026 POS PURCHASE 300.00 Dr",
-        ))!!
+        val p = PdfStatement.parse(
+            listOf(
+                "05/11/2026 BY TRANSFER NEFT CR MEENA 2,500.00",
+                "06/11/2026 TO CHQ 000123 SHARMA 1,200.00",
+                "07/11/2026 POS PURCHASE 300.00 Dr",
+            ),
+        )!!
         val (ls, _) = BankImport.toLines(p, BankImport.guess(p.headers), "bank")
         assertEquals(listOf(2500.0, -1200.0, -300.0), ls.map { it.amount })
     }

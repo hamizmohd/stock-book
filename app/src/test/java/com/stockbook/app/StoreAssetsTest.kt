@@ -55,7 +55,9 @@ class StoreAssetsTest {
     private var screen by mutableStateOf<(@Composable (NavController) -> Unit)?>(null)
     private var started = false
 
-    private fun save(bmp: Bitmap, name: String) = File(out, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    private fun save(bmp: Bitmap, name: String) = File(out, name).outputStream().use {
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, it)
+    }
 
     /** Draws the whole window into a bitmap (Robolectric's native graphics), optionally cropped to one node. */
     private fun capture(tag: String? = null): Bitmap {
@@ -77,7 +79,12 @@ class StoreAssetsTest {
         rule.runOnUiThread { screen = content }
         if (!started) {
             started = true
-            rule.setContent { AppTheme { val nav = rememberNavController(); NavHost(nav, "x") { composable("x") { screen?.invoke(nav) } } } }
+            rule.setContent {
+                AppTheme {
+                    val nav = rememberNavController()
+                    NavHost(nav, "x") { composable("x") { screen?.invoke(nav) } }
+                }
+            }
         }
         rule.waitForIdle()
         save(capture(), name)
@@ -88,45 +95,126 @@ class StoreAssetsTest {
         rule.runOnUiThread {
             Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
             Db.updateSettings {
-                it.copy(businessName = "Gupta Wholesale Mart", ownerName = "Anil Gupta", phone = "98765 43210", state = "Madhya Pradesh",
-                    city = "Indore", pincode = "452002", gstin = "23AAAPG1234K1Z9", upi = "guptamart@upi", address = "12 Sadar Bazaar, Indore",
-                    lowStockAlert = false, autoBackup = false)
+                it.copy(
+                    businessName = "Gupta Wholesale Mart", ownerName = "Anil Gupta", phone = "98765 43210",
+                    state = "Madhya Pradesh",
+                    city = "Indore", pincode = "452002", gstin = "23AAAPG1234K1Z9", upi = "guptamart@upi",
+                    address = "12 Sadar Bazaar, Indore",
+                    lowStockAlert = false, autoBackup = false,
+                )
             }
-            Session.user = null; Session.unlocked = true
-            val now = System.currentTimeMillis(); val day = 86_400_000L
+            Session.user = null
+            Session.unlocked = true
+            val now = System.currentTimeMillis()
+            val day = 86_400_000L
             Db.saveStore(Db.currentStore.copy(name = "Main Shop"))
             Db.saveAccount(Db.account(BANK_ACCOUNT)!!.copy(name = "HDFC Bank", openingBalance = 42_500.0))
             Db.saveAccount(Db.account(CASH_ACCOUNT)!!.copy(openingBalance = 8_000.0))
             val groc = Category(name = "Grocery").also { Db.saveCategory(it) }
             val snacks = Category(name = "Snacks & Tea").also { Db.saveCategory(it) }
-            fun item(n: String, c: Category, unit: String, pp: Double, sp: Double, open: Double, low: Double, gst: Double, hsn: String) =
-                Item(storeId = Db.storeId, name = n, categoryId = c.id, unit = unit, purchasePrice = pp, salePrice = sp, openingStock = open, lowStock = low, gst = gst, hsn = hsn)
-                    .also { Db.saveItem(it) }
+            fun item(
+                n: String,
+                c: Category,
+                unit: String,
+                pp: Double,
+                sp: Double,
+                open: Double,
+                low: Double,
+                gst: Double,
+                hsn: String,
+            ) = Item(
+                storeId = Db.storeId, name = n, categoryId = c.id, unit = unit, purchasePrice = pp, salePrice = sp,
+                openingStock = open, lowStock = low, gst = gst,
+                hsn = hsn,
+            )
+                .also { Db.saveItem(it) }
             val rice = item("Basmati Rice 25 kg", groc, "BAG", 1450.0, 1650.0, 20.0, 5.0, 5.0, "1006")
             val dal = item("Toor Dal 1 kg", groc, "PKT", 118.0, 135.0, 60.0, 20.0, 0.0, "0713")
             val oil = item("Sunflower Oil 1 L", groc, "PCS", 128.0, 150.0, 48.0, 24.0, 5.0, "1512")
             val tea = item("Tea Powder 500 g", snacks, "PKT", 190.0, 230.0, 30.0, 10.0, 5.0, "0902")
             val bis = item("Glucose Biscuits", snacks, "BOX", 380.0, 450.0, 4.0, 5.0, 18.0, "1905")
             item("Iodised Salt 1 kg", groc, "PKT", 18.0, 24.0, 100.0, 30.0, 0.0, "2501")
-            val ravi = Party(name = "Ravi Kirana Store", phone = "9876500022", state = "Madhya Pradesh", city = "Indore", creditDays = 15,
-                gstin = "23AAKPR5678M1Z3", openingBalance = 1200.0).also { Db.saveParty(it) }
-            val sup = Party(name = "Sharma Traders", phone = "9876500011", type = PartyType.SUPPLIER, state = "Gujarat", openingBalance = -5000.0)
+            val ravi = Party(
+                name = "Ravi Kirana Store",
+                phone = "9876500022",
+                state = "Madhya Pradesh",
+                city = "Indore",
+                creditDays = 15,
+                gstin = "23AAKPR5678M1Z3",
+                openingBalance = 1200.0,
+            ).also { Db.saveParty(it) }
+            val sup = Party(
+                name = "Sharma Traders",
+                phone = "9876500011",
+                type = PartyType.SUPPLIER,
+                state = "Gujarat",
+                openingBalance = -5000.0,
+            )
                 .also { Db.saveParty(it) }
             fun l(i: Item, q: Double, p: Double = i.salePrice) = EntryLine(i.id, i.name, q, p, i.gst, i.unit)
-            Db.saveEntry(Entry(type = EntryType.PURCHASE, storeId = Db.storeId, partyId = sup.id, date = now - 9 * day, lines = listOf(l(rice, 10.0, 1450.0)), paid = 10000.0,
-                igst = true, accountId = BANK_ACCOUNT, mode = "UPI"))
-            Db.saveEntry(Entry(type = EntryType.SALE, storeId = Db.storeId, partyId = ravi.id, date = now - 2 * day, lines = listOf(l(rice, 3.0, 1580.0), l(dal, 10.0), l(oil, 6.0)),
-                paid = 3000.0, dueDate = now + 13 * day))
-            Db.saveEntry(Entry(type = EntryType.SALE, storeId = Db.storeId, date = now - 3_600_000, lines = listOf(l(tea, 2.0), l(bis, 2.0))).let { e -> e.copy(roundOff = Math.round(e.rawTotal) - e.rawTotal) }.let { e -> e.copy(paid = e.billTotal) })
-            Db.saveEntry(Entry(type = EntryType.EXPENSE, storeId = Db.storeId, date = now - day, paid = 1840.0, category = "Electricity"))
-            Db.saveEntry(Entry(type = EntryType.PAYMENT_IN, storeId = Db.storeId, partyId = ravi.id, date = now - 3_000_000, paid = 2000.0, accountId = BANK_ACCOUNT, mode = "UPI"))
+            Db.saveEntry(
+                Entry(
+                    type = EntryType.PURCHASE, storeId = Db.storeId, partyId = sup.id, date = now - 9 * day,
+                    lines = listOf(
+                        l(rice, 10.0, 1450.0),
+                    ),
+                    paid = 10000.0,
+                    igst = true, accountId = BANK_ACCOUNT, mode = "UPI",
+                ),
+            )
+            Db.saveEntry(
+                Entry(
+                    type = EntryType.SALE,
+                    storeId = Db.storeId,
+                    partyId = ravi.id,
+                    date = now - 2 * day,
+                    lines = listOf(l(rice, 3.0, 1580.0), l(dal, 10.0), l(oil, 6.0)),
+                    paid = 3000.0,
+                    dueDate = now + 13 * day,
+                ),
+            )
+            Db.saveEntry(
+                Entry(
+                    type = EntryType.SALE,
+                    storeId = Db.storeId,
+                    date = now - 3_600_000,
+                    lines = listOf(l(tea, 2.0), l(bis, 2.0)),
+                ).let { e ->
+                    e.copy(
+                        roundOff =
+                        Math.round(e.rawTotal) - e.rawTotal,
+                    )
+                }.let { e -> e.copy(paid = e.billTotal) },
+            )
+            Db.saveEntry(
+                Entry(
+                    type = EntryType.EXPENSE,
+                    storeId = Db.storeId,
+                    date = now - day,
+                    paid = 1840.0,
+                    category = "Electricity",
+                ),
+            )
+            Db.saveEntry(
+                Entry(
+                    type = EntryType.PAYMENT_IN,
+                    storeId = Db.storeId,
+                    partyId = ravi.id,
+                    date =
+                    now - 3_000_000,
+                    paid = 2000.0,
+                    accountId = BANK_ACCOUNT,
+                    mode = "UPI",
+                ),
+            )
             ids["sale"] = Db.entries.first { it.type == EntryType.SALE && it.partyId == ravi.id }.id
             ids["ravi"] = ravi.id
         }
         return ids
     }
 
-    @Test @Config(qualifiers = "w360dp-h720dp-xxhdpi")
+    @Test
+    @Config(qualifiers = "w360dp-h720dp-xxhdpi")
     fun phoneScreenshots() {
         assumeTrue(System.getenv("STORE_ASSETS") != null)
         val ids = seedShop()
@@ -145,19 +233,29 @@ class StoreAssetsTest {
 
     private fun reviewShot(dir: String, name: String, content: @Composable (NavController) -> Unit) {
         rule.runOnUiThread { screen = content }
-        if (!started) { started = true; rule.setContent { AppTheme { val nav = rememberNavController(); NavHost(nav, "x") { composable("x") { screen?.invoke(nav) } } } } }
+        if (!started) {
+            started = true
+            rule.setContent {
+                AppTheme {
+                    val nav = rememberNavController()
+                    NavHost(nav, "x") { composable("x") { screen?.invoke(nav) } }
+                }
+            }
+        }
         rule.waitForIdle()
         val d = File("build/review/$dir").apply { mkdirs() }
         File(d, name).outputStream().use { capture().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     /** What a brand-new user sees: no business, no items, no parties. */
-    @Test @Config(qualifiers = "w360dp-h720dp-xxhdpi")
+    @Test
+    @Config(qualifiers = "w360dp-h720dp-xxhdpi")
     fun reviewFirstRun() {
         assumeTrue(System.getenv("STORE_ASSETS") != null)
         rule.runOnUiThread {
             Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-            Session.user = null; Session.unlocked = true
+            Session.user = null
+            Session.unlocked = true
         }
         reviewShot("first", "1_home.png") { HomeScreen(it) }
         reviewShot("first", "2_items.png") { ItemsTab(it) }
@@ -167,7 +265,8 @@ class StoreAssetsTest {
         reviewShot("first", "6_reports.png") { ReportsScreen(it) }
     }
 
-    @Test @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
     fun reviewSmallPhone() {
         assumeTrue(System.getenv("STORE_ASSETS") != null)
         val ids = seedShop()
@@ -180,7 +279,8 @@ class StoreAssetsTest {
         reviewShot("small", "6_item.png") { ItemDetailScreen(it, rice.id) }
     }
 
-    @Test @Config(qualifiers = "w800dp-h1280dp-hdpi")
+    @Test
+    @Config(qualifiers = "w800dp-h1280dp-hdpi")
     fun reviewTablet() {
         assumeTrue(System.getenv("STORE_ASSETS") != null)
         val ids = seedShop()
@@ -191,14 +291,23 @@ class StoreAssetsTest {
     }
 
     /** Every screen as a picture (build/review/) for a design review; not for the store. */
-    @Test @Config(qualifiers = "w360dp-h720dp-xxhdpi")
+    @Test
+    @Config(qualifiers = "w360dp-h720dp-xxhdpi")
     fun reviewAllScreens() {
         assumeTrue(System.getenv("STORE_ASSETS") != null)
         val ids = seedShop()
         val rev = File("build/review").apply { mkdirs() }
         fun shotTo(name: String, content: @Composable (NavController) -> Unit) {
             rule.runOnUiThread { screen = content }
-            if (!started) { started = true; rule.setContent { AppTheme { val nav = rememberNavController(); NavHost(nav, "x") { composable("x") { screen?.invoke(nav) } } } } }
+            if (!started) {
+                started = true
+                rule.setContent {
+                    AppTheme {
+                        val nav = rememberNavController()
+                        NavHost(nav, "x") { composable("x") { screen?.invoke(nav) } }
+                    }
+                }
+            }
             rule.waitForIdle()
             File(rev, name).outputStream().use { capture().compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
@@ -223,7 +332,8 @@ class StoreAssetsTest {
         shotTo("18_stores.png") { StoresScreen(it) }
     }
 
-    @Test @Config(qualifiers = "w1100dp-h1100dp-mdpi")
+    @Test
+    @Config(qualifiers = "w1100dp-h1100dp-mdpi")
     fun iconAndFeatureGraphic() {
         assumeTrue(System.getenv("STORE_ASSETS") != null)
         val blue = Color(0xFF2F3BD6)
@@ -232,15 +342,26 @@ class StoreAssetsTest {
                 Box(Modifier.size(512.dp).background(blue).testTag("icon"), contentAlignment = Alignment.Center) {
                     Image(painterResource(R.drawable.ic_launcher_fg), null, Modifier.requiredSize(900.dp))
                 }
-                Row(Modifier.size(1024.dp, 500.dp).background(blue).testTag("feature").padding(56.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(260.dp).clip(RoundedCornerShape(56.dp)).background(Color(0xFF4652E6)), contentAlignment = Alignment.Center) {
+                Row(
+                    Modifier.size(1024.dp, 500.dp).background(blue).testTag("feature").padding(56.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier.size(260.dp).clip(RoundedCornerShape(56.dp)).background(Color(0xFF4652E6)),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Image(painterResource(R.drawable.ic_launcher_fg), null, Modifier.requiredSize(460.dp))
                     }
                     Spacer(Modifier.width(48.dp))
                     Column {
                         Text("Stock Book", color = Color.White, fontSize = 76.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(10.dp))
-                        Text("Stock · GST Bills · Accounts", color = Color(0xFFFFD54F), fontSize = 36.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "Stock · GST Bills · Accounts",
+                            color = Color(0xFFFFD54F),
+                            fontSize = 36.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
                         Spacer(Modifier.height(18.dp))
                         Text("Free · Works offline · 8 Indian languages", color = Color(0xFFDDE2FF), fontSize = 28.sp)
                     }

@@ -80,7 +80,8 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Items" to "ഇനങ്ങൾ",
     "Add Items" to "ഇനങ്ങൾ ചേർക്കുക",
     "No items added" to "ഇനങ്ങൾ ചേർത്തിട്ടില്ല",
-    "Tap Add Items, search or scan a barcode to add items to this entry" to "ഈ എൻട്രിയിൽ ഇനങ്ങൾ ചേർക്കാൻ ഇനങ്ങൾ ചേർക്കുക അമർത്തുക, തിരയുക അല്ലെങ്കിൽ ബാർകോഡ് സ്കാൻ ചെയ്യുക",
+    "Tap Add Items, search or scan a barcode to add items to this entry" to
+        "ഈ എൻട്രിയിൽ ഇനങ്ങൾ ചേർക്കാൻ ഇനങ്ങൾ ചേർക്കുക അമർത്തുക, തിരയുക അല്ലെങ്കിൽ ബാർകോഡ് സ്കാൻ ചെയ്യുക",
     "Taxable amount" to "നികുതി ബാധകമായ തുക",
     "Discount" to "കിഴിവ്",
     "Extra charges" to "അധിക ചാർജ്",
@@ -95,7 +96,8 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Select Party" to "പാർട്ടി തിരഞ്ഞെടുക്കുക",
     "Transfer to store" to "സ്റ്റോറിലേക്ക് മാറ്റുക",
     "Credit limit crossed" to "കടം പരിധി കവിഞ്ഞു",
-    "{0} will owe {1} more than the credit limit of {2}. Save anyway?" to "{0} കടം പരിധി {2}നേക്കാൾ {1} കൂടുതൽ കടപ്പെടും. എങ്കിലും സേവ് ചെയ്യണോ?",
+    "{0} will owe {1} more than the credit limit of {2}. Save anyway?" to
+        "{0} കടം പരിധി {2}നേക്കാൾ {1} കൂടുതൽ കടപ്പെടും. എങ്കിലും സേവ് ചെയ്യണോ?",
     "Save anyway" to "എങ്കിലും സേവ് ചെയ്യുക",
     "Disc %" to "കിഴിവ് %",
     "Price incl. GST" to "GST ഉൾപ്പെടെ വില",
@@ -155,7 +157,8 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Use item wholesale prices on this party's bills" to "ഈ പാർട്ടിയുടെ ബില്ലുകളിൽ മൊത്ത വില ഉപയോഗിക്കുക",
     "Select State" to "സംസ്ഥാനം തിരഞ്ഞെടുക്കുക",
     "Delete party?" to "പാർട്ടി ഇല്ലാതാക്കണോ?",
-    "You will lose all the data of this party, including all of its entries, and will not be able to get it back." to "ഈ പാർട്ടിയുടെ എല്ലാ എൻട്രികളും ഉൾപ്പെടെ എല്ലാ ഡാറ്റയും നഷ്ടപ്പെടും, തിരികെ ലഭിക്കില്ല.",
+    "You will lose all the data of this party, including all of its entries, and will not be able to get it back." to
+        "ഈ പാർട്ടിയുടെ എല്ലാ എൻട്രികളും ഉൾപ്പെടെ എല്ലാ ഡാറ്റയും നഷ്ടപ്പെടും, തിരികെ ലഭിക്കില്ല.",
     "Call" to "വിളിക്കുക",
     "WhatsApp is not installed" to "WhatsApp ഇൻസ്റ്റാൾ ചെയ്തിട്ടില്ല",
     "WhatsApp Reminder" to "WhatsApp ഓർമ്മപ്പെടുത്തൽ",
@@ -194,20 +197,26 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Low stock alert qty" to "കുറഞ്ഞ സ്റ്റോക്ക് മുന്നറിയിപ്പ് അളവ്",
     "Item location / rack" to "ഇനത്തിന്റെ സ്ഥാനം / റാക്ക്",
     "Track batch & expiry" to "ബാച്ചും കാലാവധിയും ട്രാക്ക് ചെയ്യുക",
-    "For medicines, food, cosmetics. Stock is kept per batch." to "മരുന്ന്, ഭക്ഷണം, സൗന്ദര്യവർദ്ധക വസ്തുക്കൾക്ക്. സ്റ്റോക്ക് ബാച്ച് തിരിച്ച് സൂക്ഷിക്കുന്നു.",
+    "For medicines, food, cosmetics. Stock is kept per batch." to
+        "മരുന്ന്, ഭക്ഷണം, സൗന്ദര്യവർദ്ധക വസ്തുക്കൾക്ക്. സ്റ്റോക്ക് ബാച്ച് തിരിച്ച് സൂക്ഷിക്കുന്നു.",
     "Opening stock batch" to "ആരംഭ സ്റ്റോക്ക് ബാച്ച്",
     "Track serial no. / IMEI" to "സീരിയൽ നമ്പർ / IMEI ട്രാക്ക് ചെയ്യുക",
-    "For mobiles and electronics. Each piece has its own number on bills." to "മൊബൈലുകൾക്കും ഇലക്ട്രോണിക്സിനും. ബില്ലിൽ ഓരോ പീസിനും സ്വന്തം നമ്പർ.",
-    "Serial no. / IMEI of opening stock (comma or new line)" to "ആരംഭ സ്റ്റോക്കിന്റെ സീരിയൽ നമ്പർ / IMEI (കോമ അല്ലെങ്കിൽ പുതിയ വരി)",
+    "For mobiles and electronics. Each piece has its own number on bills." to
+        "മൊബൈലുകൾക്കും ഇലക്ട്രോണിക്സിനും. ബില്ലിൽ ഓരോ പീസിനും സ്വന്തം നമ്പർ.",
+    "Serial no. / IMEI of opening stock (comma or new line)" to
+        "ആരംഭ സ്റ്റോക്കിന്റെ സീരിയൽ നമ്പർ / IMEI (കോമ അല്ലെങ്കിൽ പുതിയ വരി)",
     "Sizes / colours (variants)" to "വലുപ്പങ്ങൾ / നിറങ്ങൾ (വകഭേദങ്ങൾ)",
-    "For clothes, shoes, paint. Each size and colour has its own stock." to "വസ്ത്രം, ചെരിപ്പ്, പെയിന്റ് എന്നിവയ്ക്ക്. ഓരോ വലുപ്പത്തിനും നിറത്തിനും പ്രത്യേക സ്റ്റോക്ക്.",
+    "For clothes, shoes, paint. Each size and colour has its own stock." to
+        "വസ്ത്രം, ചെരിപ്പ്, പെയിന്റ് എന്നിവയ്ക്ക്. ഓരോ വലുപ്പത്തിനും നിറത്തിനും പ്രത്യേക സ്റ്റോക്ക്.",
     "Sizes, comma separated (e.g. S, M, L, XL)" to "വലുപ്പങ്ങൾ, കോമയിട്ട് (ഉദാ. S, M, L, XL)",
     "Colours, comma separated (e.g. Red, Blue)" to "നിറങ്ങൾ, കോമയിട്ട് (ഉദാ. Red, Blue)",
-    "{0} items will be made, one for each size and colour" to "{0} ഇനങ്ങൾ ഉണ്ടാക്കും, ഓരോ വലുപ്പത്തിനും നിറത്തിനും ഒന്ന്",
+    "{0} items will be made, one for each size and colour" to
+        "{0} ഇനങ്ങൾ ഉണ്ടാക്കും, ഓരോ വലുപ്പത്തിനും നിറത്തിനും ഒന്ന്",
     "Size" to "വലുപ്പം",
     "Colour" to "നിറം",
     "Made from raw materials" to "അസംസ്കൃത വസ്തുക്കളിൽ നിന്ന് നിർമ്മിക്കുന്നു",
-    "Bill of materials: what is used to make 1 unit. Use Make / Production on the item page." to "സാമഗ്രി പട്ടിക: 1 യൂണിറ്റ് ഉണ്ടാക്കാൻ എന്ത് വേണം. ഇനം പേജിൽ നിർമ്മിക്കുക / ഉൽപ്പാദനം ഉപയോഗിക്കുക.",
+    "Bill of materials: what is used to make 1 unit. Use Make / Production on the item page." to
+        "സാമഗ്രി പട്ടിക: 1 യൂണിറ്റ് ഉണ്ടാക്കാൻ എന്ത് വേണം. ഇനം പേജിൽ നിർമ്മിക്കുക / ഉൽപ്പാദനം ഉപയോഗിക്കുക.",
     "Add raw material" to "അസംസ്കൃത വസ്തു ചേർക്കുക",
     "Barcode / item code" to "ബാർകോഡ് / ഇനം കോഡ്",
     "HSN code" to "HSN കോഡ്",
@@ -219,7 +228,8 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Select Category" to "വിഭാഗം തിരഞ്ഞെടുക്കുക",
     "New Category" to "പുതിയ വിഭാഗം",
     "Delete item?" to "ഇനം ഇല്ലാതാക്കണോ?",
-    "You will lose all the data of this item (it will also be removed from its entries) and will not be able to get it back." to "ഈ ഇനത്തിന്റെ എല്ലാ ഡാറ്റയും നഷ്ടപ്പെടും (അതിന്റെ എൻട്രികളിൽ നിന്നും നീക്കും), തിരികെ ലഭിക്കില്ല.",
+    "You will lose all the data of this item (it will also be removed from its entries) and will not be able to get it back." to
+        "ഈ ഇനത്തിന്റെ എല്ലാ ഡാറ്റയും നഷ്ടപ്പെടും (അതിന്റെ എൻട്രികളിൽ നിന്നും നീക്കും), തിരികെ ലഭിക്കില്ല.",
     "Remaining Stock" to "ബാക്കി സ്റ്റോക്ക്",
     "Low stock! Alert level: {0}" to "കുറഞ്ഞ സ്റ്റോക്ക്! മുന്നറിയിപ്പ് നില: {0}",
     "Opening" to "ആരംഭം",
@@ -249,14 +259,16 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Edit Category" to "വിഭാഗം മാറ്റുക",
     "Copy Items" to "ഇനങ്ങൾ പകർത്തുക",
     "Copy from store" to "സ്റ്റോറിൽ നിന്ന് പകർത്തുക",
-    "Note: opening stock of copied items will be 0. Items that already exist are skipped." to "കുറിപ്പ്: പകർത്തിയ ഇനങ്ങളുടെ ആരംഭ സ്റ്റോക്ക് 0 ആയിരിക്കും. ഇതിനകം ഉള്ള ഇനങ്ങൾ ഒഴിവാക്കും.",
+    "Note: opening stock of copied items will be 0. Items that already exist are skipped." to
+        "കുറിപ്പ്: പകർത്തിയ ഇനങ്ങളുടെ ആരംഭ സ്റ്റോക്ക് 0 ആയിരിക്കും. ഇതിനകം ഉള്ള ഇനങ്ങൾ ഒഴിവാക്കും.",
     "Select all" to "എല്ലാം തിരഞ്ഞെടുക്കുക",
     "Already added" to "ഇതിനകം ചേർത്തു",
     "Cash & Bank" to "പണം & ബാങ്ക്",
     "All Accounts" to "എല്ലാ അക്കൗണ്ടുകളും",
     "Cash + Bank" to "പണം + ബാങ്ക്",
     "Match with bank statement" to "ബാങ്ക് സ്റ്റേറ്റ്മെന്റുമായി ഒത്തുനോക്കുക",
-    "Import the CSV from net banking and tick off entries automatically" to "നെറ്റ് ബാങ്കിംഗ് ഫയൽ ഇമ്പോർട്ട് ചെയ്ത് എൻട്രികൾ സ്വയം ഒത്തുനോക്കുക",
+    "Import the CSV from net banking and tick off entries automatically" to
+        "നെറ്റ് ബാങ്കിംഗ് ഫയൽ ഇമ്പോർട്ട് ചെയ്ത് എൻട്രികൾ സ്വയം ഒത്തുനോക്കുക",
     "Reconcile {0}" to "{0} ഒത്തുനോക്കുക",
     "Money In" to "പണം വന്നു",
     "Money Out" to "പണം പോയി",
@@ -268,7 +280,8 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Staff & Roles" to "ജീവനക്കാർ & ചുമതലകൾ",
     "Add Staff" to "ജീവനക്കാരനെ ചേർക്കുക",
     "Staff share this phone" to "ജീവനക്കാർ ഈ ഫോൺ ഉപയോഗിക്കുന്നു",
-    "First set your own Owner PIN in Settings → App Lock, so staff can't open the owner account." to "ആദ്യം സെറ്റിംഗ്സ് → ആപ്പ് ലോക്കിൽ ഉടമയുടെ PIN സജ്ജമാക്കുക, അപ്പോൾ ജീവനക്കാർക്ക് ഉടമയുടെ അക്കൗണ്ട് തുറക്കാനാകില്ല.",
+    "First set your own Owner PIN in Settings → App Lock, so staff can't open the owner account." to
+        "ആദ്യം സെറ്റിംഗ്സ് → ആപ്പ് ലോക്കിൽ ഉടമയുടെ PIN സജ്ജമാക്കുക, അപ്പോൾ ജീവനക്കാർക്ക് ഉടമയുടെ അക്കൗണ്ട് തുറക്കാനാകില്ല.",
     "Roles" to "ചുമതലകൾ",
     "No staff added" to "ജീവനക്കാരെ ചേർത്തിട്ടില്ല",
     "Staff name *" to "ജീവനക്കാരന്റെ പേര് *",

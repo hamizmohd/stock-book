@@ -29,29 +29,85 @@ abstract class MonkeyTestBase {
     @Before fun seed() {
         rule.runOnUiThread {
             Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-            Db.updateSettings { it.copy(businessName = "Monkey Mart", state = "Madhya Pradesh", upi = "m@upi", pin = "", lowStockAlert = false, autoBackup = false, loyalty = true) }
-            Session.user = null; Session.unlocked = true
-            val rice = Item(storeId = Db.storeId, name = "Rice", openingStock = 50.0, purchasePrice = 40.0, salePrice = 55.0, gst = 5.0, hsn = "1006").also { Db.saveItem(it) }
-            val med = Item(storeId = Db.storeId, name = "Med", openingStock = 10.0, purchasePrice = 2.0, salePrice = 3.0, trackBatch = true, openingBatch = "A", openingExpiry = System.currentTimeMillis() + 9e8.toLong()).also { Db.saveItem(it) }
+            Db.updateSettings {
+                it.copy(
+                    businessName = "Monkey Mart",
+                    state = "Madhya Pradesh",
+                    upi = "m@upi",
+                    pin = "",
+                    lowStockAlert = false,
+                    autoBackup = false,
+                    loyalty = true,
+                )
+            }
+            Session.user = null
+            Session.unlocked = true
+            val rice = Item(
+                storeId = Db.storeId,
+                name = "Rice",
+                openingStock = 50.0,
+                purchasePrice = 40.0,
+                salePrice = 55.0,
+                gst = 5.0,
+                hsn = "1006",
+            ).also {
+                Db.saveItem(it)
+            }
+            val med = Item(
+                storeId = Db.storeId,
+                name = "Med",
+                openingStock = 10.0,
+                purchasePrice = 2.0,
+                salePrice = 3.0,
+                trackBatch = true,
+                openingBatch = "A",
+                openingExpiry =
+                System.currentTimeMillis() + 9e8.toLong(),
+            ).also { Db.saveItem(it) }
             Item(storeId = Db.storeId, name = "Phone", trackSerial = true, salePrice = 9000.0).also { Db.saveItem(it) }
             Item(storeId = Db.storeId, name = "Cake", bom = listOf(BomLine(rice.id, 1.0))).also { Db.saveItem(it) }
             val p = Party(name = "Ravi", creditLimit = 500.0, creditDays = 7).also { Db.saveParty(it) }
             Party(name = "Supplier", type = PartyType.SUPPLIER).also { Db.saveParty(it) }
-            Db.saveEntry(Entry(type = EntryType.SALE, storeId = Db.storeId, partyId = p.id, lines = listOf(EntryLine(rice.id, "Rice", 2.0, 55.0, 5.0, "PCS")), paid = 50.0))
-            Db.saveEntry(Entry(type = EntryType.SALE, storeId = Db.storeId, lines = listOf(EntryLine(med.id, "Med", 1.0, 3.0, 0.0, "PCS", batch = "A")), paid = 3.0))
+            Db.saveEntry(
+                Entry(
+                    type = EntryType.SALE,
+                    storeId = Db.storeId,
+                    partyId = p.id,
+                    lines = listOf(EntryLine(rice.id, "Rice", 2.0, 55.0, 5.0, "PCS")),
+                    paid = 50.0,
+                ),
+            )
+            Db.saveEntry(
+                Entry(
+                    type = EntryType.SALE,
+                    storeId = Db.storeId,
+                    lines = listOf(EntryLine(med.id, "Med", 1.0, 3.0, 0.0, "PCS", batch = "A")),
+                    paid = 3.0,
+                ),
+            )
             Db.saveEntry(Entry(type = EntryType.EXPENSE, storeId = Db.storeId, paid = 100.0, category = "Rent"))
         }
         rule.waitForIdle()
     }
 
-    private val odd = listOf("", "0", "-5", "1e9", "abc", "12,34.5", "99999999999", "0.0001", "  7 ", "९९", "😀", "'\"<>&", "x".repeat(300), "5", "2.5", "IMEI1")
+    private val odd =
+        listOf(
+            "", "0", "-5", "1e9", "abc", "12,34.5", "99999999999", "0.0001", "  7 ", "९९", "😀", "'\"<>&",
+            "x".repeat(
+                300,
+            ),
+            "5", "2.5", "IMEI1",
+        )
 
     protected fun run(seed: Int, steps: Int) {
         val r = Random(seed)
         // Drive the clock by hand: a blinking text cursor in a pop-up otherwise keeps the simulated phone busy forever.
         rule.mainClock.autoAdvance = false
         val log = ArrayDeque<String>()
-        fun note(s: String) { log.addLast(s); if (log.size > 25) log.removeFirst() }
+        fun note(s: String) {
+            log.addLast(s)
+            if (log.size > 25) log.removeFirst()
+        }
         try {
             repeat(steps) { step ->
                 val roll = r.nextInt(100)
@@ -59,21 +115,39 @@ abstract class MonkeyTestBase {
                 val inDialog = rule.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty()
                 val tappable = if (inDialog) hasClickAction() and !hasSetTextAction() else hasClickAction()
                 when {
-                    roll < 8 -> { note("$step back"); rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() } }
+                    roll < 8 -> {
+                        note("$step back")
+                        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+                    }
+
                     roll < 25 && !inDialog -> {
                         val fields = rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes()
                         if (fields.isNotEmpty()) {
-                            val i = r.nextInt(fields.size); val txt = odd.random(r)
-                            note("$step type '${txt.take(20)}' into ${fields[i].config.getOrNull(SemanticsProperties.EditableText)?.text?.take(10)}")
+                            val i = r.nextInt(fields.size)
+                            val txt = odd.random(r)
+                            note(
+                                "$step type '${txt.take(
+                                    20,
+                                )}' into ${fields[i].config.getOrNull(
+                                    SemanticsProperties.EditableText,
+                                )?.text?.take(10)}",
+                            )
                             rule.onAllNodes(hasSetTextAction())[i].performTextReplacement(txt)
                         }
                     }
+
                     else -> {
                         val nodes = rule.onAllNodes(tappable).fetchSemanticsNodes()
-                        if (nodes.isEmpty()) { rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }; return@repeat }
+                        if (nodes.isEmpty()) {
+                            rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+                            return@repeat
+                        }
                         val i = r.nextInt(nodes.size)
-                        val label = (nodes[i].config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }
-                            ?: nodes[i].config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() ?: "?").take(40)
+                        val label = (
+                            nodes[i].config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }
+                                ?: nodes[i].config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
+                                ?: "?"
+                            ).take(40)
                         // Don't wipe all data or leave the app for good; everything else is fair game.
                         if (label.contains("Restore", true) && label.contains("backup", true)) return@repeat
                         note("$step tap '$label'")
@@ -86,16 +160,18 @@ abstract class MonkeyTestBase {
         } catch (e: Throwable) {
             // Robolectric can't settle a text box inside a pop-up dialog (known test-environment limit, not an app bug).
             if (generateSequence(e) { it.cause }.any { it.javaClass.simpleName == "AppNotIdleException" }) {
-                println("seed $seed: stopped at a dialog text box (test-environment limit) after: " + log.lastOrNull()); return
+                println("seed $seed: stopped at a dialog text box (test-environment limit) after: " + log.lastOrNull())
+                return
             }
             throw AssertionError("Crash after these actions (seed $seed):\n" + log.joinToString("\n"), e)
         }
     }
-
 }
 
 class MonkeyTest : MonkeyTestBase() {
     @Test fun monkeySeed1() = run(1, 500)
+
     @Test fun monkeySeed2() = run(2, 500)
+
     @Test fun monkeySeed3() = run(3, 500)
 }
