@@ -32,6 +32,9 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Stock, batches, serial numbers, average cost, party and account balances and loyalty points are worked out by
+  pure functions in `data/ledger/Totals.kt` (plain lists in, a map out); `Db` only caches the results until the
+  data changes. `TotalsTest` checks each one on small hand-made lists.
 - Loading and saving go through `data/storage/ShopStorage`: `FileShopStorage` holds the file code (snapshot written
   to a temporary file and swapped in, journal appends, one writer thread, unreadable files kept aside) unchanged,
   and `MemoryShopStorage` keeps a shop in memory for tests. `Db` no longer reads or writes files itself.
