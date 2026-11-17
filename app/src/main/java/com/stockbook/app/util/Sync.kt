@@ -38,15 +38,43 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * Sync between shop phones on the same Wi-Fi, phone to phone (no internet, no server, no account).
- * One phone is the main phone; others connect to it with its address and a 6-digit pairing code.
+ * One phone is the main phone; others connect to it with its address and a 10-character pairing code.
  * Each side sends what changed since the last sync; for every record the newer edit wins, and deletes carry over.
  * The connection is encrypted (see "encryption" below); the pairing code itself never travels over the Wi-Fi.
  */
 object Sync {
     const val PORT = 47_651
 
-    /** Version 2: encrypted. Phones still on the older, unencrypted version are refused (update both phones). */
-    private const val MAGIC = "SB-SYNC-2"
+    /**
+     * Protocol version. 2: encrypted. 3: 10-character pairing codes. Phones on another version are refused with a
+     * clear message (update both phones).
+     */
+    private const val MAGIC = "SB-SYNC-3"
+
+    /** Shown to a phone running a different Stock Book version. */
+    const val UPDATE_BOTH = "The other phone has a different version of Stock Book. Update Stock Book on both phones."
+
+    /**
+     * Pairing codes: 10 characters from 32 that can't be mixed up when read out or typed (no 0/O, no 1/I), about
+     * 50 bits. Someone sitting between the two phones can catch one proof and then try codes on their own computer;
+     * with 2^50 codes and 10,000 PBKDF2 rounds each that is about 10^19 hash computations, which is out of reach
+     * (a 6-digit code fell in seconds).
+     */
+    const val CODE_LENGTH = 10
+    private const val CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+
+    fun newPairingCode(): String {
+        val r = java.security.SecureRandom()
+        return String(CharArray(CODE_LENGTH) { CODE_ALPHABET[r.nextInt(CODE_ALPHABET.length)] })
+    }
+
+    /** What the user typed, as a code: capitals, without spaces or dashes, only characters a code can contain. */
+    fun normaliseCode(typed: String): String = typed.uppercase().filter { it in CODE_ALPHABET }.take(CODE_LENGTH)
+
+    fun isValidCode(c: String): Boolean = c.length == CODE_LENGTH && c.all { it in CODE_ALPHABET }
+
+    /** For showing: two groups of five, "K7M2Q 9XW4R". */
+    fun groupCode(c: String): String = c.chunked(5).joinToString(" ")
     private var server: ServerSocket? = null
     private val main = Handler(Looper.getMainLooper())
 
@@ -97,6 +125,8 @@ object Sync {
         starting = true
         failures.set(0)
         lockedUntil = 0 // a (new) pairing code starts with a clean slate
+        // A main phone set up by an older version still has a 6-digit code: it gets a new, longer one.
+        if (!isValidCode(Db.settings.syncCode)) Db.updateSettings { it.copy(syncCode = newPairingCode()) }
         // Opening a network port is not allowed on the screen thread.
         Thread({
             val ss = runCatching {
@@ -131,7 +161,12 @@ object Sync {
         val inp = DataInputStream(s.getInputStream())
         val out = DataOutputStream(s.getOutputStream())
         val hello = JSONObject(readPlain(inp))
-        if (hello.optString("magic") != MAGIC) return
+        val magic = hello.optString("magic")
+        if (magic != MAGIC) {
+            // An older (or newer) Stock Book: tell it plainly instead of just hanging up.
+            if (magic.startsWith("SB-SYNC-")) writePlain(out, JSONObject().put("error", UPDATE_BOTH).toString())
+            return
+        }
         if (System.currentTimeMillis() < lockedUntil) {
             writePlain(out, JSONObject().put("error", "too many wrong codes, try again in 10 minutes").toString())
             return
@@ -195,7 +230,8 @@ object Sync {
                     MAGIC,
                 ).put("pub", Base64.getEncoder().encodeToString(pair.public.encoded)).toString(),
             )
-            val hello = JSONObject(readPlain(inp))
+            // A main phone on an older version hangs up without a word.
+            val hello = runCatching { JSONObject(readPlain(inp)) }.getOrElse { error(UPDATE_BOTH) }
             hello.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
             val ch = Channel(inp, out, pair, Base64.getDecoder().decode(hello.optString("pub")), client = true)
 
@@ -246,8 +282,9 @@ object Sync {
     // (ECDH on P-256); the shared secret gives one AES-256-GCM key per direction. The pairing code is never sent:
     // each phone proves it knows the code with an HMAC tied to this connection's keys.
     //
-    // Limit: a 6-digit code cannot stop someone who actively sits between the two phones (not just listening) and
-    // is willing to try every code; the lock-out after 5 wrong codes does not apply to such an attacker.
+    // Someone who actively sits between the two phones (not just listening) can catch one proof and try codes
+    // offline. With 10 characters from 32 (about 10^15 codes, 10,000 PBKDF2 rounds each) that is out of reach; with
+    // the 6-digit code of protocol 2 it was not.
 
     private fun newKeyPair(): KeyPair =
         KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
@@ -390,7 +427,7 @@ object Sync {
             while (true) {
                 runCatching {
                     val s = onMain { Db.settings }
-                    if (s.syncPeer.isNotBlank() && s.syncCode.isNotBlank()) syncWith(s.syncPeer, s.syncCode)
+                    if (s.syncPeer.isNotBlank() && isValidCode(s.syncCode)) syncWith(s.syncPeer, s.syncCode)
                 }
                 Thread.sleep(60_000)
             }

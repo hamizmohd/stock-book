@@ -1,7 +1,8 @@
 # Sync protocol
 
 Phones in one shop sync directly over the shop Wi-Fi. One phone is the main phone and listens on TCP port 47651;
-the others connect to it with its address and a 6-digit pairing code. There is no server and no internet use.
+the others connect to it with its address and a 10-character pairing code
+(letters and digits, no 0/O or 1/I, shown as two groups of five). There is no server and no internet use.
 
 Code: `util/Sync.kt` (connection, encryption) and `Db.changesSince` / `Db.applyChanges` in `data/Db.kt` (merge).
 
@@ -11,7 +12,7 @@ All numbers are big-endian. `P` is the pairing code.
 
 | Step | Direction | Frame | Content |
 |---|---|---|---|
-| 1 | phone → main | plain | `{"magic":"SB-SYNC-2","pub":<client public key>}` |
+| 1 | phone → main | plain | `{"magic":"SB-SYNC-3","pub":<client public key>}` |
 | 2 | main → phone | plain | `{"pub":<server public key>}` or `{"error":...}` when locked out |
 | 3 | phone → main | sealed | `{"proof":<client proof>}` |
 | 4 | main → phone | sealed | `{"ok":true,"proof":<server proof>}` or `{"error":"wrong code"}` |
@@ -68,6 +69,6 @@ For each record the edit with the larger `at` wins.
   minutes off can win with the older edit. Both phones measure the clock difference at every sync (`wall`) and
   the sync screen warns above one minute.
 - Settings (business name, PIN, staff sessions) are not synced; staff and all business records are.
-- A 6-digit code does not stop an attacker who actively intercepts the connection and tries every code
-  (see `SECURITY.md`).
-- Both phones must run a version that speaks `SB-SYNC-2`.
+- Both phones must run a version that speaks `SB-SYNC-3`. A main phone that gets another `SB-SYNC-` version replies
+  `{"error": "... Update Stock Book on both phones."}`; a phone that gets no answer shows the same message. The key
+  labels above still say `SB-SYNC-2`: the key derivation did not change in version 3, only the code length.

@@ -13,6 +13,9 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - A save refused by the data layer (staff role, last store, missing store) no longer reports "Saved".
 
 ### Added
+- Sync pairing codes are 10 characters (no 0/O or 1/I, shown as two groups of five) instead of 6 digits, so a code
+  caught between the phones can't be guessed offline. Sync protocol `SB-SYNC-3`: a phone on an older version is told
+  to update both phones. A main phone with an old 6-digit code gets a new code when it starts.
 - `Paise` (`data/Paise.kt`): money as whole paise with exact sums and the bills' one rounding rule (half away from
   zero). First step of storing all money as paise; the money fields still use Double for now.
 - Golden test (`GoldenReportsTest`): a fixed sample shop (2 stores, 40 items, 30 parties, about 600 entries of every
