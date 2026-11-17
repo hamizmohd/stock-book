@@ -4,6 +4,10 @@ Stock Book is proprietary software (see [LICENSE](LICENSE)). **Outside contribut
 open pull requests. Bug reports are welcome as issues. The rest of this page is for the owner and anyone working on
 the code with the owner's permission.
 
+Stock Book is proprietary software (see [LICENSE](LICENSE)). **Outside contributions are not accepted:** please don't
+open pull requests. Bug reports are welcome as issues. The rest of this page is for the owner and anyone working on
+the code with the owner's permission.
+
 ## Work rule
 
 - One change per branch and pull request. Keep commits small.
@@ -40,7 +44,14 @@ The README has a file-by-file table. Rules of thumb:
 - Screens should not walk every bill on each redraw. Use the grouped lookups in `Db`
   (`partyEntries`, `itemEntries`, `storeEntries`) and `remember(Db.revision, ...)` for sums.
 
-## Releases
+## How to release
 
-Bump `versionCode` and `versionName` in `app/build.gradle.kts`, move the "Unreleased" notes in `CHANGELOG.md`
-under the new version, and tag the commit `v<versionName>`.
+1. On `main`, with every check passing (`gradlew.bat ktlintCheck testDebugUnitTest lintDebug assembleRelease`):
+2. Raise `versionCode` by 1 and set `versionName` in `app/build.gradle.kts` (for example 3.1).
+3. In `CHANGELOG.md`, rename "Unreleased" to the new version and start a new empty "Unreleased" section above it.
+4. Commit: `Release 3.1`.
+5. Tag that commit with the version, prefixed with v: `git tag -a v3.1 -m "Stock Book 3.1"`.
+6. Build the file for Play: `gradlew.bat bundleRelease` (needs the upload key, see `publish/PUBLISHING.md`).
+7. Push the commit and the tag: `git push origin main` and `git push origin v3.1`.
+
+Each version in `CHANGELOG.md` has a tag (`git tag` lists them). Version 3.0 is tagged at commit `10b6369`.
