@@ -37,6 +37,10 @@ Measured on the owner's PC (12 cores, 7.7 GB of memory, so 2 test JVMs), `gradle
 
 On a machine with 16 GB or more, 4 test JVMs run side by side.
 
+`StorageTest` times opening a year of data, which uses every CPU core, so next to other test JVMs it took twice as
+long and failed its limit. `testDebugUnitTest` leaves it out and then starts `testDebugTimingTests`, which runs it on
+its own. Add any new test with a time limit on multi-threaded work to `timingTestClasses` in `app/build.gradle.kts`.
+
 ## Before opening a pull request
 
 - [ ] Tests pass, and a test covers the change (a bug fix gets a test that failed before the fix).

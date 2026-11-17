@@ -75,7 +75,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
             }
             Report(
                 "Stock Summary",
-                "${store.name}  •  As of ${System.currentTimeMillis().dateStr()}",
+                "${store.name}  •  As of ${Db.wallClock().dateStr()}",
                 listOf("Item", "Category", "Stock", "Avg Cost", "Stock Value", "Sale Value"),
                 listOf(3f, 1.6f, 1.4f, 1.2f, 1.5f, 1.5f),
                 2,
@@ -374,7 +374,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
             }
             Report(
                 "Party Balances",
-                "As of ${System.currentTimeMillis().dateStr()}",
+                "As of ${Db.wallClock().dateStr()}",
                 listOf("Party", "Type", "Phone", "To Receive", "To Pay"),
                 listOf(2.8f, 1.2f, 1.6f, 1.5f, 1.5f),
                 3,
@@ -384,7 +384,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
         }
 
         "expiry" -> {
-            val now = System.currentTimeMillis()
+            val now = Db.wallClock()
             val rows = Db.expiringBatches(90).map { (i, b) ->
                 val days = Math.floorDiv(b.expiry - startOfDay(now), 86_400_000L)
                 listOf(
@@ -420,7 +420,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
         }
 
         "overdue" -> {
-            val now = System.currentTimeMillis()
+            val now = Db.wallClock()
             var total = 0.0
             val rows = Db.parties.sortedBy { it.name.lowercase() }.flatMap { p ->
                 Db.outstandingBills(p).filter { (b, _) -> b.dueDate in 1 until now }.map { (b, o) ->
