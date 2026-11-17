@@ -13,6 +13,10 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - A save refused by the data layer (staff role, last store, missing store) no longer reports "Saved".
 
 ### Added
+- Golden test (`GoldenReportsTest`): a fixed sample shop (2 stores, 40 items, 30 parties, about 600 entries of every
+  type, bank lines) writes every report, the books, all balances, stock, loyalty points, Tally XML and e-invoice /
+  e-way bill JSON to text and compares it with `golden/shop.txt`, so a refactor that changes any number fails.
+  Reports read today's date through `Db.wallClock`, which the test fixes at 31 Mar 2026.
 - Sync ignores records stamped more than two days ahead of the phone's clock and shows how many were skipped. A phone
   set months ahead can no longer drag every phone's clock forward, and a stamp near the largest possible value can no
   longer make a record impossible to edit; such stamps already on disk are repaired at start-up.
@@ -29,7 +33,8 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
   if/else values the formatter had split over several lines are back on one line.
 - Unit tests run several test classes side by side (number set by CPU cores and memory, `stockbook.testForks`
   overrides it); Gradle build cache and configuration cache are on. On a 7.7 GB PC the suite went from 10.8 to
-  about 6.7 minutes.
+  about 6.7 minutes. `StorageTest` (its time limits depend on every core being free) runs on its own afterwards
+  in `testDebugTimingTests`; its one-bill save is timed as the fastest of three saves after a warm-up save.
 - CI also builds the release APK, so a broken R8 keep rule fails CI. CONTRIBUTING.md no longer repeats its notice.
 - CI builds with JDK 21, the same version the release builds are made and tested with (it used JDK 17).
 - The ktlint setup no longer uses a Gradle feature that Gradle 10 removes.

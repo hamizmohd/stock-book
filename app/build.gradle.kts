@@ -63,6 +63,11 @@ android {
                 // Override with -Pstockbook.testForks=N (CI uses 2; use 1 on a machine with little memory).
                 it.maxParallelForks = providers.gradleProperty("stockbook.testForks").orNull?.toInt()
                     ?: minOf((Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4), testForksForMemory())
+                // Timing tests that use every core run alone afterwards (see testDebugTimingTests below).
+                if (it.name == "testDebugUnitTest") {
+                    it.filter.excludeTestsMatching(timingTestClasses)
+                    it.finalizedBy("testDebugTimingTests")
+                }
             }
         }
     }
@@ -128,6 +133,23 @@ tasks.register<JavaExec>("ktlintFormat") {
     // ktlint 1.x reads files directly; this flag is needed on Java 16+.
     jvmArgs("--add-opens=java.base/java.lang=ALL-UNNAMED")
     args = listOf("-F") + ktlintSources
+}
+
+// StorageTest times opening a year of data, which spreads over every CPU core: next to other test JVMs it takes
+// twice as long. It runs on its own once the other tests are done (testDebugUnitTest starts it), with the same
+// classes, classpath and memory, so its time limits keep their meaning.
+val timingTestClasses = "com.stockbook.app.StorageTest"
+
+tasks.register<Test>("testDebugTimingTests") {
+    group = "verification"
+    description = "Runs the timing tests that need every CPU core, one at a time, after testDebugUnitTest."
+    val unit = tasks.named<Test>("testDebugUnitTest")
+    testClassesDirs = files(unit.map { it.testClassesDirs })
+    classpath = files(unit.map { it.classpath })
+    filter.includeTestsMatching(timingTestClasses)
+    maxHeapSize = "2g"
+    maxParallelForks = 1
+    mustRunAfter(unit)
 }
 
 /** How many 2 GB test JVMs fit in this machine's memory, leaving about 3 GB for Gradle and the system. */
