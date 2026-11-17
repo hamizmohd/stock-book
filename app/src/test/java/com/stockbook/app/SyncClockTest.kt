@@ -170,18 +170,33 @@ class SyncClockTest {
         assertEquals(want, Db.parties.associate { it.id to it.name })
     }
 
+    /**
+     * One large merge: [n] records arrive, the same [n] arrive again with newer stamps (each one is found and
+     * replaced), then all [n] are deleted. Returns how long the replace and the delete took, in nanoseconds.
+     */
+    private fun mergeCycle(n: Int, run: Int): Long {
+        val base = real + run * 1_000L
+        val ids = (1..n).map { "r$run-$it" }
+        Db.applyChanges(changes(ids.map { Party(id = it, name = it, createdAt = 1) to base + 1 }), force = true)
+        val t0 = System.nanoTime()
+        Db.applyChanges(changes(ids.map { Party(id = it, name = "Again $it", createdAt = 1) to base + 5 }))
+        Db.applyChanges(changes(emptyList(), ids.map { it to base + 9 }))
+        val ns = System.nanoTime() - t0
+        assertTrue("run $run left records behind", Db.parties.none { it.id.startsWith("r$run-") })
+        return ns
+    }
+
     @Test fun aLargeFirstSyncIsQuick() {
         phone(a, offset = 0)
-        val n = 30_000
-        val all = changes((1..n).map { Party(id = "p$it", name = "Party $it", createdAt = 1) to real + 1 })
-        Db.applyChanges(all, force = true)
-        val t0 = System.nanoTime()
-        // The same 30,000 arrive again with newer stamps (every one is found and replaced), then are all deleted.
-        Db.applyChanges(changes((1..n).map { Party(id = "p$it", name = "Again $it", createdAt = 1) to real + 5 }))
-        Db.applyChanges(changes(emptyList(), (1..n).map { "p$it" to real + 9 }))
-        val ms = (System.nanoTime() - t0) / 1_000_000
-        assertTrue(Db.parties.isEmpty())
-        // Walking the list per record was 30,000 x 30,000 steps twice over; by position it is well under this.
-        assertTrue("merging and deleting $n records took $ms ms", ms < 8_000)
+        // Warm-up, so the timings below measure the merge rather than the JVM starting to compile it.
+        mergeCycle(1_500, run = 0)
+        // A fixed time limit failed on slower machines. What matters is that the merge grows in proportion to the
+        // number of records (20x the records, about 20x the time); walking a list per record grows with the square,
+        // which would be about 400x. Best of three for each size, to keep one slow moment from deciding the result.
+        val small = (1..3).minOf { mergeCycle(1_500, run = it) }
+        val large = (4..6).minOf { mergeCycle(30_000, run = it) }
+        println("merge timing: 1,500 records ${small / 1_000_000} ms, 30,000 records ${large / 1_000_000} ms, ratio ${"%.1f".format(java.util.Locale.US, large.toDouble() / small)}")
+        assertTrue("30,000 records took ${large / 1_000_000} ms, 1,500 took ${small / 1_000_000} ms: " +
+            "more than 30x, so the merge is not linear", large < 30 * small)
     }
 }
