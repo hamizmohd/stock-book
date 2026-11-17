@@ -21,13 +21,15 @@ Stock Book keeps a shop's books on the owner's phone. There is no server and no 
 | Guessing the pairing code against the main phone | 1 s delay per wrong code, 10-minute lock-out after 5 |
 | Someone between the two phones catches a proof and guesses the pairing code offline | 10-character code (about 2^50 codes, 10,000 PBKDF2 rounds each, about 10^19 hash computations); phones on the old 6-digit protocol are refused |
 | A hostile statement file or sync peer exhausts memory | Size limits on frames and on unpacked data; XML external entities are disabled |
+| A backup file shared over WhatsApp or Drive is read by someone else | With a backup password (Settings → Backup password) every backup is AES-256-GCM with a PBKDF2 key (100,000 rounds); a wrong password or a damaged file is refused |
 | A crafted CSV export runs formulas in Excel | Cells starting with `= + - @` are neutralised |
 
 ### What is not protected (known limits)
 
-- **The data file and backups are not encrypted.** `stockbook.json`, `stockbook.log` and backup files are plain
-  text. They sit in app-private storage, which other apps cannot read on a normal phone, but anyone with a rooted
-  phone, a device backup, or a backup file shared over WhatsApp or Drive can read the books.
+- **The data file is not encrypted.** `stockbook.json` and `stockbook.log` are plain text. They sit in app-private
+  storage, which other apps cannot read on a normal phone, but anyone with a rooted phone or a device backup can
+  read the books. Backups are plain text too unless the owner sets a backup password; backups made before that
+  stay readable.
 - **A 4-digit PIN is a lock, not encryption.** With a copy of the data, all 10,000 PINs can be tried on a computer.
 - **Phones trust each other after pairing.** A paired phone can send any change, including deletes.
 - **Clocks.** Edits made on two phones between syncs are settled by each phone's clock. The sync screen warns when
@@ -37,4 +39,3 @@ Stock Book keeps a shop's books on the owner's phone. There is no server and no 
 ### Planned
 
 - Encrypt the data file and journal with a key held in Android Keystore.
-- Password-protected backups.

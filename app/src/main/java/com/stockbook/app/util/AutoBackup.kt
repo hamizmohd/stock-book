@@ -36,6 +36,10 @@ object AutoBackup {
         Thread { runCatching { write(app, make()) } }.start()
     }
 
+    /** The backup as it goes into a file: locked with the backup password if the owner set one. */
+    fun protect(plain: ByteArray): ByteArray =
+        Db.settings.backupKey.takeIf { it.isNotBlank() }?.let { BackupCrypto.lock(plain, it) } ?: plain
+
     /** Returns null on success, or a short error message. */
     fun runNow(ctx: Context): String? {
         val err = write(ctx, Db.toJson().toString())
@@ -47,11 +51,12 @@ object AutoBackup {
     // follow use{} on a nullable stream). Nothing else in this function opens a resource.
     @SuppressLint("Recycle")
     private fun write(ctx: Context, json: String): String? {
+        val bytes = protect(json.toByteArray())
         val name = "StockBook_auto_" + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) + ".json"
         var err: String? = null
         runCatching {
             val d = dir(ctx).apply { mkdirs() }
-            File(d, name).writeText(json)
+            File(d, name).writeBytes(bytes)
             d.listFiles { f ->
                 f.name.startsWith("StockBook_auto_")
             }?.sortedByDescending { it.name }?.drop(KEEP)?.forEach { it.delete() }
@@ -66,14 +71,19 @@ object AutoBackup {
                 )
                 val doc = DocumentsContract.createDocument(ctx.contentResolver, parent, "application/json", name)
                     ?: error("could not create file")
-                ctx.contentResolver.openOutputStream(doc)?.use { it.write(json.toByteArray()) }
+                ctx.contentResolver.openOutputStream(doc)?.use { it.write(bytes) }
             }.onFailure { err = "Couldn't write to your backup folder. Choose it again in Settings." }
         }
         return err
     }
 
-    /** Full backup: data + item photos in one .zip (for Google Drive, WhatsApp, a PC...). */
-    fun fullZip(): ByteArray {
+    /**
+     * Full backup: data + item photos in one .zip (for Google Drive, WhatsApp, a PC...), locked with the backup
+     * password if one is set.
+     */
+    fun fullZip(): ByteArray = protect(plainZip())
+
+    private fun plainZip(): ByteArray {
         val bos = ByteArrayOutputStream()
         ZipOutputStream(bos).use { z ->
             z.putNextEntry(ZipEntry("stockbook.json"))
@@ -88,8 +98,17 @@ object AutoBackup {
         return bos.toByteArray()
     }
 
-    /** Restores a full .zip backup (data + photos) or a plain .json backup. Throws if the file isn't a Stock Book backup. */
-    fun restoreAny(bytes: ByteArray) {
+    /**
+     * Restores a full .zip backup (data + photos) or a plain .json backup, locked with a backup password or not
+     * (older backups never are). Throws [BackupCrypto.NeedsPassword] if it is locked and no [password] was given,
+     * [BackupCrypto.WrongPassword] if the password is wrong, or another exception if it isn't a Stock Book backup.
+     */
+    fun restoreAny(file: ByteArray, password: String? = null) {
+        val bytes = if (BackupCrypto.isLocked(file)) {
+            BackupCrypto.unlock(file, password ?: throw BackupCrypto.NeedsPassword())
+        } else {
+            file
+        }
         if (bytes.size > 2 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) {
             var json: String? = null
             val photos = HashMap<String, ByteArray>()
