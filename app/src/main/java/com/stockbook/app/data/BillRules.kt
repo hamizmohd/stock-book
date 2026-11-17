@@ -43,31 +43,23 @@ object BillRules {
         if (type.noItems) {
             if (type.isPayment && draft.partyId == null) return Result.Stop(t("Select a party"))
             if (draft.paid <= 0) return Result.Stop(t("Enter amount"))
-            if (type == EntryType.CONTRA &&
-                draft.accountId == draft.toAccountId
-            ) {
+            if (type == EntryType.CONTRA && draft.accountId == draft.toAccountId) {
                 return Result.Stop(t("Choose two different accounts"))
             }
             return Result.Ok
         }
         if (draft.lines.isEmpty()) return Result.Stop(t("Please enter quantity for at least 1 item"))
-        if (draft.lines.any { it.price < 0 } || typedDiscount < 0 || draft.charges < 0 ||
-            draft.paid < 0
-        ) {
+        if (draft.lines.any { it.price < 0 } || typedDiscount < 0 || draft.charges < 0 || draft.paid < 0) {
             return Result.Stop(t("Amounts can't be negative"))
         }
-        if ((type.priceKind == PriceKind.SALE || type.tracksPayment) &&
-            draft.billTotal < -0.004
-        ) {
+        if ((type.priceKind == PriceKind.SALE || type.tracksPayment) && draft.billTotal < -0.004) {
             return Result.Stop(t("Discount is more than the bill amount"))
         }
         // Money still due must belong to someone, or it silently disappears from the books.
         if (type.tracksPayment && draft.partyId == null && abs(draft.due) > 0.004) {
             return Result.Stop(
                 t(
-                    if (draft.due >
-                        0
-                    ) {
+                    if (draft.due > 0) {
                         "Select a party to keep the balance due, or take full payment"
                     } else {
                         "Paid more than the bill. Select a party or correct the amount"
@@ -82,14 +74,10 @@ object BillRules {
                 val item = Db.item(l.itemId) ?: continue
                 if (!item.trackSerial) continue
                 val sn = l.serialList
-                if (sn.size.toDouble() !=
-                    l.qty
-                ) {
+                if (sn.size.toDouble() != l.qty) {
                     return Result.Stop(t("{0}: enter {1} serial no. / IMEI (one per piece)", item.name, l.qty.q()))
                 }
-                if (sn.toSet().size !=
-                    sn.size
-                ) {
+                if (sn.toSet().size != sn.size) {
                     return Result.Stop(t("{0}: the same serial no. is entered twice", item.name))
                 }
                 if (type.stockSign < 0) {
@@ -112,9 +100,7 @@ object BillRules {
                 return Result.AskCredit(over)
             }
         }
-        if (type == EntryType.TRANSFER_OUT &&
-            draft.otherStoreId == null
-        ) {
+        if (type == EntryType.TRANSFER_OUT && draft.otherStoreId == null) {
             return Result.Stop(t("Select the store to transfer to"))
         }
         if (type.stockSign != 0) {
@@ -142,9 +128,7 @@ object BillRules {
                 if (ls.sumOf { it.qty } > avail + 1e-9) "${ls.first().name} (available ${avail.q()})" else null
             }
             if (short.isNotEmpty()) {
-                if (type == EntryType.TRANSFER_OUT ||
-                    Db.settings.blockNegativeStock
-                ) {
+                if (type == EntryType.TRANSFER_OUT || Db.settings.blockNegativeStock) {
                     return Result.Stop(t("Can't be more than current stock: {0}", short.joinToString()))
                 }
                 return Result.AskStock(short)

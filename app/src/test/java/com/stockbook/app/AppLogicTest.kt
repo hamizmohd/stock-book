@@ -340,9 +340,7 @@ class AppLogicTest {
         assertEquals(
             0,
             BankImport.autoMatch(BANK_ACCOUNT).let {
-                if (Db.bankLines.count { it.matched } ==
-                    1
-                ) {
+                if (Db.bankLines.count { it.matched } == 1) {
                     0
                 } else {
                     it

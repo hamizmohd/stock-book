@@ -222,9 +222,7 @@ fun PartyEditScreen(nav: NavController, id: String) {
         topBar = {
             BackBar(if (existing == null) "Add Party" else "Edit Party", { nav.back() }) {
                 // Deleting a party deletes all its bills: owner / admin only, like deleting a bill.
-                if (existing != null &&
-                    Session.canDelete
-                ) {
+                if (existing != null && Session.canDelete) {
                     IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, "Delete") }
                 }
             }
@@ -277,18 +275,14 @@ fun PartyEditScreen(nav: NavController, id: String) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Field(city, { city = it }, t("City"), Modifier.weight(1f))
                 Field(pincode, { v ->
-                    if (v.length <= 6 &&
-                        v.all(Char::isDigit)
-                    ) {
+                    if (v.length <= 6 && v.all(Char::isDigit)) {
                         pincode = v
                     }
                 }, t("Pincode"), Modifier.weight(1f), number = true)
             }
             Field(pan, { pan = it }, t("PAN (optional)"))
             Field(creditDays, { v ->
-                if (v.all(Char::isDigit) &&
-                    v.length <= 3
-                ) {
+                if (v.all(Char::isDigit) && v.length <= 3) {
                     creditDays = v
                 }
             }, t("Credit days (payment due after bill date)"), number = true)
@@ -325,8 +319,7 @@ fun PartyEditScreen(nav: NavController, id: String) {
     }
     if (pickState) {
         PickerDialog(t("Select State"), INDIAN_STATES, { it }, onDismiss = { pickState = false }) {
-            state =
-                it
+            state = it
         }
     }
     if (confirmDelete) {
@@ -444,9 +437,7 @@ fun PartyDetailScreen(nav: NavController, id: String) {
                             if (abs(balance) > 0.004) {
                                 AssistChip(onClick = {
                                     val digits = p.phone.filter { it.isDigit() }.let {
-                                        if (it.length ==
-                                            10
-                                        ) {
+                                        if (it.length == 10) {
                                             "91$it"
                                         } else {
                                             it
@@ -486,9 +477,7 @@ fun PartyDetailScreen(nav: NavController, id: String) {
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val acts = if (p.type ==
-                        PartyType.CUSTOMER
-                    ) {
+                    val acts = if (p.type == PartyType.CUSTOMER) {
                         listOf(EntryType.SALE, EntryType.PAYMENT_IN, EntryType.SALES_RETURN)
                     } else {
                         listOf(EntryType.PURCHASE, EntryType.PAYMENT_OUT, EntryType.PURCHASE_RETURN)

@@ -61,9 +61,7 @@ fun notifyLowStock(ctx: Context, before: Map<String, Double>) {
     val n = NotificationCompat.Builder(ctx, CHANNEL)
         .setSmallIcon(android.R.drawable.stat_sys_warning)
         .setContentTitle(
-            if (newlyLow.size ==
-                1
-            ) {
+            if (newlyLow.size == 1) {
                 t("Low stock: {0}", newlyLow[0].name)
             } else {
                 t("{0} items are low in stock", newlyLow.size)

@@ -92,9 +92,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
             }
         },
         bottomBar = {
-            if (Session.role !=
-                Role.VIEWER
-            ) {
+            if (Session.role != Role.VIEWER) {
                 Row(
                     Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().padding(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -227,13 +225,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                                         it.isNotBlank()
                                     }.joinToString(" / ").ifBlank { v.name },
                                     Modifier.weight(1f),
-                                    fontWeight = if (v.id ==
-                                        i.id
-                                    ) {
-                                        FontWeight.Bold
-                                    } else {
-                                        FontWeight.Normal
-                                    },
+                                    fontWeight = if (v.id == i.id) FontWeight.Bold else FontWeight.Normal,
                                 )
                                 Text("${(st[v.id] ?: 0.0).q()} ${v.unit}")
                             }
@@ -257,13 +249,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                                 Text(r.name, Modifier.weight(1f))
                                 Text(
                                     "${need.q()} / ${have.q()} ${r.unit}",
-                                    color = if (need >
-                                        have + 1e-9
-                                    ) {
-                                        OutRed
-                                    } else {
-                                        TextMuted
-                                    },
+                                    color = if (need > have + 1e-9) OutRed else TextMuted,
                                     fontSize = 13.sp,
                                 )
                             }
@@ -302,21 +288,17 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                                     if (b.expiry > 0) {
                                         Text(
                                             (
-                                                if (b.expiry <
-                                                    now
-                                                ) {
+                                                if (b.expiry < now) {
                                                     "Expired "
                                                 } else {
                                                     "Expires "
                                                 }
                                                 ) + b.expiry.dateStr(),
                                             fontSize = 12.sp,
-                                            color = if (b.expiry < now) {
-                                                OutRed
-                                            } else if (soon) {
-                                                Amber
-                                            } else {
-                                                TextMuted
+                                            color = when {
+                                                b.expiry < now -> OutRed
+                                                soon -> Amber
+                                                else -> TextMuted
                                             },
                                         )
                                     }
@@ -457,8 +439,7 @@ fun CategoriesScreen(nav: NavController) {
     }
     del?.let { c ->
         ConfirmDialog("Delete ${c.name}?", "Items in this category will not be deleted.", onDismiss = {
-            del =
-                null
+            del = null
         }) { Db.deleteCategory(c.id) }
     }
     assign?.let { c ->

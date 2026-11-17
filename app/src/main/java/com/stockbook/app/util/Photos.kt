@@ -47,9 +47,7 @@ object Photos {
                 }
             } ?: 0f
         }.getOrDefault(0f)
-        val rotated = if (rotation !=
-            0f
-        ) {
+        val rotated = if (rotation != 0f) {
             Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(rotation) }, true)
         } else {
             bmp

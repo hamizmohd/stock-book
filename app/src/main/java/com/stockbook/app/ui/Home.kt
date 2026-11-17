@@ -130,13 +130,7 @@ fun HomeScreen(nav: NavController) {
                             label = {
                                 Text(
                                     t(label),
-                                    fontSize = if (t(label).length >
-                                        8
-                                    ) {
-                                        10.sp
-                                    } else {
-                                        12.sp
-                                    },
+                                    fontSize = if (t(label).length > 8) 10.sp else 12.sp,
                                     fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
                                     softWrap = false,
@@ -264,13 +258,7 @@ fun EntryTypeSheet(mode: String, onDismiss: () -> Unit, onPick: (EntryType) -> U
                         Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
-                                if (t ==
-                                    EntryType.TRANSFER_OUT
-                                ) {
-                                    t("Transfer to Store")
-                                } else {
-                                    t.label
-                                },
+                                if (t == EntryType.TRANSFER_OUT) t("Transfer to Store") else t.label,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 16.sp,
                                 color = Ink,
@@ -380,13 +368,7 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
                             t("Profit"),
                             money(profit),
                             Modifier.weight(1f),
-                            if (profit >=
-                                0
-                            ) {
-                                InGreen
-                            } else {
-                                OutRed
-                            },
+                            if (profit >= 0) InGreen else OutRed,
                             Icons.AutoMirrored.Filled.TrendingUp,
                         )
                         StatBox(t("Entries"), es.size.toString(), Modifier.weight(1f), icon = Icons.Default.Receipt)
@@ -461,9 +443,7 @@ private fun dashboard(range: LongRange): Dashboard {
     val recent = java.util.PriorityQueue<Entry>(9, compareBy { it.date }).also { q ->
         all.forEach {
             q.add(it)
-            if (q.size >
-                8
-            ) {
+            if (q.size > 8) {
                 q.poll()
             }
         }
@@ -514,9 +494,7 @@ private fun TodayCard(nav: NavController) {
             .drawBehind {
                 val rule = 26.dp.toPx()
                 var y = rule
-                while (y <
-                    size.height
-                ) {
+                while (y < size.height) {
                     drawLine(Color.White.copy(alpha = .05f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
                     y +=
                         rule
@@ -553,13 +531,7 @@ private fun TodayCard(nav: NavController) {
         Text(t("Sales today"), color = Color.White.copy(alpha = .78f), fontSize = 13.sp)
         AmountText(money(sales), fontSize = 34.sp, color = Color.White, fontWeight = FontWeight.ExtraBold)
         Text(
-            if (bills ==
-                0
-            ) {
-                t("No bills yet today")
-            } else {
-                tn(bills, "{0} bill", "{0} bills")
-            },
+            if (bills == 0) t("No bills yet today") else tn(bills, "{0} bill", "{0} bills"),
             color = Marigold,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
@@ -696,9 +668,7 @@ private fun AttentionCard(nav: NavController, lowCount: Int) {
     }
     val expiring = remember(Db.revision, Db.storeId) { Db.expiringBatches(30) }
     val rows = buildList {
-        if (lowCount >
-            0
-        ) {
+        if (lowCount > 0) {
             add(
                 Attention(
                     tn(lowCount, "{0} item is low on stock", "{0} items are low on stock"),
@@ -823,9 +793,7 @@ fun ItemRow(i: Item, stock: Double, trailingExtra: String? = null, onClick: () -
 fun EntryRow(e: Entry, showStore: Boolean = false, onClick: () -> Unit) {
     val who = Db.party(e.partyId)?.name
         ?: (
-            if (e.type ==
-                EntryType.CONTRA
-            ) {
+            if (e.type == EntryType.CONTRA) {
                 "${Db.account(e.accountId)?.name ?: ""} → ${Db.account(e.toAccountId)?.name ?: ""}"
             } else {
                 null
@@ -872,9 +840,7 @@ fun EntryRow(e: Entry, showStore: Boolean = false, onClick: () -> Unit) {
                     fontWeight = FontWeight.Medium,
                 )
             }
-            if (e.due >
-                0.004
-            ) {
+            if (e.due > 0.004) {
                 Text(t("Due {0}", money(e.due)), fontSize = 12.sp, color = Amber, fontWeight = FontWeight.SemiBold)
             }
         }
@@ -960,12 +926,10 @@ private fun GettingStartedCard(steps: List<SetupStep>) {
 private fun greeting(): String {
     val h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
     val g = t(
-        if (h < 12) {
-            "Good morning"
-        } else if (h < 17) {
-            "Good afternoon"
-        } else {
-            "Good evening"
+        when {
+            h < 12 -> "Good morning"
+            h < 17 -> "Good afternoon"
+            else -> "Good evening"
         },
     )
     val first = Db.settings.ownerName.trim().substringBefore(' ')

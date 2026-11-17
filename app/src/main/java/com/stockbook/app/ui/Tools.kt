@@ -214,8 +214,7 @@ private fun PriceListEditor(pl: PriceList, onClose: () -> Unit) {
     }
     if (confirmDelete) {
         ConfirmDialog(t("Delete price list?"), t("Parties using it go back to normal prices."), onDismiss = {
-            confirmDelete =
-                false
+            confirmDelete = false
         }) {
             Db.deletePriceList(pl.id)
             onClose()

@@ -344,9 +344,7 @@ class RegressionTest {
         val r = AtomicReference<Result<T>>()
         val th = Thread { r.set(runCatching(f)) }.apply { start() }
         val until = System.currentTimeMillis() + 30_000
-        while (th.isAlive &&
-            System.currentTimeMillis() < until
-        ) {
+        while (th.isAlive && System.currentTimeMillis() < until) {
             shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(5)
         }
@@ -533,9 +531,7 @@ class RegressionTest {
                                 val buf = ByteArray(8192)
                                 while (true) {
                                     val n = from.read(buf)
-                                    if (n <
-                                        0
-                                    ) {
+                                    if (n < 0) {
                                         break
                                     }
                                     synchronized(seen) { seen.write(buf, 0, n) }
@@ -596,15 +592,11 @@ class RegressionTest {
                                 val buf = ByteArray(8192)
                                 while (true) {
                                     val n = from.read(buf)
-                                    if (n <
-                                        0
-                                    ) {
+                                    if (n < 0) {
                                         break
                                     }
                                     for (i in 0 until n) {
-                                        if (total + i ==
-                                            corruptAfter
-                                        ) {
+                                        if (total + i == corruptAfter) {
                                             buf[i] = (buf[i].toInt() xor 1).toByte()
                                         }
                                     }

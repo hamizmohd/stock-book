@@ -161,9 +161,7 @@ object StatementReader {
             .replace(Regex("\\s+"), " ").trim()
 
     /** Plain decimal text for a number cell (no "1.0E4"). */
-    fun numText(d: Double): String = if (d.isNaN() ||
-        d.isInfinite()
-    ) {
+    fun numText(d: Double): String = if (d.isNaN() || d.isInfinite()) {
         ""
     } else {
         BigDecimal(d).setScale(6, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
@@ -176,9 +174,7 @@ object StatementReader {
             val files = HashMap<String, ByteArray>()
             ZipInputStream(ByteArrayInputStream(bytes)).use { z ->
                 var e = z.nextEntry
-                while (e !=
-                    null
-                ) {
+                while (e != null) {
                     if (!e.isDirectory) files[e.name.removePrefix("/")] = z.readBytes()
                     e = z.nextEntry
                 }
@@ -420,9 +416,7 @@ object StatementReader {
                     0x204 -> {
                         val cch = d.getShort(6).u()
                         val flag = r.data[8].toInt()
-                        val s = if (flag and 1 ==
-                            1
-                        ) {
+                        val s = if (flag and 1 == 1) {
                             String(r.data, 9, cch * 2, Charsets.UTF_16LE)
                         } else {
                             String(r.data, 9, cch, Charsets.ISO_8859_1)
@@ -446,9 +440,7 @@ object StatementReader {
                         put(
                             row,
                             col,
-                            if (flag and 1 ==
-                                1
-                            ) {
+                            if (flag and 1 == 1) {
                                 String(r.data, 3, cch * 2, Charsets.UTF_16LE)
                             } else {
                                 String(r.data, 3, cch, Charsets.ISO_8859_1)
@@ -461,9 +453,7 @@ object StatementReader {
             return cells.values.map { m ->
                 val l = ArrayList<String>()
                 m.forEach { (c, v) ->
-                    while (l.size <
-                        c
-                    ) {
+                    while (l.size < c) {
                         l += ""
                     }
                     l += v
@@ -475,11 +465,7 @@ object StatementReader {
         private fun Short.u() = toInt() and 0xFFFF
 
         private fun rk(v: Int): Double {
-            val d = if (v and 2 != 0) {
-                (v shr 2).toDouble()
-            } else {
-                Double.fromBits((v.toLong() and 0xFFFFFFFCL) shl 32)
-            }
+            val d = if (v and 2 != 0) (v shr 2).toDouble() else Double.fromBits((v.toLong() and 0xFFFFFFFCL) shl 32)
             return if (v and 1 != 0) d / 100 else d
         }
 
@@ -506,9 +492,7 @@ object StatementReader {
             }
             fun skip(n: Int) {
                 var k = n
-                while (k >
-                    0
-                ) {
+                while (k > 0) {
                     if (avail() <= 0) next()
                     val t = minOf(k, avail())
                     pos += t

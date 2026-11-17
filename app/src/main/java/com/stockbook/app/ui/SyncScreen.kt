@@ -34,9 +34,7 @@ fun SyncScreen(nav: NavController) {
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 busy = false
                 r.onSuccess {
-                    if (Db.settings.syncPeer != h ||
-                        Db.settings.syncCode != c
-                    ) {
+                    if (Db.settings.syncPeer != h || Db.settings.syncCode != c) {
                         Db.updateSettings { st -> st.copy(syncPeer = h, syncCode = c) }
                     }
                     Sync.startAuto()
@@ -94,9 +92,7 @@ fun SyncScreen(nav: NavController) {
                 Text(t("Connect to the main phone"), fontWeight = FontWeight.Bold)
                 Field(host, { host = it.trim() }, t("Main phone address (e.g. 192.168.1.23)"))
                 Field(code, { v ->
-                    if (v.length <= 6 &&
-                        v.all(Char::isDigit)
-                    ) {
+                    if (v.length <= 6 && v.all(Char::isDigit)) {
                         code = v
                     }
                 }, t("Pairing code"), number = true)
@@ -109,8 +105,7 @@ fun SyncScreen(nav: NavController) {
                     if (isOther) {
                         TextButton(onClick = {
                             Db.updateSettings { it.copy(syncCode = "", syncPeer = "") }
-                            host =
-                                ""
+                            host = ""
                             code = ""
                         }) { Text(t("Disconnect")) }
                     }

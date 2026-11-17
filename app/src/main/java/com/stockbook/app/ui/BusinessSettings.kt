@@ -111,9 +111,7 @@ fun BusinessScreen(nav: NavController) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Field(city, { city = it }, t("City"), Modifier.weight(1f))
                 Field(pincode, { v ->
-                    if (v.length <= 6 &&
-                        v.all(Char::isDigit)
-                    ) {
+                    if (v.length <= 6 && v.all(Char::isDigit)) {
                         pincode = v
                     }
                 }, t("Pincode"), Modifier.weight(1f), number = true)
@@ -168,8 +166,7 @@ fun BusinessScreen(nav: NavController) {
     }
     if (pickState) {
         PickerDialog(t("Select State"), INDIAN_STATES, { it }, onDismiss = { pickState = false }) {
-            state =
-                it
+            state = it
         }
     }
 }
@@ -215,9 +212,7 @@ fun StoresScreen(nav: NavController) {
                         )
                     },
                     leadingContent = {
-                        if (s.id ==
-                            Db.storeId
-                        ) {
+                        if (s.id == Db.storeId) {
                             Icon(Icons.Default.CheckCircle, "Current", tint = InGreen)
                         } else {
                             Icon(Icons.Default.Store, null)
@@ -226,9 +221,7 @@ fun StoresScreen(nav: NavController) {
                     trailingContent = {
                         Row {
                             IconButton(onClick = { edit = s }) { Icon(Icons.Default.Edit, "Rename") }
-                            if (Db.stores.size >
-                                1
-                            ) {
+                            if (Db.stores.size > 1) {
                                 IconButton(onClick = { del = s }) { Icon(Icons.Default.Delete, "Delete") }
                             }
                         }
@@ -321,9 +314,7 @@ private fun BrandImage(key: String, label: String, modifier: Modifier = Modifier
             }
         }
         Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-        if (bmp !=
-            null
-        ) {
+        if (bmp != null) {
             Text(
                 t("Remove"),
                 fontSize = 12.sp,

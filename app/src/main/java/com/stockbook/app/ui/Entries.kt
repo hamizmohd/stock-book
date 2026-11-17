@@ -88,9 +88,7 @@ fun EntriesTab(nav: NavController) {
                             EntryType.entries.map { it.name to it.label }
                         ).forEach { (k, v) ->
                         DropdownMenuItem(text = { Text(v) }, leadingIcon = {
-                            if (typeFilter ==
-                                k
-                            ) {
+                            if (typeFilter == k) {
                                 Icon(
                                     Icons.Default.Check,
                                     null,

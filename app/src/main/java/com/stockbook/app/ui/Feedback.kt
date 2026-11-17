@@ -164,9 +164,7 @@ fun RefusalNotice() {
     val refusal = Db.lastRefusal
     var shown by rememberSaveable { mutableIntStateOf(Db.lastRefusal?.seq ?: 0) }
     LaunchedEffect(refusal?.seq) {
-        if (refusal != null &&
-            refusal.seq > shown
-        ) {
+        if (refusal != null && refusal.seq > shown) {
             shown = refusal.seq
             com.stockbook.app.util.toast(ctx, refusal.reason)
         }

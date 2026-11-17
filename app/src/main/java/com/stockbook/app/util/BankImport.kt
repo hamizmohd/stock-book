@@ -108,9 +108,7 @@ object BankImport {
         val date = find("txn date", "tran date", "transaction date", "posting date", "date", exclude = listOf("value"))
             .let { if (it < 0) find("date") else it }
         val debit = find("withdrawal", "debit", exclude = listOf("credit")).let {
-            if (it <
-                0
-            ) {
+            if (it < 0) {
                 exact("dr", "debit amount")
             } else {
                 it

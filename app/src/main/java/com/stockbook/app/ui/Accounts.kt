@@ -84,13 +84,7 @@ fun AccountsScreen(nav: NavController) {
                 listOf(
                     it.ledger,
                     it.group,
-                    if (it.amount >
-                        0
-                    ) {
-                        f2(it.amount)
-                    } else {
-                        ""
-                    },
+                    if (it.amount > 0) f2(it.amount) else "",
                     if (it.amount < 0) f2(-it.amount) else "",
                 )
             },
@@ -188,13 +182,7 @@ fun AccountsScreen(nav: NavController) {
                         Column(Modifier.padding(vertical = 4.dp)) {
                             Row {
                                 Text(
-                                    if (p.date ==
-                                        0L
-                                    ) {
-                                        t("Opening")
-                                    } else {
-                                        p.date.dateStr()
-                                    },
+                                    if (p.date == 0L) t("Opening") else p.date.dateStr(),
                                     Modifier.weight(1f),
                                     fontSize = 12.sp,
                                     color = TextMuted,
@@ -226,22 +214,10 @@ fun AccountsScreen(nav: NavController) {
                             3,
                             rows.map { (p, run) ->
                                 listOf(
-                                    if (p.date ==
-                                        0L
-                                    ) {
-                                        "Opening"
-                                    } else {
-                                        p.date.dateStr()
-                                    },
+                                    if (p.date == 0L) "Opening" else p.date.dateStr(),
                                     "${p.type} ${p.no}".trim(),
                                     p.narration,
-                                    if (p.amount >
-                                        0
-                                    ) {
-                                        f2(p.amount)
-                                    } else {
-                                        ""
-                                    },
+                                    if (p.amount > 0) f2(p.amount) else "",
                                     if (p.amount < 0) f2(-p.amount) else "",
                                     Books.drCr(run),
                                 )

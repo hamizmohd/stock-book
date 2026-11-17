@@ -90,21 +90,13 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
                     r.item.name,
                     "${r.stock.q()} ${r.item.unit}",
                     r.soldPerDay.let {
-                        if (it >
-                            0
-                        ) {
+                        if (it > 0) {
                             "%.1f".format(it)
                         } else {
                             "-"
                         }
                     },
-                    if (r.daysLeft ==
-                        Double.MAX_VALUE
-                    ) {
-                        "-"
-                    } else {
-                        "%.0f".format(r.daysLeft)
-                    },
+                    if (r.daysLeft == Double.MAX_VALUE) "-" else "%.0f".format(r.daysLeft),
                     "${r.suggest.q()} ${r.item.unit}",
                 )
             }
@@ -163,26 +155,20 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
             all.forEach { e ->
                 val sign = e.type.stockSign
                 if (sign == 0) return@forEach
-                if (e.date <
-                    range.first
-                ) {
+                if (e.date < range.first) {
                     e.lines.forEach { openBy[it.itemId] = (openBy[it.itemId] ?: 0.0) + sign * it.qty }
                 } else if (e.date in range) {
                     e.lines.forEach { l ->
-                        if (sign >
-                            0
-                        ) {
+                        if (sign > 0) {
                             inBy[l.itemId] = (inBy[l.itemId] ?: 0.0) + l.qty
                         } else {
-                            outBy[l.itemId] =
-                                (outBy[l.itemId] ?: 0.0) + l.qty
+                            outBy[l.itemId] = (outBy[l.itemId] ?: 0.0) + l.qty
                         }
                     }
                 }
             }
             val rows = items.map { i ->
-                val open =
-                    i.openingStock + (openBy[i.id] ?: 0.0)
+                val open = i.openingStock + (openBy[i.id] ?: 0.0)
                 val inQ = inBy[i.id] ?: 0.0
                 val outQ = outBy[i.id] ?: 0.0
                 listOf(i.name, i.unit, open.q(), inQ.q(), outQ.q(), (open + inQ - outQ).q())
@@ -405,13 +391,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
                     i.name,
                     b.name.ifBlank { "-" },
                     b.expiry.dateStr(),
-                    if (days <
-                        0
-                    ) {
-                        "Expired"
-                    } else {
-                        "$days days"
-                    },
+                    if (days < 0) "Expired" else "$days days",
                     "${b.qty.q()} ${i.unit}",
                     f2(b.qty * (avg[i.id] ?: 0.0)),
                 )
