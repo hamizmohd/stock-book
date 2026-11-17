@@ -96,7 +96,7 @@ kotlin {
 // ---------- code style (ktlint) ----------
 // gradlew ktlintCheck reports style problems (CI runs it); gradlew ktlintFormat fixes the ones it can.
 // Rules and the 120-character line limit are in .editorconfig.
-val ktlint by configurations.creating
+val ktlint = configurations.create("ktlint")
 
 dependencies {
     ktlint("com.pinterest.ktlint:ktlint-cli:1.8.0") {

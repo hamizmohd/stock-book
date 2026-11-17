@@ -11,7 +11,7 @@ All data is stored on the phone in one JSON file; there is no server or login.
 
 ## Build
 
-Needs: JDK 17 or newer, and the Android SDK (installed with Android Studio).
+Needs: JDK 21 (the version CI and the release builds use), and the Android SDK (installed with Android Studio).
 If the SDK is not at the default place, edit `local.properties`:
 
 ```
