@@ -649,5 +649,8 @@ data class Audit(
  */
 fun gstHalves(tax: Double): Pair<Double, Double> { val c = paise(tax / 2); return c to paise(tax - c) }
 
+/** An amount in whole paise, rounded the same way as [paise]; for adding up many amounts exactly. */
+fun toPaise(v: Double): Long = Math.round(paise(v) * 100.0)
+
 /** Rounds money to whole paise, half away from zero (tiny nudge so 2.675 becomes 2.68, not 2.67). */
 fun paise(v: Double): Double = if (!v.isFinite()) 0.0 else Math.round(v * 100.0 + (if (v >= 0) 1e-6 else -1e-6)) / 100.0
