@@ -49,7 +49,7 @@ round). A phone with nothing entered yet takes the main phone's data as it is on
 
 For each record the edit with the larger `at` wins.
 
-- **Hybrid logical clock.** A phone's clock is `max(its own time, the largest stamp it has ever seen) + 1`, and it
+- **Hybrid logical clock** (`data/sync/HybridClock.kt`). A phone's clock is `max(its own time, the largest stamp it has ever seen) + 1`, and it
   carries on from the newest stamp on disk after a restart. So an edit made after a sync is always newer than
   everything that sync delivered, even if that phone's own time is wrong.
 - **Stamps too far ahead.** A stamp more than two days ahead of the receiving phone's clock is not believed:

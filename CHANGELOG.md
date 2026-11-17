@@ -29,6 +29,8 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- The sync clock (stamping, observing other phones' stamps, the two-day limit) moved out of `Db` into
+  `data/sync/HybridClock.kt`, with its own tests; tests fake a phone's clock with `HybridClock { ... }`.
 - Build: Android Gradle plugin 9.5.1, Gradle 9.9.1, Kotlin 2.4.21, compile and target SDK 37, Compose BOM 2026.09.00,
   current AndroidX libraries, Robolectric 4.18, current GitHub Actions. Android lint reports no issues.
 - Code style: ktlint (120-character lines) runs in CI; all code reformatted. Short conditions, assignments and

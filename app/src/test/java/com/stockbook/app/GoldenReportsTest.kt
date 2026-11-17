@@ -1,6 +1,7 @@
 package com.stockbook.app
 
 import com.stockbook.app.data.*
+import com.stockbook.app.data.sync.HybridClock
 import com.stockbook.app.util.*
 import org.json.JSONArray
 import org.json.JSONObject
@@ -49,7 +50,7 @@ class GoldenReportsTest {
     private fun buildOutput(): String {
         TimeZone.setDefault(TimeZone.getTimeZone("Asia/Kolkata"))
         Locale.setDefault(Locale.forLanguageTag("en-IN"))
-        Db.wallClock = { now }
+        Db.hybridClock = HybridClock { now }
         buildShop()
         return describeShop()
     }

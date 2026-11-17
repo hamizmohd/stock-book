@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import com.stockbook.app.data.sync.HybridClock
 import com.stockbook.app.util.Pins
 import com.stockbook.app.util.dateStr
 import com.stockbook.app.util.money
@@ -107,11 +108,11 @@ object Db {
         }
         // The clock carries on from the newest stamp on disk (ours or one received from another phone), so a
         // restart can't make this phone stamp new edits earlier than records it already holds.
-        lastClock = 0L
+        hybridClock.reset()
         // Stamps beyond the limit came from a phone whose clock was far ahead (older versions accepted them).
         // They are brought back to this phone's current time, so the clock isn't dragged forward and the records
         // can be edited again (here, or by a normal edit from another phone).
-        val limit = stampLimit()
+        val limit = hybridClock.limit()
         val nowWall = wallClock()
         fun fix(v: LongArray) {
             if (v[0] > limit) v[0] = nowWall
@@ -119,9 +120,9 @@ object Db {
         }
         stamps.values.forEach(::fix)
         tombs.values.forEach(::fix)
-        stamps.values.forEach { observe(maxOf(it[0], it[1])) }
-        tombs.values.forEach { observe(maxOf(it[0], it[1])) }
-        if (settings.lastSync <= limit) observe(settings.lastSync)
+        stamps.values.forEach { hybridClock.observe(maxOf(it[0], it[1])) }
+        tombs.values.forEach { hybridClock.observe(maxOf(it[0], it[1])) }
+        if (settings.lastSync <= limit) hybridClock.observe(settings.lastSync)
         markAllWritten()
         ensureStore()
         Pins.upgradeStored()
@@ -579,45 +580,15 @@ object Db {
 
     /** Deleted records, same layout, so a delete on one phone also deletes on the other. */
     private val tombs = HashMap<String, LongArray>()
-    private var lastClock = 0L
 
-    /** This phone's own clock. Tests replace it to act as a phone whose clock is wrong. */
-    var wallClock: () -> Long = { System.currentTimeMillis() }
+    /** This phone's clock for stamping edits ([HybridClock]). Tests replace it to act as a phone whose clock is wrong. */
+    var hybridClock = HybridClock()
 
-    /** Strictly increasing milliseconds, so two changes never share a stamp. */
-    fun clock(): Long {
-        val n = maxOf(
-            wallClock(),
-            if (lastClock == Long.MAX_VALUE) lastClock else lastClock + 1,
-        )
-        lastClock = n
-        return n
-    }
+    /** Strictly increasing milliseconds for stamping a change; see [HybridClock.now]. */
+    fun clock(): Long = hybridClock.now()
 
-    /**
-     * The hybrid part of the clock: every stamp seen from another phone moves this phone's clock past it. An edit
-     * made here after a sync is therefore always "newer" than everything received in that sync, whatever the two
-     * phones' own clocks say. Without this, a phone whose clock ran an hour fast kept winning for an hour:
-     * the other phone's later corrections were stamped earlier and were thrown away.
-     * (Edits made on two phones between syncs still go by each phone's clock; see Sync.clockSkewMs.)
-     */
-    private fun observe(stamp: Long) {
-        if (stamp > lastClock) lastClock = stamp
-    }
-
-    /**
-     * Stamps more than this far ahead of this phone's own clock are not believed. Without a limit, one phone set
-     * months ahead dragged every phone's clock forward for good, and a stamp near Long.MAX_VALUE made its record
-     * impossible to overwrite (and overflowed [clock]). Two days, so a phone whose date is set a day wrong still
-     * syncs (its partner's stamps then arrive just over a day ahead), while a phone months ahead is refused.
-     */
-    const val MAX_AHEAD_MS = 48 * 3_600_000L
-
-    /** The latest stamp this phone accepts from another phone (or from its own files) right now. */
-    private fun stampLimit(): Long {
-        val w = wallClock()
-        return if (w > Long.MAX_VALUE - MAX_AHEAD_MS) Long.MAX_VALUE else w + MAX_AHEAD_MS
-    }
+    /** The phone's own clock (reports use it for "today"). */
+    fun wallClock(): Long = hybridClock.wall()
 
     /** How many records the last merge ignored because their stamp was too far ahead. Shown on the sync screen. */
     var skippedFuture by mutableIntStateOf(0)
@@ -652,13 +623,13 @@ object Db {
     fun applyChanges(o: JSONObject, force: Boolean = false): Int {
         // Move our clock past everything the other phone has stamped before stamping anything ourselves.
         // Stamps more than two days ahead of our clock are not believed: those records are skipped and counted.
-        val limit = stampLimit()
+        val limit = hybridClock.limit()
         var skipped = 0
         o.optJSONArray("puts")?.let { a ->
             for (i in 0 until a.length()) {
                 a.optJSONObject(i)?.optLong("at")?.let {
                     if (it <= limit) {
-                        observe(it)
+                        hybridClock.observe(it)
                     }
                 }
             }
@@ -667,7 +638,7 @@ object Db {
             for (i in 0 until a.length()) {
                 a.optJSONObject(i)?.optLong("at")?.let {
                     if (it <= limit) {
-                        observe(it)
+                        hybridClock.observe(it)
                     }
                 }
             }
