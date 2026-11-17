@@ -476,28 +476,34 @@ object Db {
         var n = 0
         val byName = tableDefs.associateBy { it.name }
         fun localAt(k: String) = maxOf(stamps[k]?.get(0) ?: -1, tombs[k]?.get(0) ?: -1)
-        // Where each record sits in its list, worked out once per table. Walking the list to find every incoming
-        // record made a first sync of a year of bills (36,000 records against 36,000) take minutes.
+        // Changes are made to a plain copy of each table and written back to the screen's list once at the end.
+        // Replacing records one by one in the observable list cost about 0.16 ms each (4.9 s for 30,000), far more
+        // than everything else in a merge; one write-back per table is linear.
+        val work = HashMap<String, ArrayList<Any>>()
+        fun workOf(t: Table) = work.getOrPut(t.name) { ArrayList(t.list()) }
+        // Where each record sits in its table, worked out once per table, so no record is found by walking the list.
         val positions = HashMap<String, HashMap<String, Int>>()
         fun positionsOf(t: Table) = positions.getOrPut(t.name) {
-            HashMap<String, Int>().also { m -> t.list().forEachIndexed { i, o -> m.putIfAbsent(t.id(o), i) } }
+            HashMap<String, Int>().also { m -> workOf(t).forEachIndexed { i, o -> m.putIfAbsent(t.id(o), i) } }
         }
-        // Records to delete are taken out of each list in one pass at the end, so positions stay valid meanwhile.
+        // Records to delete are taken out in one pass at the end, so positions stay valid meanwhile.
         val gone = HashMap<String, HashSet<String>>()
+        val changed = HashSet<String>()
         o.optJSONArray("puts")?.let { a ->
             for (i in 0 until a.length()) {
                 val c = a.getJSONObject(i); val t = byName[c.optString("t")] ?: continue
                 val v = c.optJSONObject("v") ?: continue; val id = v.optString("id"); val k = "${t.name}/$id"; val at = c.optLong("at")
                 val pos = positionsOf(t)[id]
-                val mine = pos?.let { t.list()[it] }
+                val mine = pos?.let { workOf(t)[it] }
                 val exists = mine != null
                 if (!force && exists && at < localAt(k)) continue
                 if (!force && !exists && tombs[k]?.let { it[0] >= at } == true) continue
                 val obj = runCatching { t.from(v) }.getOrNull() ?: continue
                 // Same stamp on both phones: keep the copy whose text sorts higher (identical copies change nothing).
                 if (!force && mine != null && at == localAt(k) && t.json(obj).toString() <= t.json(mine).toString()) continue
-                @Suppress("UNCHECKED_CAST") val list = t.list() as MutableList<Any>
+                val list = workOf(t)
                 if (pos != null) list[pos] = obj else { list.add(obj); positionsOf(t)[id] = list.size - 1 }
+                changed += t.name
                 written.getOrPut(t.name) { HashMap() }[id] = obj
                 stamps[k] = longArrayOf(at, now); tombs.remove(k)
                 ops += JSONObject().put("op", "put").put("t", t.name).put("at", at).put("seq", now).put("v", v).toString(); n++
@@ -508,15 +514,17 @@ object Db {
                 val c = a.getJSONObject(i); val t = byName[c.optString("t")] ?: continue
                 val id = c.optString("id"); val k = "${t.name}/$id"; val at = c.optLong("at")
                 if (!force && at < (stamps[k]?.get(0) ?: -1)) continue   // on an exact tie the delete wins, on every phone
-                if (positionsOf(t).remove(id) != null) { gone.getOrPut(t.name) { HashSet() } += id; n++ }
+                if (positionsOf(t).remove(id) != null) { gone.getOrPut(t.name) { HashSet() } += id; changed += t.name; n++ }
                 written[t.name]?.remove(id)
                 tombs[k] = longArrayOf(at, now); stamps.remove(k)
                 ops += JSONObject().put("op", "del").put("t", t.name).put("id", id).put("at", at).put("seq", now).toString()
             }
         }
-        gone.forEach { (name, ids) ->
+        changed.forEach { name ->
             val t = byName.getValue(name)
-            @Suppress("UNCHECKED_CAST") (t.list() as MutableList<Any>).removeAll { t.id(it) in ids }
+            val list = workOf(t)
+            gone[name]?.let { ids -> list.removeAll { t.id(it) in ids } }
+            @Suppress("UNCHECKED_CAST") (t.list() as SnapshotStateList<Any>).replace(list)
         }
         val j = journal
         if (ops.isNotEmpty() && j != null) {

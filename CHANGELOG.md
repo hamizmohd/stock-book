@@ -28,6 +28,7 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved).
 
 ### Changed
+- Sync merges apply changes to a plain copy and update each list once: replacing 30,000 records went from about 4.9 s to well under a second. The large-sync test now checks that merge time grows in proportion to the number of records instead of using a fixed time limit.
 - Party and cash/bank balances are added up in whole paise, so thousands of small amounts no longer drift.
 - Sync merges find records by position instead of scanning lists (large first syncs are much faster).
 - Bill rules moved out of the bill screen into `data/BillRules.kt`.
