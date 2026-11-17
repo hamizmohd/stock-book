@@ -849,6 +849,10 @@ val HINDI: Map<String, String> = mapOf(
     "The phone's storage is full or can't be written. New bills are kept only until the app closes. Free up space on the phone, then tap Try again." to
         "फ़ोन का स्टोरेज भर गया है या उसमें लिखा नहीं जा सकता। नए बिल सिर्फ़ ऐप बंद होने तक रहेंगे। फ़ोन में जगह खाली करें, फिर \"दोबारा कोशिश करें\" दबाएँ।",
     "Try again" to "दोबारा कोशिश करें",
+    "{0} change from the other phone was ignored: it was dated more than two days ahead. Check the date and time on both phones." to
+        "दूसरे फ़ोन का {0} बदलाव छोड़ दिया गया: उस पर दो दिन से ज़्यादा आगे की तारीख थी। दोनों फ़ोन की तारीख और समय जाँचें।",
+    "{0} changes from the other phone were ignored: they were dated more than two days ahead. Check the date and time on both phones." to
+        "दूसरे फ़ोन के {0} बदलाव छोड़ दिए गए: उन पर दो दिन से ज़्यादा आगे की तारीख थी। दोनों फ़ोन की तारीख और समय जाँचें।",
     "Your role ({0}) is not allowed to do this. Ask the owner." to "आपकी भूमिका ({0}) को यह करने की अनुमति नहीं है। मालिक से कहें।",
     "The last store can't be deleted" to "आखिरी स्टोर नहीं हटाया जा सकता",
     "The Cash and Bank accounts that come with the app can't be deleted" to "ऐप के साथ आने वाले नकद और बैंक खाते नहीं हटाए जा सकते",

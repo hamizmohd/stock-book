@@ -73,6 +73,11 @@ fun SyncScreen(nav: NavController) {
                 Text(t("The two phones' clocks differ by about {0} minutes. Turn on automatic date and time on both phones; otherwise an older change can replace a newer one.",
                     (kotlin.math.abs(skew) + 30_000) / 60_000), fontSize = 13.sp, color = OutRed, fontWeight = FontWeight.Medium)
             }
+            Db.skippedFuture.takeIf { it > 0 }?.let { n ->
+                Text(tn(n, "{0} change from the other phone was ignored: it was dated more than two days ahead. Check the date and time on both phones.",
+                    "{0} changes from the other phone were ignored: they were dated more than two days ahead. Check the date and time on both phones."),
+                    fontSize = 13.sp, color = OutRed, fontWeight = FontWeight.Medium)
+            }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (msg.isNotBlank()) Text(msg, fontSize = 13.sp)
             Text(t("Works only inside the shop's Wi-Fi. To check the shop from home you still need a cloud service; this app keeps data on your phones only."),

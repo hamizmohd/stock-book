@@ -97,8 +97,14 @@ object Db {
         // The clock carries on from the newest stamp on disk (ours or one received from another phone), so a
         // restart can't make this phone stamp new edits earlier than records it already holds.
         lastClock = 0L
+        // Stamps beyond the limit came from a phone whose clock was far ahead (older versions accepted them).
+        // They are brought back to this phone's current time, so the clock isn't dragged forward and the records
+        // can be edited again (here, or by a normal edit from another phone).
+        val limit = stampLimit(); val nowWall = wallClock()
+        fun fix(v: LongArray) { if (v[0] > limit) v[0] = nowWall; if (v[1] > limit) v[1] = nowWall }
+        stamps.values.forEach(::fix); tombs.values.forEach(::fix)
         stamps.values.forEach { observe(maxOf(it[0], it[1])) }; tombs.values.forEach { observe(maxOf(it[0], it[1])) }
-        observe(settings.lastSync)
+        if (settings.lastSync <= limit) observe(settings.lastSync)
         markAllWritten()
         ensureStore()
         Pins.upgradeStored()
@@ -437,7 +443,7 @@ object Db {
     /** This phone's own clock. Tests replace it to act as a phone whose clock is wrong. */
     var wallClock: () -> Long = { System.currentTimeMillis() }
     /** Strictly increasing milliseconds, so two changes never share a stamp. */
-    fun clock(): Long { val n = maxOf(wallClock(), lastClock + 1); lastClock = n; return n }
+    fun clock(): Long { val n = maxOf(wallClock(), if (lastClock == Long.MAX_VALUE) lastClock else lastClock + 1); lastClock = n; return n }
 
     /**
      * The hybrid part of the clock: every stamp seen from another phone moves this phone's clock past it. An edit
@@ -447,6 +453,21 @@ object Db {
      * (Edits made on two phones between syncs still go by each phone's clock; see Sync.clockSkewMs.)
      */
     private fun observe(stamp: Long) { if (stamp > lastClock) lastClock = stamp }
+
+    /**
+     * Stamps more than this far ahead of this phone's own clock are not believed. Without a limit, one phone set
+     * months ahead dragged every phone's clock forward for good, and a stamp near Long.MAX_VALUE made its record
+     * impossible to overwrite (and overflowed [clock]). Two days, so a phone whose date is set a day wrong still
+     * syncs (its partner's stamps then arrive just over a day ahead), while a phone months ahead is refused.
+     */
+    const val MAX_AHEAD_MS = 48 * 3_600_000L
+
+    /** The latest stamp this phone accepts from another phone (or from its own files) right now. */
+    private fun stampLimit(): Long { val w = wallClock(); return if (w > Long.MAX_VALUE - MAX_AHEAD_MS) Long.MAX_VALUE else w + MAX_AHEAD_MS }
+
+    /** How many records the last merge ignored because their stamp was too far ahead. Shown on the sync screen. */
+    var skippedFuture by mutableIntStateOf(0)
+        private set
 
     /** Records changed on this phone (or received from others) after [since], for sending to another phone. */
     fun changesSince(since: Long): JSONObject {
@@ -469,8 +490,11 @@ object Db {
      */
     fun applyChanges(o: JSONObject, force: Boolean = false): Int {
         // Move our clock past everything the other phone has stamped before stamping anything ourselves.
-        o.optJSONArray("puts")?.let { a -> for (i in 0 until a.length()) observe(a.optJSONObject(i)?.optLong("at") ?: 0L) }
-        o.optJSONArray("dels")?.let { a -> for (i in 0 until a.length()) observe(a.optJSONObject(i)?.optLong("at") ?: 0L) }
+        // Stamps more than two days ahead of our clock are not believed: those records are skipped and counted.
+        val limit = stampLimit()
+        var skipped = 0
+        o.optJSONArray("puts")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.optLong("at")?.let { if (it <= limit) observe(it) } }
+        o.optJSONArray("dels")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.optLong("at")?.let { if (it <= limit) observe(it) } }
         val now = clock()
         val ops = ArrayList<String>()
         var n = 0
@@ -493,6 +517,7 @@ object Db {
             for (i in 0 until a.length()) {
                 val c = a.getJSONObject(i); val t = byName[c.optString("t")] ?: continue
                 val v = c.optJSONObject("v") ?: continue; val id = v.optString("id"); val k = "${t.name}/$id"; val at = c.optLong("at")
+                if (at > limit) { skipped++; continue }
                 val pos = positionsOf(t)[id]
                 val mine = pos?.let { workOf(t)[it] }
                 val exists = mine != null
@@ -513,6 +538,7 @@ object Db {
             for (i in 0 until a.length()) {
                 val c = a.getJSONObject(i); val t = byName[c.optString("t")] ?: continue
                 val id = c.optString("id"); val k = "${t.name}/$id"; val at = c.optLong("at")
+                if (at > limit) { skipped++; continue }
                 if (!force && at < (stamps[k]?.get(0) ?: -1)) continue   // on an exact tie the delete wins, on every phone
                 if (positionsOf(t).remove(id) != null) { gone.getOrPut(t.name) { HashSet() } += id; changed += t.name; n++ }
                 written[t.name]?.remove(id)
@@ -534,6 +560,7 @@ object Db {
         renumberDuplicates()
         unlinkOrphanBankLines()
         ensureStore()
+        skippedFuture = skipped
         return n
     }
 

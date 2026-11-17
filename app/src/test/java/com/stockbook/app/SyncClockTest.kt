@@ -199,4 +199,56 @@ class SyncClockTest {
         assertTrue("30,000 records took ${large / 1_000_000} ms, 1,500 took ${small / 1_000_000} ms: " +
             "more than 30x, so the merge is not linear", large < 30 * small)
     }
+
+    // ---------- stamps from the far future (T2) ----------
+
+    /** The stamp the next local edit gets, without changing anything. */
+    private fun nextStamp(): Long { Db.saveCategory(Category(name = "probe ${tick++}")); val o = Db.changesSince(1).getJSONArray("puts")
+        return (0 until o.length()).maxOf { o.getJSONObject(it).getLong("at") } }
+
+    @Test fun stampsFarAheadAreIgnoredAndDoNotMoveTheClock() {
+        phone(a, offset = 0)
+        val ravi = Party(id = "p1", name = "Ravi", phone = "old", createdAt = 1).also { Db.saveParty(it) }
+        val oneYear = 365L * 24 * hour
+        val before = nextStamp()
+
+        // A phone set a year ahead, and a damaged or hostile one at the very top of the range.
+        for (at in listOf(real + oneYear, Long.MAX_VALUE, Long.MAX_VALUE - 1, real + Db.MAX_AHEAD_MS + 60_000)) {
+            assertEquals(0, Db.applyChanges(put(ravi.copy(phone = "from the future"), at)))
+            assertEquals("the record is counted as skipped", 1, Db.skippedFuture)
+            assertEquals("old", Db.party("p1")!!.phone)
+            assertEquals(0, Db.applyChanges(del("p1", at)))
+            assertNotNull("a delete from the future is ignored too", Db.party("p1"))
+        }
+        val after = nextStamp()
+        assertTrue("the local clock was not dragged forward: $before -> $after", after - before < hour)
+
+        // A normal later edit from the other phone still wins, and the count resets.
+        later()
+        assertEquals(1, Db.applyChanges(put(ravi.copy(phone = "new"), real + tick)))
+        assertEquals(0, Db.skippedFuture)
+        assertEquals("new", Db.party("p1")!!.phone)
+        // Something a little ahead (clocks a few hours apart) is still accepted.
+        assertEquals(1, Db.applyChanges(put(ravi.copy(phone = "ahead"), real + tick + 3 * hour)))
+        assertEquals("ahead", Db.party("p1")!!.phone)
+    }
+
+    @Test fun aFarFutureStampAlreadyOnDiskIsRepairedOnLoad() {
+        // An older version accepted a stamp near Long.MAX_VALUE and saved it: the record could never be edited.
+        phone(a, offset = 0)
+        Party(id = "p1", name = "Ravi", phone = "stuck", createdAt = 1).also { Db.saveParty(it) }
+        Db.flush()
+        File(a, "stockbook.log").appendText(JSONObject().put("op", "put").put("t", "parties").put("at", Long.MAX_VALUE - 5)
+            .put("seq", Long.MAX_VALUE - 5).put("v", Party(id = "p1", name = "Ravi", phone = "stuck", createdAt = 1).toJson()).toString() + "\n")
+        phone(a, offset = 0)
+        assertEquals("stuck", Db.party("p1")!!.phone)
+        assertTrue("the clock was not dragged forward", nextStamp() < real + tick + hour)
+        // Edits work again, here and from another phone.
+        later()
+        Db.saveParty(Db.party("p1")!!.copy(phone = "edited here"))
+        assertEquals("edited here", Db.party("p1")!!.phone)
+        later()
+        assertEquals(1, Db.applyChanges(put(Db.party("p1")!!.copy(phone = "edited there"), real + tick + 10 * 60_000)))
+        assertEquals("edited there", Db.party("p1")!!.phone)
+    }
 }

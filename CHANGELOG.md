@@ -16,6 +16,9 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - With a year of bills (36,000) the app froze on start; start-up went from about 65 s to about 13 s on a test phone.
 
 ### Added
+- Sync ignores records stamped more than two days ahead of the phone's clock and shows how many were skipped. A phone
+  set months ahead can no longer drag every phone's clock forward, and a stamp near the largest possible value can no
+  longer make a record impossible to edit; such stamps already on disk are repaired at start-up.
 - Sync screen warns when the two phones' clocks differ by more than a minute.
 - Save and delete functions return `SaveResult` (`Ok` or `Denied(reason)`); every refusal is shown on screen.
 - Staff roles are enforced in the data layer, not only by hiding buttons.
