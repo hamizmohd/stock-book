@@ -90,3 +90,34 @@ dependencies {
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
+
+// ---------- code style (ktlint) ----------
+// gradlew ktlintCheck reports style problems (CI runs it); gradlew ktlintFormat fixes the ones it can.
+// Rules and the 120-character line limit are in .editorconfig.
+val ktlint by configurations.creating
+
+dependencies {
+    ktlint("com.pinterest.ktlint:ktlint-cli:1.8.0") {
+        attributes { attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL)) }
+    }
+}
+
+val ktlintSources = listOf("src/**/*.kt", "*.kts", "../*.kts")
+
+tasks.register<JavaExec>("ktlintCheck") {
+    group = "verification"
+    description = "Checks Kotlin code style."
+    classpath = ktlint
+    mainClass.set("com.pinterest.ktlint.Main")
+    args = ktlintSources
+}
+
+tasks.register<JavaExec>("ktlintFormat") {
+    group = "formatting"
+    description = "Fixes Kotlin code style where it can."
+    classpath = ktlint
+    mainClass.set("com.pinterest.ktlint.Main")
+    // ktlint 1.x reads files directly; this flag is needed on Java 16+.
+    jvmArgs("--add-opens=java.base/java.lang=ALL-UNNAMED")
+    args = listOf("-F") + ktlintSources
+}
