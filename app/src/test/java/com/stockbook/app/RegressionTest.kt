@@ -513,7 +513,7 @@ class RegressionTest {
         val secret = "Zebra Crossing Traders"
         Party(name = secret, phone = "9876543210").also { Db.saveParty(it) }
         item("Saffron Special")
-        Db.updateSettings { it.copy(syncCode = "135790", syncPeer = "", lastSync = 1, peerClock = 0) }
+        Db.updateSettings { it.copy(syncCode = "WXYZA35792", syncPeer = "", lastSync = 1, peerClock = 0) }
         Sync.startServer()
         val until = System.currentTimeMillis() + 5_000
         while (!Sync.serverRunning && System.currentTimeMillis() < until) Thread.sleep(20)
@@ -553,7 +553,7 @@ class RegressionTest {
             start()
         }
 
-        val r = background { Sync.syncVia("127.0.0.1", tap.localPort, "135790") }
+        val r = background { Sync.syncVia("127.0.0.1", tap.localPort, "WXYZA35792") }
         assertTrue("sync through the listener failed: ${r.exceptionOrNull()}", r.isSuccess)
         relay.join(5_000)
         tap.close()
@@ -561,7 +561,7 @@ class RegressionTest {
         val wire = synchronized(seen) { seen.toByteArray() }
         assertTrue("data did travel", wire.size > 300)
         val asText = String(wire, Charsets.ISO_8859_1)
-        for (s in listOf(secret, "Saffron", "9876543210", "135790", "\"puts\"", "openingStock")) {
+        for (s in listOf(secret, "Saffron", "9876543210", "WXYZA35792", "\"puts\"", "openingStock")) {
             assertFalse("'$s' was readable on the Wi-Fi", asText.contains(s))
         }
         // Not merely gzip-packed either: no gzip stream starts anywhere in what was sent.
@@ -576,7 +576,7 @@ class RegressionTest {
 
     @Test fun aChangedMessageIsRejected() {
         item("Rice")
-        Db.updateSettings { it.copy(syncCode = "112233", syncPeer = "", lastSync = 1, peerClock = 0) }
+        Db.updateSettings { it.copy(syncCode = "KLMNP22334", syncPeer = "", lastSync = 1, peerClock = 0) }
         Sync.startServer()
         val until = System.currentTimeMillis() + 5_000
         while (!Sync.serverRunning && System.currentTimeMillis() < until) Thread.sleep(20)
@@ -619,7 +619,7 @@ class RegressionTest {
             start()
         }
         val before = Db.entries.size
-        val r = background { Sync.syncVia("127.0.0.1", tap.localPort, "112233") }
+        val r = background { Sync.syncVia("127.0.0.1", tap.localPort, "KLMNP22334") }
         tap.close()
         assertTrue("a tampered sync must fail, not be merged", r.isFailure)
         assertEquals(before, Db.entries.size)
@@ -627,12 +627,12 @@ class RegressionTest {
 
     @Test fun syncMarksOnlyWhatItSent() {
         item("Rice")
-        Db.updateSettings { it.copy(syncCode = "246810", syncPeer = "", lastSync = 1, peerClock = 0) }
+        Db.updateSettings { it.copy(syncCode = "RSTUV24682", syncPeer = "", lastSync = 1, peerClock = 0) }
         Sync.startServer()
         val until = System.currentTimeMillis() + 5_000
         while (!Sync.serverRunning && System.currentTimeMillis() < until) Thread.sleep(20)
         assertTrue("server started", Sync.serverRunning)
-        val r = background { Sync.syncWith("127.0.0.1", "246810") }
+        val r = background { Sync.syncWith("127.0.0.1", "RSTUV24682") }
         assertTrue("sync failed: ${r.exceptionOrNull()}", r.isSuccess)
         // Both ends share one clock in this test. The main phone answered after the changes were packed, so a mark
         // later than its answer would skip anything saved in between.

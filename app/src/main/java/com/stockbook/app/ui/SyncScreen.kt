@@ -22,7 +22,7 @@ fun SyncScreen(nav: NavController) {
     val isMain = s.syncCode.isNotBlank() && s.syncPeer.isBlank()
     val isOther = s.syncPeer.isNotBlank()
     var host by remember { mutableStateOf(s.syncPeer) }
-    var code by remember { mutableStateOf(if (isOther) s.syncCode else "") }
+    var code by remember { mutableStateOf(if (isOther && Sync.isValidCode(s.syncCode)) s.syncCode else "") }
     var busy by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf("") }
 
@@ -70,7 +70,11 @@ fun SyncScreen(nav: NavController) {
                         fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    Text(t("Pairing code: {0}", s.syncCode), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        t("Pairing code: {0}", Sync.groupCode(s.syncCode)),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                     Text(
                         t("Enter these on the other phones. Keep Stock Book open on this phone while others sync."),
                         fontSize = 12.sp,
@@ -82,7 +86,7 @@ fun SyncScreen(nav: NavController) {
                     }) { Text(t("Stop syncing")) }
                 } else {
                     Button(onClick = {
-                        val c = (100_000 + java.security.SecureRandom().nextInt(900_000)).toString()
+                        val c = Sync.newPairingCode()
                         Db.updateSettings { it.copy(syncCode = c, syncPeer = "", lastSync = 0, peerClock = 0) }
                         Sync.startServer()
                     }, enabled = !isOther) { Text(t("Make this the main phone")) }
@@ -91,16 +95,13 @@ fun SyncScreen(nav: NavController) {
             InfoCard(Modifier.fillMaxWidth()) {
                 Text(t("Connect to the main phone"), fontWeight = FontWeight.Bold)
                 Field(host, { host = it.trim() }, t("Main phone address (e.g. 192.168.1.23)"))
-                Field(code, { v ->
-                    if (v.length <= 6 && v.all(Char::isDigit)) {
-                        code = v
-                    }
-                }, t("Pairing code"), number = true)
+                // Letters and digits; spaces, dashes and small letters are fine (they are tidied away).
+                Field(code, { code = Sync.normaliseCode(it) }, t("Pairing code"))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
                         onClick = { syncNow(host, code) },
                         enabled =
-                        !busy && !isMain && host.isNotBlank() && code.length == 6,
+                        !busy && !isMain && host.isNotBlank() && Sync.isValidCode(code),
                     ) { Text(t("Sync now")) }
                     if (isOther) {
                         TextButton(onClick = {

@@ -40,6 +40,8 @@ On a machine with 16 GB or more, 4 test JVMs run side by side.
 `StorageTest` times opening a year of data, which uses every CPU core, so next to other test JVMs it took twice as
 long and failed its limit. `testDebugUnitTest` leaves it out and then starts `testDebugTimingTests`, which runs it on
 its own. Add any new test with a time limit on multi-threaded work to `timingTestClasses` in `app/build.gradle.kts`.
+If it still fails on time, check free memory: an old Gradle daemon can hold gigabytes for hours. `gradlew --stop`
+freed enough on the owner's PC to take "opening a year of data" from 5.3 s to 0.9 s.
 
 ## Before opening a pull request
 

@@ -45,15 +45,15 @@ class SyncWireTest {
     }
 
     @Test fun wrongCodeIsRefusedThenLockedOut() {
-        startMain("123456")
+        startMain("ABCDE23456")
         repeat(5) {
             assertTrue(
                 background {
-                    Sync.syncWith("127.0.0.1", "000000")
+                    Sync.syncWith("127.0.0.1", "ZZZZZ99999")
                 }.exceptionOrNull()!!.message!!.contains("wrong code"),
             )
         }
-        val locked = background { Sync.syncWith("127.0.0.1", "123456") }.exceptionOrNull()
+        val locked = background { Sync.syncWith("127.0.0.1", "ABCDE23456") }.exceptionOrNull()
         assertTrue(
             "even the right code waits after 5 wrong ones: $locked",
             locked?.message?.contains("too many") == true,
@@ -61,9 +61,9 @@ class SyncWireTest {
     }
 
     @Test fun rightCodeSyncs() {
-        startMain("654321")
+        startMain("HJKMN65432")
         Db.updateSettings { it.copy(lastSync = 1, peerClock = 0) } // not a fresh phone: two-way merge
-        val r = background { Sync.syncWith("127.0.0.1", "654321") }
+        val r = background { Sync.syncWith("127.0.0.1", "HJKMN65432") }
         assertTrue("sync failed: ${r.exceptionOrNull()}", r.isSuccess)
         assertEquals("Rice", Db.items.single().name)
         // Both ends are this computer, so the measured clock difference is tiny and no warning is due.
@@ -82,7 +82,7 @@ class SyncWireTest {
     }
 
     @Test fun zipBombIsRejectedWithoutCrashing() {
-        startMain("111111")
+        startMain("PQRST77777")
         val bomb = ByteArrayOutputStream().also { b ->
             GZIPOutputStream(b).use { z ->
                 val zeros = ByteArray(1 shl 20)
@@ -100,10 +100,45 @@ class SyncWireTest {
             }
         }
         // The main phone is still alive and still syncs.
-        val r = background { Sync.syncWith("127.0.0.1", "111111") }
+        val r = background { Sync.syncWith("127.0.0.1", "PQRST77777") }
         assertTrue(
             "server died after the bomb: ${r.exceptionOrNull()}",
             r.isSuccess || r.exceptionOrNull()?.message?.contains("code") == true,
         )
+    }
+
+    @Test fun aPhoneOnTheOldProtocolIsToldToUpdate() {
+        startMain("ABCDE23456")
+        val reply = Socket("127.0.0.1", Sync.PORT).use { s ->
+            s.soTimeout = 10_000
+            val out = DataOutputStream(s.getOutputStream())
+            val hello = JSONObject().put("magic", "SB-SYNC-2").put("pub", "").toString().toByteArray()
+            out.writeInt(hello.size)
+            out.write(hello)
+            out.flush()
+            val inp = java.io.DataInputStream(s.getInputStream())
+            String(ByteArray(inp.readInt()).also { inp.readFully(it) })
+        }
+        assertEquals(Sync.UPDATE_BOTH, JSONObject(reply).getString("error"))
+    }
+
+    @Test fun anOldSixDigitCodeIsReplacedWhenTheMainPhoneStarts() {
+        startMain("123456")
+        assertTrue(Sync.isValidCode(Db.settings.syncCode))
+        assertNotEquals("123456", Db.settings.syncCode)
+    }
+
+    @Test fun pairingCodesAreLongAndEasyToType() {
+        val codes = (1..2_000).map { Sync.newPairingCode() }
+        codes.forEach {
+            assertTrue(it, Sync.isValidCode(it))
+            assertTrue(it, it.none { c -> c in "01OI" })
+        }
+        assertEquals("all different", codes.size, codes.toSet().size)
+        assertEquals("K7M2Q 9XW4R", Sync.groupCode("K7M2Q9XW4R"))
+        assertEquals("K7M2Q9XW4R", Sync.normaliseCode("k7m2q-9xw4r"))
+        assertEquals("K7M2Q9XW4R", Sync.normaliseCode(" K7M2Q 9XW4R 55"))
+        assertFalse(Sync.isValidCode("123456"))
+        assertFalse(Sync.isValidCode("K7M2Q9XW4O"))
     }
 }
