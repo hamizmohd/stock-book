@@ -137,6 +137,8 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 
 UI conventions: every colour is a named token in `ui/Common.kt`; money on cards uses `AmountText` (shrinks instead of wrapping); counted phrases use `tn()` for correct singular/plural; screens are capped at 720 dp wide on tablets (`ReadableWidth`).
 
+Code style: `gradlew ktlintCheck` (CI runs it; `gradlew ktlintFormat` fixes most problems). Lines are at most 120 characters.
+
 Each test class runs in its own JVM (`forkEvery = 1`) so one heavy UI test can't starve the others of memory.
 
 Known limits of the simulator (not app bugs): PDF *writing* (bills/reports) can't run in Robolectric, so check those on a phone;
