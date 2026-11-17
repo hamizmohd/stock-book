@@ -32,6 +32,9 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Loading and saving go through `data/storage/ShopStorage`: `FileShopStorage` holds the file code (snapshot written
+  to a temporary file and swapped in, journal appends, one writer thread, unreadable files kept aside) unchanged,
+  and `MemoryShopStorage` keeps a shop in memory for tests. `Db` no longer reads or writes files itself.
 - Role rules (who may create, edit, delete, see costs, reports, money, settings) moved from `Session` into the pure
   class `data/rules/AccessPolicy.kt`; `Session` keeps who is logged in and hands out `Session.policy`. A new test
   checks every role against every action.
