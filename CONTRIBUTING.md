@@ -19,7 +19,8 @@ gradlew.bat testDebugUnitTest --tests "com.stockbook.app.RulesAndRolesTest"
 ## Before opening a pull request
 
 - [ ] Tests pass, and a test covers the change (a bug fix gets a test that failed before the fix).
-- [ ] `gradlew.bat lintDebug` reports no errors.
+- [ ] `gradlew.bat lintDebug` reports no issues, and `gradlew.bat ktlintCheck` passes (`gradlew.bat ktlintFormat` fixes most
+      style problems; lines must stay within 120 characters).
 - [ ] New text shown to the user is wrapped in `t("...")` and has a Hindi entry in `util/Hindi.kt`
       (`AppLogicTest.everyPhraseHasHindi` fails otherwise).
 - [ ] Anything that changes stored data keeps old data files and backups loading (see `docs/DATA_FORMAT.md`).

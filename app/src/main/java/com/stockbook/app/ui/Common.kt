@@ -2,16 +2,16 @@
 
 package com.stockbook.app.ui
 
-import com.stockbook.app.util.t
+import android.annotation.SuppressLint
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -22,18 +22,19 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,8 +46,8 @@ import com.stockbook.app.util.Period
 import com.stockbook.app.util.dateStr
 import com.stockbook.app.util.localToUtcPick
 import com.stockbook.app.util.startOfDay
+import com.stockbook.app.util.t
 import com.stockbook.app.util.utcPickToLocal
-import androidx.compose.ui.semantics.Role
 
 // ---------- theme: "the modern bahi-khata" ----------
 // Deep indigo ink and a marigold accent, from the red-and-gold ledger books Indian shops have always kept,
@@ -54,19 +55,25 @@ import androidx.compose.ui.semantics.Role
 
 /** Main text colour (warm near-black, easier on the eyes than pure black). */
 val Ink = Color(0xFF15172B)
+
 /** Brand ink: buttons, selected tabs, the Today card. */
 val Brand = Color(0xFF3730A3)
 val BrandDark = Color(0xFF1E1B4B)
+
 /** Very light indigo for selected chips and icon backgrounds. */
 val BrandSoft = Color(0xFFEEF0FF)
+
 /** Marigold accent: highlights, "needs attention", the signature underline. */
 val Marigold = Color(0xFFF59E0B)
 val MarigoldSoft = Color(0xFFFFF4DB)
+
 /** Calm teal for money received. */
 val Teal = Color(0xFF0F9F8F)
 val TealSoft = Color(0xFFE2F6F3)
+
 /** Light grey used for tiles and list cards. */
 val CardGray = Color(0xFFF4F6F9)
+
 /** Neutral grey for unselected pills. */
 val ChipGray = Color(0xFFEEF0F3)
 val InGreen = Color(0xFF0E9F6E)
@@ -74,14 +81,18 @@ val InGreenSoft = Color(0xFFE3F6EE)
 val OutRed = Color(0xFFE02424)
 val OutRedSoft = Color(0xFFFDE8E8)
 val Amber = Color(0xFFC27803)
+
 /** Screen background. */
 val Surface2 = Color.White
 val TextMuted = Color(0xFF5B6472)
 val Hairline = Color(0xFFE5E7EB)
+
 /** Unselected tab icons/labels and quiet chevrons. */
 val IconMuted = Color(0xFF7B8494)
+
 /** Bottom-sheet drag handle. */
 val HandleGray = Color(0xFFD6D6D6)
+
 /** Error text shown on the blue lock screen (readable on Brand). */
 val OnBrandError = Color(0xFFFFCDD2)
 
@@ -169,8 +180,11 @@ fun typeIcon(t: EntryType): ImageVector = when {
 
 @Composable
 private fun barColors() = TopAppBarDefaults.topAppBarColors(
-    containerColor = Color.White, scrolledContainerColor = Color.White,
-    titleContentColor = Ink, navigationIconContentColor = Ink, actionIconContentColor = Ink,
+    containerColor = Color.White,
+    scrolledContainerColor = Color.White,
+    titleContentColor = Ink,
+    navigationIconContentColor = Ink,
+    actionIconContentColor = Ink,
 )
 
 /**
@@ -178,7 +192,9 @@ private fun barColors() = TopAppBarDefaults.topAppBarColors(
  * (deleting a bill closes the bill screen, and the closing screen then notices its bill is gone; or a quick double
  * tap on Back): without this check the home screen itself was removed and the app showed a blank white page.
  */
-fun androidx.navigation.NavController.back() { if (previousBackStackEntry != null) popBackStack() }
+fun androidx.navigation.NavController.back() {
+    if (previousBackStackEntry != null) popBackStack()
+}
 
 // ---------- building blocks ----------
 
@@ -207,11 +223,23 @@ fun Modifier.listCard(onClick: () -> Unit): Modifier = this
     .padding(horizontal = 14.dp, vertical = 14.dp)
 
 @Composable
-fun BackBar(title: String, onBack: () -> Unit, subtitle: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
+fun BackBar(
+    title: String,
+    onBack: () -> Unit,
+    subtitle: String? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
     TopAppBar(
         title = {
             Column {
-                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, fontSize = 20.sp, letterSpacing = (-0.3).sp)
+                Text(
+                    title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    letterSpacing = (-0.3).sp,
+                )
                 subtitle?.let { Text(it, fontSize = 13.sp, color = TextMuted, maxLines = 1) }
             }
         },
@@ -232,8 +260,18 @@ fun HomeBar(title: @Composable () -> Unit, actions: @Composable RowScope.() -> U
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
-    Row(modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 20.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, fontWeight = FontWeight.Bold, fontSize = 20.sp, letterSpacing = (-0.3).sp, color = Ink, modifier = Modifier.weight(1f))
+    Row(
+        modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 20.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text,
+            fontWeight = FontWeight.Bold,
+            fontSize = 20.sp,
+            letterSpacing = (-0.3).sp,
+            color = Ink,
+            modifier = Modifier.weight(1f),
+        )
         trailing()
     }
 }
@@ -244,7 +282,13 @@ fun InfoCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
 }
 
 @Composable
-fun StatBox(label: String, value: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, icon: ImageVector? = null) {
+fun StatBox(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    icon: ImageVector? = null,
+) {
     InfoCard(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) {
@@ -255,8 +299,13 @@ fun StatBox(label: String, value: String, modifier: Modifier = Modifier, color: 
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            value, fontWeight = FontWeight.Bold, fontSize = 22.sp, letterSpacing = (-0.4).sp,
-            color = if (color == Color.Unspecified) Ink else color, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            value,
+            fontWeight = FontWeight.Bold,
+            fontSize = 22.sp,
+            letterSpacing = (-0.4).sp,
+            color = if (color == Color.Unspecified) Ink else color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -267,16 +316,30 @@ fun StatBox(label: String, value: String, modifier: Modifier = Modifier, color: 
  */
 @Composable
 fun AmountText(
-    text: String, modifier: Modifier = Modifier, fontSize: TextUnit = 18.sp, color: Color = Ink,
-    fontWeight: FontWeight = FontWeight.Bold, textAlign: TextAlign? = null,
+    text: String,
+    modifier: Modifier = Modifier,
+    fontSize: TextUnit = 18.sp,
+    color: Color = Ink,
+    fontWeight: FontWeight = FontWeight.Bold,
+    textAlign: TextAlign? = null,
 ) {
     var size by remember(text, fontSize) { mutableStateOf(fontSize) }
     var ready by remember(text, fontSize) { mutableStateOf(false) }
     Text(
-        text, modifier.drawWithContent { if (ready) drawContent() }, color = color, fontSize = size, fontWeight = fontWeight,
+        text,
+        modifier.drawWithContent {
+            if (ready) drawContent()
+        },
+        color = color, fontSize = size, fontWeight = fontWeight,
         textAlign = textAlign, maxLines = 1, softWrap = false,
         onTextLayout = { r ->
-            if (r.didOverflowWidth && size.value > fontSize.value * 0.6f) size = (size.value * 0.92f).sp else ready = true
+            if (r.didOverflowWidth &&
+                size.value > fontSize.value * 0.6f
+            ) {
+                size = (size.value * 0.92f).sp
+            } else {
+                ready = true
+            }
         },
     )
 }
@@ -295,8 +358,14 @@ fun ReadableWidth(content: @Composable () -> Unit) {
 @Composable
 fun TagBadge(text: String, color: Color) {
     Text(
-        text, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-        modifier = Modifier.background(color.copy(alpha = .1f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+        text,
+        color = color,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.background(
+            color.copy(alpha = .1f),
+            RoundedCornerShape(4.dp),
+        ).padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
 
@@ -314,21 +383,41 @@ fun EmptyState(icon: ImageVector, title: String, hint: String = "") {
 
 @Composable
 private fun fieldColors() = OutlinedTextFieldDefaults.colors(
-    unfocusedContainerColor = CardGray, focusedContainerColor = Color.White,
-    unfocusedBorderColor = Hairline, focusedBorderColor = Brand,
-    focusedLabelColor = Brand, cursorColor = Brand, unfocusedLabelColor = TextMuted,
+    unfocusedContainerColor = CardGray,
+    focusedContainerColor = Color.White,
+    unfocusedBorderColor = Hairline,
+    focusedBorderColor = Brand,
+    focusedLabelColor = Brand,
+    cursorColor = Brand,
+    unfocusedLabelColor = TextMuted,
 )
 
+// Fills the width unless the caller passes its own modifier: every form in the app relies on that default.
+@SuppressLint("ModifierParameter")
 @Composable
 fun Field(
-    value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier.fillMaxWidth(),
-    number: Boolean = false, phone: Boolean = false, singleLine: Boolean = true, minLines: Int = 1,
-    trailing: @Composable (() -> Unit)? = null, error: String? = null, prefix: String? = null,
+    value: String,
+    onChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    number: Boolean = false,
+    phone: Boolean = false,
+    singleLine: Boolean = true,
+    minLines: Int = 1,
+    trailing: @Composable (() -> Unit)? = null,
+    error: String? = null,
+    prefix: String? = null,
 ) {
     OutlinedTextField(
         value = value, onValueChange = onChange, label = { Text(label) }, modifier = modifier,
         singleLine = singleLine, minLines = minLines,
-        keyboardOptions = KeyboardOptions(keyboardType = when { number -> KeyboardType.Decimal; phone -> KeyboardType.Phone; else -> KeyboardType.Text }),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = when {
+                number -> KeyboardType.Decimal
+                phone -> KeyboardType.Phone
+                else -> KeyboardType.Text
+            },
+        ),
         trailingIcon = trailing, isError = error != null,
         supportingText = error?.let { { Text(it) } },
         prefix = prefix?.let { { Text(it) } },
@@ -338,28 +427,48 @@ fun Field(
 }
 
 /** A read-only field that opens a picker when tapped. */
+// Fills the width unless the caller passes its own modifier: every form in the app relies on that default.
+@SuppressLint("ModifierParameter")
 @Composable
 fun PickField(label: String, value: String, modifier: Modifier = Modifier.fillMaxWidth(), onClick: () -> Unit) {
     Box(modifier) {
         OutlinedTextField(
-            value = value, onValueChange = {}, readOnly = true, label = { Text(label) },
-            trailingIcon = { Icon(Icons.Default.KeyboardArrowDown, null) }, modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(10.dp), colors = fieldColors(),
+            value = value,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            trailingIcon = { Icon(Icons.Default.KeyboardArrowDown, null) },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(10.dp),
+            colors = fieldColors(),
         )
         // The tap layer carries the field's name and value so screen readers (TalkBack) can announce it.
-        Box(Modifier.matchParentSize()
-            .semantics { contentDescription = "$label: $value" }
-            .clickable(onClick = onClick, role = Role.DropdownList))
+        Box(
+            Modifier.matchParentSize()
+                .semantics { contentDescription = "$label: $value" }
+                .clickable(onClick = onClick, role = Role.DropdownList),
+        )
     }
 }
 
 @Composable
-fun ConfirmDialog(title: String, text: String, confirm: String = "Delete", onDismiss: () -> Unit, onConfirm: () -> Unit) {
+fun ConfirmDialog(
+    title: String,
+    text: String,
+    confirm: String = "Delete",
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, fontWeight = FontWeight.Bold) },
         text = { Text(text, color = TextMuted) },
-        confirmButton = { TextButton(onClick = { onConfirm(); onDismiss() }) { Text(confirm, color = OutRed, fontWeight = FontWeight.Bold) } },
+        confirmButton = {
+            TextButton(onClick = {
+                onConfirm()
+                onDismiss()
+            }) { Text(confirm, color = OutRed, fontWeight = FontWeight.Bold) }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel"), color = Ink) } },
         containerColor = Color.White,
         shape = RoundedCornerShape(20.dp),
@@ -367,20 +476,33 @@ fun ConfirmDialog(title: String, text: String, confirm: String = "Delete", onDis
 }
 
 @Composable
-fun SearchBox(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, onScan: (() -> Unit)? = null) {
+fun SearchBox(
+    value: String,
+    onChange: (String) -> Unit,
+    hint: String,
+    modifier: Modifier = Modifier,
+    onScan: (() -> Unit)? = null,
+) {
     OutlinedTextField(
-        value = value, onValueChange = onChange, placeholder = { Text(hint, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true,
+        value = value, onValueChange = onChange, placeholder = {
+            Text(hint, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }, singleLine = true,
         leadingIcon = { Icon(Icons.Default.Search, null, tint = TextMuted) },
         trailingIcon = {
             Row {
                 if (value.isNotEmpty()) IconButton(onClick = { onChange("") }) { Icon(Icons.Default.Close, "Clear") }
-                onScan?.let { IconButton(onClick = it) { Icon(Icons.Default.QrCodeScanner, "Scan barcode", tint = Brand) } }
+                onScan?.let {
+                    IconButton(onClick = it) { Icon(Icons.Default.QrCodeScanner, "Scan barcode", tint = Brand) }
+                }
             }
         },
         shape = CircleShape,
         colors = OutlinedTextFieldDefaults.colors(
-            unfocusedContainerColor = CardGray, focusedContainerColor = Color.White,
-            unfocusedBorderColor = Hairline, focusedBorderColor = Brand, cursorColor = Brand,
+            unfocusedContainerColor = CardGray,
+            focusedContainerColor = Color.White,
+            unfocusedBorderColor = Hairline,
+            focusedBorderColor = Brand,
+            cursorColor = Brand,
         ),
         textStyle = TextStyle(fontSize = 16.sp, color = Ink, fontWeight = FontWeight.Medium),
         modifier = modifier.fillMaxWidth(),
@@ -393,7 +515,7 @@ fun rememberScanner(onResult: (String) -> Unit): () -> Unit {
     val launcher = rememberLauncherForActivityResult(ScanContract()) { r -> r.contents?.let(onResult) }
     return {
         launcher.launch(
-            ScanOptions().setPrompt("Scan item barcode").setBeepEnabled(true).setOrientationLocked(false)
+            ScanOptions().setPrompt("Scan item barcode").setBeepEnabled(true).setOrientationLocked(false),
         )
     }
 }
@@ -410,7 +532,10 @@ fun DatePick(initial: Long, onDismiss: () -> Unit, restrictPast: Boolean = false
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = { state.selectedDateMillis?.let { onPick(utcPickToLocal(it, initial)) }; onDismiss() }) { Text(t("OK")) }
+            TextButton(onClick = {
+                state.selectedDateMillis?.let { onPick(utcPickToLocal(it, initial)) }
+                onDismiss()
+            }) { Text(t("OK")) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
     ) { DatePicker(state) }
@@ -419,9 +544,12 @@ fun DatePick(initial: Long, onDismiss: () -> Unit, restrictPast: Boolean = false
 /** Period filter chips with a custom date range option. */
 @Composable
 fun PeriodBar(
-    period: Period, from: Long, to: Long,
+    period: Period,
+    from: Long,
+    to: Long,
     onChange: (Period, Long, Long) -> Unit,
-    options: List<Period> = listOf(Period.TODAY, Period.WEEK, Period.MONTH, Period.LAST_MONTH, Period.YEAR, Period.ALL, Period.CUSTOM),
+    options: List<Period> =
+        listOf(Period.TODAY, Period.WEEK, Period.MONTH, Period.LAST_MONTH, Period.YEAR, Period.ALL, Period.CUSTOM),
 ) {
     var pickFrom by remember { mutableStateOf(false) }
     var pickTo by remember { mutableStateOf<Long?>(null) }
@@ -438,12 +566,25 @@ fun PeriodBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (p == Period.CUSTOM) {
-                    Icon(Icons.Default.CalendarToday, null, Modifier.size(15.dp), tint = if (selected) Color.White else Ink)
+                    Icon(
+                        Icons.Default.CalendarToday,
+                        null,
+                        Modifier.size(15.dp),
+                        tint = if (selected) Color.White else Ink,
+                    )
                     Spacer(Modifier.width(6.dp))
                 }
                 Text(
-                    if (p == Period.CUSTOM && period == Period.CUSTOM) "${from.dateStr()} - ${to.dateStr()}" else p.label,
-                    color = if (selected) Color.White else Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    if (p == Period.CUSTOM &&
+                        period == Period.CUSTOM
+                    ) {
+                        "${from.dateStr()} - ${to.dateStr()}"
+                    } else {
+                        p.label
+                    },
+                    color = if (selected) Color.White else Ink,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
         }
@@ -455,14 +596,19 @@ fun PeriodBar(
 }
 
 @Composable
-fun Modifier.horizontalScrollCompat(): Modifier =
-    this.then(Modifier.horizontalScroll(rememberScrollState()))
+fun Modifier.horizontalScrollCompat(): Modifier = this.then(Modifier.horizontalScroll(rememberScrollState()))
 
 /** Searchable single-choice list dialog. */
 @Composable
 fun <T> PickerDialog(
-    title: String, options: List<T>, label: (T) -> String, sub: (T) -> String = { "" },
-    onDismiss: () -> Unit, onAddNew: (() -> Unit)? = null, addLabel: String = "Add New", onPick: (T) -> Unit,
+    title: String,
+    options: List<T>,
+    label: (T) -> String,
+    sub: (T) -> String = { "" },
+    onDismiss: () -> Unit,
+    onAddNew: (() -> Unit)? = null,
+    addLabel: String = "Add New",
+    onPick: (T) -> Unit,
 ) {
     var q by remember { mutableStateOf("") }
     AlertDialog(
@@ -474,17 +620,30 @@ fun <T> PickerDialog(
             Column {
                 if (options.size > 6) SearchBox(q, { q = it }, t("Search"))
                 onAddNew?.let {
-                    TextButton(onClick = { onDismiss(); it() }) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(4.dp)); Text(addLabel) }
+                    TextButton(onClick = {
+                        onDismiss()
+                        it()
+                    }) {
+                        Icon(Icons.Default.Add, null)
+                        Spacer(Modifier.width(4.dp))
+                        Text(addLabel)
+                    }
                 }
-                val filtered = options.filter { q.isBlank() || label(it).contains(q, true) || sub(it).contains(q, true) }
+                val filtered = options.filter {
+                    q.isBlank() || label(it).contains(q, true) || sub(it).contains(q, true)
+                }
                 LazyColumn(Modifier.heightIn(max = 380.dp)) {
                     items(filtered) { o ->
                         Column(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onPick(o); onDismiss() }
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable {
+                                onPick(o)
+                                onDismiss()
+                            }
                                 .padding(vertical = 12.dp, horizontal = 8.dp),
                         ) {
                             Text(label(o), fontWeight = FontWeight.SemiBold, color = Ink)
-                            val s = sub(o); if (s.isNotEmpty()) Text(s, fontSize = 13.sp, color = TextMuted)
+                            val s = sub(o)
+                            if (s.isNotEmpty()) Text(s, fontSize = 13.sp, color = TextMuted)
                         }
                         HorizontalDivider(color = Hairline)
                     }
@@ -501,14 +660,22 @@ fun MenuButton(content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Default.MoreVert, "More") }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Color.White, shape = RoundedCornerShape(12.dp)) {
+        DropdownMenu(expanded = open, onDismissRequest = {
+            open = false
+        }, containerColor = Color.White, shape = RoundedCornerShape(12.dp)) {
             content { open = false }
         }
     }
 }
 
 @Composable
-fun SettingRow(icon: ImageVector, title: String, sub: String = "", onClick: () -> Unit, trailing: @Composable () -> Unit = {}) {
+fun SettingRow(
+    icon: ImageVector,
+    title: String,
+    sub: String = "",
+    onClick: () -> Unit,
+    trailing: @Composable () -> Unit = {},
+) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -534,20 +701,50 @@ fun StoreSwitcher(onManage: () -> Unit) {
         ) {
             Icon(Icons.Default.Store, null, Modifier.size(15.dp), tint = Brand)
             Spacer(Modifier.width(5.dp))
-            Text(Db.currentStore.name, fontSize = 13.sp, color = BrandDark, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(
+                Db.currentStore.name,
+                fontSize = 13.sp,
+                color = BrandDark,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
             Icon(Icons.Default.KeyboardArrowDown, null, Modifier.size(18.dp), tint = Brand)
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Color.White, shape = RoundedCornerShape(12.dp)) {
+        DropdownMenu(expanded = open, onDismissRequest = {
+            open = false
+        }, containerColor = Color.White, shape = RoundedCornerShape(12.dp)) {
             Db.stores.forEach { s ->
                 DropdownMenuItem(
-                    text = { Text(s.name, fontWeight = if (s.id == Db.storeId) FontWeight.Bold else FontWeight.Normal) },
+                    text = {
+                        Text(
+                            s.name,
+                            fontWeight = if (s.id ==
+                                Db.storeId
+                            ) {
+                                FontWeight.Bold
+                            } else {
+                                FontWeight.Normal
+                            },
+                        )
+                    },
                     leadingIcon = { if (s.id == Db.storeId) Icon(Icons.Default.Check, null, tint = Brand) },
-                    onClick = { Db.selectStore(s.id); open = false },
+                    onClick = {
+                        Db.selectStore(s.id)
+                        open = false
+                    },
                 )
             }
             HorizontalDivider(color = Hairline)
-            DropdownMenuItem(text = { Text(t("Add / Manage Stores")) }, leadingIcon = { Icon(Icons.Default.Settings, null) },
-                onClick = { open = false; onManage() })
+            DropdownMenuItem(
+                text = {
+                    Text(t("Add / Manage Stores"))
+                },
+                leadingIcon = { Icon(Icons.Default.Settings, null) },
+                onClick = {
+                    open = false
+                    onManage()
+                },
+            )
         }
     }
 }

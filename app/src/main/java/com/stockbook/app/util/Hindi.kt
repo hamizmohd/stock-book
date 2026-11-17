@@ -27,12 +27,14 @@ val HINDI: Map<String, String> = mapOf(
     "Add your first item" to "अपना पहला आइटम जोड़ें",
     "All" to "सभी",
     "All Time" to "शुरू से अब तक",
-    "All current data on this phone will be replaced by the backup. Take a backup first if unsure." to "इस फ़ोन का पूरा मौजूदा डेटा बैकअप से बदल जाएगा। पक्का न हों तो पहले बैकअप ले लें।",
+    "All current data on this phone will be replaced by the backup. Take a backup first if unsure." to
+        "इस फ़ोन का पूरा मौजूदा डेटा बैकअप से बदल जाएगा। पक्का न हों तो पहले बैकअप ले लें।",
     "All entries" to "सभी एंट्री",
     "All entries are in the statement" to "सभी एंट्री स्टेटमेंट में हैं",
     "Allow Bluetooth access" to "ब्लूटूथ की अनुमति दें",
     "Allow entries with past dates" to "पिछली तारीख की एंट्री की अनुमति दें",
-    "Allow notifications in phone settings to get low stock alerts" to "कम स्टॉक की सूचना पाने के लिए फ़ोन सेटिंग में नोटिफ़िकेशन चालू करें",
+    "Allow notifications in phone settings to get low stock alerts" to
+        "कम स्टॉक की सूचना पाने के लिए फ़ोन सेटिंग में नोटिफ़िकेशन चालू करें",
     "Already added" to "पहले से जुड़ा है",
     "Amount" to "रकम",
     "App Lock (PIN)" to "ऐप लॉक (PIN)",
@@ -53,7 +55,8 @@ val HINDI: Map<String, String> = mapOf(
     "Bank Reconciliation" to "बैंक मिलान",
     "Bank details (name, account no., IFSC)" to "बैंक विवरण (नाम, खाता नं., IFSC)",
     "Bank, A/c no., IFSC (optional)" to "बैंक, खाता नं., IFSC (वैकल्पिक)",
-    "Banks usually lock statements with your customer ID, date of birth (DDMMYYYY) or part of your name and mobile number. The bank's email says which." to "बैंक आमतौर पर स्टेटमेंट को आपकी कस्टमर ID, जन्मतिथि (DDMMYYYY) या नाम और मोबाइल नंबर के हिस्से से लॉक करते हैं। बैंक के ईमेल में लिखा होता है।",
+    "Banks usually lock statements with your customer ID, date of birth (DDMMYYYY) or part of your name and mobile number. The bank's email says which." to
+        "बैंक आमतौर पर स्टेटमेंट को आपकी कस्टमर ID, जन्मतिथि (DDMMYYYY) या नाम और मोबाइल नंबर के हिस्से से लॉक करते हैं। बैंक के ईमेल में लिखा होता है।",
     "Barcode / item code" to "बारकोड / आइटम कोड",
     "Batch" to "बैच",
     "Batch (earliest expiry first)" to "बैच (सबसे पहले खत्म होने वाला पहले)",
@@ -123,7 +126,8 @@ val HINDI: Map<String, String> = mapOf(
     "Delete party?" to "पार्टी हटाएँ?",
     "Delivery Challan" to "डिलीवरी चालान",
     "Delivery Challan (Billed)" to "डिलीवरी चालान (बिल बना)",
-    "Deposit cash in bank, withdraw cash, move between accounts" to "बैंक में नकद जमा, नकद निकासी, खातों के बीच ट्रांसफ़र",
+    "Deposit cash in bank, withdraw cash, move between accounts" to
+        "बैंक में नकद जमा, नकद निकासी, खातों के बीच ट्रांसफ़र",
     "Disc %" to "छूट %",
     "Discount" to "छूट",
     "Don't allow stock out more than available" to "उपलब्ध से ज़्यादा स्टॉक बाहर न होने दें",
@@ -136,7 +140,8 @@ val HINDI: Map<String, String> = mapOf(
     "Enter secondary unit and a valid conversion rate" to "दूसरी इकाई और सही रूपांतरण दर डालें",
     "Enter your PIN" to "अपना PIN डालें",
     "Entries" to "एंट्री",
-    "Entries in your books for this account that are not on the statement (e.g. cheques not yet cleared, or wrong account chosen)." to "आपके खाते की वे एंट्री जो स्टेटमेंट में नहीं हैं (जैसे चेक अभी क्लियर नहीं हुआ, या गलत खाता चुना)।",
+    "Entries in your books for this account that are not on the statement (e.g. cheques not yet cleared, or wrong account chosen)." to
+        "आपके खाते की वे एंट्री जो स्टेटमेंट में नहीं हैं (जैसे चेक अभी क्लियर नहीं हुआ, या गलत खाता चुना)।",
     "Every entry in the selected period" to "चुनी गई अवधि की हर एंट्री",
     "Every money in / out with running balance" to "हर पैसा आना / जाना, चालू बैलेंस के साथ",
     "Every statement line is matched or ignored" to "स्टेटमेंट की हर लाइन मिल गई या छोड़ दी गई",
@@ -149,14 +154,17 @@ val HINDI: Map<String, String> = mapOf(
     "Expiry Report" to "एक्सपायरी रिपोर्ट",
     "Export items (CSV / Excel)" to "आइटम एक्सपोर्ट करें (CSV / Excel)",
     "Extra charges" to "अतिरिक्त शुल्क",
-    "First set your own Owner PIN in Settings → App Lock, so staff can't open the owner account." to "पहले सेटिंग → ऐप लॉक में अपना मालिक PIN बनाएँ, ताकि कर्मचारी मालिक का खाता न खोल सकें।",
-    "For medicines, food, cosmetics. Stock is kept per batch." to "दवाइयों, खाद्य, कॉस्मेटिक्स के लिए। स्टॉक बैच-वार रखा जाता है।",
+    "First set your own Owner PIN in Settings → App Lock, so staff can't open the owner account." to
+        "पहले सेटिंग → ऐप लॉक में अपना मालिक PIN बनाएँ, ताकि कर्मचारी मालिक का खाता न खोल सकें।",
+    "For medicines, food, cosmetics. Stock is kept per batch." to
+        "दवाइयों, खाद्य, कॉस्मेटिक्स के लिए। स्टॉक बैच-वार रखा जाता है।",
     "From" to "से",
     "From Google Drive, Downloads or WhatsApp (.zip or .json)" to "Google Drive, डाउनलोड या WhatsApp से (.zip या .json)",
     "Full" to "पूरा",
     "Full access" to "पूरी अनुमति",
     "Full backup saved" to "पूरा बैकअप सेव हुआ",
-    "Full backup with photos. Choose Drive (or any folder) in the save screen" to "फ़ोटो सहित पूरा बैकअप। सेव स्क्रीन में Drive (या कोई फ़ोल्डर) चुनें",
+    "Full backup with photos. Choose Drive (or any folder) in the save screen" to
+        "फ़ोटो सहित पूरा बैकअप। सेव स्क्रीन में Drive (या कोई फ़ोल्डर) चुनें",
     "GST Purchase Register" to "GST खरीद रजिस्टर",
     "GST Sales Register (GSTR-1)" to "GST बिक्री रजिस्टर (GSTR-1)",
     "GST rate" to "GST दर",
@@ -179,7 +187,8 @@ val HINDI: Map<String, String> = mapOf(
     "Import" to "इम्पोर्ट करें",
     "Import items from Excel (CSV)" to "Excel (CSV) से आइटम इम्पोर्ट करें",
     "Import items?" to "आइटम इम्पोर्ट करें?",
-    "Import the CSV from net banking and tick off entries automatically" to "नेट बैंकिंग से स्टेटमेंट इम्पोर्ट करें, एंट्री अपने-आप मिल जाएँगी",
+    "Import the CSV from net banking and tick off entries automatically" to
+        "नेट बैंकिंग से स्टेटमेंट इम्पोर्ट करें, एंट्री अपने-आप मिल जाएँगी",
     "In" to "आया",
     "Invoice-wise taxable value and GST on sales" to "बिक्री पर बिल-वार कर योग्य मूल्य और GST",
     "Item" to "आइटम",
@@ -189,7 +198,8 @@ val HINDI: Map<String, String> = mapOf(
     "Item-wise Sales & Purchase" to "आइटम-वार बिक्री और खरीद",
     "Items" to "आइटम",
     "Items at or below their low-stock level" to "कम स्टॉक सीमा पर या उससे नीचे के आइटम",
-    "Keep separate stock for each shop, godown or warehouse. Tap a store to switch to it." to "हर दुकान, गोदाम या वेयरहाउस का अलग स्टॉक रखें। बदलने के लिए स्टोर पर टैप करें।",
+    "Keep separate stock for each shop, godown or warehouse. Tap a store to switch to it." to
+        "हर दुकान, गोदाम या वेयरहाउस का अलग स्टॉक रखें। बदलने के लिए स्टोर पर टैप करें।",
     "Last 7 daily backups on this phone" to "इस फ़ोन पर पिछले 7 दिन के बैकअप",
     "Last Month" to "पिछला महीना",
     "Left" to "बाकी",
@@ -232,7 +242,8 @@ val HINDI: Map<String, String> = mapOf(
     "No staff added" to "कोई कर्मचारी नहीं जोड़ा",
     "No transaction added" to "कोई लेन-देन नहीं",
     "No." to "नं.",
-    "Note: opening stock of copied items will be 0. Items that already exist are skipped." to "ध्यान दें: कॉपी किए आइटम का शुरुआती स्टॉक 0 होगा। पहले से मौजूद आइटम छोड़ दिए जाएँगे।",
+    "Note: opening stock of copied items will be 0. Items that already exist are skipped." to
+        "ध्यान दें: कॉपी किए आइटम का शुरुआती स्टॉक 0 होगा। पहले से मौजूद आइटम छोड़ दिए जाएँगे।",
     "Nothing found" to "कुछ नहीं मिला",
     "Nothing to check" to "जाँचने को कुछ नहीं",
     "OK" to "ठीक है",
@@ -257,7 +268,8 @@ val HINDI: Map<String, String> = mapOf(
     "PDF is password protected" to "PDF पासवर्ड से लॉक है",
     "PDF password" to "PDF पासवर्ड",
     "Paid" to "दिया",
-    "Pair the printer in your phone's Bluetooth settings first (PIN is often 0000 or 1234), then choose it here." to "पहले फ़ोन की ब्लूटूथ सेटिंग में प्रिंटर जोड़ें (PIN अक्सर 0000 या 1234 होता है), फिर यहाँ चुनें।",
+    "Pair the printer in your phone's Bluetooth settings first (PIN is often 0000 or 1234), then choose it here." to
+        "पहले फ़ोन की ब्लूटूथ सेटिंग में प्रिंटर जोड़ें (PIN अक्सर 0000 या 1234 होता है), फिर यहाँ चुनें।",
     "Paper width" to "कागज़ की चौड़ाई",
     "Particulars" to "विवरण",
     "Parties" to "पार्टियाँ",
@@ -339,8 +351,10 @@ val HINDI: Map<String, String> = mapOf(
     "Sales, cost of goods, expenses and net profit" to "बिक्री, माल की लागत, खर्च और शुद्ध मुनाफ़ा",
     "Sales, purchases and payments per party" to "हर पार्टी की बिक्री, खरीद और भुगतान",
     "Sales, purchases, payments and expenses appear here" to "बिक्री, खरीद, भुगतान और खर्च यहाँ दिखेंगे",
-    "Sales, purchases, returns, payments, items & parties. No reports or delete" to "बिक्री, खरीद, वापसी, भुगतान, आइटम और पार्टी। रिपोर्ट या हटाना नहीं",
-    "Sales, sales returns, quotations and payment in only. No purchase prices" to "सिर्फ़ बिक्री, बिक्री वापसी, कोटेशन और पैसा मिला। खरीद मूल्य नहीं दिखेगा",
+    "Sales, purchases, returns, payments, items & parties. No reports or delete" to
+        "बिक्री, खरीद, वापसी, भुगतान, आइटम और पार्टी। रिपोर्ट या हटाना नहीं",
+    "Sales, sales returns, quotations and payment in only. No purchase prices" to
+        "सिर्फ़ बिक्री, बिक्री वापसी, कोटेशन और पैसा मिला। खरीद मूल्य नहीं दिखेगा",
     "Save" to "सेव करें",
     "Save & New" to "सेव करें और नया",
     "Save PIN" to "PIN सेव करें",
@@ -379,7 +393,8 @@ val HINDI: Map<String, String> = mapOf(
     "State" to "राज्य",
     "State (for IGST / CGST+SGST)" to "राज्य (IGST / CGST+SGST के लिए)",
     "Stock" to "स्टॉक",
-    "Stock Book v1.0 • Your data is stored only on this phone. Take regular backups." to "Stock Book v1.0 • आपका डेटा सिर्फ़ इसी फ़ोन में है। नियमित बैकअप लें।",
+    "Stock Book v1.0 • Your data is stored only on this phone. Take regular backups." to
+        "Stock Book v1.0 • आपका डेटा सिर्फ़ इसी फ़ोन में है। नियमित बैकअप लें।",
     "Stock In" to "स्टॉक आया",
     "Stock In / Out Report" to "स्टॉक आया / गया रिपोर्ट",
     "Stock Out" to "स्टॉक गया",
@@ -397,8 +412,10 @@ val HINDI: Map<String, String> = mapOf(
     "Store address & city" to "स्टोर का पता और शहर",
     "Store or godown name *" to "स्टोर या गोदाम का नाम *",
     "Supplier" to "सप्लायर",
-    "TallyPrime XML, e-invoice JSON for the GST portal, Excel files" to "TallyPrime XML, GST पोर्टल के लिए ई-इनवॉइस JSON, Excel फ़ाइलें",
-    "Tap Add Items, search or scan a barcode to add items to this entry" to "इस एंट्री में आइटम जोड़ने के लिए आइटम जोड़ें दबाएँ, खोजें या बारकोड स्कैन करें",
+    "TallyPrime XML, e-invoice JSON for the GST portal, Excel files" to
+        "TallyPrime XML, GST पोर्टल के लिए ई-इनवॉइस JSON, Excel फ़ाइलें",
+    "Tap Add Items, search or scan a barcode to add items to this entry" to
+        "इस एंट्री में आइटम जोड़ने के लिए आइटम जोड़ें दबाएँ, खोजें या बारकोड स्कैन करें",
     "Tap Stock In or Stock Out to add one" to "जोड़ने के लिए स्टॉक आया या स्टॉक गया दबाएँ",
     "Tap a category to add or remove items in it" to "आइटम जोड़ने या हटाने के लिए श्रेणी पर टैप करें",
     "Tax" to "टैक्स",
@@ -458,18 +475,24 @@ val HINDI: Map<String, String> = mapOf(
     "Wrong PIN" to "गलत PIN",
     "Wrong password, try again" to "गलत पासवर्ड, फिर से कोशिश करें",
     "Yesterday" to "कल",
-    "You will lose all the data of this item (it will also be removed from its entries) and will not be able to get it back." to "इस आइटम का सारा डेटा मिट जाएगा (इसकी एंट्री से भी हट जाएगा) और वापस नहीं आएगा।",
-    "You will lose all the data of this party, including all of its entries, and will not be able to get it back." to "इस पार्टी का सारा डेटा, सभी एंट्री सहित, मिट जाएगा और वापस नहीं आएगा।",
-    "You will lose all the items and entries of this store and will not be able to get them back." to "इस स्टोर के सभी आइटम और एंट्री मिट जाएँगी और वापस नहीं आएँगी।",
+    "You will lose all the data of this item (it will also be removed from its entries) and will not be able to get it back." to
+        "इस आइटम का सारा डेटा मिट जाएगा (इसकी एंट्री से भी हट जाएगा) और वापस नहीं आएगा।",
+    "You will lose all the data of this party, including all of its entries, and will not be able to get it back." to
+        "इस पार्टी का सारा डेटा, सभी एंट्री सहित, मिट जाएगा और वापस नहीं आएगा।",
+    "You will lose all the items and entries of this store and will not be able to get them back." to
+        "इस स्टोर के सभी आइटम और एंट्री मिट जाएँगी और वापस नहीं आएँगी।",
     "Language" to "भाषा",
     "Help" to "मदद",
     "Send feedback" to "सुझाव / शिकायत भेजें",
-    "Report a problem or ask for a feature on WhatsApp or email" to "WhatsApp या ईमेल से समस्या बताएँ या नई सुविधा माँगें",
+    "Report a problem or ask for a feature on WhatsApp or email" to
+        "WhatsApp या ईमेल से समस्या बताएँ या नई सुविधा माँगें",
     "Rate Stock Book" to "Stock Book को रेटिंग दें",
     "Tell other shop owners what you think on Play Store" to "Play Store पर दूसरे दुकानदारों को अपनी राय बताएँ",
-    "Stock Book v{0} • Your data is on this phone and in your Google backup. Take regular backups." to "Stock Book v{0} • आपका डेटा इस फ़ोन और आपके Google बैकअप में है। नियमित बैकअप लें।",
+    "Stock Book v{0} • Your data is on this phone and in your Google backup. Take regular backups." to
+        "Stock Book v{0} • आपका डेटा इस फ़ोन और आपके Google बैकअप में है। नियमित बैकअप लें।",
     "Sorry, Stock Book closed unexpectedly" to "माफ़ कीजिए, Stock Book अचानक बंद हो गया",
-    "An error report was saved. Sending it helps fix the problem. It contains no business data." to "एक त्रुटि रिपोर्ट सेव हुई है। इसे भेजने से समस्या ठीक करने में मदद मिलेगी। इसमें आपका व्यापार डेटा नहीं है।",
+    "An error report was saved. Sending it helps fix the problem. It contains no business data." to
+        "एक त्रुटि रिपोर्ट सेव हुई है। इसे भेजने से समस्या ठीक करने में मदद मिलेगी। इसमें आपका व्यापार डेटा नहीं है।",
     "Send error report" to "त्रुटि रिपोर्ट भेजें",
     "Send report" to "रिपोर्ट भेजें",
     "Not now" to "अभी नहीं",
@@ -552,7 +575,8 @@ val HINDI: Map<String, String> = mapOf(
     "Balance sheet tallies ✓" to "बैलेंस शीट मिल गई ✓",
     "Barcode labels" to "बारकोड लेबल",
     "Bill design" to "बिल का डिज़ाइन",
-    "Bill of materials: what is used to make 1 unit. Use Make / Production on the item page." to "सामग्री सूची: 1 यूनिट बनाने में क्या लगता है। आइटम पेज पर बनाएँ / उत्पादन का उपयोग करें।",
+    "Bill of materials: what is used to make 1 unit. Use Make / Production on the item page." to
+        "सामग्री सूची: 1 यूनिट बनाने में क्या लगता है। आइटम पेज पर बनाएँ / उत्पादन का उपयोग करें।",
     "Buy" to "खरीदें",
     "Can't restore: its party or items were deleted" to "वापस नहीं ला सकते: इसकी पार्टी या आइटम हटा दिए गए हैं",
     "Cess % (tobacco, aerated drinks…)" to "सेस % (तंबाकू, कोल्ड ड्रिंक…)",
@@ -564,31 +588,39 @@ val HINDI: Map<String, String> = mapOf(
     "Composition scheme" to "कंपोज़िशन योजना",
     "Composition scheme – CMP-08" to "कंपोज़िशन योजना – CMP-08",
     "Connect to the main phone" to "मुख्य फ़ोन से जोड़ें",
-    "Couldn't connect: {0}. Both phones must be on the same Wi-Fi and the main phone must have Stock Book open." to "जुड़ नहीं सका: {0}। दोनों फ़ोन एक ही Wi-Fi पर हों और मुख्य फ़ोन पर Stock Book खुला हो।",
+    "Couldn't connect: {0}. Both phones must be on the same Wi-Fi and the main phone must have Stock Book open." to
+        "जुड़ नहीं सका: {0}। दोनों फ़ोन एक ही Wi-Fi पर हों और मुख्य फ़ोन पर Stock Book खुला हो।",
     "Couldn't read this picture" to "यह फ़ोटो पढ़ी नहीं जा सकी",
     "Credit limit (0 = no limit)" to "उधार सीमा (0 = कोई सीमा नहीं)",
     "Credit limit crossed" to "उधार सीमा पार हो गई",
     "Credit limit crossed by {0}. Ask the owner." to "उधार सीमा {0} से पार। मालिक से पूछें।",
     "Credit limit: {0}" to "उधार सीमा: {0}",
-    "Customers earn points on sales and use them as a discount" to "ग्राहक खरीद पर पॉइंट कमाते हैं और उन्हें छूट के रूप में इस्तेमाल करते हैं",
+    "Customers earn points on sales and use them as a discount" to
+        "ग्राहक खरीद पर पॉइंट कमाते हैं और उन्हें छूट के रूप में इस्तेमाल करते हैं",
     "Days left" to "बचे दिन",
     "Delete price list?" to "मूल्य सूची हटाएँ?",
-    "Deleted bills stay here. Restore puts the bill back with its stock and balances." to "हटाए गए बिल यहाँ रहते हैं। वापस लाने पर बिल अपने स्टॉक और बैलेंस के साथ लौट आता है।",
+    "Deleted bills stay here. Restore puts the bill back with its stock and balances." to
+        "हटाए गए बिल यहाँ रहते हैं। वापस लाने पर बिल अपने स्टॉक और बैलेंस के साथ लौट आता है।",
     "Difference: {0}" to "अंतर: {0}",
     "Disconnect" to "अलग करें",
     "Distance km" to "दूरी km",
     "E-way bill details (needed above ₹50,000)" to "ई-वे बिल विवरण (₹50,000 से ऊपर ज़रूरी)",
     "Empty = normal sale price" to "खाली = सामान्य बिक्री मूल्य",
     "Enter quantity" to "मात्रा डालें",
-    "Enter these on the other phones. Keep Stock Book open on this phone while others sync." to "इन्हें दूसरे फ़ोन पर डालें। दूसरे फ़ोन सिंक करते समय इस फ़ोन पर Stock Book खुला रखें।",
+    "Enter these on the other phones. Keep Stock Book open on this phone while others sync." to
+        "इन्हें दूसरे फ़ोन पर डालें। दूसरे फ़ोन सिंक करते समय इस फ़ोन पर Stock Book खुला रखें।",
     "Export e-Way Bill file" to "ई-वे बिल फ़ाइल एक्सपोर्ट करें",
     "Fill in the missing details shown below" to "नीचे दिखाई गई अधूरी जानकारी भरें",
-    "For clothes, shoes, paint. Each size and colour has its own stock." to "कपड़े, जूते, पेंट के लिए। हर साइज़ और रंग का अपना स्टॉक होता है।",
-    "For mobiles and electronics. Each piece has its own number on bills." to "मोबाइल और इलेक्ट्रॉनिक्स के लिए। बिल पर हर पीस का अपना नंबर होता है।",
+    "For clothes, shoes, paint. Each size and colour has its own stock." to
+        "कपड़े, जूते, पेंट के लिए। हर साइज़ और रंग का अपना स्टॉक होता है।",
+    "For mobiles and electronics. Each piece has its own number on bills." to
+        "मोबाइल और इलेक्ट्रॉनिक्स के लिए। बिल पर हर पीस का अपना नंबर होता है।",
     "GST scheme" to "GST योजना",
     "Give loyalty points to customers" to "ग्राहकों को लॉयल्टी पॉइंट दें",
-    "Give some customers special rates (e.g. Retailers, Hotels). Set a price list on the party; their bills use these prices." to "कुछ ग्राहकों को खास दाम दें (जैसे रिटेलर, होटल)। पार्टी पर मूल्य सूची लगाएँ; उनके बिल में यही दाम लगेंगे।",
-    "Grand total to the nearest rupee, shown as Round Off on the bill" to "कुल राशि पूरे रुपये में, बिल पर राउंड ऑफ़ के रूप में दिखेगा",
+    "Give some customers special rates (e.g. Retailers, Hotels). Set a price list on the party; their bills use these prices." to
+        "कुछ ग्राहकों को खास दाम दें (जैसे रिटेलर, होटल)। पार्टी पर मूल्य सूची लगाएँ; उनके बिल में यही दाम लगेंगे।",
+    "Grand total to the nearest rupee, shown as Round Off on the bill" to
+        "कुल राशि पूरे रुपये में, बिल पर राउंड ऑफ़ के रूप में दिखेगा",
     "Items without a barcode get a new code automatically." to "बिना बारकोड वाले आइटम को अपने-आप नया कोड मिलेगा।",
     "Ledgers, trial balance, balance sheet" to "लेजर, ट्रायल बैलेंस, बैलेंस शीट",
     "Logo" to "लोगो",
@@ -602,7 +634,8 @@ val HINDI: Map<String, String> = mapOf(
     "Make this the main phone" to "इसे मुख्य फ़ोन बनाएँ",
     "Name (e.g. Retailers)" to "नाम (जैसे रिटेलर)",
     "New price list" to "नई मूल्य सूची",
-    "No GST on sales bills (Bill of Supply). Pay a flat rate on turnover every quarter (CMP-08)." to "बिक्री बिल पर GST नहीं (बिल ऑफ़ सप्लाई)। हर तिमाही टर्नओवर पर तय दर से टैक्स दें (CMP-08)।",
+    "No GST on sales bills (Bill of Supply). Pay a flat rate on turnover every quarter (CMP-08)." to
+        "बिक्री बिल पर GST नहीं (बिल ऑफ़ सप्लाई)। हर तिमाही टर्नओवर पर तय दर से टैक्स दें (CMP-08)।",
     "No activity yet" to "अभी कोई गतिविधि नहीं",
     "No barcode yet" to "अभी बारकोड नहीं",
     "No price lists yet" to "अभी कोई मूल्य सूची नहीं",
@@ -633,7 +666,8 @@ val HINDI: Map<String, String> = mapOf(
     "Restored" to "वापस आ गया",
     "Round Off" to "राउंड ऑफ़",
     "Round off bill totals" to "बिल की कुल राशि राउंड ऑफ़ करें",
-    "Sales above ₹50,000 with vehicle no. and distance, in the e-way bill portal's bulk upload format. Upload at ewaybillgst.gov.in → Generate Bulk to get the EWB numbers." to "₹50,000 से ऊपर की बिक्री, गाड़ी नंबर और दूरी के साथ, ई-वे बिल पोर्टल के बल्क अपलोड फ़ॉर्मेट में। EWB नंबर के लिए ewaybillgst.gov.in → Generate Bulk पर अपलोड करें।",
+    "Sales above ₹50,000 with vehicle no. and distance, in the e-way bill portal's bulk upload format. Upload at ewaybillgst.gov.in → Generate Bulk to get the EWB numbers." to
+        "₹50,000 से ऊपर की बिक्री, गाड़ी नंबर और दूरी के साथ, ई-वे बिल पोर्टल के बल्क अपलोड फ़ॉर्मेट में। EWB नंबर के लिए ewaybillgst.gov.in → Generate Bulk पर अपलोड करें।",
     "Search bill no., staff or item" to "बिल नंबर, कर्मचारी या आइटम खोजें",
     "Search items" to "आइटम खोजें",
     "Serial No. / IMEI" to "सीरियल नंबर / IMEI",
@@ -648,26 +682,31 @@ val HINDI: Map<String, String> = mapOf(
     "Sizes, comma separated (e.g. S, M, L, XL)" to "साइज़, कॉमा से अलग (जैसे S, M, L, XL)",
     "Sold / day" to "बिक्री / दिन",
     "Special rates for some customers" to "कुछ ग्राहकों के लिए खास दाम",
-    "Stock is valued at average purchase cost. Figures are as on today, from the first entry." to "स्टॉक का मूल्य औसत खरीद लागत पर है। आँकड़े पहली एंट्री से आज तक के हैं।",
+    "Stock is valued at average purchase cost. Figures are as on today, from the first entry." to
+        "स्टॉक का मूल्य औसत खरीद लागत पर है। आँकड़े पहली एंट्री से आज तक के हैं।",
     "Stop syncing" to "सिंक बंद करें",
     "Sync now" to "अभी सिंक करें",
     "Sync shop phones" to "दुकान के फ़ोन सिंक करें",
     "Synced: sent {0}, received {1} changes" to "सिंक हुआ: {0} बदलाव भेजे, {1} मिले",
     "Syncing…" to "सिंक हो रहा है…",
-    "Syncs every minute while the app is open. Last sync: {0}" to "ऐप खुला रहने पर हर मिनट सिंक होता है। पिछला सिंक: {0}",
+    "Syncs every minute while the app is open. Last sync: {0}" to
+        "ऐप खुला रहने पर हर मिनट सिंक होता है। पिछला सिंक: {0}",
     "Tap to add" to "जोड़ने के लिए छुएँ",
     "This is the main phone" to "यह मुख्य फ़ोन है",
     "Total tax" to "कुल टैक्स",
     "Total: {0}" to "कुल: {0}",
     "Track serial no. / IMEI" to "सीरियल नंबर / IMEI ट्रैक करें",
-    "Use Stock Book on 2 or more phones in the shop. Phones sync directly over the shop Wi-Fi – no internet or account needed. Bills made on any phone show on all of them." to "दुकान में 2 या ज़्यादा फ़ोन पर Stock Book चलाएँ। फ़ोन दुकान के Wi-Fi से सीधे सिंक होते हैं – इंटरनेट या खाते की ज़रूरत नहीं। किसी भी फ़ोन पर बना बिल सभी पर दिखेगा।",
+    "Use Stock Book on 2 or more phones in the shop. Phones sync directly over the shop Wi-Fi – no internet or account needed. Bills made on any phone show on all of them." to
+        "दुकान में 2 या ज़्यादा फ़ोन पर Stock Book चलाएँ। फ़ोन दुकान के Wi-Fi से सीधे सिंक होते हैं – इंटरनेट या खाते की ज़रूरत नहीं। किसी भी फ़ोन पर बना बिल सभी पर दिखेगा।",
     "Use Stock Book on 2 or more phones on the same Wi-Fi" to "एक ही Wi-Fi पर 2 या ज़्यादा फ़ोन पर Stock Book चलाएँ",
     "Use loyalty points (has {0})" to "लॉयल्टी पॉइंट इस्तेमाल करें ({0} हैं)",
     "Variants of {0}" to "{0} के वेरिएंट",
     "Vehicle no." to "गाड़ी नंबर",
     "What to buy now, from the last 30 days of sales" to "पिछले 30 दिनों की बिक्री के अनुसार अभी क्या खरीदें",
-    "Who added, changed or deleted bills; restore deleted bills" to "किसने बिल जोड़े, बदले या हटाए; हटाए गए बिल वापस लाएँ",
-    "Works only inside the shop's Wi-Fi. To check the shop from home you still need a cloud service; this app keeps data on your phones only." to "सिर्फ़ दुकान के Wi-Fi में काम करता है। घर से दुकान देखने के लिए क्लाउड सेवा चाहिए; यह ऐप डेटा सिर्फ़ आपके फ़ोन में रखता है।",
+    "Who added, changed or deleted bills; restore deleted bills" to
+        "किसने बिल जोड़े, बदले या हटाए; हटाए गए बिल वापस लाएँ",
+    "Works only inside the shop's Wi-Fi. To check the shop from home you still need a cloud service; this app keeps data on your phones only." to
+        "सिर्फ़ दुकान के Wi-Fi में काम करता है। घर से दुकान देखने के लिए क्लाउड सेवा चाहिए; यह ऐप डेटा सिर्फ़ आपके फ़ोन में रखता है।",
     "connect to Wi-Fi" to "Wi-Fi से जोड़ें",
     "crossed by {0}" to "{0} से पार",
     "e-Way Bill JSON" to "ई-वे बिल JSON",
@@ -676,7 +715,8 @@ val HINDI: Map<String, String> = mapOf(
     "{0} labels" to "{0} लेबल",
     "{0} of {1} entered" to "{1} में से {0} डाले",
     "{0} variants added" to "{0} वेरिएंट जोड़े गए",
-    "{0} will owe {1} more than the credit limit of {2}. Save anyway?" to "{0} पर {2} की उधार सीमा से {1} ज़्यादा बकाया होगा। फिर भी सेव करें?",
+    "{0} will owe {1} more than the credit limit of {2}. Save anyway?" to
+        "{0} पर {2} की उधार सीमा से {1} ज़्यादा बकाया होगा। फिर भी सेव करें?",
     "{0}: enter {1} serial no. / IMEI (one per piece)" to "{0}: {1} सीरियल नंबर / IMEI डालें (हर पीस का एक)",
     "{0}: serial no. {1} is already in stock" to "{0}: सीरियल नंबर {1} पहले से स्टॉक में है",
     "{0}: serial no. {1} is not in stock" to "{0}: सीरियल नंबर {1} स्टॉक में नहीं है",
@@ -717,8 +757,10 @@ val HINDI: Map<String, String> = mapOf(
     // ---- validation ----
     "Amounts can't be negative" to "राशि ऋणात्मक नहीं हो सकती",
     "Discount is more than the bill amount" to "छूट बिल की राशि से ज़्यादा है",
-    "Select a party to keep the balance due, or take full payment" to "बाकी राशि रखने के लिए पार्टी चुनें, या पूरा भुगतान लें",
-    "Paid more than the bill. Select a party or correct the amount" to "बिल से ज़्यादा भुगतान हुआ। पार्टी चुनें या राशि ठीक करें",
+    "Select a party to keep the balance due, or take full payment" to
+        "बाकी राशि रखने के लिए पार्टी चुनें, या पूरा भुगतान लें",
+    "Paid more than the bill. Select a party or correct the amount" to
+        "बिल से ज़्यादा भुगतान हुआ। पार्टी चुनें या राशि ठीक करें",
     // ---- errors ----
     "Couldn't make the file: {0}" to "फ़ाइल नहीं बन सकी: {0}",
     // ---- pin ----
@@ -741,7 +783,8 @@ val HINDI: Map<String, String> = mapOf(
     "Deleted" to "हटाया",
     "Exp {0}" to "एक्सपायरी {0}",
     "Give each staff member their own PIN and role" to "हर कर्मचारी को अपना PIN और भूमिका दें",
-    "Import your bank statement (PDF, Excel or CSV) and tick off entries automatically" to "बैंक स्टेटमेंट (PDF, Excel या CSV) लाएँ और एंट्री अपने-आप मिलाएँ",
+    "Import your bank statement (PDF, Excel or CSV) and tick off entries automatically" to
+        "बैंक स्टेटमेंट (PDF, Excel या CSV) लाएँ और एंट्री अपने-आप मिलाएँ",
     "Inter-state party ({0}): GST will be shown as IGST" to "दूसरे राज्य की पार्टी ({0}): GST, IGST के रूप में दिखेगा",
     "Items in {0}" to "{0} में आइटम",
     "Low stock: {0}" to "कम स्टॉक: {0}",
@@ -797,9 +840,12 @@ val HINDI: Map<String, String> = mapOf(
     "{0} new lines" to "{0} नई पंक्तियाँ",
     "{0} piece" to "{0} पीस",
     "{0} pieces" to "{0} पीस",
-    "{0} row found. Fix any column that is wrong; this is remembered for {1}." to "{0} पंक्ति मिली। गलत कॉलम ठीक करें; {1} के लिए यह याद रखा जाएगा।",
-    "{0} rows found. Fix any column that is wrong; this is remembered for {1}." to "{0} पंक्तियाँ मिलीं। गलत कॉलम ठीक करें; {1} के लिए यह याद रखा जाएगा।",
-    "{0} rows without a date or amount will be skipped (headers, totals, blank lines)." to "तारीख़ या राशि के बिना {0} पंक्तियाँ छोड़ दी जाएँगी (हेडर, कुल, खाली पंक्तियाँ)।",
+    "{0} row found. Fix any column that is wrong; this is remembered for {1}." to
+        "{0} पंक्ति मिली। गलत कॉलम ठीक करें; {1} के लिए यह याद रखा जाएगा।",
+    "{0} rows found. Fix any column that is wrong; this is remembered for {1}." to
+        "{0} पंक्तियाँ मिलीं। गलत कॉलम ठीक करें; {1} के लिए यह याद रखा जाएगा।",
+    "{0} rows without a date or amount will be skipped (headers, totals, blank lines)." to
+        "तारीख़ या राशि के बिना {0} पंक्तियाँ छोड़ दी जाएँगी (हेडर, कुल, खाली पंक्तियाँ)।",
     "{0} skipped" to "{0} छोड़े",
     "{0} staff member · own PIN and role" to "{0} कर्मचारी · अपना PIN और भूमिका",
     "{0} store" to "{0} स्टोर",
@@ -853,11 +899,14 @@ val HINDI: Map<String, String> = mapOf(
         "दूसरे फ़ोन का {0} बदलाव छोड़ दिया गया: उस पर दो दिन से ज़्यादा आगे की तारीख थी। दोनों फ़ोन की तारीख और समय जाँचें।",
     "{0} changes from the other phone were ignored: they were dated more than two days ahead. Check the date and time on both phones." to
         "दूसरे फ़ोन के {0} बदलाव छोड़ दिए गए: उन पर दो दिन से ज़्यादा आगे की तारीख थी। दोनों फ़ोन की तारीख और समय जाँचें।",
-    "Your role ({0}) is not allowed to do this. Ask the owner." to "आपकी भूमिका ({0}) को यह करने की अनुमति नहीं है। मालिक से कहें।",
+    "Your role ({0}) is not allowed to do this. Ask the owner." to
+        "आपकी भूमिका ({0}) को यह करने की अनुमति नहीं है। मालिक से कहें।",
     "The last store can't be deleted" to "आखिरी स्टोर नहीं हटाया जा सकता",
-    "The Cash and Bank accounts that come with the app can't be deleted" to "ऐप के साथ आने वाले नकद और बैंक खाते नहीं हटाए जा सकते",
+    "The Cash and Bank accounts that come with the app can't be deleted" to
+        "ऐप के साथ आने वाले नकद और बैंक खाते नहीं हटाए जा सकते",
     "This entry no longer exists" to "यह एंट्री अब मौजूद नहीं है",
-    "Nothing was transferred: the other store or the items no longer exist" to "कुछ ट्रांसफ़र नहीं हुआ: दूसरा स्टोर या आइटम अब मौजूद नहीं हैं",
+    "Nothing was transferred: the other store or the items no longer exist" to
+        "कुछ ट्रांसफ़र नहीं हुआ: दूसरा स्टोर या आइटम अब मौजूद नहीं हैं",
     "The two phones' clocks differ by about {0} minutes. Turn on automatic date and time on both phones; otherwise an older change can replace a newer one." to
         "दोनों फ़ोन की घड़ी में लगभग {0} मिनट का फ़र्क है। दोनों फ़ोन में तारीख और समय \"अपने-आप\" पर रखें; वरना पुराना बदलाव नए बदलाव की जगह ले सकता है।",
 )

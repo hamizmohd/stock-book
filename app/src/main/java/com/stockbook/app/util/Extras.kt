@@ -26,8 +26,9 @@ import java.util.Locale
 
 private const val CHANNEL = "low_stock"
 
-fun canNotify(ctx: Context): Boolean =
-    Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+fun canNotify(ctx: Context): Boolean = Build.VERSION.SDK_INT < 33 ||
+    ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) ==
+    PackageManager.PERMISSION_GRANTED
 
 /**
  * Shows a phone notification for items that crossed into low stock between [before] and now.
@@ -43,24 +44,47 @@ fun notifyLowStock(ctx: Context, before: Map<String, Double>) {
     }
     if (newlyLow.isEmpty()) return
     val nm = ctx.getSystemService(NotificationManager::class.java)
-    if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Low stock alerts", NotificationManager.IMPORTANCE_DEFAULT))
+    if (nm.getNotificationChannel(CHANNEL) == null) {
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL, "Low stock alerts", NotificationManager.IMPORTANCE_DEFAULT),
+        )
     }
     val open = PendingIntent.getActivity(
-        ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        ctx,
+        0,
+        Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
-    val text = newlyLow.joinToString("\n") { "${it.name}: ${(after[it.id] ?: 0.0).q()} ${it.unit} left (${Db.store(it.storeId)?.name ?: ""})" }
+    val text = newlyLow.joinToString("\n") {
+        "${it.name}: ${(after[it.id] ?: 0.0).q()} ${it.unit} left (${Db.store(it.storeId)?.name ?: ""})"
+    }
     val n = NotificationCompat.Builder(ctx, CHANNEL)
         .setSmallIcon(android.R.drawable.stat_sys_warning)
-        .setContentTitle(if (newlyLow.size == 1) t("Low stock: {0}", newlyLow[0].name) else t("{0} items are low in stock", newlyLow.size))
+        .setContentTitle(
+            if (newlyLow.size ==
+                1
+            ) {
+                t("Low stock: {0}", newlyLow[0].name)
+            } else {
+                t("{0} items are low in stock", newlyLow.size)
+            },
+        )
         .setContentText(text.lineSequence().first())
         .setStyle(NotificationCompat.BigTextStyle().bigText(text))
         .setContentIntent(open)
         .setAutoCancel(true)
         .build()
-    if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
-    try { NotificationManagerCompat.from(ctx).notify((System.currentTimeMillis() % 100000).toInt(), n) } catch (_: SecurityException) {}
+    if (Build.VERSION.SDK_INT >= 33 &&
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) !=
+        PackageManager.PERMISSION_GRANTED
+    ) {
+        return
+    }
+    try {
+        NotificationManagerCompat.from(ctx).notify((System.currentTimeMillis() % 100000).toInt(), n)
+    } catch (
+        _: SecurityException,
+    ) {}
 }
 
 // ---------------- UPI QR ----------------
@@ -96,20 +120,32 @@ fun itemTemplateCsv(ctx: Context): File {
         writeText(
             ITEM_CSV_HEADERS.joinToString(",") + "\n" +
                 "Basmati Rice 25 kg,Grocery,BAG,1450,1650,1600,1800,5,1006,,20,5,Rack A1\n" +
-                "Iodised Salt 1 kg,Grocery,PKT,18,24,22,25,0,2501,8901234500024,100,30,\n"
+                "Iodised Salt 1 kg,Grocery,PKT,18,24,22,25,0,2501,8901234500024,100,30,\n",
         )
     }
 }
 
 /** Splits one CSV line, honouring quotes. */
 fun splitCsv(line: String): List<String> {
-    val out = mutableListOf<String>(); val sb = StringBuilder(); var q = false; var i = 0
+    val out = mutableListOf<String>()
+    val sb = StringBuilder()
+    var q = false
+    var i = 0
     while (i < line.length) {
         val c = line[i]
         when {
-            q && c == '"' && i + 1 < line.length && line[i + 1] == '"' -> { sb.append('"'); i++ }
+            q && c == '"' && i + 1 < line.length && line[i + 1] == '"' -> {
+                sb.append('"')
+                i++
+            }
+
             c == '"' -> q = !q
-            !q && (c == ',' || c == ';' || c == '\t') -> { out += sb.toString().trim(); sb.clear() }
+
+            !q && (c == ',' || c == ';' || c == '\t') -> {
+                out += sb.toString().trim()
+                sb.clear()
+            }
+
             else -> sb.append(c)
         }
         i++
@@ -131,20 +167,46 @@ fun importItemsCsv(text: String): ImportResult {
     fun col(vararg names: String): Int = head.indexOfFirst { h -> names.any { h.contains(it) } }
     val cName = col("item name", "name", "item")
     if (cName < 0) return ImportResult(0, 0, listOf("No 'Item Name' column found. Use the template."))
-    val cCat = col("category"); val cUnit = col("unit"); val cPP = col("purchase"); val cSP = head.indexOfFirst { (it.contains("sale price") || it.contains("selling")) && !it.contains("wholesale") }
-    val cWP = col("wholesale"); val cMrp = col("mrp"); val cGst = col("gst"); val cHsn = col("hsn"); val cBar = col("barcode", "code")
-    val cOpen = col("opening"); val cLow = col("low"); val cLoc = col("location", "rack")
-    var added = 0; var updated = 0; val skipped = mutableListOf<String>()
+    val cCat = col("category")
+    val cUnit = col("unit")
+    val cPP = col("purchase")
+    val cSP = head.indexOfFirst {
+        (
+            it.contains("sale price") ||
+                it.contains("selling")
+            ) &&
+            !it.contains("wholesale")
+    }
+    val cWP = col("wholesale")
+    val cMrp = col("mrp")
+    val cGst = col("gst")
+    val cHsn = col("hsn")
+    val cBar = col("barcode", "code")
+    val cOpen = col("opening")
+    val cLow = col("low")
+    val cLoc = col("location", "rack")
+    var added = 0
+    var updated = 0
+    val skipped = mutableListOf<String>()
     val storeId = Db.storeId
     lines.drop(1).forEachIndexed { idx, raw ->
         val c = splitCsv(raw)
         fun s(i: Int) = if (i in c.indices) c[i] else ""
         fun d(i: Int) = num(s(i).replace(Db.settings.currency.trim(), "").replace("%", ""))
         val name = s(cName)
-        if (name.isBlank()) { skipped += "Row ${idx + 2}: no item name"; return@forEachIndexed }
+        if (name.isBlank()) {
+            skipped += "Row ${idx + 2}: no item name"
+            return@forEachIndexed
+        }
         val catName = s(cCat)
-        val catId = if (catName.isBlank()) null else (Db.categories.firstOrNull { it.name.equals(catName, true) }
-            ?: Category(name = catName).also { Db.saveCategory(it) }).id
+        val catId = if (catName.isBlank()) {
+            null
+        } else {
+            (
+                Db.categories.firstOrNull { it.name.equals(catName, true) }
+                    ?: Category(name = catName).also { Db.saveCategory(it) }
+                ).id
+        }
         val existing = Db.items.firstOrNull { it.storeId == storeId && it.name.equals(name, true) }
         val base = existing ?: Item(storeId = storeId)
         val item = base.copy(

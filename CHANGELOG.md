@@ -5,6 +5,7 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 ## Unreleased
 
 ### Fixed
+- "Get import template" (Items menu) could close the app if sharing the file failed.
 - Sync: a phone whose clock was wrong could overwrite newer edits. Phones now use a hybrid logical clock, so an edit
   made after a sync is always newer than what that sync delivered.
 - Sync: two edits with exactly the same stamp now resolve the same way on every phone.
@@ -31,6 +32,10 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved).
 
 ### Changed
+- Build: Android Gradle plugin 9.5.1, Gradle 9.9.1, Kotlin 2.4.21, compile and target SDK 37, Compose BOM 2026.09.00,
+  current AndroidX libraries, Robolectric 4.18, current GitHub Actions. Android lint reports no issues.
+- Code style: ktlint (120-character lines) runs in CI; all code reformatted.
+- `util/Backup.kt` is now `util/AutoBackup.kt` and `util/Printer.kt` is now `util/ThermalPrinter.kt`.
 - Sync merges apply changes to a plain copy and update each list once: replacing 30,000 records went from about 4.9 s to well under a second. The large-sync test now checks that merge time grows in proportion to the number of records instead of using a fixed time limit.
 - Party and cash/bank balances are added up in whole paise, so thousands of small amounts no longer drift.
 - Sync merges find records by position instead of scanning lists (large first syncs are much faster).

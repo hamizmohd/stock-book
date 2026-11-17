@@ -5,11 +5,11 @@ import com.stockbook.app.data.Db
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
 import org.json.JSONObject
+import java.text.ParsePosition
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 import kotlin.math.abs
-import java.text.ParsePosition
-import java.util.Calendar
 
 /**
  * Reads bank statements saved as CSV from net banking. Works with most Indian bank layouts:
@@ -22,16 +22,28 @@ object BankImport {
 
     /** Column positions (-1 = not present). Either debit+credit, or amount (+ optional Dr/Cr column). */
     data class Mapping(
-        val date: Int = -1, val desc: Int = -1, val ref: Int = -1,
-        val debit: Int = -1, val credit: Int = -1, val amount: Int = -1, val drcr: Int = -1, val balance: Int = -1,
+        val date: Int = -1,
+        val desc: Int = -1,
+        val ref: Int = -1,
+        val debit: Int = -1,
+        val credit: Int = -1,
+        val amount: Int = -1,
+        val drcr: Int = -1,
+        val balance: Int = -1,
         val dateFormat: String = "",
     ) {
         val valid: Boolean get() = date >= 0 && (debit >= 0 || credit >= 0 || amount >= 0)
 
         fun toJson(headers: List<String>): String = JSONObject().apply {
             fun name(i: Int) = headers.getOrNull(i) ?: ""
-            put("date", name(date)); put("desc", name(desc)); put("ref", name(ref)); put("debit", name(debit))
-            put("credit", name(credit)); put("amount", name(amount)); put("drcr", name(drcr)); put("balance", name(balance))
+            put("date", name(date))
+            put("desc", name(desc))
+            put("ref", name(ref))
+            put("debit", name(debit))
+            put("credit", name(credit))
+            put("amount", name(amount))
+            put("drcr", name(drcr))
+            put("balance", name(balance))
             put("dateFormat", dateFormat)
         }.toString()
 
@@ -39,8 +51,20 @@ object BankImport {
             /** Rebuilds a saved mapping against this file's headers (matched by column name). */
             fun fromJson(json: String, headers: List<String>): Mapping? = runCatching {
                 val o = JSONObject(json)
-                fun idx(k: String) = o.optString(k).let { n -> if (n.isBlank()) -1 else headers.indexOfFirst { it.equals(n, true) } }
-                Mapping(idx("date"), idx("desc"), idx("ref"), idx("debit"), idx("credit"), idx("amount"), idx("drcr"), idx("balance"), o.optString("dateFormat"))
+                fun idx(k: String) =
+                    o.optString(k).let { n -> if (n.isBlank()) -1 else headers.indexOfFirst { it.equals(n, true) } }
+                Mapping(
+                    idx(
+                        "date",
+                    ),
+                    idx(
+                        "desc",
+                    ),
+                    idx(
+                        "ref",
+                    ),
+                    idx("debit"), idx("credit"), idx("amount"), idx("drcr"), idx("balance"), o.optString("dateFormat"),
+                )
                     .takeIf { it.valid }
             }.getOrNull()
         }
@@ -48,10 +72,13 @@ object BankImport {
 
     private val DATE_FORMATS = listOf(
         "dd/MM/yyyy", "dd-MM-yyyy", "dd.MM.yyyy", "dd/MM/yy", "dd-MM-yy", "dd-MMM-yyyy", "dd-MMM-yy", "dd MMM yyyy",
-        "dd MMM yy", "dd/MMM/yyyy", "d/M/yyyy", "yyyy-MM-dd", "dd-MM-yyyy HH:mm:ss", "dd/MM/yyyy HH:mm:ss", "yyyy-MM-dd HH:mm:ss", "MM/dd/yyyy",
+        "dd MMM yy", "dd/MMM/yyyy", "d/M/yyyy", "yyyy-MM-dd", "dd-MM-yyyy HH:mm:ss", "dd/MM/yyyy HH:mm:ss",
+        "yyyy-MM-dd HH:mm:ss",
+        "MM/dd/yyyy",
     )
 
-    private fun norm(s: String) = s.trim().lowercase().replace(Regex("[^a-z/ ]"), " ").replace(Regex("\\s+"), " ").trim()
+    private fun norm(s: String) =
+        s.trim().lowercase().replace(Regex("[^a-z/ ]"), " ").replace(Regex("\\s+"), " ").trim()
 
     /** Finds the header row (it has a date column and an amount-type column) and the transaction rows under it. */
     fun parse(text: String): Parsed? = parseRows(StatementReader.delimitedRows(text.removePrefix("\uFEFF")))
@@ -70,19 +97,34 @@ object BankImport {
 
     fun guess(headers: List<String>): Mapping {
         val n = headers.map(::norm)
-        fun find(vararg keys: String, exclude: List<String> = emptyList()): Int =
-            keys.firstNotNullOfOrNull { k -> n.indexOfFirst { it.contains(k) && exclude.none { e -> it.contains(e) } }.takeIf { it >= 0 } } ?: -1
+        fun find(vararg keys: String, exclude: List<String> = emptyList()): Int = keys.firstNotNullOfOrNull { k ->
+            n.indexOfFirst { it.contains(k) && exclude.none { e -> it.contains(e) } }.takeIf {
+                it >=
+                    0
+            }
+        }
+            ?: -1
         fun exact(vararg keys: String): Int = n.indexOfFirst { it in keys }
         val date = find("txn date", "tran date", "transaction date", "posting date", "date", exclude = listOf("value"))
             .let { if (it < 0) find("date") else it }
-        val debit = find("withdrawal", "debit", exclude = listOf("credit")).let { if (it < 0) exact("dr", "debit amount") else it }
+        val debit = find("withdrawal", "debit", exclude = listOf("credit")).let {
+            if (it <
+                0
+            ) {
+                exact("dr", "debit amount")
+            } else {
+                it
+            }
+        }
         val credit = find("deposit", "credit", exclude = listOf("debit")).let { if (it < 0) exact("cr") else it }
         val amount = if (debit < 0 && credit < 0) find("amount") else -1
         return Mapping(
             date = date,
             desc = find("narration", "description", "particulars", "remarks", "details", "transaction"),
             ref = find("chq", "cheque", "ref", "utr"),
-            debit = debit, credit = credit, amount = amount,
+            debit = debit,
+            credit = credit,
+            amount = amount,
             drcr = if (amount >= 0) find("dr/cr", "cr/dr", "type", "dr cr") else -1,
             balance = find("balance"),
         )
@@ -103,7 +145,9 @@ object BankImport {
         val c = Calendar.getInstance().apply { time = d }
         if (c.get(Calendar.YEAR) < 100) c.add(Calendar.YEAR, 2000)
         if (c.get(Calendar.YEAR) !in 2000..2100) return null
-        c.set(Calendar.HOUR_OF_DAY, 12); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0)
+        c.set(Calendar.HOUR_OF_DAY, 12)
+        c.set(Calendar.MINUTE, 0)
+        c.set(Calendar.SECOND, 0)
         c.timeInMillis
     }.getOrNull()
 
@@ -111,7 +155,10 @@ object BankImport {
     private fun excelSerial(s: String): Long? {
         val v = s.trim().toDoubleOrNull() ?: return null
         if (v !in 30000.0..80000.0) return null
-        val c = Calendar.getInstance().apply { clear(); set(1899, 11, 30, 12, 0, 0) }
+        val c = Calendar.getInstance().apply {
+            clear()
+            set(1899, 11, 30, 12, 0, 0)
+        }
         c.add(Calendar.DAY_OF_MONTH, v.toInt())
         return c.timeInMillis
     }
@@ -140,18 +187,31 @@ object BankImport {
         if (s.isBlank() || s == "-") return null
         var sign = 1.0
         val low = s.lowercase()
-        if (low.endsWith("dr")) { sign = -1.0; s = s.dropLast(2) } else if (low.endsWith("cr")) s = s.dropLast(2)
-        if (s.trim().startsWith("(") && s.trim().endsWith(")")) { sign = -sign; s = s.trim().removePrefix("(").removeSuffix(")") }
+        if (low.endsWith("dr")) {
+            sign = -1.0
+            s = s.dropLast(2)
+        } else if (low.endsWith("cr")) {
+            s = s.dropLast(2)
+        }
+        if (s.trim().startsWith("(") &&
+            s.trim().endsWith(")")
+        ) {
+            sign = -sign
+            s = s.trim().removePrefix("(").removeSuffix(")")
+        }
         // Whatever stands before the first digit is a currency mark or a sign, never part of the number:
         // the dot of "Rs." used to turn "Rs. 1250" into 0.125.
         val first = s.indexOfFirst { it.isDigit() }
         if (first < 0) return null
         val head = s.substring(0, first)
         if ('-' in head) sign = -sign
-        val leadingDot = if (head.endsWith(".") && head.none { it.isLetter() }) "." else ""   // ".50" is 0.50
+        val leadingDot = if (head.endsWith(".") && head.none { it.isLetter() }) "." else "" // ".50" is 0.50
         var digits = leadingDot + s.substring(first).replace(Regex("[^0-9.\\-]"), "")
         // Some banks print the minus after the number ("300.00-").
-        if (digits.endsWith("-")) { sign = -sign; digits = digits.dropLast(1) }
+        if (digits.endsWith("-")) {
+            sign = -sign
+            digits = digits.dropLast(1)
+        }
         return digits.toDoubleOrNull()?.let { it * sign }
     }
 
@@ -165,19 +225,32 @@ object BankImport {
             val amt: Double? = when {
                 m.amount >= 0 -> parseAmount(c(m.amount))?.let { a ->
                     val t = c(m.drcr).lowercase()
-                    when (drCr(t)) { -1 -> -abs(a); 1 -> abs(a); else -> a }
+                    when (drCr(t)) {
+                        -1 -> -abs(a)
+                        1 -> abs(a)
+                        else -> a
+                    }
                 }
+
                 else -> {
                     val d = parseAmount(c(m.debit))?.let { abs(it) } ?: 0.0
                     val cr = parseAmount(c(m.credit))?.let { abs(it) } ?: 0.0
                     if (d == 0.0 && cr == 0.0) null else cr - d
                 }
             }
-            if (date == null || amt == null || amt == 0.0) { skipped++; null }
-            else BankLine(
-                accountId = accountId, date = date, desc = c(m.desc).replace(Regex("\\s+"), " "), ref = c(m.ref),
-                amount = Math.round(amt * 100) / 100.0, balance = parseAmount(c(m.balance)),
-            )
+            if (date == null || amt == null || amt == 0.0) {
+                skipped++
+                null
+            } else {
+                BankLine(
+                    accountId = accountId,
+                    date = date,
+                    desc = c(m.desc).replace(Regex("\\s+"), " "),
+                    ref = c(m.ref),
+                    amount = Math.round(amt * 100) / 100.0,
+                    balance = parseAmount(c(m.balance)),
+                )
+            }
         }
         return out to skipped
     }
@@ -187,23 +260,31 @@ object BankImport {
     private const val DAY = 86_400_000L
 
     /** Book entries that could be this bank line: same account, same amount, within 7 days, not already reconciled. */
-    fun candidates(line: BankLine, taken: Set<String> = Db.reconciledIds()): List<Entry> =
-        Db.entries.filter { e ->
-            e.id !in taken && abs(Db.accountDelta(e, line.accountId) - line.amount) < 0.01 && abs(e.date - line.date) <= 7 * DAY
-        }.sortedWith(compareBy<Entry>({ if (nameInDesc(it, line)) 0 else 1 }, { abs(it.date - line.date) }))
+    fun candidates(line: BankLine, taken: Set<String> = Db.reconciledIds()): List<Entry> = Db.entries.filter { e ->
+        e.id !in taken && abs(Db.accountDelta(e, line.accountId) - line.amount) < 0.01 &&
+            abs(e.date - line.date) <= 7 * DAY
+    }.sortedWith(compareBy<Entry>({ if (nameInDesc(it, line)) 0 else 1 }, { abs(it.date - line.date) }))
 
     /** Words too common in shop names to identify a party ("Store", "Traders", ...). */
     private val COMMON = setOf(
-        "store", "stores", "traders", "trader", "trading", "general", "enterprises", "enterprise", "mart", "shop", "agency", "agencies",
-        "private", "limited", "company", "sons", "brothers", "kirana", "medical", "wholesale", "retail", "centre", "center", "india",
+        "store", "stores", "traders", "trader", "trading", "general", "enterprises", "enterprise", "mart", "shop",
+        "agency", "agencies",
+        "private", "limited", "company", "sons", "brothers", "kirana", "medical", "wholesale", "retail", "centre",
+        "center", "india",
         "industries", "corporation", "services", "supplies", "suppliers", "distributors", "bank", "payment", "transfer",
     )
 
     /** The distinctive words of a party name (4+ letters, not common business words). */
-    private fun nameWords(name: String) = name.lowercase().split(Regex("[^a-z0-9]+")).filter { it.length >= 4 && it !in COMMON }
+    private fun nameWords(name: String) = name.lowercase().split(Regex("[^a-z0-9]+")).filter {
+        it.length >= 4 &&
+            it !in COMMON
+    }
 
     /** How many distinctive words of the party's name appear in the narration. */
-    private fun nameScore(name: String, desc: String): Int { val d = desc.lowercase(); return nameWords(name).count { d.contains(it) } }
+    private fun nameScore(name: String, desc: String): Int {
+        val d = desc.lowercase()
+        return nameWords(name).count { d.contains(it) }
+    }
 
     private fun nameInDesc(e: Entry, l: BankLine): Boolean {
         val p = Db.party(e.partyId)?.name ?: return false
@@ -214,7 +295,9 @@ object BankImport {
     fun autoMatch(accountId: String): Int {
         val taken = Db.reconciledIds().toMutableSet()
         var n = 0
-        Db.bankLines.filter { it.accountId == accountId && !it.matched && !it.ignored }.sortedBy { it.date }.forEach { l ->
+        Db.bankLines.filter {
+            it.accountId == accountId && !it.matched && !it.ignored
+        }.sortedBy { it.date }.forEach { l ->
             val c = candidates(l, taken)
             val pick = when {
                 c.size == 1 -> c[0]
@@ -222,7 +305,11 @@ object BankImport {
                 c.size > 1 && abs(c[0].date - l.date) < DAY && abs(c[1].date - l.date) >= DAY -> c[0]
                 else -> null
             }
-            if (pick != null) { Db.matchBankLine(l.id, pick.id, auto = true); taken += pick.id; n++ }
+            if (pick != null) {
+                Db.matchBankLine(l.id, pick.id, auto = true)
+                taken += pick.id
+                n++
+            }
         }
         return n
     }
@@ -232,7 +319,9 @@ object BankImport {
         Db.parties.map { it to nameScore(it.name, desc) }.filter { it.second > 0 }.maxByOrNull { it.second }?.first?.id
 
     /** Entry types offered for an unmatched line: money in or money out. */
-    fun typesFor(l: BankLine): List<EntryType> =
-        if (l.amount > 0) listOf(EntryType.PAYMENT_IN, EntryType.INCOME, EntryType.CONTRA, EntryType.SALE)
-        else listOf(EntryType.PAYMENT_OUT, EntryType.EXPENSE, EntryType.CONTRA, EntryType.PURCHASE)
+    fun typesFor(l: BankLine): List<EntryType> = if (l.amount > 0) {
+        listOf(EntryType.PAYMENT_IN, EntryType.INCOME, EntryType.CONTRA, EntryType.SALE)
+    } else {
+        listOf(EntryType.PAYMENT_OUT, EntryType.EXPENSE, EntryType.CONTRA, EntryType.PURCHASE)
+    }
 }

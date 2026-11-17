@@ -86,8 +86,8 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 | `ui/Money.kt` | Cash & Bank screen, Staff & Roles screen, lock screen with staff PINs and fingerprint |
 | `util/Extras.kt` | Low stock notifications, UPI QR code, Excel/CSV item import |
 | `util/Photos.kt` | Item photos (saved in app storage, resized) |
-| `util/Printer.kt` | Bluetooth ESC/POS thermal receipt printing (58 / 80 mm) |
-| `util/Backup.kt` | Automatic daily backup to phone + chosen folder |
+| `util/ThermalPrinter.kt` | Bluetooth ESC/POS thermal receipt printing (58 / 80 mm) |
+| `util/AutoBackup.kt` | Automatic daily backup to phone + chosen folder |
 | `util/BankImport.kt` | Bank statement column guessing, dates, amounts and auto-matching |
 | `util/StatementReader.kt` | Reads statements in any format: CSV/TXT, Excel .xlsx and .xls, web .xls, PDF (incl. password) |
 | `util/PdfText.kt` | PDF text extraction (PdfBox for Android) |
@@ -136,6 +136,8 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 - `StoreAssetsTest` – makes the Play Store screenshots/icon (only with `STORE_ASSETS=1`)
 
 UI conventions: every colour is a named token in `ui/Common.kt`; money on cards uses `AmountText` (shrinks instead of wrapping); counted phrases use `tn()` for correct singular/plural; screens are capped at 720 dp wide on tablets (`ReadableWidth`).
+
+Code style: `gradlew ktlintCheck` (CI runs it; `gradlew ktlintFormat` fixes most problems). Lines are at most 120 characters.
 
 Each test class runs in its own JVM (`forkEvery = 1`) so one heavy UI test can't starve the others of memory.
 

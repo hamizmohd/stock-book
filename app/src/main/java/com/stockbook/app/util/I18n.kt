@@ -6,8 +6,16 @@ import com.stockbook.app.data.Db
  * App language. Screens call t("English text"); in Hindi mode the Hindi text from [HINDI] is shown,
  * and anything not yet translated falls back to English.
  */
-val LANGUAGES = listOf("en" to "English", "hi" to "हिन्दी (Hindi)", "mr" to "मराठी (Marathi)", "gu" to "ગુજરાતી (Gujarati)",
-    "ta" to "தமிழ் (Tamil)", "te" to "తెలుగు (Telugu)", "kn" to "ಕನ್ನಡ (Kannada)", "ml" to "മലയാളം (Malayalam)")
+val LANGUAGES = listOf(
+    "en" to "English",
+    "hi" to "हिन्दी (Hindi)",
+    "mr" to "मराठी (Marathi)",
+    "gu" to "ગુજરાતી (Gujarati)",
+    "ta" to "தமிழ் (Tamil)",
+    "te" to "తెలుగు (Telugu)",
+    "kn" to "ಕನ್ನಡ (Kannada)",
+    "ml" to "മലയാളം (Malayalam)",
+)
 
 /** The phrase book for the chosen language (null for English). */
 private fun book(): Map<String, String>? = when (Db.settings.language) {

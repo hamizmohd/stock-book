@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Warnings that are kept on purpose, each with its reason. Everything else should be fixed, not listed here. -->
+<lint>
+    <!-- Lint suggests moving the launcher icon from mipmap-anydpi-v26 to mipmap-anydpi because minSdk is 26, but the
+         resource compiler only accepts an <adaptive-icon> in a -v26 (or later) folder and the build then fails with
+         "mipmap/ic_launcher not found". -->
+    <issue id="ObsoleteSdkInt">
+        <ignore path="src/main/res/mipmap-anydpi-v26" />
+    </issue>
+</lint>

@@ -1,10 +1,10 @@
 package com.stockbook.app.data
 
-import java.util.Locale
+import com.stockbook.app.util.t
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Locale
 import java.util.UUID
-import com.stockbook.app.util.t
 
 fun newId(): String = UUID.randomUUID().toString()
 
@@ -37,19 +37,23 @@ enum class EntryType(
     SALES_ORDER("Sales Order", "SO-", 0, 0, PriceKind.SALE),
     PURCHASE_ORDER("Purchase Order", "PO-", 0, 0, PriceKind.PURCHASE),
     QUOTATION("Quotation", "QT-", 0, 0, PriceKind.SALE),
+
     /** Goods sent before billing: stock goes out now, the bill comes later. */
     DELIVERY_CHALLAN("Delivery Challan", "DC-", -1, 0, PriceKind.SALE),
+
     /** A challan that has been converted to a sale bill (its stock now counts on the sale). */
     CHALLAN_BILLED("Delivery Challan (Billed)", "DC-", 0, 0, PriceKind.SALE),
     PAYMENT_IN("Payment In", "RV-", 0, 1, PriceKind.SALE, isPayment = true),
     PAYMENT_OUT("Payment Out", "PV-", 0, -1, PriceKind.PURCHASE, isPayment = true),
     EXPENSE("Expense", "EXP-", 0, 0, PriceKind.PURCHASE, noItems = true),
     INCOME("Other Income", "INC-", 0, 0, PriceKind.SALE, noItems = true),
-    CONTRA("Cash / Bank Transfer", "CT-", 0, 0, PriceKind.PURCHASE, noItems = true);
+    CONTRA("Cash / Bank Transfer", "CT-", 0, 0, PriceKind.PURCHASE, noItems = true),
+    ;
 
     val label: String get() = t(en)
     val usesParty: Boolean get() = partySign != 0 || isOrder || this == CHALLAN_BILLED
     val tracksPayment: Boolean get() = partySign != 0 && !isPayment
+
     /** +1 money comes into the selected account, -1 money goes out. CONTRA is handled separately. */
     val cashSign: Int get() = when (this) {
         SALE, PURCHASE_RETURN, PAYMENT_IN, INCOME -> 1
@@ -58,15 +62,26 @@ enum class EntryType(
     }
     val usesCategory: Boolean get() = this == EXPENSE || this == INCOME
     val isTransfer: Boolean get() = this == TRANSFER_IN || this == TRANSFER_OUT
+
     /** Documents that can be converted into a sale / purchase bill. */
-    val isOrder: Boolean get() = this == SALES_ORDER || this == PURCHASE_ORDER || this == QUOTATION || this == DELIVERY_CHALLAN
+    val isOrder: Boolean get() = this == SALES_ORDER || this == PURCHASE_ORDER || this == QUOTATION ||
+        this == DELIVERY_CHALLAN
 }
 
-enum class PartyType(val en: String) { CUSTOMER("Customer"), SUPPLIER("Supplier");
-    val label: String get() = t(en) }
+enum class PartyType(val en: String) {
+    CUSTOMER("Customer"),
+    SUPPLIER("Supplier"),
+    ;
+
+    val label: String get() = t(en)
+}
 
 val PAYMENT_MODES = listOf("Cash", "UPI", "Bank", "Cheque", "Card")
-val DEFAULT_UNITS = listOf("PCS", "NOS", "BOX", "KG", "GM", "LTR", "ML", "MTR", "FT", "DOZ", "PKT", "BAG", "SET", "PAIR", "ROLL", "BTL", "CTN", "TON")
+val DEFAULT_UNITS =
+    listOf(
+        "PCS", "NOS", "BOX", "KG", "GM", "LTR", "ML", "MTR", "FT", "DOZ", "PKT", "BAG", "SET", "PAIR", "ROLL", "BTL",
+        "CTN", "TON",
+    )
 val GST_RATES = listOf(0.0, 0.25, 3.0, 5.0, 12.0, 18.0, 28.0)
 val EXPENSE_CATEGORIES = listOf(
     "Rent", "Salary", "Electricity", "Transport", "Loading / Labour", "Telephone & Internet", "Shop Maintenance",
@@ -74,10 +89,14 @@ val EXPENSE_CATEGORIES = listOf(
 )
 val INCOME_CATEGORIES = listOf("Commission", "Interest", "Rent Received", "Scrap Sale", "Other")
 val INDIAN_STATES = listOf(
-    "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh", "Chhattisgarh",
-    "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir",
-    "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya",
-    "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
+    "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh",
+    "Chhattisgarh",
+    "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh",
+    "Jammu and Kashmir",
+    "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur",
+    "Meghalaya",
+    "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana",
+    "Tripura",
     "Uttar Pradesh", "Uttarakhand", "West Bengal",
 )
 
@@ -100,9 +119,12 @@ data class Account(
 
     companion object {
         fun from(o: JSONObject) = Account(
-            o.getString("id"), o.optString("name"),
+            o.getString("id"),
+            o.optString("name"),
             runCatching { AccountType.valueOf(o.optString("type")) }.getOrDefault(AccountType.BANK),
-            o.optDouble("openingBalance", 0.0), o.optString("details"), o.optString("stmtMap"),
+            o.optDouble("openingBalance", 0.0),
+            o.optString("details"),
+            o.optString("stmtMap"),
         )
     }
 }
@@ -127,18 +149,29 @@ data class BankLine(
     val importedAt: Long = System.currentTimeMillis(),
 ) {
     val matched: Boolean get() = entryId != null
-    /** Same transaction imported twice (overlapping statements) has the same key. */
-    val dupKey: String get() = "$accountId|$date|${"%.2f".format(Locale.US, amount)}|${desc.trim().lowercase()}|${ref.trim()}"
 
-    fun toJson(): JSONObject = JSONObject().put("id", id).put("accountId", accountId).put("date", date).put("desc", desc)
-        .put("ref", ref).put("amount", amount).put("balance", balance ?: JSONObject.NULL).put("entryId", entryId ?: "")
-        .put("ignored", ignored).put("auto", auto).put("importedAt", importedAt)
+    /** Same transaction imported twice (overlapping statements) has the same key. */
+    val dupKey: String get() = "$accountId|$date|${"%.2f".format(
+        Locale.US,
+        amount,
+    )}|${desc.trim().lowercase()}|${ref.trim()}"
+
+    fun toJson(): JSONObject =
+        JSONObject().put("id", id).put("accountId", accountId).put("date", date).put("desc", desc)
+            .put("ref", ref).put("amount", amount).put("balance", balance ?: JSONObject.NULL).put(
+                "entryId",
+                entryId ?: "",
+            )
+            .put("ignored", ignored).put("auto", auto).put("importedAt", importedAt)
 
     companion object {
         fun from(o: JSONObject) = BankLine(
             o.getString("id"), o.optString("accountId"), o.optLong("date"), o.optString("desc"), o.optString("ref"),
             o.optDouble("amount", 0.0), if (o.isNull("balance")) null else o.optDouble("balance"),
-            o.optString("entryId").ifBlank { null }, o.optBoolean("ignored"), o.optBoolean("auto"), o.optLong("importedAt"),
+            o.optString("entryId").ifBlank {
+                null
+            },
+            o.optBoolean("ignored"), o.optBoolean("auto"), o.optLong("importedAt"),
         )
     }
 }
@@ -147,35 +180,32 @@ data class BankLine(
 enum class Role(val en: String, val enDescription: String) {
     OWNER("Owner", "Full access"),
     ADMIN("Store Admin", "Everything except settings, staff and backup"),
-    SALES_PURCHASE("Sales & Purchase Operator", "Sales, purchases, returns, payments, items & parties. No reports or delete"),
+    SALES_PURCHASE(
+        "Sales & Purchase Operator",
+        "Sales, purchases, returns, payments, items & parties. No reports or delete",
+    ),
     SALES("Sales Operator", "Sales, sales returns, quotations and payment in only. No purchase prices"),
-    VIEWER("Stock Viewer", "Can only view stock and items");
+    VIEWER("Stock Viewer", "Can only view stock and items"),
+    ;
 
     val label: String get() = t(en)
     val description: String get() = t(enDescription)
 }
 
-data class Staff(
-    val id: String = newId(),
-    val name: String = "",
-    val pin: String = "",
-    val role: Role = Role.SALES,
-) {
+data class Staff(val id: String = newId(), val name: String = "", val pin: String = "", val role: Role = Role.SALES) {
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("pin", pin).put("role", role.name)
 
     companion object {
         fun from(o: JSONObject) = Staff(
-            o.getString("id"), o.optString("name"), o.optString("pin"),
+            o.getString("id"),
+            o.optString("name"),
+            o.optString("pin"),
             runCatching { Role.valueOf(o.optString("role")) }.getOrDefault(Role.SALES),
         )
     }
 }
 
-data class Store(
-    val id: String = newId(),
-    val name: String = "",
-    val address: String = "",
-) {
+data class Store(val id: String = newId(), val name: String = "", val address: String = "") {
     fun toJson() = JSONObject().put("id", id).put("name", name).put("address", address)
 
     companion object {
@@ -236,7 +266,10 @@ data class Item(
         .put("purchasePrice", purchasePrice).put("salePrice", salePrice).put("mrp", mrp).put("gst", gst)
         .put("hsn", hsn).put("barcode", barcode).put("openingStock", openingStock).put("lowStock", lowStock)
         .put("location", location).put("createdAt", createdAt)
-        .put("cess", cess).put("trackSerial", trackSerial).put("variantGroup", variantGroup).put("size", size).put("color", color)
+        .put(
+            "cess",
+            cess,
+        ).put("trackSerial", trackSerial).put("variantGroup", variantGroup).put("size", size).put("color", color)
         .put("bom", JSONArray().apply { bom.forEach { put(JSONObject().put("itemId", it.itemId).put("qty", it.qty)) } })
 
     companion object {
@@ -267,8 +300,17 @@ data class Item(
             variantGroup = o.optString("variantGroup"),
             size = o.optString("size"),
             color = o.optString("color"),
-            bom = o.optJSONArray("bom")?.let { a -> (0 until a.length()).map { a.getJSONObject(it).let { b -> BomLine(b.getString("itemId"),
-                b.optDouble("qty", 0.0)) } } } ?: emptyList(),
+            bom =
+            o.optJSONArray("bom")?.let { a ->
+                (0 until a.length()).map {
+                    a.getJSONObject(it).let { b ->
+                        BomLine(
+                            b.getString("itemId"),
+                            b.optDouble("qty", 0.0),
+                        )
+                    }
+                }
+            } ?: emptyList(),
         )
     }
 }
@@ -300,7 +342,13 @@ data class Party(
         .put("creditLimit", creditLimit).put("priceListId", priceListId ?: "")
         .put("id", id).put("name", name).put("phone", phone).put("type", type.name)
         .put("address", address).put("gstin", gstin).put("openingBalance", openingBalance).put("createdAt", createdAt)
-        .put("state", state).put("pan", pan).put("city", city).put("pincode", pincode).put("creditDays", creditDays).put("wholesale", wholesale)
+        .put(
+            "state",
+            state,
+        ).put(
+            "pan",
+            pan,
+        ).put("city", city).put("pincode", pincode).put("creditDays", creditDays).put("wholesale", wholesale)
 
     companion object {
         fun from(o: JSONObject) = Party(
@@ -346,21 +394,37 @@ data class EntryLine(
     // A line never changes after it is made, so its amounts are worked out once. Lists, reports and the dashboard
     // read them for every bill on every redraw; recalculating each time made a year of bills freeze the phone.
     val gross: Double = paise(qty * price)
+
     /** Taxable value after line discount. */
     val amount: Double = paise(qty * price * (1 - discPct / 100.0))
+
     /** GST on this line (cess is separate: [cessAmt]). */
     val tax: Double = paise(amount * gst / 100.0)
     val cessAmt: Double = paise(amount * cess / 100.0)
     val serialList: List<String> get() = serials.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
 
     fun toJson(): JSONObject = JSONObject().put("itemId", itemId).put("name", name).put("qty", qty)
-        .put("price", price).put("gst", gst).put("unit", unit).put("discPct", discPct).put("batch", batch).put("expiry", expiry)
-        .apply { if (cess != 0.0) put("cess", cess); if (serials.isNotEmpty()) put("serials", serials) }
+        .put(
+            "price",
+            price,
+        ).put("gst", gst).put("unit", unit).put("discPct", discPct).put("batch", batch).put("expiry", expiry)
+        .apply {
+            if (cess != 0.0) put("cess", cess)
+            if (serials.isNotEmpty()) put("serials", serials)
+        }
 
     companion object {
         fun from(o: JSONObject) = EntryLine(
             o.getString("itemId"), o.optString("name"), o.optDouble("qty", 0.0),
-            o.optDouble("price", 0.0), o.optDouble("gst", 0.0), o.optString("unit"), o.optDouble("discPct", 0.0), o.optString("batch"), o.optLong("expiry", 0),
+            o.optDouble(
+                "price",
+                0.0,
+            ),
+            o.optDouble(
+                "gst",
+                0.0,
+            ),
+            o.optString("unit"), o.optDouble("discPct", 0.0), o.optString("batch"), o.optLong("expiry", 0),
             o.optDouble("cess", 0.0), o.optString("serials"),
         )
     }
@@ -406,19 +470,25 @@ data class Entry(
     val distanceKm: Int = 0,
 ) {
     val numberStr: String get() = type.prefix + number
+
     // Worked out once per bill (a bill is never changed in place; an edit makes a new one).
     val subtotal: Double = paise(lines.sumOf { it.amount })
+
     /** GST only. */
     val tax: Double = paise(lines.sumOf { it.tax })
     val cess: Double = paise(lines.sumOf { it.cessAmt })
+
     /** Total before round-off. */
     val rawTotal: Double get() = if (type.noItems) 0.0 else paise(subtotal + tax + cess - discount + charges)
     val billTotal: Double get() = if (type.noItems) 0.0 else paise(rawTotal + roundOff)
+
     /** Amount shown in lists. */
     val amount: Double get() = if (type.noItems) paid else billTotal
+
     /** Change to the balance of [accountId] (CONTRA is handled by the account itself). */
     val cashDelta: Double get() = type.cashSign * paid
     val due: Double get() = if (type.tracksPayment) billTotal - paid else 0.0
+
     /** Change in "party owes you" caused by this entry. */
     val partyDelta: Double get() = type.partySign * (billTotal - paid)
     val totalQty: Double = lines.sumOf { it.qty }
@@ -432,8 +502,10 @@ data class Entry(
         .put("createdAt", createdAt).put("accountId", accountId).put("toAccountId", toAccountId ?: "")
         .put("category", category).put("igst", igst).put("dueDate", dueDate).put("createdBy", createdBy)
         .apply {
-            if (roundOff != 0.0) put("roundOff", roundOff); if (pointsUsed != 0.0) put("pointsUsed", pointsUsed)
-            if (vehicleNo.isNotEmpty()) put("vehicleNo", vehicleNo); if (distanceKm != 0) put("distanceKm", distanceKm)
+            if (roundOff != 0.0) put("roundOff", roundOff)
+            if (pointsUsed != 0.0) put("pointsUsed", pointsUsed)
+            if (vehicleNo.isNotEmpty()) put("vehicleNo", vehicleNo)
+            if (distanceKm != 0) put("distanceKm", distanceKm)
         }
 
     companion object {
@@ -455,7 +527,15 @@ data class Entry(
                 linkId = o.optString("linkId").ifBlank { null },
                 otherStoreId = o.optString("otherStoreId").ifBlank { null },
                 createdAt = o.optLong("createdAt", System.currentTimeMillis()),
-                accountId = o.optString("accountId").ifBlank { if (o.optString("mode", "Cash") == "Cash") CASH_ACCOUNT else BANK_ACCOUNT },
+                accountId = o.optString("accountId").ifBlank {
+                    if (o.optString("mode", "Cash") ==
+                        "Cash"
+                    ) {
+                        CASH_ACCOUNT
+                    } else {
+                        BANK_ACCOUNT
+                    }
+                },
                 toAccountId = o.optString("toAccountId").ifBlank { null },
                 category = o.optString("category"),
                 igst = o.optBoolean("igst", false),
@@ -528,8 +608,10 @@ data class Settings(
     val hideGettingStarted: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject()
-        .put("state", state).put("city", city).put("pincode", pincode).put("language", language).put("bioUnlock",
-            bioUnlock).put("lowStockAlert", lowStockAlert).put("showQrOnBill", showQrOnBill)
+        .put("state", state).put("city", city).put("pincode", pincode).put("language", language).put(
+            "bioUnlock",
+            bioUnlock,
+        ).put("lowStockAlert", lowStockAlert).put("showQrOnBill", showQrOnBill)
         .put("printerAddress", printerAddress).put("printerName", printerName).put("printerChars", printerChars)
         .put("autoBackup", autoBackup).put("backupFolder", backupFolder).put("lastAutoBackup", lastAutoBackup)
         .put("businessName", businessName).put("ownerName", ownerName).put("phone", phone).put("email", email)
@@ -537,9 +619,15 @@ data class Settings(
         .put("currency", currency).put("allowBackDate", allowBackDate).put("showRemark", showRemark)
         .put("blockNegativeStock", blockNegativeStock).put("pin", pin).put("currentStoreId", currentStoreId)
         .put("billFooter", billFooter)
-        .put("billTheme", billTheme).put("roundOff", roundOff).put("composition", composition).put("compositionRate", compositionRate)
+        .put(
+            "billTheme",
+            billTheme,
+        ).put("roundOff", roundOff).put("composition", composition).put("compositionRate", compositionRate)
         .put("loyalty", loyalty).put("pointsPer100", pointsPer100).put("pointValue", pointValue)
-        .put("deviceId", deviceId).put("syncPeer", syncPeer).put("syncCode", syncCode).put("lastSync", lastSync).put("peerClock", peerClock)
+        .put(
+            "deviceId",
+            deviceId,
+        ).put("syncPeer", syncPeer).put("syncCode", syncCode).put("lastSync", lastSync).put("peerClock", peerClock)
         .put("pinFails", pinFails).put("pinLockUntil", pinLockUntil).put("hideGettingStarted", hideGettingStarted)
 
     companion object {
@@ -591,7 +679,6 @@ data class Settings(
     }
 }
 
-
 /**
  * What a save or delete did. Nothing is changed when it is [Denied]; [Denied.reason] says why, in the app's language,
  * and is what the user is shown.
@@ -611,8 +698,12 @@ data class PriceList(val id: String = newId(), val name: String = "", val prices
         .put("prices", JSONObject().apply { prices.forEach { (k, v) -> put(k, v) } })
 
     companion object {
-        fun from(o: JSONObject) = PriceList(o.getString("id"), o.optString("name"),
-            o.optJSONObject("prices")?.let { j -> j.keys().asSequence().associateWith { j.optDouble(it, 0.0) } } ?: emptyMap())
+        fun from(o: JSONObject) = PriceList(
+            o.getString("id"),
+            o.optString("name"),
+            o.optJSONObject("prices")?.let { j -> j.keys().asSequence().associateWith { j.optDouble(it, 0.0) } }
+                ?: emptyMap(),
+        )
     }
 }
 
@@ -636,18 +727,28 @@ data class Audit(
         .put("entryId", entryId).put("summary", summary).put("before", before).put("restored", restored)
 
     companion object {
-        fun from(o: JSONObject) = Audit(o.getString("id"), o.optLong("at"), o.optString("by"), o.optString("action"),
-            o.optString("entryId"), o.optString("summary"), o.optString("before"), o.optBoolean("restored", false))
+        fun from(o: JSONObject) = Audit(
+            o.getString("id"),
+            o.optLong("at"),
+            o.optString("by"),
+            o.optString("action"),
+            o.optString("entryId"),
+            o.optString("summary"),
+            o.optString("before"),
+            o.optBoolean("restored", false),
+        )
     }
 }
-
 
 /**
  * GST on a bill split into CGST and SGST so that the two always add up to the tax on the bill. Half of an odd
  * number of paise (10.71) can't be two equal amounts; rounding both halves up printed 5.36 + 5.36 = 10.72 under a
  * tax of 10.71. CGST takes the extra paisa.
  */
-fun gstHalves(tax: Double): Pair<Double, Double> { val c = paise(tax / 2); return c to paise(tax - c) }
+fun gstHalves(tax: Double): Pair<Double, Double> {
+    val c = paise(tax / 2)
+    return c to paise(tax - c)
+}
 
 /** An amount in whole paise, rounded the same way as [paise]; for adding up many amounts exactly. */
 fun toPaise(v: Double): Long = Math.round(paise(v) * 100.0)

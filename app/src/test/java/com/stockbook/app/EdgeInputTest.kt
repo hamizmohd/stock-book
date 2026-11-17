@@ -13,7 +13,9 @@ import javax.xml.parsers.DocumentBuilderFactory
 class EdgeInputTest {
     @Before fun reset() {
         Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-        Db.updateSettings { Settings(state = "Madhya Pradesh", businessName = "Edge Shop", currentStoreId = Db.storeId) }
+        Db.updateSettings {
+            Settings(state = "Madhya Pradesh", businessName = "Edge Shop", currentStoreId = Db.storeId)
+        }
     }
 
     @Test fun typedNumbers() {
@@ -24,10 +26,10 @@ class EdgeInputTest {
         assertEquals(0.0, num("Infinity"), 0.0)
         assertEquals(0.0, num("-Infinity"), 0.0)
         assertEquals(0.0, num("1e400"), 0.0)
-        assertEquals(1e12, num("99999999999999"), 0.0)       // capped at 1 lakh crore
-        assertEquals(99.0, num("९९"), 0.0)                     // Devanagari digits
-        assertEquals(42.5, num("૪૨.૫"), 0.0)                   // Gujarati
-        assertEquals(7.0, num("௭"), 0.0)                       // Tamil
+        assertEquals(1e12, num("99999999999999"), 0.0) // capped at 1 lakh crore
+        assertEquals(99.0, num("९९"), 0.0) // Devanagari digits
+        assertEquals(42.5, num("૪૨.૫"), 0.0) // Gujarati
+        assertEquals(7.0, num("௭"), 0.0) // Tamil
         assertEquals(0.0, num(""), 0.0)
         assertEquals(0.0, num("."), 0.0)
         assertEquals(-5.0, num("-5"), 0.0)
@@ -47,7 +49,13 @@ class EdgeInputTest {
 
     @Test fun billLinesAddUpToTheTotal() {
         val i = Item(storeId = Db.storeId, name = "Loose dal", gst = 5.0).also { Db.saveItem(it) }
-        val e = Entry(type = EntryType.SALE, lines = (1..7).map { EntryLine(i.id, i.name, 3.333, 12.345, 5.0, "KG", discPct = 7.5) })
+        val e =
+            Entry(
+                type = EntryType.SALE,
+                lines = (1..7).map {
+                    EntryLine(i.id, i.name, 3.333, 12.345, 5.0, "KG", discPct = 7.5)
+                },
+            )
         // What the customer sees: each line rounded to paise, and the total equals the sum of the printed numbers.
         assertEquals(e.lines.sumOf { it.amount } + e.lines.sumOf { it.tax }, e.billTotal, 1e-9)
         e.lines.forEach { l -> assertEquals(l.amount, Math.round(l.amount * 100) / 100.0, 1e-12) }
@@ -56,8 +64,15 @@ class EdgeInputTest {
     @Test fun tallyXmlSurvivesPastedControlCharacters() {
         val p = Party(name = "Ravi\u0001 & Sons <Ltd>\u0007 \"Q\"").also { Db.saveParty(it) }
         val i = Item(storeId = Db.storeId, name = "Rice\u000B 'Gold'").also { Db.saveItem(it) }
-        Db.saveEntry(Entry(type = EntryType.SALE, storeId = Db.storeId, partyId = p.id, lines = listOf(EntryLine(i.id, i.name, 1.0, 10.0, 0.0, "PCS")),
-            remark = "line1\nline2\u0000"))
+        Db.saveEntry(
+            Entry(
+                type = EntryType.SALE,
+                storeId = Db.storeId,
+                partyId = p.id,
+                lines = listOf(EntryLine(i.id, i.name, 1.0, 10.0, 0.0, "PCS")),
+                remark = "line1\nline2\u0000",
+            ),
+        )
         val vs = TallyExport.vouchers(Db.entries.toList())
         val f = DocumentBuilderFactory.newInstance().newDocumentBuilder()
         f.parse(TallyExport.vouchersXml(vs).byteInputStream(Charsets.UTF_8))
@@ -75,7 +90,8 @@ class EdgeInputTest {
     }
 
     @Test fun reversedCustomDatesStillWork() {
-        val a = System.currentTimeMillis() - 10 * 86_400_000L; val b = System.currentTimeMillis()
+        val a = System.currentTimeMillis() - 10 * 86_400_000L
+        val b = System.currentTimeMillis()
         val r = Period.CUSTOM.range(b, a)
         assertTrue(r.first <= r.last)
         assertTrue(a in r && b in r)
@@ -83,8 +99,18 @@ class EdgeInputTest {
 
     @Test fun brokenBackupsAreRefusedAndDataStays() {
         Db.saveItem(Item(storeId = Db.storeId, name = "Keep me"))
-        listOf("", "not json", "{}", "{\"items\":5}", "[1,2,3]", "{\"stores\":[],\"items\":[{\"id\":\"x\",\"qty\":\"lots\"}]}".take(10)).forEach { bad ->
-            try { Db.restore(bad); if (bad.startsWith("{\"stores\"")) Unit } catch (_: Exception) { }
+        listOf(
+            "",
+            "not json",
+            "{}",
+            "{\"items\":5}",
+            "[1,2,3]",
+            "{\"stores\":[],\"items\":[{\"id\":\"x\",\"qty\":\"lots\"}]}".take(10),
+        ).forEach { bad ->
+            try {
+                Db.restore(bad)
+                if (bad.startsWith("{\"stores\"")) Unit
+            } catch (_: Exception) { }
             assertTrue("data lost after restoring '$bad'", Db.items.any { it.name == "Keep me" })
         }
     }
@@ -93,13 +119,23 @@ class EdgeInputTest {
         val i = Item(storeId = Db.storeId, name = "Rice", openingStock = 10.0).also { Db.saveItem(it) }
         val j = Item(storeId = Db.storeId, name = "Dal", openingStock = 10.0).also { Db.saveItem(it) }
         val p = Party(name = "Ravi").also { Db.saveParty(it) }
-        Db.saveEntry(Entry(type = EntryType.SALE, storeId = Db.storeId, partyId = p.id, lines = listOf(EntryLine(i.id, "Rice", 1.0, 10.0, 0.0, "PCS"), EntryLine(j.id, "Dal", 1.0, 5.0, 0.0, "PCS"))))
+        Db.saveEntry(
+            Entry(
+                type = EntryType.SALE,
+                storeId = Db.storeId,
+                partyId = p.id,
+                lines = listOf(
+                    EntryLine(i.id, "Rice", 1.0, 10.0, 0.0, "PCS"),
+                    EntryLine(j.id, "Dal", 1.0, 5.0, 0.0, "PCS"),
+                ),
+            ),
+        )
         Db.deleteItem(i.id)
-        assertEquals(5.0, Db.partyBalance(Db.party(p.id)!!), 1e-9)            // the bill keeps only Dal
+        assertEquals(5.0, Db.partyBalance(Db.party(p.id)!!), 1e-9) // the bill keeps only Dal
         Db.deleteParty(p.id)
         assertTrue(Db.entries.none { it.partyId == p.id })
-        assertTrue(Db.recycleBin().isNotEmpty())                              // the bill is in the recycle bin
-        assertFalse(Db.restoreDeleted(Db.recycleBin().first()))               // …but can't come back without its party
+        assertTrue(Db.recycleBin().isNotEmpty()) // the bill is in the recycle bin
+        assertFalse(Db.restoreDeleted(Db.recycleBin().first())) // …but can't come back without its party
         assertEquals(0.0, Books.trialBalance().sumOf { it.amount }, 0.01)
     }
 }

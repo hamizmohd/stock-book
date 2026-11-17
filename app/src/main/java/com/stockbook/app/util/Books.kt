@@ -13,7 +13,14 @@ object Books {
     const val OPENING_STOCK = "Opening Stock"
     const val CASH = "Cash"
 
-    data class Posting(val date: Long, val no: String, val type: String, val narration: String, val ledger: String, val amount: Double) // + Dr, - Cr
+    data class Posting(
+        val date: Long,
+        val no: String,
+        val type: String,
+        val narration: String,
+        val ledger: String,
+        val amount: Double,
+    ) // + Dr, - Cr
     data class Bal(val ledger: String, val group: String, val amount: Double) // + Dr, - Cr
 
     private fun accountLedger(a: Account) = if (a.type == AccountType.CASH) CASH else a.name
@@ -39,15 +46,27 @@ object Books {
         val party = Db.parties.firstOrNull { it.name == ledger }
         return when {
             party != null -> if (party.type == PartyType.SUPPLIER) "Sundry Creditors" else "Sundry Debtors"
+
             ledger == CASH -> "Cash-in-Hand"
+
             Db.accounts.any { it.type == AccountType.BANK && it.name == ledger } -> "Bank Accounts"
+
             ledger == CAPITAL -> "Capital Account"
+
             ledger == OPENING_STOCK -> "Stock-in-Hand"
+
             ledger == TallyExport.SALES -> "Sales Accounts"
+
             ledger == TallyExport.PURCHASE -> "Purchase Accounts"
+
             ledger.startsWith("Output ") || ledger.startsWith("Input ") -> "Duties & Taxes"
+
             ledger == TallyExport.ROUND -> "Indirect Expenses"
-            Db.entries.any { it.type == EntryType.INCOME && it.category.ifBlank { "Other Income" } == ledger } -> "Indirect Incomes"
+
+            Db.entries.any {
+                it.type == EntryType.INCOME && it.category.ifBlank { "Other Income" } == ledger
+            } -> "Indirect Incomes"
+
             else -> "Indirect Expenses"
         }
     }
@@ -58,15 +77,23 @@ object Books {
 
     /** Value of the stock in hand today at average purchase cost. */
     fun closingStock(): Double {
-        val st = Db.stockMap(); val avg = Db.avgCostMap()
+        val st = Db.stockMap()
+        val avg = Db.avgCostMap()
         return Db.items.sumOf { (st[it.id] ?: 0.0).coerceAtLeast(0.0) * (avg[it.id] ?: it.purchasePrice) }
     }
 
-    private val NOMINAL = setOf("Sales Accounts", "Purchase Accounts", "Indirect Expenses", "Indirect Incomes", "Stock-in-Hand")
+    private val NOMINAL =
+        setOf("Sales Accounts", "Purchase Accounts", "Indirect Expenses", "Indirect Incomes", "Stock-in-Hand")
 
     data class Pnl(
-        val openingStock: Double, val purchases: Double, val sales: Double, val closingStock: Double, val grossProfit: Double,
-        val incomes: List<Pair<String, Double>>, val expenses: List<Pair<String, Double>>, val netProfit: Double,
+        val openingStock: Double,
+        val purchases: Double,
+        val sales: Double,
+        val closingStock: Double,
+        val grossProfit: Double,
+        val incomes: List<Pair<String, Double>>,
+        val expenses: List<Pair<String, Double>>,
+        val netProfit: Double,
     )
 
     fun profitAndLoss(): Pnl {
@@ -78,7 +105,16 @@ object Books {
         val gross = sales + closing - open - purchases
         val inc = tb.filter { it.group == "Indirect Incomes" }.map { it.ledger to -it.amount }
         val exp = tb.filter { it.group == "Indirect Expenses" }.map { it.ledger to it.amount }
-        return Pnl(open, purchases, sales, closing, gross, inc, exp, gross + inc.sumOf { it.second } - exp.sumOf { it.second })
+        return Pnl(
+            open,
+            purchases,
+            sales,
+            closing,
+            gross,
+            inc,
+            exp,
+            gross + inc.sumOf { it.second } - exp.sumOf { it.second },
+        )
     }
 
     data class Sheet(val liabilities: List<Pair<String, Double>>, val assets: List<Pair<String, Double>>) {
@@ -95,13 +131,20 @@ object Books {
         val assets = mutableListOf<Pair<String, Double>>()
         liab += "Capital (opening)" to capital
         liab += (if (pnl.netProfit >= 0) "Add: Net Profit" else "Less: Net Loss") to pnl.netProfit
-        fun groupSum(g: String, dr: Boolean) = real.filter { it.group == g && (it.amount > 0) == dr }.sumOf { abs(it.amount) }
+        fun groupSum(g: String, dr: Boolean) =
+            real.filter { it.group == g && (it.amount > 0) == dr }.sumOf { abs(it.amount) }
         groupSum("Sundry Creditors", false).takeIf { it > 0.004 }?.let { liab += "Sundry Creditors (to pay)" to it }
         groupSum("Sundry Debtors", false).takeIf { it > 0.004 }?.let { liab += "Advances from customers" to it }
         val taxNet = real.filter { it.group == "Duties & Taxes" }.sumOf { it.amount }
         if (taxNet < -0.004) liab += "GST payable" to -taxNet
-        real.filter { it.group == "Bank Accounts" && it.amount < 0 }.forEach { liab += "${it.ledger} (overdraft)" to -it.amount }
-        real.filter { it.group == "Cash-in-Hand" || (it.group == "Bank Accounts" && it.amount > 0) }.forEach { assets += it.ledger to it.amount }
+        real.filter { it.group == "Bank Accounts" && it.amount < 0 }.forEach {
+            liab +=
+                "${it.ledger} (overdraft)" to -it.amount
+        }
+        real.filter { it.group == "Cash-in-Hand" || (it.group == "Bank Accounts" && it.amount > 0) }.forEach {
+            assets +=
+                it.ledger to it.amount
+        }
         groupSum("Sundry Debtors", true).takeIf { it > 0.004 }?.let { assets += "Sundry Debtors (to receive)" to it }
         groupSum("Sundry Creditors", true).takeIf { it > 0.004 }?.let { assets += "Advances to suppliers" to it }
         if (taxNet > 0.004) assets += "GST input credit" to taxNet
@@ -114,7 +157,10 @@ object Books {
         val ps = postings().filter { it.ledger == name }
         val opening = ps.filter { range != null && it.date < range.first }.sumOf { it.amount }
         var run = opening
-        val rows = ps.filter { range == null || it.date in range }.map { run += it.amount; it to run }
+        val rows = ps.filter { range == null || it.date in range }.map {
+            run += it.amount
+            it to run
+        }
         return opening to rows
     }
 
