@@ -1,6 +1,7 @@
 package com.stockbook.app
 
 import com.stockbook.app.data.*
+import com.stockbook.app.data.sync.HybridClock
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -29,13 +30,13 @@ class SyncClockTest {
     }
 
     @After fun tearDown() {
-        Db.wallClock = { System.currentTimeMillis() }
+        Db.hybridClock = HybridClock { System.currentTimeMillis() }
     }
 
     /** Switch to a phone (as if it had just been restarted); its clock is [offset] away from the real time. */
     private fun phone(dir: File, offset: Long) {
         Db.flush()
-        Db.wallClock = { real + tick + offset }
+        Db.hybridClock = HybridClock { real + tick + offset }
         Db.reopen(dir)
     }
 
@@ -265,7 +266,9 @@ class SyncClockTest {
         val before = nextStamp()
 
         // A phone set a year ahead, and a damaged or hostile one at the very top of the range.
-        for (at in listOf(real + oneYear, Long.MAX_VALUE, Long.MAX_VALUE - 1, real + Db.MAX_AHEAD_MS + 60_000)) {
+        val justPastLimit = real + HybridClock.MAX_AHEAD_MS + 60_000
+        val tooFarAhead = listOf(real + oneYear, Long.MAX_VALUE, Long.MAX_VALUE - 1, justPastLimit)
+        for (at in tooFarAhead) {
             assertEquals(0, Db.applyChanges(put(ravi.copy(phone = "from the future"), at)))
             assertEquals("the record is counted as skipped", 1, Db.skippedFuture)
             assertEquals("old", Db.party("p1")!!.phone)

@@ -167,7 +167,7 @@ object Sync {
 
     // ---------- other phones ----------
 
-    /** [skipped]: records from the other phone ignored because they were dated too far ahead ([Db.MAX_AHEAD_MS]). */
+    /** [skipped]: records from the other phone ignored because they were dated too far ahead ([com.stockbook.app.data.sync.HybridClock.MAX_AHEAD_MS]). */
     data class Outcome(val sent: Int, val received: Int, val skewMs: Long? = null, val skipped: Int = 0)
 
     /** Two-way sync with the main phone at [host]. Call off the main thread. */
