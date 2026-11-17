@@ -66,7 +66,7 @@ fun AccountsScreen(nav: NavController) {
         }
     }) { pad ->
         Column(Modifier.padding(pad)) {
-            ScrollableTabRow(tab, edgePadding = 8.dp) { tabs.forEachIndexed { i, s -> Tab(tab == i, { tab = i }, text = { Text(t(s)) }) } }
+            PrimaryScrollableTabRow(tab, edgePadding = 8.dp) { tabs.forEachIndexed { i, s -> Tab(tab == i, { tab = i }, text = { Text(t(s)) }) } }
             if (tab == 0) {
                 // On a phone the two sides are stacked; the PDF keeps the classic side-by-side layout.
                 val bs = bsNow

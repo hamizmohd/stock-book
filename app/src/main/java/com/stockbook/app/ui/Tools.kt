@@ -166,7 +166,7 @@ fun ActivityScreen(nav: NavController) {
     var q by remember { mutableStateOf("") }
     Scaffold(topBar = { BackBar(t("Activity log & recycle bin"), { nav.back() }) }) { pad ->
         Column(Modifier.padding(pad)) {
-            TabRow(tab) {
+            PrimaryTabRow(tab) {
                 Tab(tab == 0, { tab = 0 }, text = { Text(t("Activity")) })
                 Tab(tab == 1, { tab = 1 }, text = { Text(t("Recycle bin ({0})", Db.recycleBin().size)) })
             }
