@@ -3,6 +3,7 @@ package com.stockbook.app.data
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.stockbook.app.data.rules.AccessPolicy
 
 /**
  * Who is using the app right now. With no PIN and no staff, everyone is the owner.
@@ -23,38 +24,21 @@ object Session {
     val name: String get() = user?.name ?: ""
     val isOwner: Boolean get() = role == Role.OWNER
 
-    private val salesTypes = setOf(
-        EntryType.SALE,
-        EntryType.SALES_RETURN,
-        EntryType.SALES_ORDER,
-        EntryType.QUOTATION,
-        EntryType.PAYMENT_IN,
-        EntryType.DELIVERY_CHALLAN,
-    )
+    /** The rules for the logged-in role ([AccessPolicy]). */
+    val policy: AccessPolicy get() = AccessPolicy(role, name)
 
-    fun canCreate(t: EntryType): Boolean = when (role) {
-        Role.OWNER, Role.ADMIN -> true
-        Role.SALES_PURCHASE -> t != EntryType.CONTRA && t != EntryType.INCOME
-        Role.SALES -> t in salesTypes
-        Role.VIEWER -> false
-    }
+    // One-line delegates, so existing callers keep working.
+    fun canCreate(t: EntryType): Boolean = policy.canCreate(t)
 
-    /** Edit an existing entry (owner/admin any; operators only what they could create). */
-    fun canEdit(e: Entry): Boolean = when (role) {
-        Role.OWNER, Role.ADMIN -> true
-        Role.VIEWER -> false
-        else -> canCreate(e.type) && e.createdBy == name
-    }
+    fun canEdit(e: Entry): Boolean = policy.canEdit(e)
 
-    val canDelete: Boolean get() = role == Role.OWNER || role == Role.ADMIN
-    val canManageItems: Boolean get() = role == Role.OWNER || role == Role.ADMIN || role == Role.SALES_PURCHASE
-    val canManageParties: Boolean get() = role != Role.VIEWER
-    val canSeeReports: Boolean get() = role == Role.OWNER || role == Role.ADMIN
-
-    /** Purchase prices, stock value and profit. */
-    val canSeeCost: Boolean get() = role == Role.OWNER || role == Role.ADMIN || role == Role.SALES_PURCHASE
-    val canSeeMoney: Boolean get() = role == Role.OWNER || role == Role.ADMIN
-    val canSettings: Boolean get() = role == Role.OWNER
+    val canDelete: Boolean get() = policy.canDelete
+    val canManageItems: Boolean get() = policy.canManageItems
+    val canManageParties: Boolean get() = policy.canManageParties
+    val canSeeReports: Boolean get() = policy.canSeeReports
+    val canSeeCost: Boolean get() = policy.canSeeCost
+    val canSeeMoney: Boolean get() = policy.canSeeMoney
+    val canSettings: Boolean get() = policy.canSettings
 
     /** The app needs the lock screen when the owner set a PIN or any staff exist. */
     val lockEnabled: Boolean get() = Db.settings.pin.isNotEmpty() || Db.staff.isNotEmpty()

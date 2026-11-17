@@ -29,6 +29,9 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Role rules (who may create, edit, delete, see costs, reports, money, settings) moved from `Session` into the pure
+  class `data/rules/AccessPolicy.kt`; `Session` keeps who is logged in and hands out `Session.policy`. A new test
+  checks every role against every action.
 - The sync clock (stamping, observing other phones' stamps, the two-day limit) moved out of `Db` into
   `data/sync/HybridClock.kt`, with its own tests; tests fake a phone's clock with `HybridClock { ... }`.
 - Build: Android Gradle plugin 9.5.1, Gradle 9.9.1, Kotlin 2.4.21, compile and target SDK 37, Compose BOM 2026.09.00,

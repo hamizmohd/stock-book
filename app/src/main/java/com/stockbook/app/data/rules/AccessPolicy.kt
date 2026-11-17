@@ -1,0 +1,50 @@
+package com.stockbook.app.data.rules
+
+import com.stockbook.app.data.Entry
+import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.Role
+
+/**
+ * What a role may do: pure rules, with no idea who is logged in or how the app looks. [Session] holds who is
+ * logged in and hands out the matching policy; the data layer and the screens ask the policy.
+ *
+ * [userName] is the logged-in staff member's name: operators may edit only the entries they made.
+ */
+class AccessPolicy(val role: Role, val userName: String = "") {
+    /** Create a new entry of type [t]. */
+    fun canCreate(t: EntryType): Boolean = when (role) {
+        Role.OWNER, Role.ADMIN -> true
+        Role.SALES_PURCHASE -> t != EntryType.CONTRA && t != EntryType.INCOME
+        Role.SALES -> t in SALES_TYPES
+        Role.VIEWER -> false
+    }
+
+    /** Edit an existing entry (owner/admin any; operators only what they could create and made themselves). */
+    fun canEdit(e: Entry): Boolean = when (role) {
+        Role.OWNER, Role.ADMIN -> true
+        Role.VIEWER -> false
+        else -> canCreate(e.type) && e.createdBy == userName
+    }
+
+    val canDelete: Boolean get() = role == Role.OWNER || role == Role.ADMIN
+    val canManageItems: Boolean get() = role == Role.OWNER || role == Role.ADMIN || role == Role.SALES_PURCHASE
+    val canManageParties: Boolean get() = role != Role.VIEWER
+    val canSeeReports: Boolean get() = role == Role.OWNER || role == Role.ADMIN
+
+    /** Purchase prices, stock value and profit. */
+    val canSeeCost: Boolean get() = role == Role.OWNER || role == Role.ADMIN || role == Role.SALES_PURCHASE
+    val canSeeMoney: Boolean get() = role == Role.OWNER || role == Role.ADMIN
+    val canSettings: Boolean get() = role == Role.OWNER
+
+    companion object {
+        /** The entry types a sales operator may make. */
+        val SALES_TYPES = setOf(
+            EntryType.SALE,
+            EntryType.SALES_RETURN,
+            EntryType.SALES_ORDER,
+            EntryType.QUOTATION,
+            EntryType.PAYMENT_IN,
+            EntryType.DELIVERY_CHALLAN,
+        )
+    }
+}
