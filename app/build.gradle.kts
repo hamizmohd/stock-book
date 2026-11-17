@@ -1,3 +1,4 @@
+import java.lang.management.ManagementFactory
 import java.util.Properties
 
 plugins {
@@ -57,6 +58,11 @@ android {
                 it.maxHeapSize = "2g"
                 // Each test class in a fresh JVM: one heavy UI test can't starve the others of memory.
                 it.forkEvery = 1
+                // Test classes run side by side: half the CPU cores, at most 4, and no more than memory allows
+                // (each test JVM may use 2 GB; about 3 GB is left for Gradle and the system).
+                // Override with -Pstockbook.testForks=N (CI uses 2; use 1 on a machine with little memory).
+                it.maxParallelForks = providers.gradleProperty("stockbook.testForks").orNull?.toInt()
+                    ?: minOf((Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4), testForksForMemory())
             }
         }
     }
@@ -122,4 +128,11 @@ tasks.register<JavaExec>("ktlintFormat") {
     // ktlint 1.x reads files directly; this flag is needed on Java 16+.
     jvmArgs("--add-opens=java.base/java.lang=ALL-UNNAMED")
     args = listOf("-F") + ktlintSources
+}
+
+/** How many 2 GB test JVMs fit in this machine's memory, leaving about 3 GB for Gradle and the system. */
+fun testForksForMemory(): Int {
+    val os = ManagementFactory.getOperatingSystemMXBean()
+    val totalGb = (os as? com.sun.management.OperatingSystemMXBean)?.totalMemorySize?.div(1 shl 30) ?: return 1
+    return ((totalGb - 3) / 2).toInt().coerceAtLeast(1)
 }

@@ -27,6 +27,9 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
   current AndroidX libraries, Robolectric 4.18, current GitHub Actions. Android lint reports no issues.
 - Code style: ktlint (120-character lines) runs in CI; all code reformatted. Short conditions, assignments and
   if/else values the formatter had split over several lines are back on one line.
+- Unit tests run several test classes side by side (number set by CPU cores and memory, `stockbook.testForks`
+  overrides it); Gradle build cache and configuration cache are on. On a 7.7 GB PC the suite went from 10.8 to
+  about 6.7 minutes.
 - CI also builds the release APK, so a broken R8 keep rule fails CI. CONTRIBUTING.md no longer repeats its notice.
 - CI builds with JDK 21, the same version the release builds are made and tested with (it used JDK 17).
 - The ktlint setup no longer uses a Gradle feature that Gradle 10 removes.

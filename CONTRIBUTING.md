@@ -20,6 +20,23 @@ The full suite takes about 10 minutes (each test class runs in its own JVM). Whi
 gradlew.bat testDebugUnitTest --tests "com.stockbook.app.RulesAndRolesTest"
 ```
 
+## Test speed
+
+Each test class runs in its own JVM (`forkEvery = 1`, 2 GB heap), and several run side by side: half the CPU cores,
+at most 4, and no more than memory allows (2 GB per test JVM, about 3 GB kept for Gradle and the system). Override
+it with `-Pstockbook.testForks=N`; CI uses 2. In PowerShell quote it: `"-Pstockbook.testForks=1"`.
+`gradle.properties` also turns on parallel builds, the build cache and the configuration cache.
+
+Measured on the owner's PC (12 cores, 7.7 GB of memory, so 2 test JVMs), `gradlew testDebugUnitTest --rerun-tasks`:
+
+| Setting | Time |
+|---|---|
+| Before (one test class at a time) | 10.8 min |
+| 2 test JVMs side by side (three runs) | 6.9, 6.7, 6.6 min |
+| 3 test JVMs (tried, not faster: memory is the limit) | 6.9 min |
+
+On a machine with 16 GB or more, 4 test JVMs run side by side.
+
 ## Before opening a pull request
 
 - [ ] Tests pass, and a test covers the change (a bug fix gets a test that failed before the fix).

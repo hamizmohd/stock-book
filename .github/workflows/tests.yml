@@ -21,7 +21,7 @@ jobs:
       - name: Code style (ktlint)
         run: ./gradlew ktlintCheck --console=plain
       - name: Unit tests, lint, debug and release builds
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --continue --console=plain
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease -Pstockbook.testForks=2 --continue --console=plain
       - name: Keep the reports when something fails
         if: failure()
         uses: actions/upload-artifact@v7
