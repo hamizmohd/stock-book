@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import com.stockbook.app.data.ledger.Batch
+import com.stockbook.app.data.ledger.Totals
 import com.stockbook.app.data.storage.FileShopStorage
 import com.stockbook.app.data.storage.ShopStorage
 import com.stockbook.app.data.sync.HybridClock
@@ -1292,37 +1294,14 @@ object Db {
         return (partyBalance(p) + extraDue - p.creditLimit).coerceAtLeast(0.0)
     }
 
-    private val pointsMemo = Memo {
-        val m = HashMap<String, Double>()
-        val s = settings
-        entries.forEach { e ->
-            val pid = e.partyId ?: return@forEach
-            val earned =
-                when (e.type) {
-                    EntryType.SALE -> e.billTotal
-                    EntryType.SALES_RETURN -> -e.billTotal
-                    else -> 0.0
-                } *
-                    s.pointsPer100 /
-                    100.0
-            m[pid] = (m[pid] ?: 0.0) + earned - e.pointsUsed
-        }
-        m as Map<String, Double>
-    }
+    private val pointsMemo = Memo { Totals.points(entries, settings.pointsPer100) }
 
     /** Loyalty points a customer has (whole points). [except] leaves out one bill (when editing it). */
     fun points(p: Party?, except: Entry? = null): Double {
         if (p == null || !settings.loyalty) return 0.0
         var v = pointsMemo.get(rev)[p.id] ?: 0.0
         if (except != null && except.partyId == p.id) {
-            v -=
-                when (except.type) {
-                    EntryType.SALE -> except.billTotal
-                    EntryType.SALES_RETURN -> -except.billTotal
-                    else -> 0.0
-                } *
-                settings.pointsPer100 /
-                100.0
+            v -= Totals.pointsEarned(except, settings.pointsPer100)
             v += except.pointsUsed
         }
         return kotlin.math.floor(v + 1e-9).coerceAtLeast(0.0)
@@ -1330,21 +1309,7 @@ object Db {
 
     // ---------- serial numbers ----------
 
-    private val serialMemo = Memo {
-        val m = HashMap<String, LinkedHashSet<String>>()
-        entries.sortedBy { it.date }.forEach { e ->
-            val s = e.type.stockSign
-            if (s != 0) {
-                e.lines.forEach { l ->
-                    if (l.serials.isNotBlank()) {
-                        val set = m.getOrPut(l.itemId) { LinkedHashSet() }
-                        l.serialList.forEach { if (s > 0) set.add(it) else set.remove(it) }
-                    }
-                }
-            }
-        }
-        m as Map<String, Set<String>>
-    }
+    private val serialMemo = Memo { Totals.serials(entries) }
 
     /** Serial numbers / IMEIs of an item that are in stock. */
     fun serialsInStock(itemId: String): Set<String> = serialMemo.get(rev)[itemId] ?: emptySet()
@@ -1481,57 +1446,14 @@ object Db {
     fun store(id: String?): Store? = stores.firstOrNull { it.id == id }
     fun category(id: String?): Category? = categoryIndex.get(id, rev)
 
-    private val stockMemo = Memo {
-        val m = HashMap<String, Double>(items.size * 2)
-        items.forEach { m[it.id] = it.openingStock }
-        entries.forEach { e ->
-            if (e.type.stockSign != 0) {
-                e.lines.forEach { l ->
-                    m[l.itemId]?.let { m[l.itemId] = it + e.type.stockSign * l.qty }
-                }
-            }
-        }
-        m as Map<String, Double>
-    }
+    private val stockMemo = Memo { Totals.stock(items, entries) }
 
     /** Current stock for every item (primary units). Cached until the next change. */
     fun stockMap(): Map<String, Double> = stockMemo.get(rev)
 
     fun stockOf(itemId: String): Double = stockMap()[itemId] ?: 0.0
 
-    data class Batch(val name: String, val expiry: Long, val qty: Double)
-
-    private val batchMemo = Memo {
-        val qty = HashMap<String, LinkedHashMap<String, Double>>()
-        val exp = HashMap<String, HashMap<String, Long>>()
-        val tracked = items.filter { it.trackBatch || it.openingBatch.isNotBlank() }.associateBy { it.id }
-        items.forEach { item ->
-            if (item.openingStock != 0.0 || item.openingBatch.isNotBlank()) {
-                qty.getOrPut(item.id) { LinkedHashMap() }[item.openingBatch] = item.openingStock
-                exp.getOrPut(item.id) { HashMap() }[item.openingBatch] = item.openingExpiry
-            }
-        }
-        entries.forEach { e ->
-            val s = e.type.stockSign
-            if (s != 0) {
-                e.lines.forEach { l ->
-                    if (l.batch.isNotBlank() || tracked.containsKey(l.itemId)) {
-                        val q = qty.getOrPut(l.itemId) { LinkedHashMap() }
-                        val x = exp.getOrPut(l.itemId) { HashMap() }
-                        q[l.batch] = (q[l.batch] ?: 0.0) + s * l.qty
-                        if (l.expiry > 0 && (s > 0 || (x[l.batch] ?: 0L) == 0L)) x[l.batch] = l.expiry
-                    } else {
-                        val q = qty.getOrPut(l.itemId) { LinkedHashMap() }
-                        q[""] = (q[""] ?: 0.0) + s * l.qty
-                    }
-                }
-            }
-        }
-        qty.mapValues { (id, q) ->
-            q.map { Batch(it.key, exp[id]?.get(it.key) ?: 0L, it.value) }
-                .sortedWith(compareBy<Batch>({ if (it.expiry == 0L) Long.MAX_VALUE else it.expiry }, { it.name }))
-        }
-    }
+    private val batchMemo = Memo { Totals.batches(items, entries) }
 
     /** Batch-wise stock of an item, earliest expiry first (FEFO). Batches without expiry come last. */
     fun batches(item: Item): List<Batch> = batchMemo.get(rev)[item.id] ?: emptyList()
@@ -1546,43 +1468,15 @@ object Db {
 
     fun partyBalance(p: Party): Double = partyBalances()[p.id] ?: p.openingBalance
 
-    // Balances are added up in whole paise (Long), not in Double: summing thousands of amounts like 0.10 as
-    // floating point drifts (10,000 x 0.10 came to 1000.0000000001588). Every amount is first rounded to paise
-    // with the same rule the bills use.
-    private val partyMemo = Memo {
-        val m = HashMap<String, Long>()
-        parties.forEach { m[it.id] = toPaise(it.openingBalance) }
-        entries.forEach { e -> e.partyId?.let { pid -> m[pid]?.let { m[pid] = it + toPaise(e.partyDelta) } } }
-        m.mapValues { it.value / 100.0 }
-    }
+    // Added up in whole paise; see Totals.partyBalances.
+    private val partyMemo = Memo { Totals.partyBalances(parties, entries) }
 
     fun partyBalances(): Map<String, Double> = partyMemo.get(rev)
 
-    private val avgMemo = Memo { computeAvgCost() }
+    private val avgMemo = Memo { Totals.averageCost(items, entries) }
 
     /** Weighted average purchase cost per primary unit (opening stock valued at purchase price). */
     fun avgCostMap(): Map<String, Double> = avgMemo.get(rev)
-
-    private fun computeAvgCost(): Map<String, Double> {
-        val qty = HashMap<String, Double>()
-        val value = HashMap<String, Double>()
-        items.forEach {
-            qty[it.id] = it.openingStock
-            value[it.id] = it.openingStock * it.purchasePrice
-        }
-        entries.forEach { e ->
-            if (e.type == EntryType.PURCHASE) {
-                e.lines.forEach { l ->
-                    qty[l.itemId] = (qty[l.itemId] ?: 0.0) + l.qty
-                    value[l.itemId] = (value[l.itemId] ?: 0.0) + l.amount
-                }
-            }
-        }
-        return items.associate { i ->
-            val q = qty[i.id] ?: 0.0
-            i.id to if (q > 0) (value[i.id] ?: 0.0) / q else i.purchasePrice
-        }
-    }
 
     /** Gross profit on sales (minus sales returns) using average purchase cost. */
     fun profit(list: List<Entry>, avg: Map<String, Double> = avgCostMap()): Double = list.sumOf { e ->
@@ -1609,20 +1503,7 @@ object Db {
         else -> 0.0
     }
 
-    private val accountMemo = Memo {
-        val m = HashMap<String, Long>()
-        accounts.forEach { m[it.id] = toPaise(it.openingBalance) }
-        entries.forEach { e ->
-            if (e.type == EntryType.CONTRA) {
-                val moved = toPaise(e.paid)
-                m[e.accountId]?.let { m[e.accountId] = it - moved }
-                e.toAccountId?.let { to -> m[to]?.let { m[to] = it + moved } }
-            } else {
-                m[e.accountId]?.let { m[e.accountId] = it + toPaise(e.cashDelta) }
-            }
-        }
-        m.mapValues { it.value / 100.0 }
-    }
+    private val accountMemo = Memo { Totals.accountBalances(accounts, entries) }
 
     fun accountBalance(a: Account): Double = accountMemo.get(rev)[a.id] ?: a.openingBalance
 

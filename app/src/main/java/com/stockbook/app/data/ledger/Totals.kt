@@ -1,0 +1,148 @@
+package com.stockbook.app.data.ledger
+
+import com.stockbook.app.data.Account
+import com.stockbook.app.data.Entry
+import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.Item
+import com.stockbook.app.data.Party
+import com.stockbook.app.data.toPaise
+
+/** Stock of one batch of an item (empty name: stock not in any batch). */
+data class Batch(val name: String, val expiry: Long, val qty: Double)
+
+/**
+ * The shop's running totals worked out from plain lists: stock, batches, serial numbers, average cost, party and
+ * account balances, loyalty points. No state and no Android: Db caches each result until the data changes.
+ */
+object Totals {
+    /** Current stock for every item (primary units): opening stock plus every stock movement. */
+    fun stock(items: List<Item>, entries: List<Entry>): Map<String, Double> {
+        val m = HashMap<String, Double>(items.size * 2)
+        items.forEach { m[it.id] = it.openingStock }
+        entries.forEach { e ->
+            if (e.type.stockSign != 0) {
+                e.lines.forEach { l ->
+                    m[l.itemId]?.let { m[l.itemId] = it + e.type.stockSign * l.qty }
+                }
+            }
+        }
+        return m
+    }
+
+    /** Batch-wise stock per item, earliest expiry first (FEFO). Batches without expiry come last. */
+    fun batches(items: List<Item>, entries: List<Entry>): Map<String, List<Batch>> {
+        val qty = HashMap<String, LinkedHashMap<String, Double>>()
+        val exp = HashMap<String, HashMap<String, Long>>()
+        val tracked = items.filter { it.trackBatch || it.openingBatch.isNotBlank() }.associateBy { it.id }
+        items.forEach { item ->
+            if (item.openingStock != 0.0 || item.openingBatch.isNotBlank()) {
+                qty.getOrPut(item.id) { LinkedHashMap() }[item.openingBatch] = item.openingStock
+                exp.getOrPut(item.id) { HashMap() }[item.openingBatch] = item.openingExpiry
+            }
+        }
+        entries.forEach { e ->
+            val s = e.type.stockSign
+            if (s != 0) {
+                e.lines.forEach { l ->
+                    if (l.batch.isNotBlank() || tracked.containsKey(l.itemId)) {
+                        val q = qty.getOrPut(l.itemId) { LinkedHashMap() }
+                        val x = exp.getOrPut(l.itemId) { HashMap() }
+                        q[l.batch] = (q[l.batch] ?: 0.0) + s * l.qty
+                        if (l.expiry > 0 && (s > 0 || (x[l.batch] ?: 0L) == 0L)) x[l.batch] = l.expiry
+                    } else {
+                        val q = qty.getOrPut(l.itemId) { LinkedHashMap() }
+                        q[""] = (q[""] ?: 0.0) + s * l.qty
+                    }
+                }
+            }
+        }
+        return qty.mapValues { (id, q) ->
+            q.map { Batch(it.key, exp[id]?.get(it.key) ?: 0L, it.value) }
+                .sortedWith(compareBy<Batch>({ if (it.expiry == 0L) Long.MAX_VALUE else it.expiry }, { it.name }))
+        }
+    }
+
+    /** Serial numbers / IMEIs in stock per item, going through the bills in date order. */
+    fun serials(entries: List<Entry>): Map<String, Set<String>> {
+        val m = HashMap<String, LinkedHashSet<String>>()
+        entries.sortedBy { it.date }.forEach { e ->
+            val s = e.type.stockSign
+            if (s != 0) {
+                e.lines.forEach { l ->
+                    if (l.serials.isNotBlank()) {
+                        val set = m.getOrPut(l.itemId) { LinkedHashSet() }
+                        l.serialList.forEach { if (s > 0) set.add(it) else set.remove(it) }
+                    }
+                }
+            }
+        }
+        return m
+    }
+
+    /** Weighted average purchase cost per primary unit (opening stock valued at purchase price). */
+    fun averageCost(items: List<Item>, entries: List<Entry>): Map<String, Double> {
+        val qty = HashMap<String, Double>()
+        val value = HashMap<String, Double>()
+        items.forEach {
+            qty[it.id] = it.openingStock
+            value[it.id] = it.openingStock * it.purchasePrice
+        }
+        entries.forEach { e ->
+            if (e.type == EntryType.PURCHASE) {
+                e.lines.forEach { l ->
+                    qty[l.itemId] = (qty[l.itemId] ?: 0.0) + l.qty
+                    value[l.itemId] = (value[l.itemId] ?: 0.0) + l.amount
+                }
+            }
+        }
+        return items.associate { i ->
+            val q = qty[i.id] ?: 0.0
+            i.id to if (q > 0) (value[i.id] ?: 0.0) / q else i.purchasePrice
+        }
+    }
+
+    // Balances are added up in whole paise (Long), not in Double: summing thousands of amounts like 0.10 as
+    // floating point drifts (10,000 x 0.10 came to 1000.0000000001588). Every amount is first rounded to paise
+    // with the same rule the bills use.
+
+    /** What each party owes the shop (+) or the shop owes them (-). */
+    fun partyBalances(parties: List<Party>, entries: List<Entry>): Map<String, Double> {
+        val m = HashMap<String, Long>()
+        parties.forEach { m[it.id] = toPaise(it.openingBalance) }
+        entries.forEach { e -> e.partyId?.let { pid -> m[pid]?.let { m[pid] = it + toPaise(e.partyDelta) } } }
+        return m.mapValues { it.value / 100.0 }
+    }
+
+    /** Money in each cash or bank account. */
+    fun accountBalances(accounts: List<Account>, entries: List<Entry>): Map<String, Double> {
+        val m = HashMap<String, Long>()
+        accounts.forEach { m[it.id] = toPaise(it.openingBalance) }
+        entries.forEach { e ->
+            if (e.type == EntryType.CONTRA) {
+                val moved = toPaise(e.paid)
+                m[e.accountId]?.let { m[e.accountId] = it - moved }
+                e.toAccountId?.let { to -> m[to]?.let { m[to] = it + moved } }
+            } else {
+                m[e.accountId]?.let { m[e.accountId] = it + toPaise(e.cashDelta) }
+            }
+        }
+        return m.mapValues { it.value / 100.0 }
+    }
+
+    /** Points earned on one bill: [pointsPer100] per ₹100 of sales, taken back on sales returns. */
+    fun pointsEarned(e: Entry, pointsPer100: Double): Double = when (e.type) {
+        EntryType.SALE -> e.billTotal
+        EntryType.SALES_RETURN -> -e.billTotal
+        else -> 0.0
+    } * pointsPer100 / 100.0
+
+    /** Loyalty points per party before rounding: earned minus used. */
+    fun points(entries: List<Entry>, pointsPer100: Double): Map<String, Double> {
+        val m = HashMap<String, Double>()
+        entries.forEach { e ->
+            val pid = e.partyId ?: return@forEach
+            m[pid] = (m[pid] ?: 0.0) + pointsEarned(e, pointsPer100) - e.pointsUsed
+        }
+        return m
+    }
+}
