@@ -76,11 +76,14 @@ val CardGray = Color(0xFFF4F6F9)
 
 /** Neutral grey for unselected pills. */
 val ChipGray = Color(0xFFEEF0F3)
-val InGreen = Color(0xFF0E9F6E)
+
+// Money in / out and warnings are read as text, so they meet WCAG's 4.5:1 contrast on white and on CardGray
+// (AccessibilityTest checks it). The earlier, lighter shades were 3.4:1 (green), 4.4:1 (red on grey) and 3.5:1 (amber).
+val InGreen = Color(0xFF047857)
 val InGreenSoft = Color(0xFFE3F6EE)
-val OutRed = Color(0xFFE02424)
+val OutRed = Color(0xFFC81E1E)
 val OutRedSoft = Color(0xFFFDE8E8)
-val Amber = Color(0xFFC27803)
+val Amber = Color(0xFFB45309)
 
 /** Screen background. */
 val Surface2 = Color.White

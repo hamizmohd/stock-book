@@ -5,6 +5,10 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 ## Unreleased
 
 ### Fixed
+- Accessibility: money-in green, money-out red and warning amber were too light to read easily (3.4:1, 4.4:1 on grey,
+  3.5:1); they are now darker shades that meet WCAG's 4.5:1. The floating "Add Item" / "Add Party" / "New Entry"
+  button always has a label for TalkBack. `AccessibilityTest` checks that every button on the five main screens
+  has a label (also at 200% font size) and that every text colour meets 4.5:1.
 - "Get import template" (Items menu) could close the app if sharing the file failed.
 - Sync: a phone whose clock was wrong could overwrite newer edits. Phones now use a hybrid logical clock, so an edit
   made after a sync is always newer than what that sync delivered.
