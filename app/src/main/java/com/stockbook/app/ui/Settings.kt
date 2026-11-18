@@ -661,6 +661,8 @@ private fun BackupPasswordDialog(onDismiss: () -> Unit) {
                 enabled = pw.length >= BackupCrypto.MIN_PASSWORD && pw == again,
                 onClick = {
                     Db.updateSettings { it.copy(backupKey = BackupCrypto.newStoredKey(pw)) }
+                    // The data file on this phone is encrypted too, under the same password (see Db.setDataEncryption).
+                    Db.setDataEncryption(true)
                     toast(ctx, t("Backup password set"))
                     onDismiss()
                 },
@@ -671,6 +673,7 @@ private fun BackupPasswordDialog(onDismiss: () -> Unit) {
                 if (hasKey) {
                     TextButton(onClick = {
                         Db.updateSettings { it.copy(backupKey = "") }
+                        Db.setDataEncryption(false)
                         toast(ctx, t("Backup password removed"))
                         onDismiss()
                     }) { Text(t("Remove password")) }

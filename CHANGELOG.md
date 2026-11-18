@@ -13,6 +13,11 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - A save refused by the data layer (staff role, last store, missing store) no longer reports "Saved".
 
 ### Added
+- While a backup password is set, the data file and journal on the phone are encrypted too (AES-256-GCM,
+  `stockbook.enc`). The data key is locked by the phone's Android Keystore (opens without asking) and by the backup
+  password, so after a Google restore or phone transfer the new phone opens the shop once the password is typed.
+  Switching on or off writes the new files and reads them back before the old ones are deleted. Without a backup
+  password nothing changes.
 - Backup password (Settings → Backup password): backup files, automatic and shared, are locked with AES-256-GCM
   and a PBKDF2 key; restoring one asks for the password and says plainly when it is wrong. Older backups without a
   password still restore. The phone keeps only the derived key (in the settings, which travel inside the locked

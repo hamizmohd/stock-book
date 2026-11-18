@@ -133,6 +133,8 @@ object AutoBackup {
         } else {
             Db.restore(bytes.toString(Charsets.UTF_8))
         }
+        // The restored settings say whether the data file should be encrypted (a backup password came with it).
+        Db.setDataEncryption(Db.settings.backupKey.isNotBlank())
     }
 
     /** Backups on this phone, newest first. */

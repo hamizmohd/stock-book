@@ -3,5 +3,8 @@
 <full-backup-content>
     <include domain="file" path="stockbook.json" />
     <include domain="file" path="stockbook.log" />
+        <include domain="file" path="stockbook.enc" />
+        <include domain="file" path="stockbook.enc.log" />
+        <include domain="file" path="stockbook.key" />
     <include domain="file" path="images/" />
 </full-backup-content>
