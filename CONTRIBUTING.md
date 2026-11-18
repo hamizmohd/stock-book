@@ -43,6 +43,12 @@ its own. Add any new test with a time limit on multi-threaded work to `timingTes
 If it still fails on time, check free memory: an old Gradle daemon can hold gigabytes for hours. `gradlew --stop`
 freed enough on the owner's PC to take "opening a year of data" from 5.3 s to 0.9 s.
 
+## Test coverage
+
+Kover measures which lines the unit tests run. `gradlew koverHtmlReportDebug` writes the report to
+`app/build/reports/kover/htmlDebug/index.html`; `gradlew koverVerifyDebug` fails if line coverage drops below 81%
+(it was 82.2% when the gate was set). CI runs the gate and keeps the report. Raise the gate when coverage goes up.
+
 ## Before opening a pull request
 
 - [ ] Tests pass, and a test covers the change (a bug fix gets a test that failed before the fix).
