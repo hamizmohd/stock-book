@@ -1,7 +1,21 @@
 # Stock Book
 
+[![Tests](https://github.com/hamizmohd/stock-book/actions/workflows/tests.yml/badge.svg)](https://github.com/hamizmohd/stock-book/actions/workflows/tests.yml)
+![Line coverage 82%](https://img.shields.io/badge/line%20coverage-82%25-brightgreen)
+![License: proprietary](https://img.shields.io/badge/license-proprietary-lightgrey)
+
 Offline stock register / inventory app for Android (Kotlin + Jetpack Compose).
 All data is stored on the phone in one JSON file; there is no server or login.
+
+<p>
+  <img src="publish/store/screenshot_1_stock.png" alt="Stock screen" width="200">
+  <img src="publish/store/screenshot_2_bill.png" alt="A bill" width="200">
+  <img src="publish/store/screenshot_4_reports.png" alt="Reports screen" width="200">
+  <img src="publish/store/screenshot_7_hindi.png" alt="The app in Hindi" width="200">
+</p>
+
+The coverage badge is a fixed image (shields.io can't read a private repository): update the number when
+`gradlew koverVerifyDebug` reports a new figure.
 
 ## Open and edit in VS Code
 
