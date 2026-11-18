@@ -22,20 +22,19 @@ Stock Book keeps a shop's books on the owner's phone. There is no server and no 
 | Someone between the two phones catches a proof and guesses the pairing code offline | 10-character code (about 2^50 codes, 10,000 PBKDF2 rounds each, about 10^19 hash computations); phones on the old 6-digit protocol are refused |
 | A hostile statement file or sync peer exhausts memory | Size limits on frames and on unpacked data; XML external entities are disabled |
 | A backup file shared over WhatsApp or Drive is read by someone else | With a backup password (Settings → Backup password) every backup is AES-256-GCM with a PBKDF2 key (100,000 rounds); a wrong password or a damaged file is refused |
+| Someone copies the data file off the phone (rooted phone, device backup) | While a backup password is set, `stockbook.enc` and its journal are AES-256-GCM under a random data key; the key is locked by the phone's Android Keystore and by the backup password, so a new phone (Google restore) opens it after the password is typed once |
 | A crafted CSV export runs formulas in Excel | Cells starting with `= + - @` are neutralised |
 
 ### What is not protected (known limits)
 
-- **The data file is not encrypted.** `stockbook.json` and `stockbook.log` are plain text. They sit in app-private
-  storage, which other apps cannot read on a normal phone, but anyone with a rooted phone or a device backup can
-  read the books. Backups are plain text too unless the owner sets a backup password; backups made before that
-  stay readable.
+- **Without a backup password nothing is encrypted.** `stockbook.json`, `stockbook.log` and backups are then plain
+  text in app-private storage, which other apps cannot read on a normal phone. Backups made before a password was
+  set stay readable. Encryption is tied to the backup password so that a shop moved to a new phone (Google restore,
+  phone transfer) can always be opened: a key locked only to the old phone would lose the data.
+- **A forgotten backup password** can't be recovered. The new-phone screen keeps the locked files and can start
+  empty, so the owner can restore a Stock Book backup file instead.
 - **A 4-digit PIN is a lock, not encryption.** With a copy of the data, all 10,000 PINs can be tried on a computer.
 - **Phones trust each other after pairing.** A paired phone can send any change, including deletes.
 - **Clocks.** Edits made on two phones between syncs are settled by each phone's clock. The sync screen warns when
   the clocks differ by more than a minute.
 - **No remote wipe or remote lock.**
-
-### Planned
-
-- Encrypt the data file and journal with a key held in Android Keystore.

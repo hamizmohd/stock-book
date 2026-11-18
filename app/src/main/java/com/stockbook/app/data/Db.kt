@@ -9,9 +9,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.stockbook.app.data.ledger.Batch
 import com.stockbook.app.data.ledger.Totals
+import com.stockbook.app.data.storage.DataKeyFile
+import com.stockbook.app.data.storage.EncryptedShopStorage
 import com.stockbook.app.data.storage.FileShopStorage
 import com.stockbook.app.data.storage.ShopStorage
 import com.stockbook.app.data.sync.HybridClock
+import com.stockbook.app.util.DataCrypto
+import com.stockbook.app.util.DeviceKey
 import com.stockbook.app.util.Pins
 import com.stockbook.app.util.dateStr
 import com.stockbook.app.util.money
@@ -35,6 +39,87 @@ object Db {
     /** Where the data is kept (files on the phone; memory in some tests). Set when the data is opened. */
     private var storage: ShopStorage? = null
 
+    /**
+     * This phone's own key (Android Keystore), which locks the data file's key while the data is encrypted. Null in
+     * tests that don't test encryption: the data then stays in plain files.
+     */
+    var deviceKey: DeviceKey? = null
+
+    /** Set when the data on this phone is encrypted but its key is locked to another phone: ask the backup password. */
+    var lockedDir by mutableStateOf<File?>(null)
+
+    /**
+     * The storage in [dir]: encrypted files if a key file is there (the owner set a backup password), else the plain
+     * files. Null if the data is encrypted and this phone can't open it: it came from another phone (Google restore,
+     * phone transfer) and the backup password is needed once ([unlockData]).
+     */
+    fun storageFor(dir: File): ShopStorage? {
+        val keyFile = DataKeyFile(dir)
+        if (!keyFile.exists()) return FileShopStorage(dir)
+        val key = deviceKey?.let { keyFile.openOnThisPhone(it) } ?: return null
+        // Plain files left by a switch that was cut short: the encrypted copy was complete before the key file was
+        // written, so they are no longer needed.
+        FileShopStorage(dir).takeIf { it.hasData() }?.deleteFiles()
+        return EncryptedShopStorage(dir, key)
+    }
+
+    /** Opens encrypted data with the backup password and locks its key to this phone too. Null if the password is wrong. */
+    fun unlockData(dir: File, password: String): ShopStorage? {
+        val keyFile = DataKeyFile(dir)
+        val key = keyFile.openWithPassword(password) ?: return null
+        deviceKey?.let { keyFile.lockToThisPhone(key, it) }
+        return EncryptedShopStorage(dir, key)
+    }
+
+    /**
+     * Encrypts the data file under the backup password ([on]) or puts it back in plain files. The new files are
+     * written and read back before the old ones are deleted, so a failure leaves the data where it was. With a new
+     * password the data key stays and only the key file changes. Returns false if nothing could be done.
+     */
+    fun setDataEncryption(on: Boolean): Boolean {
+        val cur = storage ?: return false
+        val device = deviceKey ?: return false
+        val keyFile = DataKeyFile(cur.dir)
+        return runCatching {
+            flush()
+            if (on) {
+                val backupKey = settings.backupKey
+                require(backupKey.isNotBlank()) { "no backup password" }
+                if (cur is EncryptedShopStorage) {
+                    keyFile.write(cur.dataKey, device, backupKey)
+                } else {
+                    val enc = EncryptedShopStorage(cur.dir, DataCrypto.newKey())
+                    moveTo(enc)
+                    keyFile.write(enc.dataKey, device, backupKey)
+                    check(keyFile.openOnThisPhone(device)?.contentEquals(enc.dataKey) == true) { "key file unreadable" }
+                    storage = enc
+                    (cur as? FileShopStorage)?.deleteFiles()
+                }
+            } else if (cur is EncryptedShopStorage) {
+                val plain = FileShopStorage(cur.dir)
+                moveTo(plain)
+                storage = plain
+                keyFile.delete()
+                cur.deleteFiles()
+            }
+            journalLines = 0
+            true
+        }.getOrElse {
+            runCatching { Log.w("StockBook", "Couldn't switch data encryption; the data stays as it was", it) }
+            false
+        }
+    }
+
+    /** Writes everything in memory to [target] now, and checks it reads back the same. */
+    private fun moveTo(target: ShopStorage) {
+        val text = snapshotLists()()
+        var err: Throwable? = null
+        target.writeSnapshot({ text }) { err = it }
+        target.flush()
+        err?.let { throw it }
+        check(target.readSnapshot() == text) { "the new data file did not read back the same" }
+    }
+
     /** Bumped on every change; cached totals (stock, balances…) are recomputed only when it moves. */
     private var rev by mutableIntStateOf(0)
 
@@ -55,7 +140,7 @@ object Db {
         private set
 
     /** Loads synchronously (tests, small data). */
-    fun init(dir: File) = init(FileShopStorage(dir))
+    fun init(dir: File) = init(storageFor(dir) ?: error("The data is locked to another phone"))
 
     fun init(s: ShopStorage) {
         if (storage != null) return
@@ -74,7 +159,7 @@ object Db {
      * Reads and parses the data files on all CPU cores; call on a background thread.
      * If the files can't be read they are kept aside (never overwritten) and the app starts empty.
      */
-    fun read(dir: File): Loaded? = read(FileShopStorage(dir))
+    fun read(dir: File): Loaded? = storageFor(dir)?.let { read(it) }
 
     fun read(s: ShopStorage): Loaded? = try {
         load(s)
@@ -84,7 +169,8 @@ object Db {
     }
 
     /** Puts data read by [read] into memory. Call on the main thread (only swaps lists, no parsing). */
-    fun apply(dir: File, data: Loaded?, showNow: Boolean = true) = apply(FileShopStorage(dir), data, showNow)
+    fun apply(dir: File, data: Loaded?, showNow: Boolean = true) =
+        apply(storageFor(dir) ?: error("The data is locked to another phone"), data, showNow)
 
     /** As [apply], for data read from any storage. */
     @Suppress("UNCHECKED_CAST")
@@ -361,7 +447,7 @@ object Db {
     }
 
     /** Tests: forget what is in memory and load again from [dir], as after an app restart. */
-    fun reopen(dir: File) = reopen(FileShopStorage(dir))
+    fun reopen(dir: File) = reopen(storageFor(dir) ?: error("The data is locked to another phone"))
 
     /** Tests: as [reopen], from any storage. */
     fun reopen(s: ShopStorage) {

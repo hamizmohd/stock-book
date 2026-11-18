@@ -921,4 +921,11 @@ val HINDI: Map<String, String> = mapOf(
     "Remove password" to "पासवर्ड हटाएँ",
     "This backup is locked. Type its backup password." to "यह बैकअप बंद है। इसका बैकअप पासवर्ड लिखें।",
     "Wrong backup password" to "गलत बैकअप पासवर्ड",
+    "Your shop's data is locked" to "आपकी दुकान का डेटा बंद है",
+    "It was copied from another phone. Type the backup password to open it on this phone." to "यह दूसरे फ़ोन से आया है। इस फ़ोन पर खोलने के लिए बैकअप पासवर्ड लिखें।",
+    "Opening…" to "खुल रहा है…",
+    "Forgot the password?" to "पासवर्ड भूल गए?",
+    "Start without this data?" to "इस डेटा के बिना शुरू करें?",
+    "The locked data is kept on this phone, not deleted. You can start with an empty shop and restore a Stock Book backup file from Settings." to "बंद डेटा इसी फ़ोन पर रखा रहेगा, मिटाया नहीं जाएगा। आप खाली दुकान से शुरू करके सेटिंग्स से Stock Book की बैकअप फ़ाइल वापस ला सकते हैं।",
+    "Start empty" to "खाली शुरू करें",
 )

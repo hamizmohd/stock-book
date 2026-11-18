@@ -7,9 +7,9 @@ import java.util.concurrent.Executors
  * The phone's files: `stockbook.json` (snapshot) and `stockbook.log` (journal) in [dir]. Writes run one after
  * another on a single background thread, so saving never blocks the screen and never reorders lines.
  */
-class FileShopStorage(override val dir: File) : ShopStorage {
-    private val snap = File(dir, "stockbook.json")
-    private val log = File(dir, "stockbook.log")
+class FileShopStorage(override val dir: File, snapName: String = SNAPSHOT, logName: String = JOURNAL) : ShopStorage {
+    private val snap = File(dir, snapName)
+    private val log = File(dir, logName)
 
     override fun hasData() = snap.exists() || log.exists()
 
@@ -24,8 +24,8 @@ class FileShopStorage(override val dir: File) : ShopStorage {
 
     override fun keepUnreadable() {
         val tag = System.currentTimeMillis()
-        runCatching { if (snap.exists()) snap.copyTo(File(dir, "stockbook.json.unreadable-$tag")) }
-        runCatching { if (log.exists()) log.copyTo(File(dir, "stockbook.log.unreadable-$tag")) }
+        runCatching { if (snap.exists()) snap.copyTo(File(dir, "${snap.name}.unreadable-$tag")) }
+        runCatching { if (log.exists()) log.copyTo(File(dir, "${log.name}.unreadable-$tag")) }
     }
 
     override fun append(text: String, onError: (Throwable) -> Unit) {
@@ -60,8 +60,18 @@ class FileShopStorage(override val dir: File) : ShopStorage {
         io.submit { }.get()
     }
 
-    private companion object {
+    /** Deletes the two files (after their data was written somewhere else and read back). */
+    fun deleteFiles() {
+        flush()
+        snap.delete()
+        log.delete()
+    }
+
+    companion object {
+        const val SNAPSHOT = "stockbook.json"
+        const val JOURNAL = "stockbook.log"
+
         /** One writer thread for the app, as before: a reopened shop's writes queue behind the old one's. */
-        val io = Executors.newSingleThreadExecutor { r -> Thread(r, "db-writer").apply { isDaemon = true } }
+        private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "db-writer").apply { isDaemon = true } }
     }
 }

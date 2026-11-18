@@ -71,7 +71,13 @@ object BackupCrypto {
         }
     }
 
-    private fun derive(password: String, salt: ByteArray, rounds: Int): ByteArray =
+    /** The salt and the derived key in a key made by [newStoredKey]. */
+    fun keyParts(storedKey: String): Pair<ByteArray, ByteArray> {
+        val (saltB64, keyB64) = storedKey.split(':', limit = 2)
+        return Base64.getDecoder().decode(saltB64) to Base64.getDecoder().decode(keyB64)
+    }
+
+    fun derive(password: String, salt: ByteArray, rounds: Int): ByteArray =
         SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
             .generateSecret(PBEKeySpec(password.toCharArray(), salt, rounds, 256)).encoded
 }
