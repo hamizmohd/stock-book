@@ -12,6 +12,7 @@ import com.stockbook.app.data.ledger.Totals
 import com.stockbook.app.data.repo.AccountRepository
 import com.stockbook.app.data.repo.ItemRepository
 import com.stockbook.app.data.repo.SettingsRepository
+import com.stockbook.app.data.repo.StaffRepository
 import com.stockbook.app.data.storage.DataKeyFile
 import com.stockbook.app.data.storage.EncryptedShopStorage
 import com.stockbook.app.data.storage.FileShopStorage
@@ -142,6 +143,9 @@ object Db {
             save = ::save,
         )
     }
+
+    /** Staff members and their PINs (owner only). */
+    val staffRepo by lazy { StaffRepository(state, policy = { Session.policy }, refuse = ::refuse, save = ::save) }
 
     /** Saving and deleting items. */
     val itemsRepo by lazy {
@@ -1013,21 +1017,9 @@ object Db {
     /** Deletes a bank account; its entries move to Cash in Hand. The two default accounts can't be deleted. */
     fun deleteAccount(id: String): SaveResult = accountsRepo.delete(id)
 
-    fun saveStaff(s: Staff): SaveResult {
-        refuse(Session.isOwner, "save staff")?.let { return it }
-        staff.upsert(s) { it.id }
-        save()
-        return SaveResult.Ok
-    }
-    fun deleteStaff(id: String): SaveResult {
-        refuse(Session.isOwner, "delete staff")?.let { return it }
-        staff.removeAll {
-            it.id ==
-                id
-        }
-        save()
-        return SaveResult.Ok
-    }
+    fun saveStaff(s: Staff): SaveResult = staffRepo.save(s)
+
+    fun deleteStaff(id: String): SaveResult = staffRepo.delete(id)
 
     fun deleteCategory(id: String): SaveResult = itemsRepo.deleteCategory(id)
 
