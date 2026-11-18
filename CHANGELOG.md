@@ -13,6 +13,7 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - A save refused by the data layer (staff role, last store, missing store) no longer reports "Saved".
 
 ### Added
+- README: four screenshots from `publish/store/` and test, coverage and licence badges.
 - Test coverage with Kover: 82.2% of lines (79.5% of instructions, 59.7% of branches). CI fails if line coverage
   drops below 81% and keeps the HTML report.
 - While a backup password is set, the data file and journal on the phone are encrypted too (AES-256-GCM,
