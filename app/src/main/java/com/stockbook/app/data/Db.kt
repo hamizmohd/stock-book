@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.stockbook.app.data.ledger.Batch
 import com.stockbook.app.data.ledger.Totals
+import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.data.storage.DataKeyFile
 import com.stockbook.app.data.storage.EncryptedShopStorage
 import com.stockbook.app.data.storage.FileShopStorage
@@ -123,17 +124,27 @@ object Db {
     /** Bumped on every change; cached totals (stock, balances…) are recomputed only when it moves. */
     private var rev by mutableIntStateOf(0)
 
-    val stores = mutableStateListOf<Store>()
-    val categories = mutableStateListOf<Category>()
-    val items = mutableStateListOf<Item>()
-    val parties = mutableStateListOf<Party>()
-    val entries = mutableStateListOf<Entry>()
-    val accounts = mutableStateListOf<Account>()
-    val staff = mutableStateListOf<Staff>()
-    val bankLines = mutableStateListOf<BankLine>()
-    val priceLists = mutableStateListOf<PriceList>()
-    val audits = mutableStateListOf<Audit>()
-    var settings by mutableStateOf(Settings())
+    /** The shop's records in memory ([ShopState]); the properties below hand them out to existing callers. */
+    val state = ShopState()
+
+    /** Reading and changing the settings. */
+    val settingsRepo = SettingsRepository(state) { save() }
+
+    val stores: SnapshotStateList<Store> get() = state.stores
+    val categories: SnapshotStateList<Category> get() = state.categories
+    val items: SnapshotStateList<Item> get() = state.items
+    val parties: SnapshotStateList<Party> get() = state.parties
+    val entries: SnapshotStateList<Entry> get() = state.entries
+    val accounts: SnapshotStateList<Account> get() = state.accounts
+    val staff: SnapshotStateList<Staff> get() = state.staff
+    val bankLines: SnapshotStateList<BankLine> get() = state.bankLines
+    val priceLists: SnapshotStateList<PriceList> get() = state.priceLists
+    val audits: SnapshotStateList<Audit> get() = state.audits
+    var settings: Settings
+        get() = state.settings
+        set(v) {
+            state.settings = v
+        }
 
     /** True once data is in memory. The app shows a loading screen until then. */
     var ready by mutableStateOf(false)
@@ -964,12 +975,9 @@ object Db {
 
     // ---------- mutations ----------
 
-    fun updateSettings(f: (Settings) -> Settings) {
-        settings = f(settings)
-        save()
-    }
+    fun updateSettings(f: (Settings) -> Settings) = settingsRepo.update(f)
 
-    fun selectStore(id: String) = updateSettings { it.copy(currentStoreId = id) }
+    fun selectStore(id: String) = settingsRepo.selectStore(id)
 
     fun saveStore(s: Store): SaveResult {
         refuse(Session.canDelete, "save store")?.let { return it }

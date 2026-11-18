@@ -50,6 +50,8 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- The shop's lists and settings live in `data/ShopState.kt`; settings are read and changed through
+  `data/repo/SettingsRepository.kt` (first repository; `Db.settings` and `Db.updateSettings` delegate to it).
 - Stock, batches, serial numbers, average cost, party and account balances and loyalty points are worked out by
   pure functions in `data/ledger/Totals.kt` (plain lists in, a map out); `Db` only caches the results until the
   data changes. `TotalsTest` checks each one on small hand-made lists.
