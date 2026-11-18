@@ -53,7 +53,8 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - The shop's lists and settings live in `data/ShopState.kt`; settings are read and changed through
   `data/repo/SettingsRepository.kt` (first repository; `Db.settings` and `Db.updateSettings` delegate to it).
   Saving and deleting items and categories go through `data/repo/ItemRepository.kt`, accounts through
-  `AccountRepository` and staff through `StaffRepository`, each with its own tests.
+  `AccountRepository`, staff through `StaffRepository`, parties and price lists through `PartyRepository`, each
+  with its own tests.
 - Stock, batches, serial numbers, average cost, party and account balances and loyalty points are worked out by
   pure functions in `data/ledger/Totals.kt` (plain lists in, a map out); `Db` only caches the results until the
   data changes. `TotalsTest` checks each one on small hand-made lists.
