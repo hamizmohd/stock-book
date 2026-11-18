@@ -4,6 +4,7 @@ import java.util.Properties
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlinx.kover")
 }
 
 android {
@@ -102,6 +103,22 @@ dependencies {
 
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+}
+
+// ---------- test coverage (Kover) ----------
+// gradlew koverHtmlReportDebug writes app/build/reports/kover/htmlDebug/index.html. koverVerifyDebug fails if line
+// coverage drops more than one point below what it was when the gate was set (82.2% on 18 Nov 2026). Raise the
+// number when coverage goes up; never lower it to make a change pass.
+kover {
+    reports {
+        variant("debug") {
+            verify {
+                rule("Line coverage") {
+                    minBound(81)
+                }
+            }
+        }
+    }
 }
 
 // ---------- code style (ktlint) ----------
