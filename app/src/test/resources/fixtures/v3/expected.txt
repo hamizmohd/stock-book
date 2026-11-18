@@ -1,0 +1,27 @@
+stock Rice 109.750 avg 40.1567
+stock Soap -27.000 avg 0.1000
+stock Oil 7.500 avg 133.3347
+party Ravi 101.91
+party Asha -6821.55
+account Bank Account 9000.17
+account Cash in Hand -283.30
+e1 PURCHASE sub 5000.51 tax 320.03 cess 0.00 round 0.46 total 5321.00 paid 1000.00 due 4321.00
+e2 SALE sub 145.58 tax 7.92 cess 0.05 round -0.43 total 153.00 paid 50.00 due 103.00
+e3 SALES_RETURN sub 0.45 tax 0.08 cess 0.00 round 0.47 total 1.00 paid 0.00 due 1.00
+e4 PAYMENT_IN sub 0.00 tax 0.00 cess 0.00 round 0.00 total 0.00 paid 0.10 due 0.00
+e5 EXPENSE sub 0.00 tax 0.00 cess 0.00 round 0.00 total 0.00 paid 333.33 due 0.00
+e6 CONTRA sub 0.00 tax 0.00 cess 0.00 round 0.00 total 0.00 paid 0.07 due 0.00
+tb Bank Account (Bank Accounts) 9000.17
+tb Capital Account (Capital Account) -8016.99
+tb Cash (Cash-in-Hand) -283.30
+tb Input IGST (Duties & Taxes) 320.03
+tb Output CGST (Duties & Taxes) -3.92
+tb Output Cess (Duties & Taxes) -0.05
+tb Output SGST (Duties & Taxes) -3.92
+tb Rent (Indirect Expenses) 333.33
+tb Round Off (Indirect Expenses) 1.36
+tb Purchase (Purchase Accounts) 5000.51
+tb Sales (Sales Accounts) -145.01
+tb Opening Stock (Stock-in-Hand) 517.43
+tb Asha (Sundry Creditors) -6821.55
+tb Ravi (Sundry Debtors) 101.91
