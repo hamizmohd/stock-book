@@ -32,6 +32,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -153,6 +155,8 @@ fun HomeScreen(nav: NavController) {
             val fab: @Composable (String, ImageVector, () -> Unit) -> Unit = { text, icon, onClick ->
                 ExtendedFloatingActionButton(
                     onClick = onClick,
+                    // TalkBack reads this even while the button is still growing in and its text isn't shown.
+                    modifier = Modifier.semantics { contentDescription = text },
                     icon = {
                         Icon(icon, null)
                     },
