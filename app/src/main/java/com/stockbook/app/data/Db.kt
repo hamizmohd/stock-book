@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.stockbook.app.data.ledger.Batch
 import com.stockbook.app.data.ledger.Totals
+import com.stockbook.app.data.repo.ItemRepository
 import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.data.storage.DataKeyFile
 import com.stockbook.app.data.storage.EncryptedShopStorage
@@ -129,6 +130,18 @@ object Db {
 
     /** Reading and changing the settings. */
     val settingsRepo = SettingsRepository(state) { save() }
+
+    /** Saving and deleting items. */
+    val itemsRepo by lazy {
+        ItemRepository(
+            state,
+            policy = { Session.policy },
+            refuse = ::refuse,
+            photo = { File(imagesDir, "$it.jpg") },
+            afterLinesRemoved = ::unlinkOrphanBankLines,
+            save = ::save,
+        )
+    }
 
     val stores: SnapshotStateList<Store> get() = state.stores
     val categories: SnapshotStateList<Category> get() = state.categories
@@ -929,23 +942,6 @@ object Db {
         m as Map<String, List<Entry>>
     }
 
-    private fun <T> SnapshotStateList<T>.replace(v: List<T>) {
-        clear()
-        addAll(v)
-    }
-
-    private fun <T> SnapshotStateList<T>.mapInPlace(f: (T) -> T) {
-        for (i in indices) {
-            val n = f(this[i])
-            if (n !== this[i]) this[i] = n
-        }
-    }
-
-    private fun <T> SnapshotStateList<T>.upsert(v: T, id: (T) -> String) {
-        val idx = indexOfFirst { id(it) == id(v) }
-        if (idx >= 0) this[idx] = v else add(v)
-    }
-
     // ---------- who may do what ----------
 
     /**
@@ -1055,36 +1051,9 @@ object Db {
         return SaveResult.Ok
     }
 
-    fun saveItem(i: Item): SaveResult {
-        refuse(Session.canManageItems, "save item")?.let { return it }
-        items.upsert(i) { it.id }
-        // keep line names in sync with renamed items
-        val renamed = entries.any { e -> e.lines.any { it.itemId == i.id && it.name != i.name } }
-        if (renamed) {
-            entries.mapInPlace { e ->
-                if (e.lines.none { it.itemId == i.id }) {
-                    e
-                } else {
-                    e.copy(lines = e.lines.map { if (it.itemId == i.id) it.copy(name = i.name, unit = i.unit) else it })
-                }
-            }
-        }
-        save()
-        return SaveResult.Ok
-    }
+    fun saveItem(i: Item): SaveResult = itemsRepo.save(i)
 
-    fun deleteItem(id: String): SaveResult {
-        refuse(Session.canDelete, "delete item")?.let { return it }
-        items.removeAll { it.id == id }
-        File(imagesDir, "$id.jpg").delete()
-        entries.mapInPlace { e ->
-            if (e.lines.any { it.itemId == id }) e.copy(lines = e.lines.filter { it.itemId != id }) else e
-        }
-        entries.removeAll { !it.type.noItems && it.lines.isEmpty() }
-        unlinkOrphanBankLines()
-        save()
-        return SaveResult.Ok
-    }
+    fun deleteItem(id: String): SaveResult = itemsRepo.delete(id)
 
     fun saveParty(p: Party): SaveResult {
         refuse(Session.canManageParties, "save party")?.let { return it }
