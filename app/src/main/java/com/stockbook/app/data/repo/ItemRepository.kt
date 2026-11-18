@@ -1,5 +1,6 @@
 package com.stockbook.app.data.repo
 
+import com.stockbook.app.data.Category
 import com.stockbook.app.data.Item
 import com.stockbook.app.data.SaveResult
 import com.stockbook.app.data.ShopState
@@ -9,8 +10,8 @@ import com.stockbook.app.data.upsert
 import java.io.File
 
 /**
- * Items: saving and deleting them, with what that changes in bills. Categories, copying, serials and batches
- * follow in later steps.
+ * Items and their categories: saving and deleting them, with what that changes in bills. Copying, serials and
+ * batches follow in later steps.
  *
  * [refuse] turns a check that failed into the on-screen refusal (Db.refuse); [photo] is the item's photo file;
  * [afterLinesRemoved] tidies bank lines whose bill disappeared; [save] writes what changed (Db's save for now).
@@ -52,6 +53,24 @@ class ItemRepository(
         }
         state.entries.removeAll { !it.type.noItems && it.lines.isEmpty() }
         afterLinesRemoved()
+        save()
+        return SaveResult.Ok
+    }
+
+    val categories: List<Category> get() = state.categories
+
+    fun saveCategory(c: Category): SaveResult {
+        refuse(policy().canManageItems, "save category")?.let { return it }
+        state.categories.upsert(c) { it.id }
+        save()
+        return SaveResult.Ok
+    }
+
+    /** Deletes a category; its items stay, without a category. */
+    fun deleteCategory(id: String): SaveResult {
+        refuse(policy().canManageItems, "delete category")?.let { return it }
+        state.categories.removeAll { it.id == id }
+        state.items.mapInPlace { if (it.categoryId == id) it.copy(categoryId = null) else it }
         save()
         return SaveResult.Ok
     }

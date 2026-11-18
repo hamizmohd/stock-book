@@ -994,12 +994,7 @@ object Db {
         return SaveResult.Ok
     }
 
-    fun saveCategory(c: Category): SaveResult {
-        refuse(Session.canManageItems, "save category")?.let { return it }
-        categories.upsert(c) { it.id }
-        save()
-        return SaveResult.Ok
-    }
+    fun saveCategory(c: Category): SaveResult = itemsRepo.saveCategory(c)
 
     fun saveAccount(a: Account): SaveResult {
         refuse(Session.canSeeMoney, "save account")?.let { return it }
@@ -1043,13 +1038,7 @@ object Db {
         return SaveResult.Ok
     }
 
-    fun deleteCategory(id: String): SaveResult {
-        refuse(Session.canManageItems, "delete category")?.let { return it }
-        categories.removeAll { it.id == id }
-        items.mapInPlace { if (it.categoryId == id) it.copy(categoryId = null) else it }
-        save()
-        return SaveResult.Ok
-    }
+    fun deleteCategory(id: String): SaveResult = itemsRepo.deleteCategory(id)
 
     fun saveItem(i: Item): SaveResult = itemsRepo.save(i)
 
