@@ -1,0 +1,61 @@
+package com.stockbook.app.data.repo
+
+import com.stockbook.app.data.Entry
+import com.stockbook.app.data.Party
+import com.stockbook.app.data.PriceList
+import com.stockbook.app.data.SaveResult
+import com.stockbook.app.data.ShopState
+import com.stockbook.app.data.mapInPlace
+import com.stockbook.app.data.rules.AccessPolicy
+import com.stockbook.app.data.upsert
+
+/**
+ * Customers and suppliers, and the price lists they can have. Deleting a party deletes its bills too; each one is
+ * written to the activity log first ([logDeleted]) so it can be restored from the recycle bin.
+ */
+class PartyRepository(
+    private val state: ShopState,
+    private val policy: () -> AccessPolicy,
+    private val refuse: (allowed: Boolean, action: String) -> SaveResult.Denied?,
+    private val logDeleted: (bill: Entry, summary: String) -> Unit,
+    private val afterEntriesRemoved: () -> Unit,
+    private val save: () -> Unit,
+) {
+    val all: List<Party> get() = state.parties
+
+    fun save(p: Party): SaveResult {
+        refuse(policy().canManageParties, "save party")?.let { return it }
+        state.parties.upsert(p) { it.id }
+        save()
+        return SaveResult.Ok
+    }
+
+    fun delete(id: String): SaveResult {
+        refuse(policy().canDelete, "delete party")?.let { return it }
+        val name = state.parties.firstOrNull { it.id == id }?.name ?: ""
+        state.entries.filter { it.partyId == id }.forEach { logDeleted(it, "${it.numberStr} deleted with party $name") }
+        state.parties.removeAll { it.id == id }
+        state.entries.removeAll { it.partyId == id }
+        afterEntriesRemoved()
+        save()
+        return SaveResult.Ok
+    }
+
+    val priceLists: List<PriceList> get() = state.priceLists
+
+    fun savePriceList(p: PriceList): SaveResult {
+        refuse(policy().canManageItems, "save price list")?.let { return it }
+        state.priceLists.upsert(p) { it.id }
+        save()
+        return SaveResult.Ok
+    }
+
+    /** Deletes a price list; parties on it go back to normal prices. */
+    fun deletePriceList(id: String): SaveResult {
+        refuse(policy().canManageItems, "delete price list")?.let { return it }
+        state.priceLists.removeAll { it.id == id }
+        state.parties.mapInPlace { if (it.priceListId == id) it.copy(priceListId = null) else it }
+        save()
+        return SaveResult.Ok
+    }
+}

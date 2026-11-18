@@ -11,6 +11,7 @@ import com.stockbook.app.data.ledger.Batch
 import com.stockbook.app.data.ledger.Totals
 import com.stockbook.app.data.repo.AccountRepository
 import com.stockbook.app.data.repo.ItemRepository
+import com.stockbook.app.data.repo.PartyRepository
 import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.data.repo.StaffRepository
 import com.stockbook.app.data.storage.DataKeyFile
@@ -132,6 +133,18 @@ object Db {
 
     /** Reading and changing the settings. */
     val settingsRepo = SettingsRepository(state) { save() }
+
+    /** Customers, suppliers and their price lists. */
+    val partiesRepo by lazy {
+        PartyRepository(
+            state,
+            policy = { Session.policy },
+            refuse = ::refuse,
+            logDeleted = { e, summary -> logAudit("delete", e, summary, e) },
+            afterEntriesRemoved = ::unlinkOrphanBankLines,
+            save = ::save,
+        )
+    }
 
     /** Cash and bank accounts. */
     val accountsRepo by lazy {
@@ -1027,25 +1040,9 @@ object Db {
 
     fun deleteItem(id: String): SaveResult = itemsRepo.delete(id)
 
-    fun saveParty(p: Party): SaveResult {
-        refuse(Session.canManageParties, "save party")?.let { return it }
-        parties.upsert(p) { it.id }
-        save()
-        return SaveResult.Ok
-    }
+    fun saveParty(p: Party): SaveResult = partiesRepo.save(p)
 
-    fun deleteParty(id: String): SaveResult {
-        refuse(Session.canDelete, "delete party")?.let { return it }
-        val name = party(id)?.name ?: ""
-        entries.filter {
-            it.partyId == id
-        }.forEach { logAudit("delete", it, "${it.numberStr} deleted with party $name", it) }
-        parties.removeAll { it.id == id }
-        entries.removeAll { it.partyId == id }
-        unlinkOrphanBankLines()
-        save()
-        return SaveResult.Ok
-    }
+    fun deleteParty(id: String): SaveResult = partiesRepo.delete(id)
 
     fun nextNumber(type: EntryType): Int =
         (entries.filter { it.type.prefix == type.prefix }.maxOfOrNull { it.number } ?: 0) + 1
@@ -1295,19 +1292,9 @@ object Db {
 
     // ---------- price lists ----------
 
-    fun savePriceList(p: PriceList): SaveResult {
-        refuse(Session.canManageItems, "save price list")?.let { return it }
-        priceLists.upsert(p) { it.id }
-        save()
-        return SaveResult.Ok
-    }
-    fun deletePriceList(id: String): SaveResult {
-        refuse(Session.canManageItems, "delete price list")?.let { return it }
-        priceLists.removeAll { it.id == id }
-        parties.mapInPlace { if (it.priceListId == id) it.copy(priceListId = null) else it }
-        save()
-        return SaveResult.Ok
-    }
+    fun savePriceList(p: PriceList): SaveResult = partiesRepo.savePriceList(p)
+
+    fun deletePriceList(id: String): SaveResult = partiesRepo.deletePriceList(id)
 
     /** Price for [item] on a sale to [party]: party's price list, then wholesale price, then sale price. */
     fun salePriceFor(item: Item, party: Party?): Double {
