@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.stockbook.app.data.ledger.Batch
 import com.stockbook.app.data.ledger.Totals
+import com.stockbook.app.data.repo.AccountRepository
 import com.stockbook.app.data.repo.ItemRepository
 import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.data.storage.DataKeyFile
@@ -130,6 +131,17 @@ object Db {
 
     /** Reading and changing the settings. */
     val settingsRepo = SettingsRepository(state) { save() }
+
+    /** Cash and bank accounts. */
+    val accountsRepo by lazy {
+        AccountRepository(
+            state,
+            policy = { Session.policy },
+            refuse = ::refuse,
+            deny = { denied(it) },
+            save = ::save,
+        )
+    }
 
     /** Saving and deleting items. */
     val itemsRepo by lazy {
@@ -996,31 +1008,10 @@ object Db {
 
     fun saveCategory(c: Category): SaveResult = itemsRepo.saveCategory(c)
 
-    fun saveAccount(a: Account): SaveResult {
-        refuse(Session.canSeeMoney, "save account")?.let { return it }
-        accounts.upsert(a) { it.id }
-        save()
-        return SaveResult.Ok
-    }
+    fun saveAccount(a: Account): SaveResult = accountsRepo.save(a)
 
     /** Deletes a bank account; its entries move to Cash in Hand. The two default accounts can't be deleted. */
-    fun deleteAccount(id: String): SaveResult {
-        refuse(Session.canSeeMoney, "delete account")?.let { return it }
-        if (id == CASH_ACCOUNT || id == BANK_ACCOUNT) {
-            return denied(t("The Cash and Bank accounts that come with the app can't be deleted"))
-        }
-        accounts.removeAll { it.id == id }
-        bankLines.removeAll { it.accountId == id }
-        entries.mapInPlace {
-            when {
-                it.accountId == id -> it.copy(accountId = CASH_ACCOUNT)
-                it.toAccountId == id -> it.copy(toAccountId = CASH_ACCOUNT)
-                else -> it
-            }
-        }
-        save()
-        return SaveResult.Ok
-    }
+    fun deleteAccount(id: String): SaveResult = accountsRepo.delete(id)
 
     fun saveStaff(s: Staff): SaveResult {
         refuse(Session.isOwner, "save staff")?.let { return it }
