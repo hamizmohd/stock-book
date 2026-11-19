@@ -85,7 +85,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 | `data/Models.kt` | Store, Category, Item, Party, Entry, Settings. `EntryType` holds the rules: which entries add or remove stock and how they change party balance |
 | `data/BillRules.kt` | The checks a bill must pass before it is saved (amounts, party, serials, credit limit, batches, stock), separate from the bill screen |
 | `data/Db.kt` | The facade everything still calls: bills, activity log & recycle bin, loyalty, serial numbers, production, reorder, sync merge, cached totals, and the journal writer (what changed since the last save) |
-| `data/ShopState.kt`, `data/repo/` | The record lists and settings; repositories that save and delete settings, items, categories, parties, price lists, accounts and staff |
+| `data/ShopState.kt`, `data/repo/` | The record lists and settings; repositories that save and delete settings, items, categories, parties, price lists, accounts, staff and bank statement lines |
 | `data/rules/AccessPolicy.kt`, `data/ledger/Totals.kt`, `data/sync/HybridClock.kt`, `data/Paise.kt` | Pure Kotlin: role rules, running totals, the sync clock, exact money |
 | `data/storage/` | Reading and writing the data files: plain, encrypted (while a backup password is set), or in memory for tests |
 | `MainActivity.kt` | Screen routes (navigation) |
@@ -138,7 +138,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 
 ## Tests
 
-`gradlew testDebugUnitTest` runs 193 tests in `app/src/test` (no phone needed):
+`gradlew testDebugUnitTest` runs 197 tests in `app/src/test` (no phone needed):
 
 - `AppLogicTest` – stock, transfers, challans, GST/IGST, party balances, overdue, cash & bank, profit, batches, every report, CSV import, backup, staff permissions, bank matching, Tally XML balances, e-invoice JSON, Hindi coverage
 - `StatementFormatsTest`, `BankImportTest`, `PdfReadTest` – statement files in every format (samples in `src/test/resources/statements`)
