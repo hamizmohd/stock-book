@@ -17,6 +17,8 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - A save refused by the data layer (staff role, last store, missing store) no longer reports "Saved".
 
 ### Added
+- `docs/ARCHITECTURE.md` (layers, the dependency rule, where new code goes) and six decision records in `docs/adr/`;
+  the README diagram shows the new layers.
 - `OldFormatsTest` with recorded version-3 files (`fixtures/v3`: data file, journal and backup from a shop full of
   awkward amounts): they must keep loading with the same balances, stock and totals when the storage format changes.
 - README: four screenshots from `publish/store/` and test, coverage and licence badges.
