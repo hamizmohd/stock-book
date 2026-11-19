@@ -10,6 +10,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.stockbook.app.data.ledger.Batch
 import com.stockbook.app.data.ledger.Totals
 import com.stockbook.app.data.repo.AccountRepository
+import com.stockbook.app.data.repo.BankRepository
 import com.stockbook.app.data.repo.ItemRepository
 import com.stockbook.app.data.repo.PartyRepository
 import com.stockbook.app.data.repo.SettingsRepository
@@ -133,6 +134,9 @@ object Db {
 
     /** Reading and changing the settings. */
     val settingsRepo = SettingsRepository(state) { save() }
+
+    /** Bank statement lines and matching them to bills. */
+    val bankRepo by lazy { BankRepository(state, policy = { Session.policy }, refuse = ::refuse, save = ::save) }
 
     /** Customers, suppliers and their price lists. */
     val partiesRepo by lazy {
@@ -1115,51 +1119,16 @@ object Db {
     fun bankLine(id: String?): BankLine? = bankLines.firstOrNull { it.id == id }
 
     /** Adds statement lines, skipping ones already imported. Returns how many were new. */
-    fun addBankLines(lines: List<BankLine>): Int {
-        if (refuse(Session.canSeeMoney, "import statement") != null) return 0
-        val seen = bankLines.map { it.dupKey }.toHashSet()
-        val fresh = lines.filter { seen.add(it.dupKey) }
-        bankLines.addAll(fresh)
-        save()
-        return fresh.size
-    }
+    fun addBankLines(lines: List<BankLine>): Int = bankRepo.add(lines)
 
-    fun updateBankLine(l: BankLine): SaveResult {
-        refuse(Session.canSeeMoney, "bank reconciliation")?.let { return it }
-        bankLines.upsert(l) { it.id }
-        save()
-        return SaveResult.Ok
-    }
+    fun updateBankLine(l: BankLine): SaveResult = bankRepo.update(l)
 
-    fun matchBankLine(lineId: String, entryId: String, auto: Boolean = false) {
-        bankLine(lineId)?.let { updateBankLine(it.copy(entryId = entryId, ignored = false, auto = auto)) }
-    }
+    fun matchBankLine(lineId: String, entryId: String, auto: Boolean = false) = bankRepo.match(lineId, entryId, auto)
 
-    fun clearBankLines(accountId: String): SaveResult {
-        refuse(Session.canSeeMoney, "remove statement")?.let { return it }
-        bankLines.removeAll {
-            it.accountId ==
-                accountId
-        }
-        save()
-        return SaveResult.Ok
-    }
+    fun clearBankLines(accountId: String): SaveResult = bankRepo.clear(accountId)
 
-    /**
-     * Statement lines whose book entry no longer exists (deleted with its party, item or store, or on another phone)
-     * go back to "to check"; otherwise they would stay ticked off against a bill that is not in the books.
-     */
-    private fun unlinkOrphanBankLines() {
-        if (bankLines.none { it.entryId != null }) return
-        val ids = entries.mapTo(HashSet()) { it.id }
-        bankLines.mapInPlace {
-            if (it.entryId != null && it.entryId !in ids) {
-                it.copy(entryId = null, auto = false)
-            } else {
-                it
-            }
-        }
-    }
+    /** Statement lines whose bill no longer exists go back to "to check" ([BankRepository.unlinkOrphans]). */
+    private fun unlinkOrphanBankLines() = bankRepo.unlinkOrphans()
 
     /** Entry ids already reconciled with a statement line. */
     fun reconciledIds(): Set<String> = bankLines.mapNotNull { it.entryId }.toHashSet()

@@ -25,7 +25,7 @@ flowchart TD
 |---|---|---|
 | Screens | `ui/` | Call `Db` and `Session` directly (moving to one ViewModel per screen in A7) |
 | Db facade | `data/Db.kt` | Still holds bills, bank lines, the activity log, sync merge and the journal writer; items, categories, parties, price lists, accounts, staff and settings already go through repositories |
-| Repositories | `data/repo/` | Settings, Item, Account, Staff, Party. Entry, Bank and Audit are next |
+| Repositories | `data/repo/` | Settings, Item, Account, Staff, Party, Bank. Entry and Audit are next |
 | State | `data/ShopState.kt` | The ten record lists and the settings |
 | Rules | `data/rules/AccessPolicy.kt`, `data/BillRules.kt` | Pure: what a role may do; whether a bill may be saved |
 | Calculations | `data/ledger/Totals.kt` | Pure: stock, batches, serials, average cost, balances, points |
