@@ -52,18 +52,22 @@ flowchart TD
     UI["Screens (ui/)<br/>Jetpack Compose"] -->|"read lists, totals"| DB
     UI -->|"save / delete → SaveResult"| DB
     UI --> RULES["BillRules<br/>may this bill be saved?"]
-    RULES --> DB
-    DB["Db (data/Db.kt)<br/>records in memory, cached totals,<br/>role checks, activity log"]
-    DB -->|"append changes"| LOG[("stockbook.log<br/>journal")]
-    DB -->|"every 4,000 changes"| SNAP[("stockbook.json<br/>snapshot")]
-    DB <-->|"changes since last sync"| SYNC["Sync (util/Sync.kt)<br/>encrypted, phone to phone"]
+    DB["Db facade (data/Db.kt)<br/>bills, activity log, sync merge, cached totals"]
+    DB --> REPO["Repositories (data/repo/)<br/>settings, items, parties, accounts, staff"]
+    REPO --> STATE["ShopState<br/>records in snapshot state"]
+    REPO --> POLICY["AccessPolicy<br/>who may do what"]
+    DB --> TOTALS["Totals (data/ledger/)<br/>stock, balances, points"]
+    DB --> STORE["ShopStorage (data/storage/)<br/>snapshot + journal, encrypted with a backup password"]
+    DB <-->|"changes since last sync"| SYNC["Sync (util/Sync.kt)<br/>encrypted, phone to phone, HybridClock"]
     SYNC <-->|"shop Wi-Fi"| OTHER["Other shop phones"]
     DB --> OUT["Reports, PDF bills, Tally / e-invoice exports,<br/>backups (util/)"]
     IN["Bank statements, item CSV"] --> DB
 ```
 
-- **One source of truth.** Everything is in `Db`: immutable records in observable lists, so screens redraw when
-  data changes. Saves and deletes return `SaveResult` (`Ok` or `Denied(reason)`).
+- **One source of truth.** Immutable records in observable lists (`ShopState`), so screens redraw when data changes.
+  Screens still reach them through `Db`, which hands saves and deletes to repositories; they return `SaveResult`
+  (`Ok` or `Denied(reason)`). The layers, the dependency rule and where new code goes:
+  [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); why: [docs/adr/](docs/adr/).
 - **Storage.** A snapshot plus an append-only journal; a save writes only what changed. See
   [docs/DATA_FORMAT.md](docs/DATA_FORMAT.md).
 - **Sync.** Phones exchange changes directly over the shop Wi-Fi, encrypted, with a hybrid logical clock deciding
@@ -80,7 +84,10 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 | `app/src/main/AndroidManifest.xml` | Permissions, activities, file sharing |
 | `data/Models.kt` | Store, Category, Item, Party, Entry, Settings. `EntryType` holds the rules: which entries add or remove stock and how they change party balance |
 | `data/BillRules.kt` | The checks a bill must pass before it is saved (amounts, party, serials, credit limit, batches, stock), separate from the bill screen |
-| `data/Db.kt` | Data in memory + fast storage: `stockbook.json` snapshot and `stockbook.log` journal (each save appends only what changed, in the background). Cached stock/balances, activity log & recycle bin, price lists, loyalty, serial numbers, production, reorder, sync merge |
+| `data/Db.kt` | The facade everything still calls: bills, activity log & recycle bin, loyalty, serial numbers, production, reorder, sync merge, cached totals, and the journal writer (what changed since the last save) |
+| `data/ShopState.kt`, `data/repo/` | The record lists and settings; repositories that save and delete settings, items, categories, parties, price lists, accounts and staff |
+| `data/rules/AccessPolicy.kt`, `data/ledger/Totals.kt`, `data/sync/HybridClock.kt`, `data/Paise.kt` | Pure Kotlin: role rules, running totals, the sync clock, exact money |
+| `data/storage/` | Reading and writing the data files: plain, encrypted (while a backup password is set), or in memory for tests |
 | `MainActivity.kt` | Screen routes (navigation) |
 | `ui/Common.kt` | Colours/theme and shared widgets (fields, dialogs, date picker, barcode scanner) |
 | `ui/Home.kt` | Bottom tabs, Stock dashboard, entry type picker, item/entry rows |
