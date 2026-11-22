@@ -1,6 +1,7 @@
 package com.stockbook.app.util
 
 import com.stockbook.app.data.*
+import com.stockbook.app.data.ledger.ShopQueries
 import kotlin.math.abs
 
 /**
@@ -32,30 +33,30 @@ object Books {
     private fun accountLedger(a: Account) = if (a.type == AccountType.CASH) CASH else a.name
 
     /** All postings up to [upTo] (inclusive), openings first. */
-    fun postings(upTo: Long = Long.MAX_VALUE): List<Posting> {
+    fun postings(shop: ShopQueries, upTo: Long = Long.MAX_VALUE): List<Posting> {
         val out = mutableListOf<Posting>()
         fun opening(ledger: String, amt: Double) {
             if (abs(amt) < 0.005) return
             out += Posting(0, "", "Opening", "Opening balance", ledger, amt)
             out += Posting(0, "", "Opening", "Opening balance of $ledger", CAPITAL, -amt)
         }
-        Db.parties.forEach { opening(it.name, it.openingBalance.rupees()) }
-        Db.accounts.forEach { opening(accountLedger(it), it.openingBalance.rupees()) }
-        opening(OPENING_STOCK, Db.items.sumOf { it.openingStock * it.purchasePrice })
-        TallyExport.vouchers(Db.entries.filter { it.date <= upTo }).forEach { v ->
+        shop.parties.forEach { opening(it.name, it.openingBalance.rupees()) }
+        shop.accounts.forEach { opening(accountLedger(it), it.openingBalance.rupees()) }
+        opening(OPENING_STOCK, shop.items.sumOf { it.openingStock * it.purchasePrice })
+        TallyExport.vouchers(shop.entries.filter { it.date <= upTo }).forEach { v ->
             v.lines.forEach { l -> out += Posting(v.date, v.number, v.type, v.narration, l.ledger, l.amount) }
         }
         return out
     }
 
-    fun groupOf(ledger: String): String {
-        val party = Db.parties.firstOrNull { it.name == ledger }
+    fun groupOf(shop: ShopQueries, ledger: String): String {
+        val party = shop.parties.firstOrNull { it.name == ledger }
         return when {
             party != null -> if (party.type == PartyType.SUPPLIER) "Sundry Creditors" else "Sundry Debtors"
 
             ledger == CASH -> "Cash-in-Hand"
 
-            Db.accounts.any { it.type == AccountType.BANK && it.name == ledger } -> "Bank Accounts"
+            shop.accounts.any { it.type == AccountType.BANK && it.name == ledger } -> "Bank Accounts"
 
             ledger == CAPITAL -> "Capital Account"
 
@@ -69,7 +70,7 @@ object Books {
 
             ledger == TallyExport.ROUND -> "Indirect Expenses"
 
-            Db.entries.any {
+            shop.entries.any {
                 it.type == EntryType.INCOME && it.category.ifBlank { "Other Income" } == ledger
             } -> "Indirect Incomes"
 
@@ -78,17 +79,17 @@ object Books {
     }
 
     // Each ledger is added up in whole paise, so a balance is exact (no 190989.44000000015 from adding decimals).
-    fun trialBalance(upTo: Long = Long.MAX_VALUE): List<Bal> = postings(upTo).groupBy {
+    fun trialBalance(shop: ShopQueries, upTo: Long = Long.MAX_VALUE): List<Bal> = postings(shop, upTo).groupBy {
         it.ledger
-    }.map { (l, ps) -> Bal(l, groupOf(l), ps.sumPaise { it.amount }) }
+    }.map { (l, ps) -> Bal(l, groupOf(shop, l), ps.sumPaise { it.amount }) }
         .filter { abs(it.amount) >= 0.005 }.sortedWith(compareBy({ it.group }, { it.ledger }))
 
     /** Value of the stock in hand today at average purchase cost. */
-    fun closingStock(): Double {
-        val st = Db.stockMap()
-        val avg = Db.avgCostMap()
+    fun closingStock(shop: ShopQueries): Double {
+        val st = shop.stockMap()
+        val avg = shop.avgCostMap()
         return toNearestPaise(
-            Db.items.sumOf { (st[it.id] ?: 0.0).coerceAtLeast(0.0) * (avg[it.id] ?: it.purchasePrice) },
+            shop.items.sumOf { (st[it.id] ?: 0.0).coerceAtLeast(0.0) * (avg[it.id] ?: it.purchasePrice) },
         )
     }
 
@@ -106,12 +107,12 @@ object Books {
         val netProfit: Double,
     )
 
-    fun profitAndLoss(): Pnl {
-        val tb = trialBalance()
+    fun profitAndLoss(shop: ShopQueries): Pnl {
+        val tb = trialBalance(shop)
         val open = tb.firstOrNull { it.ledger == OPENING_STOCK }?.amount ?: 0.0
         val purchases = tb.filter { it.group == "Purchase Accounts" }.sumPaise { it.amount }
         val sales = -tb.filter { it.group == "Sales Accounts" }.sumPaise { it.amount }
-        val closing = closingStock()
+        val closing = closingStock(shop)
         val gross = listOf(sales, closing, -open, -purchases).sumPaise { it }
         val inc = tb.filter { it.group == "Indirect Incomes" }.map { it.ledger to -it.amount }
         val exp = tb.filter { it.group == "Indirect Expenses" }.map { it.ledger to it.amount }
@@ -132,9 +133,9 @@ object Books {
         val totalAssets get() = assets.sumPaise { it.second }
     }
 
-    fun balanceSheet(): Sheet {
-        val tb = trialBalance()
-        val pnl = profitAndLoss()
+    fun balanceSheet(shop: ShopQueries): Sheet {
+        val tb = trialBalance(shop)
+        val pnl = profitAndLoss(shop)
         val real = tb.filter { it.group !in NOMINAL }
         val capital = -(real.firstOrNull { it.ledger == CAPITAL }?.amount ?: 0.0)
         val liab = mutableListOf<Pair<String, Double>>()
@@ -163,8 +164,8 @@ object Books {
     }
 
     /** One ledger's postings with a running balance. */
-    fun ledger(name: String, range: LongRange? = null): Pair<Double, List<Pair<Posting, Double>>> {
-        val ps = postings().filter { it.ledger == name }
+    fun ledger(shop: ShopQueries, name: String, range: LongRange? = null): Pair<Double, List<Pair<Posting, Double>>> {
+        val ps = postings(shop).filter { it.ledger == name }
         val opening = ps.filter { range != null && it.date < range.first }.sumOf { toPaise(it.amount) }
         var run = opening
         val rows = ps.filter { range == null || it.date in range }.map {

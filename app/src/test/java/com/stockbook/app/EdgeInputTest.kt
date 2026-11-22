@@ -144,6 +144,6 @@ class EdgeInputTest {
         assertTrue(Db.entries.none { it.partyId == p.id })
         assertTrue(Db.recycleBin().isNotEmpty()) // the bill is in the recycle bin
         assertFalse(Db.restoreDeleted(Db.recycleBin().first())) // …but can't come back without its party
-        assertEquals(0.0, Books.trialBalance().sumOf { it.amount }, 0.01)
+        assertEquals(0.0, Books.trialBalance(Db.queries).sumOf { it.amount }, 0.01)
     }
 }

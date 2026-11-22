@@ -255,11 +255,11 @@ class GoldenReportsTest {
         }
         Db.updateSettings { it.copy(currentStoreId = Db.stores.first().id) }
         line("=== trial balance")
-        Books.trialBalance().forEach { line(it.toString()) }
+        Books.trialBalance(Db.queries).forEach { line(it.toString()) }
         line("=== profit and loss")
-        line(Books.profitAndLoss().toString())
+        line(Books.profitAndLoss(Db.queries).toString())
         line("=== balance sheet")
-        line(Books.balanceSheet().toString())
+        line(Books.balanceSheet(Db.queries).toString())
         line("=== party balances and loyalty points")
         Db.parties.sortedBy { it.name }.forEach { line("${it.name}: ${Db.partyBalance(it)} points ${Db.points(it)}") }
         line("=== account balances")

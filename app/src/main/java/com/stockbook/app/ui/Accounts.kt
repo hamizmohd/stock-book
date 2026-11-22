@@ -27,9 +27,9 @@ fun AccountsScreen(nav: NavController) {
     var ledger by remember { mutableStateOf<String?>(null) }
     // Books are rebuilt only when data changes (each bill change adds an activity-log row).
     val key = listOf(Db.audits.size, Db.entries.size, Db.parties.size, Db.items.size, Db.accounts.size)
-    val tb = remember(key) { Books.trialBalance() }
-    val pnlNow = remember(key) { Books.profitAndLoss() }
-    val bsNow = remember(key) { Books.balanceSheet() }
+    val tb = remember(key) { Books.trialBalance(Db.queries) }
+    val pnlNow = remember(key) { Books.profitAndLoss(Db.queries) }
+    val bsNow = remember(key) { Books.balanceSheet(Db.queries) }
     val tabs = listOf("Balance Sheet", "Profit & Loss", "Trial Balance", "Ledgers")
 
     fun report(): Report = when (tab) {
@@ -172,7 +172,7 @@ fun AccountsScreen(nav: NavController) {
         }
     }
     ledger?.let { name ->
-        val (_, rows) = Books.ledger(name)
+        val (_, rows) = Books.ledger(Db.queries, name)
         AlertDialog(
             onDismissRequest = { ledger = null },
             title = { Text(name) },

@@ -144,15 +144,15 @@ class NewFeaturesTest {
         Db.saveEntry(
             Entry(type = EntryType.INCOME, storeId = Db.storeId, paid = Paise.of(50.0), category = "Commission"),
         )
-        val tb = Books.trialBalance()
+        val tb = Books.trialBalance(Db.queries)
         assertEquals(0.0, tb.sumOf { it.amount }, 0.01)
         assertEquals(Db.partyBalance(Db.party(ravi.id)!!), tb.first { it.ledger == "Ravi" }.amount, 0.01)
         assertEquals(Db.accountBalance(Db.account(CASH_ACCOUNT)!!), tb.first { it.ledger == "Cash" }.amount, 0.01)
-        val bs = Books.balanceSheet()
+        val bs = Books.balanceSheet(Db.queries)
         assertEquals(bs.totalAssets, bs.totalLiabilities, 0.01)
-        val pnl = Books.profitAndLoss()
+        val pnl = Books.profitAndLoss(Db.queries)
         assertTrue(pnl.netProfit != 0.0)
-        val (_, rows) = Books.ledger("Ravi")
+        val (_, rows) = Books.ledger(Db.queries, "Ravi")
         assertEquals(Db.partyBalance(Db.party(ravi.id)!!), rows.last().second, 0.01)
     }
 
