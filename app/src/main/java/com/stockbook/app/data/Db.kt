@@ -21,6 +21,7 @@ import com.stockbook.app.data.storage.DataKeyFile
 import com.stockbook.app.data.storage.EncryptedShopStorage
 import com.stockbook.app.data.storage.FileShopStorage
 import com.stockbook.app.data.storage.ShopFileReader
+import com.stockbook.app.data.storage.ShopJournal
 import com.stockbook.app.data.storage.ShopStorage
 import com.stockbook.app.data.sync.HybridClock
 import com.stockbook.app.data.sync.SyncMerger
@@ -113,7 +114,7 @@ object Db {
                 keyFile.delete()
                 cur.deleteFiles()
             }
-            journalLines = 0
+            journal.journalWritten()
             true
         }.getOrElse {
             runCatching { Log.w("StockBook", "Couldn't switch data encryption; the data stays as it was", it) }
@@ -123,7 +124,7 @@ object Db {
 
     /** Writes everything in memory to [target] now, and checks it reads back the same. */
     private fun moveTo(target: ShopStorage) {
-        val text = snapshotLists()()
+        val text = journal.snapshotLists()()
         var err: Throwable? = null
         target.writeSnapshot({ text }) { err = it }
         target.flush()
@@ -298,7 +299,7 @@ object Db {
         stamps.values.forEach { hybridClock.observe(maxOf(it[0], it[1])) }
         tombs.values.forEach { hybridClock.observe(maxOf(it[0], it[1])) }
         if (settings.lastSync <= limit) hybridClock.observe(settings.lastSync)
-        markAllWritten()
+        journal.markAllWritten()
         ensureStore()
         Pins.upgradeStored()
         if (showNow) ready = true
@@ -416,7 +417,7 @@ object Db {
         val o = JSONObject(json)
         require(o.has("items") && o.has("stores")) { "Not a Stock Book backup file" }
         fromJson(o)
-        compactNext = true
+        journal.compactNext()
         ensureStore()
         Pins.upgradeStored()
         ready = true
@@ -430,8 +431,7 @@ object Db {
         flush()
         storage = null
         ready = false
-        rewriteAll = false
-        saveError = null
+        journal.reset()
         fromJson(JSONObject())
         init(s)
     }
@@ -441,159 +441,42 @@ object Db {
     /** The ten synced tables, in file order ([shopTables]). */
     private val tableDefs by lazy { shopTables(state) }
 
-    /** What is already on disk: table -> id -> the exact object written (records are immutable, so a new object = a change). */
-    private val written = HashMap<String, HashMap<String, Any>>()
-    private var writtenSettings: Settings? = null
-    private var journalLines = 0
-    private var compactNext = false
+    /** Saving: what changed goes to the journal, now and then the whole snapshot ([ShopJournal]). */
+    private val journal by lazy {
+        ShopJournal(tables = { tableDefs }, settings = { settings }, storage = { storage }, clock = ::clock)
+    }
+
+    /** Per record ("table/id"): [time of the edit, time it last changed here]; kept by [journal], shared with sync. */
+    private val stamps get() = journal.stamps
+
+    /** Deleted records, same layout, so a delete on one phone also deletes on the other. */
+    private val tombs get() = journal.tombs
 
     /**
-     * Why the last write to the phone's storage failed (storage full, …), or null while saving works.
+     * Why the last write to the phone's storage failed (storage full, ...), or null while saving works.
      * The app shows a warning while this is set: until a write succeeds, new bills exist only in memory.
      */
-    var saveError by mutableStateOf<String?>(null)
-        private set
+    val saveError: String? get() = journal.saveError
 
     /** Counts failed writes, so the warning comes back if it was closed and saving fails again. */
-    var saveFailures by mutableIntStateOf(0)
-        private set
-
-    /** A write failed: the files may miss changes, so the next save writes everything again instead of appending. */
-    @Volatile private var rewriteAll = false
-
-    private fun writeFailed(e: Throwable) {
-        rewriteAll = true
-        saveError = e.message ?: e.javaClass.simpleName
-        saveFailures++
-        runCatching { Log.w("StockBook", "Couldn't save to storage; will write everything again on the next save", e) }
-    }
+    val saveFailures: Int get() = journal.saveFailures
 
     /** Tries again to put everything on disk (the "Try again" button of the warning, and after freeing space). */
     fun retrySave() {
-        rewriteAll = true
-        save()
-    }
-
-    private const val COMPACT_AFTER = 4000
-
-    private fun markAllWritten() {
-        written.clear()
-        tableDefs.forEach { t ->
-            written[t.name] = HashMap<String, Any>().also { m -> t.list().forEach { m[t.id(it)] = it } }
-        }
-        writtenSettings = settings
-        journalLines = storage?.journalLineCount() ?: 0
+        rev++
+        journal.retrySave()
     }
 
     /** Records what changed since the last save and writes it in the background. */
     fun save() {
         rev++
-        if (storage == null) return
-        val now = clock()
-        val ops = ArrayList<String>()
-        tableDefs.forEach { t ->
-            val seen = written.getOrPut(t.name) { HashMap() }
-            val ids = HashSet<String>()
-            t.list().forEach { obj ->
-                val id = t.id(obj)
-                ids += id
-                if (seen[id] !== obj) {
-                    ops +=
-                        JSONObject().put("op", "put").put("t", t.name).put("at", now).put("v", t.json(obj)).toString()
-                    seen[id] = obj
-                    stamps["${t.name}/$id"] = longArrayOf(now, now)
-                    tombs.remove("${t.name}/$id")
-                }
-            }
-            if (seen.size != ids.size) {
-                seen.keys.filter { it !in ids }.forEach { id ->
-                    ops += JSONObject().put("op", "del").put("t", t.name).put("id", id).put("at", now).toString()
-                    seen.remove(id)
-                    tombs["${t.name}/$id"] = longArrayOf(now, now)
-                    stamps.remove("${t.name}/$id")
-                }
-            }
-        }
-        if (writtenSettings !== settings) {
-            ops += JSONObject().put("op", "settings").put("v", settings.toJson()).toString()
-            writtenSettings = settings
-        }
-        if (ops.isEmpty() && !compactNext && !rewriteAll) return
-        journalLines += ops.size
-        if (compactNext || rewriteAll || journalLines > COMPACT_AFTER) {
-            compactNext = false
-            rewriteAll = false
-            journalLines = 0
-            val snap = snapshotLists()
-            writeSnapshot(snap)
-        } else {
-            storage?.append(ops.joinToString("\n", postfix = "\n"), ::writeFailed)
-        }
+        journal.save()
     }
 
     /** Same as toJson().toString(), but only copies lists now; call the result on a background thread. */
-    fun snapshotMaker(): () -> String {
-        // Backups stay in the single-JSON format that Restore (and older versions of the app) read.
-        val s = settings
-        val lists = tableDefs.map { it to it.list().toList() }
-        return {
-            JSONObject().put("version", 2).put("settings", s.toJson()).apply {
-                lists.forEach { (t, l) -> put(t.name, JSONArray().apply { l.forEach { put(t.json(it)) } }) }
-            }.toString()
-        }
-    }
-
-    /** Copies of the current lists (cheap: the records themselves are immutable), serialized later off the main thread. */
-    private fun snapshotLists(): () -> String {
-        val s = settings
-        val lists = tableDefs.map { it to it.list().toList() }
-        val st = HashMap(stamps)
-        val tb = tombs.mapValues { it.value.copyOf() }
-        return {
-            // Version 3: header line + one record per line, so loading can use every CPU core.
-            val sb = StringBuilder(1 shl 20)
-            sb.append(
-                JSONObject().put("version", 3).put("settings", s.toJson())
-                    .put(
-                        "_tombs",
-                        JSONObject().apply {
-                            tb.forEach { (k, v) -> put(k, JSONArray().put(v[0]).put(v[1])) }
-                        },
-                    ).toString(),
-            ).append('\n')
-            lists.forEach { (t, l) ->
-                l.forEach { obj ->
-                    val id = t.id(obj)
-                    val stp = st["${t.name}/$id"]
-                    sb.append(
-                        t.name,
-                    ).append('\t').append(stp?.get(0) ?: 0L).append('\t').append(stp?.get(1) ?: 0L).append('\t')
-                        .append(t.json(obj).toString()).append('\n')
-                }
-            }
-            sb.toString()
-        }
-    }
-
-    private fun writeSnapshot(make: () -> String) {
-        storage?.writeSnapshot(make) { e ->
-            if (e == null) {
-                // Everything is on disk again (unless another write failed while this one ran).
-                if (!rewriteAll) saveError = null
-            } else {
-                // The changes of this save were not appended to the journal either: write everything again next time.
-                writeFailed(e)
-            }
-        }
-    }
+    fun snapshotMaker(): () -> String = journal.snapshotMaker()
 
     // ---------- sync between phones ----------
-
-    /** Per record ("table/id"): [time of the edit on the phone that made it, time it last changed on this phone]. */
-    private val stamps = HashMap<String, LongArray>()
-
-    /** Deleted records, same layout, so a delete on one phone also deletes on the other. */
-    private val tombs = HashMap<String, LongArray>()
 
     /** This phone's clock for stamping edits ([HybridClock]). Tests replace it to act as a phone whose clock is wrong. */
     var hybridClock = HybridClock()
@@ -611,13 +494,8 @@ object Db {
             stamps = stamps,
             tombs = tombs,
             clock = { hybridClock },
-            written = written,
-            journal = { ops ->
-                storage?.let { st ->
-                    journalLines += ops.size
-                    st.append(ops.joinToString("\n", postfix = "\n"), ::writeFailed)
-                }
-            },
+            written = journal.written,
+            journal = journal::append,
             afterMerge = {
                 entriesRepo.renumberDuplicates()
                 unlinkOrphanBankLines()
