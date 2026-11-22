@@ -31,7 +31,7 @@ class RulesAndRolesTest {
             ).also {
                 Db.saveItem(it)
             }
-        ravi = Party(name = "Ravi", creditLimit = 100.0).also { Db.saveParty(it) }
+        ravi = Party(name = "Ravi", creditLimit = Paise.of(100.0)).also { Db.saveParty(it) }
     }
 
     @After fun owner() {

@@ -10,7 +10,7 @@ class TotalsTest {
     private val rice = Item(id = "rice", name = "Rice", openingStock = 10.0, purchasePrice = 40.0, unit = "KG")
     private val phone = Item(id = "phone", name = "Phone", trackSerial = true)
     private val milk = Item(id = "milk", name = "Milk", trackBatch = true)
-    private val ravi = Party(id = "ravi", name = "Ravi", openingBalance = 100.0)
+    private val ravi = Party(id = "ravi", name = "Ravi", openingBalance = Paise.of(100.0))
 
     private fun line(i: Item, qty: Double, price: Double, batch: String = "", expiry: Long = 0, serials: String = "") =
         EntryLine(i.id, i.name, qty, price, 0.0, i.unit, batch = batch, expiry = expiry, serials = serials)
@@ -57,7 +57,7 @@ class TotalsTest {
     @Test fun partyAndAccountBalancesAreExact() {
         // 100 opening + 200 billed - 50 paid
         assertEquals(250.0, Totals.partyBalances(listOf(ravi), entries).getValue("ravi"), 0.0)
-        val cash = Account(id = CASH_ACCOUNT, name = "Cash", type = AccountType.CASH, openingBalance = 1000.0)
+        val cash = Account(id = CASH_ACCOUNT, name = "Cash", type = AccountType.CASH, openingBalance = Paise.of(1000.0))
         val bank = Account(id = BANK_ACCOUNT, name = "Bank", type = AccountType.BANK)
         val a = Totals.accountBalances(listOf(cash, bank), entries)
         // cash: 1000 opening + 50 from the sale - 20 moved to the bank (the purchases were not paid)

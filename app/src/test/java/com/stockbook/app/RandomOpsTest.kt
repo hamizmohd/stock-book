@@ -36,13 +36,13 @@ class RandomOpsTest {
         // party balances
         Db.parties.forEach { p ->
             val b =
-                p.openingBalance +
+                p.openingBalance.rupees() +
                     Db.entries.filter { it.partyId == p.id }.sumOf { it.type.partySign * (it.billTotal - it.paid) }
             near(Db.partyBalance(p), b, "$ctx balance ${p.name}")
         }
         // cash / bank
         Db.accounts.forEach { a ->
-            var b = a.openingBalance
+            var b = a.openingBalance.rupees()
             Db.entries.forEach { e ->
                 if (e.type == EntryType.CONTRA) {
                     if (e.accountId == a.id) b -= e.paid
@@ -118,7 +118,7 @@ class RandomOpsTest {
         Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
         Db.updateSettings { it.copy(state = "Madhya Pradesh", roundOff = true, loyalty = true) }
         val godown = Store(name = "Godown").also { Db.saveStore(it) }
-        Db.saveAccount(Db.account(BANK_ACCOUNT)!!.copy(name = "HDFC Bank", openingBalance = 50_000.0))
+        Db.saveAccount(Db.account(BANK_ACCOUNT)!!.copy(name = "HDFC Bank", openingBalance = Paise.of(50_000.0)))
         fun money(max: Int) = (r.nextInt(max * 100) / 100.0)
         val items = (1..12).map { k ->
             Item(
@@ -135,9 +135,9 @@ class RandomOpsTest {
             Party(
                 name = "Party $k",
                 type = if (k % 2 == 0) PartyType.SUPPLIER else PartyType.CUSTOMER,
-                openingBalance = money(5000) - 2500,
+                openingBalance = Paise.of(money(5000) - 2500),
                 state = if (k == 3) "Gujarat" else "Madhya Pradesh",
-                creditLimit = if (k == 1) 3000.0 else 0.0,
+                creditLimit = Paise.of(if (k == 1) 3000.0 else 0.0),
             ).also { Db.saveParty(it) }
         }
         Db.savePriceList(PriceList(name = "Hotels", prices = mapOf(items[0].id to 99.5)))

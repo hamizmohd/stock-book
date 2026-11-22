@@ -1165,8 +1165,8 @@ object Db {
 
     /** How far a new due amount would take the party over its credit limit (0 = within limit or no limit). */
     fun overCreditLimit(p: Party?, extraDue: Double): Double {
-        if (p == null || p.creditLimit <= 0) return 0.0
-        return (partyBalance(p) + extraDue - p.creditLimit).coerceAtLeast(0.0)
+        if (p == null || p.creditLimit.v <= 0) return 0.0
+        return (partyBalance(p) + extraDue - p.creditLimit.rupees()).coerceAtLeast(0.0)
     }
 
     private val pointsMemo = Memo { Totals.points(entries, settings.pointsPer100) }
@@ -1300,7 +1300,7 @@ object Db {
         }.sortedBy { it.second.expiry }
     }
 
-    fun partyBalance(p: Party): Double = partyBalances()[p.id] ?: p.openingBalance
+    fun partyBalance(p: Party): Double = partyBalances()[p.id] ?: p.openingBalance.rupees()
 
     // Added up in whole paise; see Totals.partyBalances.
     private val partyMemo = Memo { Totals.partyBalances(parties, entries) }
@@ -1339,7 +1339,7 @@ object Db {
 
     private val accountMemo = Memo { Totals.accountBalances(accounts, entries) }
 
-    fun accountBalance(a: Account): Double = accountMemo.get(rev)[a.id] ?: a.openingBalance
+    fun accountBalance(a: Account): Double = accountMemo.get(rev)[a.id] ?: a.openingBalance.rupees()
 
     /**
      * Bills of a party that are still unpaid, newest payments settling the oldest bills first.

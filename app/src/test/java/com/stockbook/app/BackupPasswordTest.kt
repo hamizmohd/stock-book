@@ -16,7 +16,7 @@ class BackupPasswordTest {
         Db.reopen(Files.createTempDirectory("bk").toFile())
         Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
         Db.saveItem(Item(storeId = Db.storeId, name = "Basmati Rice", openingStock = 25.0, salePrice = 120.0))
-        Db.saveParty(Party(name = "Ravi Traders", openingBalance = 1500.0))
+        Db.saveParty(Party(name = "Ravi Traders", openingBalance = Paise.of(1500.0)))
     }
 
     private fun emptyTheShop() =

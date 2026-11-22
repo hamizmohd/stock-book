@@ -33,8 +33,8 @@ object Books {
             out += Posting(0, "", "Opening", "Opening balance", ledger, amt)
             out += Posting(0, "", "Opening", "Opening balance of $ledger", CAPITAL, -amt)
         }
-        Db.parties.forEach { opening(it.name, it.openingBalance) }
-        Db.accounts.forEach { opening(accountLedger(it), it.openingBalance) }
+        Db.parties.forEach { opening(it.name, it.openingBalance.rupees()) }
+        Db.accounts.forEach { opening(accountLedger(it), it.openingBalance.rupees()) }
         opening(OPENING_STOCK, Db.items.sumOf { it.openingStock * it.purchasePrice })
         TallyExport.vouchers(Db.entries.filter { it.date <= upTo }).forEach { v ->
             v.lines.forEach { l -> out += Posting(v.date, v.number, v.type, v.narration, l.ledger, l.amount) }
@@ -71,9 +71,11 @@ object Books {
         }
     }
 
-    fun trialBalance(upTo: Long = Long.MAX_VALUE): List<Bal> =
-        postings(upTo).groupBy { it.ledger }.map { (l, ps) -> Bal(l, groupOf(l), ps.sumOf { it.amount }) }
-            .filter { abs(it.amount) >= 0.005 }.sortedWith(compareBy({ it.group }, { it.ledger }))
+    // Each ledger is added up in whole paise, so a balance is exact (no 190989.44000000015 from adding decimals).
+    fun trialBalance(upTo: Long = Long.MAX_VALUE): List<Bal> = postings(upTo).groupBy {
+        it.ledger
+    }.map { (l, ps) -> Bal(l, groupOf(l), ps.sumOf { toPaise(it.amount) } / 100.0) }
+        .filter { abs(it.amount) >= 0.005 }.sortedWith(compareBy({ it.group }, { it.ledger }))
 
     /** Value of the stock in hand today at average purchase cost. */
     fun closingStock(): Double {

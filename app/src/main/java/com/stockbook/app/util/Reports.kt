@@ -502,7 +502,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
             val accounts = Db.accounts
             val ids = accounts.map { it.id }
             val before = Db.entries.filter { it.date < range.first }
-            var run = accounts.sumOf { a -> a.openingBalance + before.sumOf { Db.accountDelta(it, a.id) } }
+            var run = accounts.sumOf { a -> a.openingBalance.rupees() + before.sumOf { Db.accountDelta(it, a.id) } }
             val rows = mutableListOf(listOf("", "", "Opening balance", "", "", "", f2(run)))
             Db.entries.filter { it.date in range }.sortedBy { it.date }.forEach { e ->
                 ids.forEach { aid ->

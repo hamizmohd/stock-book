@@ -301,7 +301,7 @@ private fun AccountCard(
 private fun AccountDialog(a: Account, onDismiss: () -> Unit) {
     val isNew = Db.account(a.id) == null
     var name by remember { mutableStateOf(a.name) }
-    var opening by remember { mutableStateOf(a.openingBalance.field()) }
+    var opening by remember { mutableStateOf(a.openingBalance.rupees().field()) }
     var details by remember { mutableStateOf(a.details) }
     var confirmDelete by remember { mutableStateOf(false) }
     AlertDialog(
@@ -325,7 +325,7 @@ private fun AccountDialog(a: Account, onDismiss: () -> Unit) {
                 Db.saveAccount(
                     a.copy(
                         name = name.trim(),
-                        openingBalance = num(opening),
+                        openingBalance = Paise.of(num(opening)),
                         details = details.trim(),
                     ),
                 )

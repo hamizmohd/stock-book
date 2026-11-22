@@ -109,20 +109,20 @@ data class Account(
     val id: String = newId(),
     val name: String = "",
     val type: AccountType = AccountType.BANK,
-    val openingBalance: Double = 0.0,
+    val openingBalance: Paise = Paise.ZERO,
     val details: String = "",
     /** Remembered statement column names, as JSON (date, desc, ref, debit, credit, amount, drcr, balance, dateFormat). */
     val stmtMap: String = "",
 ) {
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("type", type.name)
-        .put("openingBalance", openingBalance).put("details", details).put("stmtMap", stmtMap)
+        .put("openingBalance", openingBalance.rupees()).put("details", details).put("stmtMap", stmtMap)
 
     companion object {
         fun from(o: JSONObject) = Account(
             o.getString("id"),
             o.optString("name"),
             runCatching { AccountType.valueOf(o.optString("type")) }.getOrDefault(AccountType.BANK),
-            o.optDouble("openingBalance", 0.0),
+            Paise.of(o.optDouble("openingBalance", 0.0)),
             o.optString("details"),
             o.optString("stmtMap"),
         )
@@ -323,7 +323,7 @@ data class Party(
     val address: String = "",
     val gstin: String = "",
     /** Positive = they owe you (to receive), negative = you owe them (to pay). */
-    val openingBalance: Double = 0.0,
+    val openingBalance: Paise = Paise.ZERO,
     val createdAt: Long = System.currentTimeMillis(),
     val state: String = "",
     val pan: String = "",
@@ -334,14 +334,17 @@ data class Party(
     /** Use item wholesale prices on this party's bills. */
     val wholesale: Boolean = false,
     /** Maximum amount this customer may owe (0 = no limit). */
-    val creditLimit: Double = 0.0,
+    val creditLimit: Paise = Paise.ZERO,
     /** Special price list for this party (null = normal prices). */
     val priceListId: String? = null,
 ) {
     fun toJson(): JSONObject = JSONObject()
-        .put("creditLimit", creditLimit).put("priceListId", priceListId ?: "")
+        .put("creditLimit", creditLimit.rupees()).put("priceListId", priceListId ?: "")
         .put("id", id).put("name", name).put("phone", phone).put("type", type.name)
-        .put("address", address).put("gstin", gstin).put("openingBalance", openingBalance).put("createdAt", createdAt)
+        .put(
+            "address",
+            address,
+        ).put("gstin", gstin).put("openingBalance", openingBalance.rupees()).put("createdAt", createdAt)
         .put(
             "state",
             state,
@@ -358,7 +361,7 @@ data class Party(
             type = runCatching { PartyType.valueOf(o.optString("type")) }.getOrDefault(PartyType.CUSTOMER),
             address = o.optString("address"),
             gstin = o.optString("gstin"),
-            openingBalance = o.optDouble("openingBalance", 0.0),
+            openingBalance = Paise.of(o.optDouble("openingBalance", 0.0)),
             createdAt = o.optLong("createdAt", System.currentTimeMillis()),
             state = o.optString("state"),
             pan = o.optString("pan"),
@@ -366,7 +369,7 @@ data class Party(
             pincode = o.optString("pincode"),
             creditDays = o.optInt("creditDays", 0),
             wholesale = o.optBoolean("wholesale", false),
-            creditLimit = o.optDouble("creditLimit", 0.0),
+            creditLimit = Paise.of(o.optDouble("creditLimit", 0.0)),
             priceListId = o.optString("priceListId").ifBlank { null },
         )
     }

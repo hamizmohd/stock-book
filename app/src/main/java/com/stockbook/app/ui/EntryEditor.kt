@@ -388,10 +388,10 @@ fun EntryEditScreen(
                                 color = TextMuted,
                             )
                         }
-                        if (p.creditLimit > 0 && type == EntryType.SALE) {
+                        if (p.creditLimit.v > 0 && type == EntryType.SALE) {
                             val over = Db.overCreditLimit(p, draft.due - (editing?.due ?: 0.0))
                             Text(
-                                t("Credit limit: {0}", money(p.creditLimit)) +
+                                t("Credit limit: {0}", money(p.creditLimit.rupees())) +
                                     if (over > 0.004) " · " + t("crossed by {0}", money(over)) else "",
                                 fontSize = 12.sp,
                                 color = if (over > 0.004) OutRed else TextMuted,
@@ -689,7 +689,7 @@ fun EntryEditScreen(
                         "{0} will owe {1} more than the credit limit of {2}. Save anyway?",
                         partyObj?.name ?: "",
                         money(over),
-                        money(partyObj?.creditLimit ?: 0.0),
+                        money(partyObj?.creditLimit?.rupees() ?: 0.0),
                     ),
                 )
             },

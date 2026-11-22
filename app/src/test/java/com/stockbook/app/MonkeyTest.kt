@@ -66,7 +66,7 @@ abstract class MonkeyTestBase {
             ).also { Db.saveItem(it) }
             Item(storeId = Db.storeId, name = "Phone", trackSerial = true, salePrice = 9000.0).also { Db.saveItem(it) }
             Item(storeId = Db.storeId, name = "Cake", bom = listOf(BomLine(rice.id, 1.0))).also { Db.saveItem(it) }
-            val p = Party(name = "Ravi", creditLimit = 500.0, creditDays = 7).also { Db.saveParty(it) }
+            val p = Party(name = "Ravi", creditLimit = Paise.of(500.0), creditDays = 7).also { Db.saveParty(it) }
             Party(name = "Supplier", type = PartyType.SUPPLIER).also { Db.saveParty(it) }
             Db.saveEntry(
                 Entry(
