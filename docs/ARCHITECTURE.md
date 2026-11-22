@@ -18,21 +18,24 @@ flowchart TD
     DB --> TOTALS["Totals (data/ledger/)<br/>pure calculations"]
     DB --> CLOCK["HybridClock (data/sync/)"]
     DB --> STORE["ShopStorage (data/storage/)<br/>file, encrypted, memory"]
-    UTIL["Reports, PDFs, exports, sync, backups (util/)"] --> DB
+    UTIL["Reports, PDFs, exports, sync, backups (util/)"] --> QUERIES["ShopQueries (data/ledger/)<br/>read-only view + cached totals"]
+    UTIL --> REPO
+    DB --> QUERIES
+    DB --> MERGE["SyncMerger, ShopJournal"]
 ```
 
 | Layer | Package | Today |
 |---|---|---|
 | Screens | `ui/` | Call `Db` and `Session` directly (moving to one ViewModel per screen in A7) |
-| Db facade | `data/Db.kt` | Still holds the sync merge, the journal writer and cached totals; bills, the activity log, items, categories, parties, price lists, accounts, staff, bank lines and settings already go through repositories |
-| Repositories | `data/repo/` | Settings, Item, Account, Staff, Party, Bank, Audit, Entry. The sync merge (SyncMerger) is next |
+| Db facade | `data/Db.kt` | Start-up, opening/locking the data, and one-line delegates to the pieces below; implements `SyncHost` and `BackupHost` for sync and backups. Still has the role-check refusals and the store add/delete (moves out with A6) |
+| Repositories | `data/repo/` | Settings, Item, Account, Staff, Party, Bank, Audit, Entry (also renumbers bills that clash after a sync) |
 | State | `data/ShopState.kt` | The ten record lists and the settings |
 | Rules | `data/rules/AccessPolicy.kt`, `data/BillRules.kt` | Pure: what a role may do; whether a bill may be saved |
-| Calculations | `data/ledger/Totals.kt` | Pure: stock, batches, serials, average cost, balances, points, outstanding bills |
-| Sync rules | `data/sync/HybridClock.kt`, `data/sync/MergeRules.kt` | Pure: stamps for sync, and which edit wins a merge (the merge itself still runs in Db) |
-| Storage | `data/storage/` | `FileShopStorage`, `EncryptedShopStorage` (while a backup password is set), `MemoryShopStorage` (tests) |
-| Money | `data/Paise.kt` | Exact money type; the money fields still use Double (rest of T6) |
-| Helpers | `util/` | Reports, PDFs, exports, sync, backups, printing. Still call `Db` (to take repositories or plain data in A5) |
+| Calculations | `data/ledger/Totals.kt`, `data/ledger/ShopQueries.kt` | `Totals` is pure: stock, batches, serials, average cost, balances, points, outstanding bills. `ShopQueries` is the read-only view of the shop (records, settings, lookups by id, totals cached per change) that reports and exports take |
+| Sync | `data/sync/` | `HybridClock` and `MergeRules` are pure (stamps; which edit wins); `SyncMerger` runs the merge; `SyncTable` lists the ten tables; `SyncHost` is what `util/Sync.kt` needs |
+| Storage | `data/storage/` | `FileShopStorage`, `EncryptedShopStorage` (while a backup password is set), `MemoryShopStorage` (tests); `ShopJournal` decides what to append and when to rewrite the snapshot; `ShopFileReader` reads the files; `BackupHost` is what backups need |
+| Money | `data/Paise.kt` | Exact money type; bill amounts, balances and report totals are in paise. Files still store rupees with 2 decimals (file format v4 is the owner's call) |
+| Helpers | `util/` | Reports, PDFs, exports, printing and bank import take a `ShopQueries`; writes go through a repository passed in. Formatting, translations and photos follow the shop through `Display.settings` and `Photos.folder`, which Db sets at start-up. Nothing in `util/` calls `Db` |
 
 ## The dependency rule
 
@@ -53,6 +56,6 @@ The repositories and pure classes have tests that run without `Db` (`*Repository
 |---|---|---|
 | A new screen | `ui/`, route in `MainActivity.kt` | Strings through `t()` with a Hindi line in `util/Hindi.kt`; buttons need a label (`AccessibilityTest`) |
 | A new report | A key in `REPORT_KINDS` and a branch in `buildReport` (`util/Reports.kt`) | Re-record the golden file only if the report is new: `GOLDEN_RECORD=1` |
-| A new record type | Data class in `data/Models.kt` with `toJson`/`from`, a list in `ShopState`, a table in `Db.tableDefs`, a repository in `data/repo/` | Old data files must still load (`OldFormatsTest`); describe it in `docs/DATA_FORMAT.md` |
+| A new record type | Data class in `data/Models.kt` with `toJson`/`from`, a list in `ShopState`, a table in `shopTables` (`data/sync/SyncTable.kt`), a repository in `data/repo/` | Old data files must still load (`OldFormatsTest`); describe it in `docs/DATA_FORMAT.md` |
 | A new rule about who may do what | `data/rules/AccessPolicy.kt` | A row in `AccessPolicyTest` |
-| A new total or balance | A pure function in `data/ledger/Totals.kt`, cached in `Db` with `Memo` | A case in `TotalsTest` |
+| A new total or balance | A pure function in `data/ledger/Totals.kt`, cached in `ShopQueries` with `Memo` | A case in `TotalsTest` |
