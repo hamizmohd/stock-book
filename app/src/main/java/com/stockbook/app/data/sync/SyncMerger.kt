@@ -8,15 +8,6 @@ import com.stockbook.app.data.replace
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** One synced table: its name, its list, and how a record turns into JSON and back. */
-internal class SyncTable(
-    val name: String,
-    val list: () -> List<Any>,
-    val id: (Any) -> String,
-    val json: (Any) -> JSONObject,
-    val from: (JSONObject) -> Any,
-)
-
 /**
  * Sync between phones: which records to send ([changesSince]) and merging what another phone sent
  * ([applyChanges]). For each record the newer edit wins; [MergeRules] settles ties the same way on every phone.
