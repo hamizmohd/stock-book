@@ -27,7 +27,7 @@ class AccountStaffRepositoryTest {
         accounts.save(Account(id = "hdfc", name = "HDFC", type = AccountType.BANK))
         state.entries += Entry(id = "paid", type = EntryType.PAYMENT_IN, accountId = "hdfc", paid = 500.0)
         state.entries += Entry(id = "moved", type = EntryType.CONTRA, accountId = CASH_ACCOUNT, toAccountId = "hdfc")
-        state.bankLines += BankLine(id = "l1", accountId = "hdfc", amount = 500.0)
+        state.bankLines += BankLine(id = "l1", accountId = "hdfc", amount = Paise.of(500.0))
         assertEquals(SaveResult.Ok, accounts.delete("hdfc"))
         assertTrue(accounts.all.isEmpty())
         assertEquals(CASH_ACCOUNT, state.entries.first { it.id == "paid" }.accountId)

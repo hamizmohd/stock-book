@@ -18,8 +18,14 @@ class BankRepositoryTest {
         save = { saves++ },
     )
 
-    private fun line(id: String, ref: String, amount: Double) =
-        BankLine(id = id, accountId = BANK_ACCOUNT, date = 1_000, desc = "UPI $ref", ref = ref, amount = amount)
+    private fun line(id: String, ref: String, amount: Double) = BankLine(
+        id = id,
+        accountId = BANK_ACCOUNT,
+        date = 1_000,
+        desc = "UPI $ref",
+        ref = ref,
+        amount = Paise.of(amount),
+    )
 
     @Test fun importingTheSameStatementTwiceAddsEachLineOnce() {
         assertEquals(2, repo.add(listOf(line("a", "R1", 500.0), line("b", "R2", -20.0))))

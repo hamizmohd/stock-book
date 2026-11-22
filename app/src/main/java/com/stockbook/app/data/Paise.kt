@@ -33,6 +33,11 @@ value class Paise(val v: Long) : Comparable<Paise> {
 
     val isZero: Boolean get() = v == 0L
 
+    /** Money coming in (positive) rather than going out. */
+    val isPositive: Boolean get() = v > 0
+
+    fun abs() = Paise(kotlin.math.abs(v))
+
     override fun compareTo(other: Paise) = v.compareTo(other.v)
 
     override fun toString() = "%.2f".format(java.util.Locale.US, rupees())

@@ -143,21 +143,29 @@ fun EntryEditScreen(
     }
     var charges by remember { mutableStateOf((editing?.charges ?: source?.charges ?: 0.0).field()) }
     var paid by remember {
-        mutableStateOf((editing?.paid ?: bankLine?.amount?.let { kotlin.math.abs(it) } ?: 0.0).field())
+        mutableStateOf((editing?.paid ?: bankLine?.amount?.let { kotlin.math.abs(it.rupees()) } ?: 0.0).field())
     }
     var paidTouched by remember { mutableStateOf(editing != null || bankLine != null) }
     var mode by remember { mutableStateOf(editing?.mode?.takeIf { it != "Cash" } ?: "UPI") }
     var account by remember {
         mutableStateOf(
             editing?.accountId
-                ?: bankLine?.let { if (type == EntryType.CONTRA && it.amount > 0) CASH_ACCOUNT else it.accountId }
+                ?: bankLine?.let {
+                    if (type == EntryType.CONTRA &&
+                        it.amount.isPositive
+                    ) {
+                        CASH_ACCOUNT
+                    } else {
+                        it.accountId
+                    }
+                }
                 ?: CASH_ACCOUNT,
         )
     }
     var toAccount by remember {
         mutableStateOf(
             editing?.toAccountId ?: bankLine?.let {
-                if (it.amount > 0) it.accountId else CASH_ACCOUNT
+                if (it.amount.isPositive) it.accountId else CASH_ACCOUNT
             } ?: BANK_ACCOUNT,
         )
     }

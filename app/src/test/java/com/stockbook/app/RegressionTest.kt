@@ -56,7 +56,9 @@ class RegressionTest {
                     accountId = BANK_ACCOUNT,
                 ),
             )
-        Db.addBankLines(listOf(BankLine(accountId = BANK_ACCOUNT, date = pay.date, desc = "UPI RAVI", amount = 500.0)))
+        Db.addBankLines(
+            listOf(BankLine(accountId = BANK_ACCOUNT, date = pay.date, desc = "UPI RAVI", amount = Paise.of(500.0))),
+        )
         val bl = Db.bankLines.single()
         Db.matchBankLine(bl.id, pay.id)
         assertTrue(Db.bankLines.single().matched)
@@ -94,8 +96,8 @@ class RegressionTest {
             )
         Db.addBankLines(
             listOf(
-                BankLine(accountId = BANK_ACCOUNT, date = s1.date, desc = "one", amount = 30.0, ref = "1"),
-                BankLine(accountId = BANK_ACCOUNT, date = s2.date, desc = "two", amount = 30.0, ref = "2"),
+                BankLine(accountId = BANK_ACCOUNT, date = s1.date, desc = "one", amount = Paise.of(30.0), ref = "1"),
+                BankLine(accountId = BANK_ACCOUNT, date = s2.date, desc = "two", amount = Paise.of(30.0), ref = "2"),
             ),
         )
         Db.matchBankLine(Db.bankLines[0].id, s1.id)
@@ -123,7 +125,7 @@ class RegressionTest {
         val p = BankImport.parse(csv)!!
         val (lines, skipped) = BankImport.toLines(p, BankImport.guess(p.headers), BANK_ACCOUNT)
         assertEquals(0, skipped)
-        assertEquals(listOf(5000.0, -2000.0), lines.map { it.amount })
+        assertEquals(listOf(5000.0, -2000.0), lines.map { it.amount.rupees() })
     }
 
     @Test fun amountWithTrailingMinus() {

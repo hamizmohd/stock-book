@@ -177,8 +177,18 @@ class MoreFlowsTest {
             )
             Db.addBankLines(
                 listOf(
-                    BankLine(accountId = BANK_ACCOUNT, date = now, desc = "UPI-RAVI KIRANA-123", amount = 5000.0),
-                    BankLine(accountId = BANK_ACCOUNT, date = now, desc = "SMS ALERT CHARGES", amount = -17.70),
+                    BankLine(
+                        accountId = BANK_ACCOUNT,
+                        date = now,
+                        desc = "UPI-RAVI KIRANA-123",
+                        amount = Paise.of(5000.0),
+                    ),
+                    BankLine(
+                        accountId = BANK_ACCOUNT,
+                        date = now,
+                        desc = "SMS ALERT CHARGES",
+                        amount = Paise.of(-17.70),
+                    ),
                 ),
             )
             BankImport.autoMatch(BANK_ACCOUNT)

@@ -278,7 +278,7 @@ class AppLogicTest {
             it.copy(createdBy = "Ramesh")
         }
         Db.saveStaff(Staff(name = "Ramesh", pin = "1111", role = Role.SALES))
-        Db.addBankLines(listOf(BankLine(accountId = BANK_ACCOUNT, date = now, desc = "x", amount = 5.0)))
+        Db.addBankLines(listOf(BankLine(accountId = BANK_ACCOUNT, date = now, desc = "x", amount = Paise.of(5.0))))
         val json = Db.toJson().toString()
         val before = Triple(Db.stockOf(rice.id), Db.partyBalance(p), Db.entries.single().billTotal)
         reset()
@@ -326,9 +326,9 @@ class AppLogicTest {
                 it.copy(category = "Rent")
             }
         val lines = listOf(
-            BankLine(accountId = BANK_ACCOUNT, date = now, desc = "UPI-RAVI KIRANA-123", amount = 5000.0),
-            BankLine(accountId = BANK_ACCOUNT, date = now - 2 * day, desc = "RENT NOV", amount = -12000.0),
-            BankLine(accountId = BANK_ACCOUNT, date = now, desc = "SMS CHARGES", amount = -17.7),
+            BankLine(accountId = BANK_ACCOUNT, date = now, desc = "UPI-RAVI KIRANA-123", amount = Paise.of(5000.0)),
+            BankLine(accountId = BANK_ACCOUNT, date = now - 2 * day, desc = "RENT NOV", amount = Paise.of(-12000.0)),
+            BankLine(accountId = BANK_ACCOUNT, date = now, desc = "SMS CHARGES", amount = Paise.of(-17.7)),
         )
         assertEquals(3, Db.addBankLines(lines))
         assertEquals("re-import is skipped", 0, Db.addBankLines(lines.map { it.copy(id = newId()) }))

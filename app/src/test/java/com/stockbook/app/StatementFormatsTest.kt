@@ -22,7 +22,7 @@ class StatementFormatsTest {
         val p = (r as StatementReader.Result.Ok).parsed
         val m = BankImport.guess(p.headers)
         val (ls, _) = BankImport.toLines(p, m, "bank")
-        return ls.map { Triple(d(it.date), it.desc, it.amount) }
+        return ls.map { Triple(d(it.date), it.desc, it.amount.rupees()) }
     }
 
     @Test fun xlsxWithRealDateCells() {
@@ -80,10 +80,10 @@ class StatementFormatsTest {
         )
         val p = PdfStatement.parse(text)!!
         val (ls, _) = BankImport.toLines(p, BankImport.guess(p.headers), "bank")
-        assertEquals(listOf(5000.0, -15000.0, 215.0, -2000.0), ls.map { it.amount })
+        assertEquals(listOf(5000.0, -15000.0, 215.0, -2000.0), ls.map { it.amount.rupees() })
         assertTrue(ls[0].desc.contains("for bill S-12"))
         assertEquals("2026-11-04", d(ls[2].date))
-        assertEquals(13215.0, ls[3].balance!!, 0.001)
+        assertEquals(13215.0, ls[3].balance!!.rupees(), 0.001)
     }
 
     @Test fun pdfWithoutBalanceUsesWords() {
@@ -95,7 +95,7 @@ class StatementFormatsTest {
             ),
         )!!
         val (ls, _) = BankImport.toLines(p, BankImport.guess(p.headers), "bank")
-        assertEquals(listOf(2500.0, -1200.0, -300.0), ls.map { it.amount })
+        assertEquals(listOf(2500.0, -1200.0, -300.0), ls.map { it.amount.rupees() })
     }
 
     @Test fun garbageIsAnError() {
