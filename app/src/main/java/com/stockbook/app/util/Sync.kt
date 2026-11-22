@@ -5,7 +5,6 @@ import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.stockbook.app.data.Db
 import com.stockbook.app.data.sync.SyncHost
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream

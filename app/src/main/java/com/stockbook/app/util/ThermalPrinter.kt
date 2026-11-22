@@ -10,7 +10,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
-import com.stockbook.app.data.Db
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Paise

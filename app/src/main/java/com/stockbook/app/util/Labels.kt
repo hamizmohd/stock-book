@@ -8,7 +8,6 @@ import android.graphics.pdf.PdfDocument
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.MultiFormatWriter
-import com.stockbook.app.data.Db
 import com.stockbook.app.data.Item
 import com.stockbook.app.data.repo.ItemRepository
 import java.io.File

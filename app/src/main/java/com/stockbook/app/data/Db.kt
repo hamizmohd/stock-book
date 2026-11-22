@@ -31,6 +31,8 @@ import com.stockbook.app.data.sync.SyncMerger
 import com.stockbook.app.data.sync.shopTables
 import com.stockbook.app.util.DataCrypto
 import com.stockbook.app.util.DeviceKey
+import com.stockbook.app.util.Display
+import com.stockbook.app.util.Photos
 import com.stockbook.app.util.Pins
 import com.stockbook.app.util.dateStr
 import com.stockbook.app.util.money
@@ -140,6 +142,12 @@ object Db : SyncHost, BackupHost {
 
     /** The shop's records in memory ([ShopState]); the properties below hand them out to existing callers. */
     val state = ShopState()
+
+    init {
+        // Formatting, translations and photos follow this shop.
+        Display.settings = { state.settings }
+        Photos.folder = { imagesDir }
+    }
 
     /** Reading and changing the settings. */
     val settingsRepo = SettingsRepository(state) { save() }

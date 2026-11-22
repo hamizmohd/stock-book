@@ -9,7 +9,6 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.widget.Toast
 import androidx.core.content.FileProvider
-import com.stockbook.app.data.Db
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Paise

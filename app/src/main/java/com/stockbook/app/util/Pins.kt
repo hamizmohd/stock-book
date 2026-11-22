@@ -1,6 +1,5 @@
 package com.stockbook.app.util
 
-import com.stockbook.app.data.Db
 import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.data.repo.StaffRepository
 import java.security.MessageDigest

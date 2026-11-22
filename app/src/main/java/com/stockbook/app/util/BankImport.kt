@@ -1,7 +1,6 @@
 package com.stockbook.app.util
 
 import com.stockbook.app.data.BankLine
-import com.stockbook.app.data.Db
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Paise

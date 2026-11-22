@@ -1,7 +1,5 @@
 package com.stockbook.app.util
 
-import com.stockbook.app.data.Db
-
 /**
  * App language. Screens call t("English text"); in Hindi mode the Hindi text from [HINDI] is shown,
  * and anything not yet translated falls back to English.
@@ -18,7 +16,7 @@ val LANGUAGES = listOf(
 )
 
 /** The phrase book for the chosen language (null for English). */
-private fun book(): Map<String, String>? = when (Db.settings.language) {
+private fun book(): Map<String, String>? = when (Display.settings().language) {
     "hi" -> HINDI
     "mr" -> MARATHI
     "gu" -> GUJARATI
