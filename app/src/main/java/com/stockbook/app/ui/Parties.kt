@@ -350,14 +350,22 @@ fun PartyDetailScreen(nav: NavController, id: String) {
     fun statement() {
         var run = p.openingBalance.rupees()
         val rows = mutableListOf(listOf("", "", "Opening Balance", "", "", inr(run)))
-        Db.partyEntries(p.id).filter { it.partyDelta != 0.0 }.sortedBy { it.date }.forEach { e ->
-            run += e.partyDelta
+        Db.partyEntries(p.id).filter { !it.partyDelta.isZero }.sortedBy { it.date }.forEach { e ->
+            run += e.partyDelta.rupees()
             rows += listOf(
                 e.date.dateStr(),
                 e.numberStr,
-                e.type.label + (if (e.paid > 0 && !e.type.isPayment) " (paid ${inr(e.paid)})" else ""),
-                if (e.partyDelta > 0) inr(e.partyDelta) else "",
-                if (e.partyDelta < 0) inr(-e.partyDelta) else "",
+                e.type.label + (
+                    if (e.paid > Paise.ZERO &&
+                        !e.type.isPayment
+                    ) {
+                        " (paid ${inr(e.paid.rupees())})"
+                    } else {
+                        ""
+                    }
+                    ),
+                if (e.partyDelta > Paise.ZERO) inr(e.partyDelta.rupees()) else "",
+                if (e.partyDelta < Paise.ZERO) inr((-e.partyDelta).rupees()) else "",
                 inr(run),
             )
         }

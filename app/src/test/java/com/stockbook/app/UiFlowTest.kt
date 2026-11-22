@@ -75,7 +75,7 @@ class UiFlowTest {
                     storeId = Db.storeId,
                     partyId = ravi.id,
                     lines = listOf(EntryLine(rice.id, rice.name, 2.0, 140.0, 5.0, "PCS")),
-                    paid = 100.0,
+                    paid = Paise.of(100.0),
                     dueDate = now + 15 * 86_400_000L,
                 ),
             )
@@ -191,7 +191,13 @@ class UiFlowTest {
         click("Rent")
         type("Amount paid *", "250")
         click("Save")
-        assertEquals(1, Db.entries.count { it.type == EntryType.EXPENSE && it.category == "Rent" && it.paid == 250.0 })
+        assertEquals(
+            1,
+            Db.entries.count {
+                it.type == EntryType.EXPENSE && it.category == "Rent" &&
+                    it.paid == Paise.of(250.0)
+            },
+        )
         see("-₹150.00", substring = true) // cash: +100 from the seeded sale, -250 rent
     }
 

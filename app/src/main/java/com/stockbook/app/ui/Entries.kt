@@ -64,8 +64,8 @@ fun EntriesTab(nav: NavController) {
             }
             .sortedWith(compareByDescending<Entry> { it.date }.thenByDescending { it.createdAt })
     }
-    val sales = remember(list) { list.filter { it.type == EntryType.SALE }.sumOf { it.billTotal } }
-    val purchases = remember(list) { list.filter { it.type == EntryType.PURCHASE }.sumOf { it.billTotal } }
+    val sales = remember(list) { list.filter { it.type == EntryType.SALE }.sumOf { it.billTotal.rupees() } }
+    val purchases = remember(list) { list.filter { it.type == EntryType.PURCHASE }.sumOf { it.billTotal.rupees() } }
 
     Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.height(10.dp))
@@ -109,7 +109,7 @@ fun EntriesTab(nav: NavController) {
                         e.type.label,
                         Db.party(e.partyId)?.name ?: e.otherStoreId?.let { Db.store(it)?.name } ?: "-",
                         if (e.type.noItems) "-" else e.totalQty.q(),
-                        inr(e.amount),
+                        inr(e.amount.rupees()),
                     )
                 }
                 val r = Report(

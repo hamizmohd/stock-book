@@ -25,10 +25,10 @@ class StorageTest {
                 storeId = Db.storeId,
                 partyId = ravi.id,
                 lines = listOf(EntryLine(rice.id, "Rice", 3.0, 50.0, 0.0, "PCS")),
-                paid = 100.0,
+                paid = Paise.of(100.0),
             )
         Db.saveEntry(sale)
-        Db.saveEntry(Entry(type = EntryType.EXPENSE, storeId = Db.storeId, paid = 40.0, category = "Rent"))
+        Db.saveEntry(Entry(type = EntryType.EXPENSE, storeId = Db.storeId, paid = Paise.of(40.0), category = "Rent"))
         Db.updateSettings { it.copy(businessName = "Journal Shop") }
         Db.flush()
         assertTrue(File(d, "stockbook.log").length() > 0)
@@ -106,7 +106,7 @@ class StorageTest {
                 type = EntryType.SALE,
                 storeId = Db.storeId,
                 lines = listOf(EntryLine(items[0].id, items[0].name, 1.0, 50.0, 5.0, "PCS")),
-                paid = 52.5,
+                paid = Paise.of(52.5),
             ),
         )
         saveOne()

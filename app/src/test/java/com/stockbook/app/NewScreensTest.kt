@@ -74,7 +74,7 @@ class NewScreensTest {
                     type = EntryType.SALE,
                     storeId = Db.storeId,
                     lines = listOf(EntryLine(rice.id, "Rice Bag", 2.0, 150.0, 0.0, "PCS")),
-                    paid = 300.0,
+                    paid = Paise.of(300.0),
                 )
             Db.saveEntry(e)
             Db.deleteEntry(e.id)
@@ -161,9 +161,9 @@ class NewScreensTest {
         tap("Save")
         val sale = Db.entries.single { it.type == EntryType.SALE }
         assertEquals("IMEI-A", sale.lines.single().serials)
-        assertEquals(100.0, sale.billTotal, 1e-9) // 99.60 rounded to 100
-        assertEquals(0.4, sale.roundOff, 1e-9)
-        assertEquals(0.0, sale.tax, 1e-9) // composition dealer: no GST on sales
+        assertEquals(100.0, sale.billTotal.rupees(), 1e-9) // 99.60 rounded to 100
+        assertEquals(0.4, sale.roundOff.rupees(), 1e-9)
+        assertEquals(0.0, sale.tax.rupees(), 1e-9) // composition dealer: no GST on sales
         assertEquals(setOf("IMEI-B"), Db.serialsInStock(phone.id))
     }
 

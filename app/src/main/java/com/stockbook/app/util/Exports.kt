@@ -62,14 +62,14 @@ object TallyExport {
 
     private fun taxLines(e: Entry, input: Boolean, sign: Double): List<Line> {
         val p = if (input) "Input" else "Output"
-        val gst = if (e.tax <= 0) {
+        val gst = if (e.tax <= Paise.ZERO) {
             emptyList()
         } else if (e.igst) {
-            listOf(Line("$p IGST", sign * r2(e.tax)))
+            listOf(Line("$p IGST", sign * r2(e.tax.rupees())))
         } else {
-            gstHalves(e.tax).let { (c, s) -> listOf(Line("$p CGST", sign * c), Line("$p SGST", sign * s)) }
+            gstHalves(e.tax.rupees()).let { (c, s) -> listOf(Line("$p CGST", sign * c), Line("$p SGST", sign * s)) }
         }
-        return gst + if (e.cess > 0.004) listOf(Line("$p Cess", sign * r2(e.cess))) else emptyList()
+        return gst + if (e.cess > Paise.of(0.004)) listOf(Line("$p Cess", sign * r2(e.cess.rupees()))) else emptyList()
     }
 
     /** Adds a Round Off line so Debit = Credit after rounding to paise. */
@@ -82,7 +82,7 @@ object TallyExport {
     fun vouchers(list: List<Entry>): List<Voucher> = list.sortedBy { it.date }.flatMap { e ->
         val party = Db.party(e.partyId)?.name
         val acc = accountLedger(e.accountId)
-        val goods = r2(e.subtotal - e.discount + e.charges)
+        val goods = r2((e.subtotal - e.discount + e.charges).rupees())
         val note = listOf(e.remark, e.category).filter { it.isNotBlank() }.joinToString(" · ")
         val out = mutableListOf<Voucher>()
         when (e.type) {
@@ -95,16 +95,18 @@ object TallyExport {
                         e.date,
                         dr,
                         note,
-                        balanced(listOf(Line(dr, e.billTotal), Line(SALES, -goods)) + taxLines(e, false, -1.0)),
+                        balanced(
+                            listOf(Line(dr, e.billTotal.rupees()), Line(SALES, -goods)) + taxLines(e, false, -1.0),
+                        ),
                     )
-                if (party != null && e.paid > 0) {
+                if (party != null && e.paid > Paise.ZERO) {
                     out += Voucher(
                         "Receipt",
                         e.numberStr + "-R",
                         e.date,
                         party,
                         "Received against ${e.numberStr}",
-                        balanced(listOf(Line(acc, e.paid), Line(party, -e.paid))),
+                        balanced(listOf(Line(acc, e.paid.rupees()), Line(party, (-e.paid).rupees()))),
                     )
                 }
             }
@@ -118,16 +120,18 @@ object TallyExport {
                         e.date,
                         cr,
                         note,
-                        balanced(listOf(Line(PURCHASE, goods)) + taxLines(e, true, 1.0) + Line(cr, -e.billTotal)),
+                        balanced(
+                            listOf(Line(PURCHASE, goods)) + taxLines(e, true, 1.0) + Line(cr, (-e.billTotal).rupees()),
+                        ),
                     )
-                if (party != null && e.paid > 0) {
+                if (party != null && e.paid > Paise.ZERO) {
                     out += Voucher(
                         "Payment",
                         e.numberStr + "-P",
                         e.date,
                         party,
                         "Paid against ${e.numberStr}",
-                        balanced(listOf(Line(party, e.paid), Line(acc, -e.paid))),
+                        balanced(listOf(Line(party, e.paid.rupees()), Line(acc, (-e.paid).rupees()))),
                     )
                 }
             }
@@ -141,16 +145,18 @@ object TallyExport {
                         e.date,
                         cr,
                         note,
-                        balanced(listOf(Line(SALES, goods)) + taxLines(e, false, 1.0) + Line(cr, -e.billTotal)),
+                        balanced(
+                            listOf(Line(SALES, goods)) + taxLines(e, false, 1.0) + Line(cr, (-e.billTotal).rupees()),
+                        ),
                     )
-                if (party != null && e.paid > 0) {
+                if (party != null && e.paid > Paise.ZERO) {
                     out += Voucher(
                         "Payment",
                         e.numberStr + "-P",
                         e.date,
                         party,
                         "Refund for ${e.numberStr}",
-                        balanced(listOf(Line(party, e.paid), Line(acc, -e.paid))),
+                        balanced(listOf(Line(party, e.paid.rupees()), Line(acc, (-e.paid).rupees()))),
                     )
                 }
             }
@@ -164,16 +170,18 @@ object TallyExport {
                         e.date,
                         dr,
                         note,
-                        balanced(listOf(Line(dr, e.billTotal), Line(PURCHASE, -goods)) + taxLines(e, true, -1.0)),
+                        balanced(
+                            listOf(Line(dr, e.billTotal.rupees()), Line(PURCHASE, -goods)) + taxLines(e, true, -1.0),
+                        ),
                     )
-                if (party != null && e.paid > 0) {
+                if (party != null && e.paid > Paise.ZERO) {
                     out += Voucher(
                         "Receipt",
                         e.numberStr + "-R",
                         e.date,
                         party,
                         "Refund for ${e.numberStr}",
-                        balanced(listOf(Line(acc, e.paid), Line(party, -e.paid))),
+                        balanced(listOf(Line(acc, e.paid.rupees()), Line(party, (-e.paid).rupees()))),
                     )
                 }
             }
@@ -185,7 +193,7 @@ object TallyExport {
                     e.date,
                     party,
                     note,
-                    balanced(listOf(Line(acc, e.paid), Line(party, -e.paid))),
+                    balanced(listOf(Line(acc, e.paid.rupees()), Line(party, (-e.paid).rupees()))),
                 )
             }
 
@@ -196,7 +204,7 @@ object TallyExport {
                     e.date,
                     party,
                     note,
-                    balanced(listOf(Line(party, e.paid), Line(acc, -e.paid))),
+                    balanced(listOf(Line(party, e.paid.rupees()), Line(acc, (-e.paid).rupees()))),
                 )
             }
 
@@ -206,7 +214,17 @@ object TallyExport {
                 e.date,
                 null,
                 note,
-                balanced(listOf(Line(e.category.ifBlank { "Other Expenses" }, e.paid), Line(acc, -e.paid))),
+                balanced(
+                    listOf(
+                        Line(
+                            e.category.ifBlank {
+                                "Other Expenses"
+                            },
+                            e.paid.rupees(),
+                        ),
+                        Line(acc, (-e.paid).rupees()),
+                    ),
+                ),
             )
 
             EntryType.INCOME ->
@@ -219,8 +237,8 @@ object TallyExport {
                         note,
                         balanced(
                             listOf(
-                                Line(acc, e.paid),
-                                Line(e.category.ifBlank { "Other Income" }, -e.paid),
+                                Line(acc, e.paid.rupees()),
+                                Line(e.category.ifBlank { "Other Income" }, (-e.paid).rupees()),
                             ),
                         ),
                     )
@@ -231,7 +249,12 @@ object TallyExport {
                 e.date,
                 null,
                 note,
-                balanced(listOf(Line(accountLedger(e.toAccountId ?: CASH_ACCOUNT), e.paid), Line(acc, -e.paid))),
+                balanced(
+                    listOf(
+                        Line(accountLedger(e.toAccountId ?: CASH_ACCOUNT), e.paid.rupees()),
+                        Line(acc, (-e.paid).rupees()),
+                    ),
+                ),
             )
 
             // stock-only documents (stock in/out, transfers, orders, quotations, challans) have no accounting effect
@@ -449,13 +472,16 @@ object EInvoice {
                 "ValDtls",
                 JSONObject().put(
                     "AssVal",
-                    r2(e.subtotal),
+                    r2(e.subtotal.rupees()),
                 ).put("CgstVal", r2(cg)).put("SgstVal", r2(sg)).put("IgstVal", r2(ig))
                     .put(
                         "CesVal",
-                        r2(e.cess),
-                    ).put("Discount", r2(e.discount)).put("OthChrg", r2(e.charges)).put("RndOffAmt", r2(e.roundOff))
-                    .put("TotInvVal", r2(e.billTotal)),
+                        r2(e.cess.rupees()),
+                    ).put(
+                        "Discount",
+                        r2(e.discount.rupees()),
+                    ).put("OthChrg", r2(e.charges.rupees())).put("RndOffAmt", r2(e.roundOff.rupees()))
+                    .put("TotInvVal", r2(e.billTotal.rupees())),
             )
     }
 
@@ -510,7 +536,7 @@ object EWayBill {
         val p = requireNotNull(Db.party(e.partyId)) { "An e-way bill needs a party (${e.numberStr})" }
         val from = EInvoice.stateCode(s.state, s.gstin).toIntOrNull() ?: 0
         val to = EInvoice.stateCode(p.state, p.gstin).toIntOrNull() ?: 0
-        val (cgst, sgst) = if (e.igst) 0.0 to 0.0 else gstHalves(e.tax)
+        val (cgst, sgst) = if (e.igst) 0.0 to 0.0 else gstHalves(e.tax.rupees())
         val items = JSONArray()
         e.lines.forEachIndexed { i, l ->
             val item = Db.item(l.itemId)
@@ -529,7 +555,7 @@ object EWayBill {
             .put("userGstin", s.gstin).put("supplyType", "O").put("subSupplyType", 1).put("subSupplyDesc", "")
             .put(
                 "docType",
-                if (e.tax > 0 && !s.composition) "INV" else "BIL",
+                if (e.tax > Paise.ZERO && !s.composition) "INV" else "BIL",
             ).put("docNo", e.numberStr).put("docDate", dmy.format(Date(e.date)))
             .put("transType", 1)
             .put(
@@ -546,9 +572,15 @@ object EWayBill {
             ).put("toTrdName", p.name).put("toAddr1", p.address.take(120)).put("toAddr2", "")
             .put("toPlace", p.city.ifBlank { p.state }).put("toPincode", p.pincode.toIntOrNull() ?: 0)
             .put("toStateCode", to).put("actToStateCode", to)
-            .put("totalValue", r2(e.subtotal)).put("cgstValue", cgst).put("sgstValue", sgst)
-            .put("igstValue", if (e.igst) r2(e.tax) else 0.0).put("cessValue", r2(e.cess)).put("cessNonAdvolValue", 0)
-            .put("otherValue", r2(e.charges - e.discount + e.roundOff)).put("totInvValue", r2(e.billTotal))
+            .put("totalValue", r2(e.subtotal.rupees())).put("cgstValue", cgst).put("sgstValue", sgst)
+            .put(
+                "igstValue",
+                if (e.igst) r2(e.tax.rupees()) else 0.0,
+            ).put("cessValue", r2(e.cess.rupees())).put("cessNonAdvolValue", 0)
+            .put(
+                "otherValue",
+                r2((e.charges - e.discount + e.roundOff).rupees()),
+            ).put("totInvValue", r2(e.billTotal.rupees()))
             .put("transMode", 1).put("transDistance", e.distanceKm).put("transporterName", "").put("transporterId", "")
             .put(
                 "transDocNo",
@@ -560,7 +592,7 @@ object EWayBill {
     /** Sales over ₹50,000 in the range: the portal file, and bills missing details. */
     fun build(range: LongRange): Pair<JSONObject, List<Pair<Entry, List<String>>>> {
         val list = Db.entries.filter {
-            it.type == EntryType.SALE && it.date in range && it.billTotal >= LIMIT
+            it.type == EntryType.SALE && it.date in range && it.billTotal >= Paise.of(LIMIT)
         }.sortedBy { it.date }
         val arr = JSONArray()
         val bad = mutableListOf<Pair<Entry, List<String>>>()
@@ -580,8 +612,11 @@ object Composition {
     /** Quarterly CMP-08 figures: outward turnover (sales minus returns) × composition rate, half CGST and half SGST. */
     fun summary(range: LongRange): Summary {
         val list = Db.entries.filter { it.date in range }
-        val turnover = list.filter { it.type == EntryType.SALE }.sumOf { it.subtotal - it.discount + it.charges } -
-            list.filter { it.type == EntryType.SALES_RETURN }.sumOf { it.subtotal - it.discount + it.charges }
+        val turnover =
+            list.filter { it.type == EntryType.SALE }.sumOf { (it.subtotal - it.discount + it.charges).rupees() } -
+                list.filter {
+                    it.type == EntryType.SALES_RETURN
+                }.sumOf { (it.subtotal - it.discount + it.charges).rupees() }
         val rate = Db.settings.compositionRate
         return Summary(turnover, rate, turnover * rate / 100.0)
     }

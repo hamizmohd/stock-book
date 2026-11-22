@@ -17,6 +17,9 @@ value class Paise(val v: Long) : Comparable<Paise> {
 
     operator fun unaryMinus() = Paise(-v)
 
+    /** Times a whole number (a +1 / -1 direction, a count): exact, no rounding. */
+    operator fun times(k: Int) = Paise(v * k)
+
     /** Price times quantity (1.5 kg, 12 pieces), rounded to the paisa. */
     operator fun times(qty: Double): Paise = of(rupees() * qty)
 

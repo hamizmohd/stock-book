@@ -37,7 +37,10 @@ class RandomOpsTest {
         Db.parties.forEach { p ->
             val b =
                 p.openingBalance.rupees() +
-                    Db.entries.filter { it.partyId == p.id }.sumOf { it.type.partySign * (it.billTotal - it.paid) }
+                    Db.entries.filter { it.partyId == p.id }.sumOf {
+                        it.type.partySign *
+                            (it.billTotal - it.paid).rupees()
+                    }
             near(Db.partyBalance(p), b, "$ctx balance ${p.name}")
         }
         // cash / bank
@@ -45,17 +48,17 @@ class RandomOpsTest {
             var b = a.openingBalance.rupees()
             Db.entries.forEach { e ->
                 if (e.type == EntryType.CONTRA) {
-                    if (e.accountId == a.id) b -= e.paid
-                    if (e.toAccountId == a.id) b += e.paid
+                    if (e.accountId == a.id) b -= e.paid.rupees()
+                    if (e.toAccountId == a.id) b += e.paid.rupees()
                 } else if (e.accountId == a.id) {
-                    b += e.type.cashSign * e.paid
+                    b += e.type.cashSign * e.paid.rupees()
                 }
             }
             near(Db.accountBalance(a), b, "$ctx account ${a.name}")
         }
         // nothing is NaN / infinite
         Db.entries.forEach { e ->
-            assertTrue("$ctx NaN in ${e.numberStr}", e.billTotal.isFinite() && e.paid.isFinite())
+            assertTrue("$ctx NaN in ${e.numberStr}", e.billTotal.rupees().isFinite() && e.paid.rupees().isFinite())
         }
         // books: every voucher balances, trial balance is zero, balance sheet tallies, ledgers agree with the app
         TallyExport.vouchers(Db.entries.toList()).forEach { v ->
@@ -178,8 +181,8 @@ class RandomOpsTest {
                     if (!t.noItems && lines.isEmpty()) return@repeat
                     var e = Entry(
                         type = t, storeId = Db.storeId, partyId = p?.id, lines = lines,
-                        discount = if (r.nextInt(6) == 0) money(50) else 0.0,
-                        charges = if (r.nextInt(6) == 0) money(80) else 0.0,
+                        discount = Paise.of(if (r.nextInt(6) == 0) money(50) else 0.0),
+                        charges = Paise.of(if (r.nextInt(6) == 0) money(80) else 0.0),
                         accountId = if (r.nextBoolean()) CASH_ACCOUNT else BANK_ACCOUNT, igst = Db.isInterState(p),
                         category = if (t.usesCategory) listOf("Rent", "Tea & Food", "Commission").random(r) else "",
                         date = System.currentTimeMillis() - r.nextInt(0, 60) * 86_400_000L,
@@ -198,23 +201,23 @@ class RandomOpsTest {
                             roundOff = if (!t.noItems && !t.isTransfer && t != EntryType.STOCK_IN &&
                                 t != EntryType.STOCK_OUT
                             ) {
-                                Math.round(e.rawTotal) - e.rawTotal
+                                Paise.of(Math.round(e.rawTotal.rupees()) - e.rawTotal.rupees())
                             } else {
-                                0.0
+                                Paise.ZERO
                             },
                         )
                     val paid = when {
                         t.noItems -> money(3000) + 1
 
                         t.tracksPayment -> if (p == null) {
-                            e.billTotal.coerceAtLeast(0.0)
+                            e.billTotal.rupees().coerceAtLeast(0.0)
                         } else {
-                            listOf(0.0, e.billTotal, money(1000)).random(r)
+                            listOf(0.0, e.billTotal.rupees(), money(1000)).random(r)
                         }
 
                         else -> 0.0
                     }
-                    e = e.copy(paid = Math.round(paid * 100) / 100.0)
+                    e = e.copy(paid = Paise.of(Math.round(paid * 100) / 100.0))
                     if (t == EntryType.TRANSFER_OUT) Db.saveTransfer(e) else Db.saveEntry(e)
                 }
 
@@ -226,9 +229,12 @@ class RandomOpsTest {
                             price = it.price + 1,
                         )
                     }
-                    var e = old.copy(lines = ls, paid = if (old.type.noItems) old.paid + 1 else old.paid)
-                    if (!old.type.noItems && old.roundOff != 0.0) {
-                        e = e.copy(roundOff = 0.0).let { x -> x.copy(roundOff = Math.round(x.rawTotal) - x.rawTotal) }
+                    var e = old.copy(lines = ls, paid = if (old.type.noItems) old.paid + Paise(100L) else old.paid)
+                    if (!old.type.noItems && old.roundOff.isZero.not()) {
+                        e =
+                            e.copy(roundOff = Paise.ZERO).let { x ->
+                                x.copy(roundOff = Paise.of(Math.round(x.rawTotal.rupees()) - x.rawTotal.rupees()))
+                            }
                     }
                     Db.saveEntry(e)
                 }
@@ -248,7 +254,7 @@ class RandomOpsTest {
                             partyId = ch.partyId,
                             lines = ch.lines,
                             linkId = ch.id,
-                            paid = 0.0,
+                            paid = Paise.of(0.0),
                         ),
                     )
                 }

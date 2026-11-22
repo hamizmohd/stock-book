@@ -52,6 +52,9 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Money (T6, step 5b): a bill's discount, charges, payment, round-off and every total worked out from them (subtotal,
+  GST, cess, bill total, amount due, party and cash changes) are `Paise`: a bill's arithmetic is now exact whole
+  paise. Files and sync keep the same format; every report and export is unchanged (golden test identical).
 - Money (T6, step 5a): each bill line's amount, gross, GST and cess are `Paise`; a bill adds its lines in whole paise.
 - Money (T6, step 4): bank statement amounts and running balances are `Paise`.
 - Money (T6, step 3): party opening balances, credit limits and account opening balances are `Paise`, and the trial

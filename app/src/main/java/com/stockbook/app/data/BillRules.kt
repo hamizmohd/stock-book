@@ -35,31 +35,33 @@ object BillRules {
         draft: Entry,
         editing: Entry?,
         source: Entry?,
-        typedDiscount: Double = draft.discount,
+        typedDiscount: Double = draft.discount.rupees(),
         creditAgreed: Boolean = false,
     ): Result {
         val type = draft.type
         val party = Db.party(draft.partyId)
         if (type.noItems) {
             if (type.isPayment && draft.partyId == null) return Result.Stop(t("Select a party"))
-            if (draft.paid <= 0) return Result.Stop(t("Enter amount"))
+            if (draft.paid <= Paise.ZERO) return Result.Stop(t("Enter amount"))
             if (type == EntryType.CONTRA && draft.accountId == draft.toAccountId) {
                 return Result.Stop(t("Choose two different accounts"))
             }
             return Result.Ok
         }
         if (draft.lines.isEmpty()) return Result.Stop(t("Please enter quantity for at least 1 item"))
-        if (draft.lines.any { it.price < 0 } || typedDiscount < 0 || draft.charges < 0 || draft.paid < 0) {
+        if (draft.lines.any { it.price < 0 } || typedDiscount < 0 || draft.charges < Paise.ZERO ||
+            draft.paid < Paise.ZERO
+        ) {
             return Result.Stop(t("Amounts can't be negative"))
         }
-        if ((type.priceKind == PriceKind.SALE || type.tracksPayment) && draft.billTotal < -0.004) {
+        if ((type.priceKind == PriceKind.SALE || type.tracksPayment) && draft.billTotal < Paise.of(-0.004)) {
             return Result.Stop(t("Discount is more than the bill amount"))
         }
         // Money still due must belong to someone, or it silently disappears from the books.
-        if (type.tracksPayment && draft.partyId == null && abs(draft.due) > 0.004) {
+        if (type.tracksPayment && draft.partyId == null && abs(draft.due.rupees()) > 0.004) {
             return Result.Stop(
                 t(
-                    if (draft.due > 0) {
+                    if (draft.due > Paise.ZERO) {
                         "Select a party to keep the balance due, or take full payment"
                     } else {
                         "Paid more than the bill. Select a party or correct the amount"
@@ -94,7 +96,7 @@ object BillRules {
             }
         }
         if (type == EntryType.SALE && !creditAgreed) {
-            val over = Db.overCreditLimit(party, draft.due - (editing?.due ?: 0.0))
+            val over = Db.overCreditLimit(party, (draft.due - (editing?.due ?: Paise.ZERO)).rupees())
             if (over > 0.004) {
                 if (!Session.isOwner) return Result.Stop(t("Credit limit crossed by {0}. Ask the owner.", money(over)))
                 return Result.AskCredit(over)

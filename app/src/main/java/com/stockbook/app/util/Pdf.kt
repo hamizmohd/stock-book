@@ -12,6 +12,7 @@ import androidx.core.content.FileProvider
 import com.stockbook.app.data.Db
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.Paise
 import com.stockbook.app.data.PriceKind
 import java.io.File
 
@@ -268,7 +269,7 @@ fun shareFile(ctx: Context, mime: String, title: String = "Share", make: () -> F
 }
 
 fun billTitle(e: Entry): String = when (e.type) {
-    EntryType.SALE -> if (e.tax > 0 && !Db.settings.composition) "TAX INVOICE" else "BILL OF SUPPLY"
+    EntryType.SALE -> if (e.tax > Paise.ZERO && !Db.settings.composition) "TAX INVOICE" else "BILL OF SUPPLY"
     EntryType.PURCHASE -> "PURCHASE BILL"
     EntryType.SALES_RETURN -> "CREDIT NOTE (SALES RETURN)"
     EntryType.PURCHASE_RETURN -> "DEBIT NOTE (PURCHASE RETURN)"
@@ -289,15 +290,15 @@ fun billTitle(e: Entry): String = when (e.type) {
 
 /** Tax split lines for a bill: IGST for inter-state, else CGST + SGST. */
 fun taxSplit(e: Entry): List<Pair<String, Double>> = (
-    if (e.tax <= 0) {
+    if (e.tax <= Paise.ZERO) {
         emptyList()
     } else if (e.igst) {
-        listOf("IGST" to e.tax)
+        listOf("IGST" to e.tax.rupees())
     } else {
-        com.stockbook.app.data.gstHalves(e.tax).let { (c, s) -> listOf("CGST" to c, "SGST" to s) }
+        com.stockbook.app.data.gstHalves(e.tax.rupees()).let { (c, s) -> listOf("CGST" to c, "SGST" to s) }
     }
     ) +
-    (if (e.cess > 0.004) listOf("Cess" to e.cess) else emptyList())
+    (if (e.cess > Paise.of(0.004)) listOf("Cess" to e.cess.rupees()) else emptyList())
 
 /**
  * A rate for the bill: always two decimals like every other amount on it ("525.50", not "525.5"); a rate that needs
@@ -331,7 +332,7 @@ fun billPdf(ctx: Context, e: Entry): File {
         "Store: ${Db.store(e.storeId)?.name ?: ""}",
         e.otherStoreId?.let {
             (if (e.type == EntryType.TRANSFER_OUT) "To: " else "From: ") + (Db.store(it)?.name ?: "")
-        } ?: (if (e.dueDate > 0 && e.due > 0.004) "Due date: ${e.dueDate.dateStr()}" else ""),
+        } ?: (if (e.dueDate > 0 && e.due > Paise.of(0.004)) "Due date: ${e.dueDate.dateStr()}" else ""),
         10f,
     )
     if (Db.settings.state.isNotBlank() && e.lines.any { it.gst > 0 }) {
@@ -357,7 +358,7 @@ fun billPdf(ctx: Context, e: Entry): File {
             EntryType.CONTRA -> {
                 p.pair("From", Db.account(e.accountId)?.name ?: "")
                 p.pair("To", Db.account(e.toAccountId)?.name ?: "")
-                p.pair("Amount", money(e.paid), 12f, bold = true)
+                p.pair("Amount", money(e.paid.rupees()), 12f, bold = true)
             }
 
             else -> {
@@ -367,7 +368,7 @@ fun billPdf(ctx: Context, e: Entry): File {
                         EntryType.PAYMENT_IN, EntryType.INCOME -> "Amount Received"
                         else -> "Amount Paid"
                     },
-                    money(e.paid),
+                    money(e.paid.rupees()),
                     12f,
                     bold = true,
                 )
@@ -425,23 +426,26 @@ fun billPdf(ctx: Context, e: Entry): File {
         }
         p.space(6f)
         p.pair("Total Quantity", e.totalQty.q())
-        p.pair("Taxable Amount", money(e.subtotal))
+        p.pair("Taxable Amount", money(e.subtotal.rupees()))
         taxSplit(e).forEach { (k, v) -> p.pair(k, money(v)) }
-        if (e.discount > 0) p.pair("Discount", "- " + money(e.discount))
-        if (e.charges > 0) p.pair("Extra Charges", money(e.charges))
+        if (e.discount > Paise.ZERO) p.pair("Discount", "- " + money(e.discount.rupees()))
+        if (e.charges > Paise.ZERO) p.pair("Extra Charges", money(e.charges.rupees()))
         if (e.pointsUsed > 0) p.pair("Loyalty points used", e.pointsUsed.q())
-        if (kotlin.math.abs(e.roundOff) > 0.004) {
-            p.pair("Round Off", (if (e.roundOff > 0) "+ " else "- ") + money(kotlin.math.abs(e.roundOff)))
+        if (kotlin.math.abs(e.roundOff.rupees()) > 0.004) {
+            p.pair(
+                "Round Off",
+                (if (e.roundOff > Paise.ZERO) "+ " else "- ") + money(kotlin.math.abs(e.roundOff.rupees())),
+            )
         }
         p.rule()
-        p.pair("Grand Total", money(e.billTotal), 12f, bold = true)
-        p.text("In words: ${amountInWords(e.billTotal)}", 9f)
+        p.pair("Grand Total", money(e.billTotal.rupees()), 12f, bold = true)
+        p.text("In words: ${amountInWords(e.billTotal.rupees())}", 9f)
         if (e.type.tracksPayment) {
             p.pair(
                 "${if (e.type.partySign > 0) "Received" else "Paid"} (${Db.account(e.accountId)?.name ?: e.mode})",
-                money(e.paid),
+                money(e.paid.rupees()),
             )
-            p.pair("Balance Due", money(e.due), 10f, bold = true)
+            p.pair("Balance Due", money(e.due.rupees()), 10f, bold = true)
         }
     }
     if (e.remark.isNotBlank()) {
@@ -457,9 +461,9 @@ fun billPdf(ctx: Context, e: Entry): File {
             if (s.upi.isNotBlank()) p.text("UPI: ${s.upi}", 9f)
         }
         val payable = if (e.type == EntryType.SALE) e.due else e.billTotal
-        if (s.showQrOnBill && payable > 0.004) {
-            upiLink(payable, e.numberStr)?.let { link ->
-                p.image(qrBitmap(link, 360), 90f, "Scan to pay ${money(payable)}")
+        if (s.showQrOnBill && payable > Paise.of(0.004)) {
+            upiLink(payable.rupees(), e.numberStr)?.let { link ->
+                p.image(qrBitmap(link, 360), 90f, "Scan to pay ${money(payable.rupees())}")
             }
         }
     }

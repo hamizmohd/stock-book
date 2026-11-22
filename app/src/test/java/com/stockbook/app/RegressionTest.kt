@@ -52,7 +52,7 @@ class RegressionTest {
                     type = EntryType.PAYMENT_IN,
                     storeId = Db.storeId,
                     partyId = ravi.id,
-                    paid = 500.0,
+                    paid = Paise.of(500.0),
                     accountId = BANK_ACCOUNT,
                 ),
             )
@@ -80,7 +80,7 @@ class RegressionTest {
                     type = EntryType.SALE,
                     storeId = Db.storeId,
                     lines = listOf(line(rice, 2.0)),
-                    paid = 30.0,
+                    paid = Paise.of(30.0),
                     accountId = BANK_ACCOUNT,
                 ),
             )
@@ -90,7 +90,7 @@ class RegressionTest {
                     type = EntryType.SALE,
                     storeId = other.id,
                     lines = listOf(line(sugar, 2.0)),
-                    paid = 30.0,
+                    paid = Paise.of(30.0),
                     accountId = BANK_ACCOUNT,
                 ),
             )
@@ -219,7 +219,7 @@ class RegressionTest {
                 Entry(
                     type = EntryType.EXPENSE,
                     storeId = Db.storeId,
-                    paid = 200.0,
+                    paid = Paise.of(200.0),
                     category = "Rent",
                     accountId = hdfc.id,
                 ),
@@ -277,7 +277,7 @@ class RegressionTest {
                 Entry(
                     type = EntryType.EXPENSE,
                     storeId = Db.storeId,
-                    paid = 1234.5,
+                    paid = Paise.of(1234.5),
                     category = "$long $long",
                     accountId = acc.id,
                 ),
@@ -287,7 +287,7 @@ class RegressionTest {
                 Entry(
                     type = EntryType.CONTRA,
                     storeId = Db.storeId,
-                    paid = 99.0,
+                    paid = Paise.of(99.0),
                     accountId = acc.id,
                     toAccountId = CASH_ACCOUNT,
                 ),
@@ -322,8 +322,8 @@ class RegressionTest {
                 type = EntryType.SALE,
                 storeId = Db.storeId,
                 lines = listOf(line(rice, 10.0)),
-                discount = 20.0,
-                paid = 130.0,
+                discount = Paise.of(20.0),
+                paid = Paise.of(130.0),
             ),
         )
         save(
@@ -331,8 +331,8 @@ class RegressionTest {
                 type = EntryType.SALES_RETURN,
                 storeId = Db.storeId,
                 lines = listOf(line(rice, 4.0)),
-                discount = 8.0,
-                paid = 52.0,
+                discount = Paise.of(8.0),
+                paid = Paise.of(52.0),
             ),
         )
         val r = buildReport("profit", Period.ALL.range(), "")
@@ -363,7 +363,14 @@ class RegressionTest {
         val myNow = packed.getLong("now")
         val during =
             // 2. user saves a bill
-            save(Entry(type = EntryType.SALE, storeId = Db.storeId, lines = listOf(line(rice, 1.0)), paid = 15.0))
+            save(
+                Entry(
+                    type = EntryType.SALE,
+                    storeId = Db.storeId,
+                    lines = listOf(line(rice, 1.0)),
+                    paid = Paise.of(15.0),
+                ),
+            )
         Db.applyChanges(Db.noChanges()) // 3. the reply is merged
         Db.updateSettings { it.copy(lastSync = myNow) } // 4. the mark must be "what was packed", not "now"
         val next = Db.changesSince(Db.settings.lastSync).getJSONArray("puts")
@@ -392,11 +399,11 @@ class RegressionTest {
                     type = EntryType.SALE,
                     storeId = Db.storeId,
                     lines = listOf(line(rice, 1.0)),
-                    paid = 15.0,
+                    paid = Paise.of(15.0),
                     createdAt = t0,
                 ),
             )
-        save(Entry(type = EntryType.EXPENSE, storeId = Db.storeId, paid = 10.0, category = "Tea"))
+        save(Entry(type = EntryType.EXPENSE, storeId = Db.storeId, paid = Paise.of(10.0), category = "Tea"))
         assertEquals("S-1", mine.numberStr)
         // The other phone, not yet synced, made its own S-1 a minute later and then an S-2.
         val theirs =
@@ -405,7 +412,7 @@ class RegressionTest {
                 number = 1,
                 storeId = Db.storeId,
                 lines = listOf(line(rice, 2.0)),
-                paid = 30.0,
+                paid = Paise.of(30.0),
                 createdAt =
                 t0 + 60_000,
             )
@@ -415,7 +422,7 @@ class RegressionTest {
                 number = 2,
                 storeId = Db.storeId,
                 lines = listOf(line(rice, 3.0)),
-                paid = 45.0,
+                paid = Paise.of(45.0),
                 createdAt =
                 t0 + 120_000,
             )
@@ -489,7 +496,14 @@ class RegressionTest {
         log.delete()
         assertTrue(log.mkdir())
         val lost =
-            save(Entry(type = EntryType.SALE, storeId = Db.storeId, lines = listOf(line(rice, 4.0)), paid = 60.0))
+            save(
+                Entry(
+                    type = EntryType.SALE,
+                    storeId = Db.storeId,
+                    lines = listOf(line(rice, 4.0)),
+                    paid = Paise.of(60.0),
+                ),
+            )
         Db.flush()
         assertNotNull("the owner must be told that saving failed", Db.saveError)
         val failures = Db.saveFailures

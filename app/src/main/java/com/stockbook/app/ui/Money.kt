@@ -211,7 +211,7 @@ fun CashBankScreen(nav: NavController) {
                     Spacer(Modifier.width(8.dp))
                     AmountText(
                         if (d == 0.0) {
-                            money(e.paid)
+                            money(e.paid.rupees())
                         } else {
                             (
                                 if (d > 0) {

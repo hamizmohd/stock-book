@@ -74,7 +74,7 @@ abstract class MonkeyTestBase {
                     storeId = Db.storeId,
                     partyId = p.id,
                     lines = listOf(EntryLine(rice.id, "Rice", 2.0, 55.0, 5.0, "PCS")),
-                    paid = 50.0,
+                    paid = Paise.of(50.0),
                 ),
             )
             Db.saveEntry(
@@ -82,10 +82,12 @@ abstract class MonkeyTestBase {
                     type = EntryType.SALE,
                     storeId = Db.storeId,
                     lines = listOf(EntryLine(med.id, "Med", 1.0, 3.0, 0.0, "PCS", batch = "A")),
-                    paid = 3.0,
+                    paid = Paise.of(3.0),
                 ),
             )
-            Db.saveEntry(Entry(type = EntryType.EXPENSE, storeId = Db.storeId, paid = 100.0, category = "Rent"))
+            Db.saveEntry(
+                Entry(type = EntryType.EXPENSE, storeId = Db.storeId, paid = Paise.of(100.0), category = "Rent"),
+            )
         }
         rule.waitForIdle()
     }

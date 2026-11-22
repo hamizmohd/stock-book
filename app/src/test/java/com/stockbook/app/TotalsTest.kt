@@ -22,14 +22,20 @@ class TotalsTest {
             date = 2,
             partyId = "ravi",
             lines = listOf(line(rice, 4.0, 50.0)),
-            paid = 50.0,
+            paid = Paise.of(50.0),
             accountId = CASH_ACCOUNT,
         ),
         Entry(type = EntryType.PURCHASE, date = 3, lines = listOf(line(phone, 2.0, 9000.0, serials = "A1, B2"))),
         Entry(type = EntryType.SALE, date = 4, lines = listOf(line(phone, 1.0, 9900.0, serials = "A1"))),
         Entry(type = EntryType.PURCHASE, date = 5, lines = listOf(line(milk, 5.0, 30.0, "M1", expiry = 900))),
         Entry(type = EntryType.PURCHASE, date = 6, lines = listOf(line(milk, 3.0, 30.0, "M2", expiry = 500))),
-        Entry(type = EntryType.CONTRA, date = 7, paid = 20.0, accountId = CASH_ACCOUNT, toAccountId = BANK_ACCOUNT),
+        Entry(
+            type = EntryType.CONTRA,
+            date = 7,
+            paid = Paise.of(20.0),
+            accountId = CASH_ACCOUNT,
+            toAccountId = BANK_ACCOUNT,
+        ),
     )
 
     @Test fun stockIsOpeningPlusMovements() {
@@ -63,7 +69,7 @@ class TotalsTest {
         // cash: 1000 opening + 50 from the sale - 20 moved to the bank (the purchases were not paid)
         assertEquals(1000.0 + 50.0 - 20.0, a.getValue(CASH_ACCOUNT), 0.0)
         assertEquals(20.0, a.getValue(BANK_ACCOUNT), 0.0)
-        val tenths = List(10_000) { Entry(type = EntryType.PAYMENT_IN, partyId = "ravi", paid = 0.10) }
+        val tenths = List(10_000) { Entry(type = EntryType.PAYMENT_IN, partyId = "ravi", paid = Paise.of(0.10)) }
         assertEquals(-900.0, Totals.partyBalances(listOf(ravi), tenths).getValue("ravi"), 0.0)
     }
 

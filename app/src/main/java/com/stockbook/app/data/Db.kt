@@ -148,11 +148,11 @@ object Db {
             audit = auditRepo,
             avgCost = ::avgCostMap,
             describe = object : EntryRepository.Describe {
-                override fun added(e: Entry) = "${e.numberStr} added · ${money(e.amount)}"
+                override fun added(e: Entry) = "${e.numberStr} added · ${money(e.amount.rupees())}"
 
                 override fun changed(old: Entry, new: Entry) = "${new.numberStr} changed: ${changeSummary(old, new)}"
 
-                override fun deleted(e: Entry) = "${e.numberStr} deleted · ${money(e.amount)}"
+                override fun deleted(e: Entry) = "${e.numberStr} deleted · ${money(e.amount.rupees())}"
             },
             save = ::save,
         )
@@ -1125,8 +1125,8 @@ object Db {
         auditRepo.log(action, e, summary, before)
 
     private fun changeSummary(a: Entry, b: Entry): String = buildList {
-        if (a.billTotal != b.billTotal) add("total ${money(a.billTotal)} → ${money(b.billTotal)}")
-        if (a.paid != b.paid) add("paid ${money(a.paid)} → ${money(b.paid)}")
+        if (a.billTotal != b.billTotal) add("total ${money(a.billTotal.rupees())} → ${money(b.billTotal.rupees())}")
+        if (a.paid != b.paid) add("paid ${money(a.paid.rupees())} → ${money(b.paid.rupees())}")
         if (a.partyId != b.partyId) add("party ${party(a.partyId)?.name ?: "-"} → ${party(b.partyId)?.name ?: "-"}")
         if (a.date != b.date) add("date ${a.date.dateStr()} → ${b.date.dateStr()}")
         val qa = a.lines.associate { it.name to it.qty }
@@ -1325,22 +1325,22 @@ object Db {
             0.0
         } else {
             sign *
-                (e.lines.sumOf { l -> l.amount.rupees() - (avg[l.itemId] ?: 0.0) * l.qty } - e.discount)
+                (e.lines.sumOf { l -> l.amount.rupees() - (avg[l.itemId] ?: 0.0) * l.qty } - e.discount.rupees())
         }
     }
 
     /** Net profit = gross profit + other income - expenses. */
     fun netProfit(list: List<Entry>, avg: Map<String, Double> = avgCostMap()): Double =
-        profit(list, avg) + list.filter { it.type == EntryType.INCOME }.sumOf { it.paid } -
-            list.filter { it.type == EntryType.EXPENSE }.sumOf { it.paid }
+        profit(list, avg) + list.filter { it.type == EntryType.INCOME }.sumOf { it.paid.rupees() } -
+            list.filter { it.type == EntryType.EXPENSE }.sumOf { it.paid.rupees() }
 
     fun account(id: String?): Account? = accounts.firstOrNull { it.id == id }
 
     /** Movement of one entry for one account (+ in, - out). */
     fun accountDelta(e: Entry, accountId: String): Double = when {
-        e.type == EntryType.CONTRA && e.accountId == accountId -> -e.paid
-        e.type == EntryType.CONTRA && e.toAccountId == accountId -> e.paid
-        e.type != EntryType.CONTRA && e.accountId == accountId -> e.cashDelta
+        e.type == EntryType.CONTRA && e.accountId == accountId -> -e.paid.rupees()
+        e.type == EntryType.CONTRA && e.toAccountId == accountId -> e.paid.rupees()
+        e.type != EntryType.CONTRA && e.accountId == accountId -> e.cashDelta.rupees()
         else -> 0.0
     }
 

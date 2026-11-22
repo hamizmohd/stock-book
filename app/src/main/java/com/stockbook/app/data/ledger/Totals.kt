@@ -4,6 +4,7 @@ import com.stockbook.app.data.Account
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Item
+import com.stockbook.app.data.Paise
 import com.stockbook.app.data.Party
 import com.stockbook.app.data.toPaise
 
@@ -109,7 +110,7 @@ object Totals {
     fun partyBalances(parties: List<Party>, entries: List<Entry>): Map<String, Double> {
         val m = HashMap<String, Long>()
         parties.forEach { m[it.id] = it.openingBalance.v }
-        entries.forEach { e -> e.partyId?.let { pid -> m[pid]?.let { m[pid] = it + toPaise(e.partyDelta) } } }
+        entries.forEach { e -> e.partyId?.let { pid -> m[pid]?.let { m[pid] = it + toPaise(e.partyDelta.rupees()) } } }
         return m.mapValues { it.value / 100.0 }
     }
 
@@ -119,11 +120,11 @@ object Totals {
         accounts.forEach { m[it.id] = it.openingBalance.v }
         entries.forEach { e ->
             if (e.type == EntryType.CONTRA) {
-                val moved = toPaise(e.paid)
+                val moved = toPaise(e.paid.rupees())
                 m[e.accountId]?.let { m[e.accountId] = it - moved }
                 e.toAccountId?.let { to -> m[to]?.let { m[to] = it + moved } }
             } else {
-                m[e.accountId]?.let { m[e.accountId] = it + toPaise(e.cashDelta) }
+                m[e.accountId]?.let { m[e.accountId] = it + toPaise(e.cashDelta.rupees()) }
             }
         }
         return m.mapValues { it.value / 100.0 }
@@ -131,8 +132,8 @@ object Totals {
 
     /** Points earned on one bill: [pointsPer100] per ₹100 of sales, taken back on sales returns. */
     fun pointsEarned(e: Entry, pointsPer100: Double): Double = when (e.type) {
-        EntryType.SALE -> e.billTotal
-        EntryType.SALES_RETURN -> -e.billTotal
+        EntryType.SALE -> e.billTotal.rupees()
+        EntryType.SALES_RETURN -> -e.billTotal.rupees()
         else -> 0.0
     } * pointsPer100 / 100.0
 
@@ -153,11 +154,13 @@ object Totals {
     fun outstandingBills(balance: Double, partyEntries: List<Entry>): List<Pair<Entry, Double>> {
         var remaining = balance
         if (remaining <= 0.004) return emptyList()
-        val bills = partyEntries.filter { it.type == EntryType.SALE && it.due > 0.004 }.sortedByDescending { it.date }
+        val bills = partyEntries.filter {
+            it.type == EntryType.SALE && it.due > Paise.of(0.004)
+        }.sortedByDescending { it.date }
         val out = mutableListOf<Pair<Entry, Double>>()
         for (b in bills) {
             if (remaining <= 0.004) break
-            val o = minOf(b.due, remaining)
+            val o = minOf(b.due.rupees(), remaining)
             out += b to o
             remaining -= o
         }

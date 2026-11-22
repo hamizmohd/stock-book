@@ -78,7 +78,7 @@ class AppLogicTest {
             partyId = p?.id,
             date = date,
             lines = lines.toList(),
-            paid = paid,
+            paid = Paise.of(paid),
             accountId = acc,
             igst = Db.isInterState(p),
         ),
@@ -141,9 +141,9 @@ class AppLogicTest {
         val local = party("Local")
         val far = party("Far") { it.copy(state = "Gujarat") }
         val e1 = entry(EntryType.SALE, line(oil, 2.0, disc = 10.0), p = local)
-        assertEquals(180.0, e1.subtotal, 1e-9)
-        assertEquals(32.4, e1.tax, 1e-9)
-        assertEquals(212.4, e1.billTotal, 1e-9)
+        assertEquals(180.0, e1.subtotal.rupees(), 1e-9)
+        assertEquals(32.4, e1.tax.rupees(), 1e-9)
+        assertEquals(212.4, e1.billTotal.rupees(), 1e-9)
         assertFalse(e1.igst)
         assertEquals(listOf("CGST", "SGST"), taxSplit(e1).map { it.first })
         val e2 = entry(EntryType.SALE, line(oil, 1.0), p = far)
@@ -364,7 +364,7 @@ class AppLogicTest {
         val ravi = party("Ravi") { it.copy(gstin = "24ABCDE1234F1Z5", state = "Gujarat") }
         val sup = party("Sharma", type = PartyType.SUPPLIER)
         entry(EntryType.SALE, line(rice, 3.0, disc = 10.0), p = ravi, paid = 100.0, acc = BANK_ACCOUNT) {
-            it.copy(charges = 20.0, discount = 5.0)
+            it.copy(charges = Paise.of(20.0), discount = Paise.of(5.0))
         }
         entry(EntryType.SALE, line(rice, 1.0), paid = 105.0) // cash sale, no party
         entry(EntryType.PURCHASE, line(rice, 10.0, price = 60.0), p = sup, paid = 200.0)

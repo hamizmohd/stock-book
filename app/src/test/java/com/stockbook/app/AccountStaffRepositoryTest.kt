@@ -25,7 +25,7 @@ class AccountStaffRepositoryTest {
 
     @Test fun deletingABankAccountMovesItsMoneyToCash() {
         accounts.save(Account(id = "hdfc", name = "HDFC", type = AccountType.BANK))
-        state.entries += Entry(id = "paid", type = EntryType.PAYMENT_IN, accountId = "hdfc", paid = 500.0)
+        state.entries += Entry(id = "paid", type = EntryType.PAYMENT_IN, accountId = "hdfc", paid = Paise.of(500.0))
         state.entries += Entry(id = "moved", type = EntryType.CONTRA, accountId = CASH_ACCOUNT, toAccountId = "hdfc")
         state.bankLines += BankLine(id = "l1", accountId = "hdfc", amount = Paise.of(500.0))
         assertEquals(SaveResult.Ok, accounts.delete("hdfc"))

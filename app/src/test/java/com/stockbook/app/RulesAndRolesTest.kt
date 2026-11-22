@@ -46,7 +46,7 @@ class RulesAndRolesTest {
         storeId = Db.storeId,
         partyId = party?.id,
         lines = listOf(line(rice, q)),
-        paid = paid,
+        paid = Paise.of(paid),
         createdBy = Session.name,
     )
 
@@ -64,7 +64,12 @@ class RulesAndRolesTest {
         assertNotNull("a sales operator can make a sale", Db.entry(mine.id))
 
         Db.saveEntry(
-            Entry(type = EntryType.PURCHASE, storeId = Db.storeId, lines = listOf(line(rice, 5.0, 10.0)), paid = 50.0),
+            Entry(
+                type = EntryType.PURCHASE,
+                storeId = Db.storeId,
+                lines = listOf(line(rice, 5.0, 10.0)),
+                paid = Paise.of(50.0),
+            ),
         )
         assertTrue("…but not a purchase", Db.entries.none { it.type == EntryType.PURCHASE })
 
@@ -75,8 +80,8 @@ class RulesAndRolesTest {
         assertNotNull(Db.party(ravi.id))
         assertNotNull(Db.item(rice.id))
 
-        Db.saveEntry(Db.entry(ownerBill.id)!!.copy(paid = 0.0))
-        assertEquals("someone else's bill can't be changed", 15.0, Db.entry(ownerBill.id)!!.paid, 1e-9)
+        Db.saveEntry(Db.entry(ownerBill.id)!!.copy(paid = Paise.of(0.0)))
+        assertEquals("someone else's bill can't be changed", 15.0, Db.entry(ownerBill.id)!!.paid.rupees(), 1e-9)
         Db.saveEntry(Db.entry(mine.id)!!.copy(remark = "corrected"))
         assertEquals("their own bill can", "corrected", Db.entry(mine.id)!!.remark)
 
@@ -94,7 +99,7 @@ class RulesAndRolesTest {
         login(Role.VIEWER)
 
         Db.saveEntry(sale())
-        Db.saveEntry(bill.copy(paid = 1.0))
+        Db.saveEntry(bill.copy(paid = Paise.of(1.0)))
         Db.deleteEntry(bill.id)
         Db.saveItem(rice.copy(name = "X"))
         Db.deleteItem(rice.id)
@@ -172,15 +177,17 @@ class RulesAndRolesTest {
         (r as? BillRules.Result.Stop)?.message ?: fail("expected a refusal, got $r").let { "" }
 
     @Test fun billRulesForMoneyEntries() {
-        val pay = Entry(type = EntryType.PAYMENT_IN, storeId = Db.storeId, paid = 50.0)
+        val pay = Entry(type = EntryType.PAYMENT_IN, storeId = Db.storeId, paid = Paise.of(50.0))
         assertTrue(stop(BillRules.check(pay, null, null)).contains("party"))
-        assertTrue(stop(BillRules.check(pay.copy(partyId = ravi.id, paid = 0.0), null, null)).contains("amount"))
+        assertTrue(
+            stop(BillRules.check(pay.copy(partyId = ravi.id, paid = Paise.of(0.0)), null, null)).contains("amount"),
+        )
         assertSame(BillRules.Result.Ok, BillRules.check(pay.copy(partyId = ravi.id), null, null))
         val contra =
             Entry(
                 type = EntryType.CONTRA,
                 storeId = Db.storeId,
-                paid = 10.0,
+                paid = Paise.of(10.0),
                 accountId = CASH_ACCOUNT,
                 toAccountId = CASH_ACCOUNT,
             )
@@ -191,9 +198,11 @@ class RulesAndRolesTest {
     @Test fun billRulesForAmounts() {
         assertSame(BillRules.Result.Ok, BillRules.check(sale(), null, null))
         assertTrue(stop(BillRules.check(sale().copy(lines = emptyList()), null, null)).contains("quantity"))
-        assertTrue(stop(BillRules.check(sale().copy(paid = -1.0), null, null)).contains("negative"))
+        assertTrue(stop(BillRules.check(sale().copy(paid = Paise.of(-1.0)), null, null)).contains("negative"))
         assertTrue(stop(BillRules.check(sale(), null, null, typedDiscount = -5.0)).contains("negative"))
-        assertTrue(stop(BillRules.check(sale(paid = 0.0).copy(discount = 100.0), null, null)).contains("Discount"))
+        assertTrue(
+            stop(BillRules.check(sale(paid = 0.0).copy(discount = Paise.of(100.0)), null, null)).contains("Discount"),
+        )
         // A cash sale with money still due, or overpaid, has nobody to hold the difference.
         assertTrue(stop(BillRules.check(sale(paid = 10.0), null, null)).contains("party"))
         assertTrue(stop(BillRules.check(sale(paid = 99.0), null, null)).contains("Paid more"))
@@ -229,7 +238,7 @@ class RulesAndRolesTest {
         val saved = Db.entries.single()
         assertSame(
             BillRules.Result.Ok,
-            BillRules.check(saved.copy(lines = listOf(line(rice, 10.0)), paid = 150.0), saved, null),
+            BillRules.check(saved.copy(lines = listOf(line(rice, 10.0)), paid = Paise.of(150.0)), saved, null),
         )
         // Billing a challan: its goods have already left.
         val challan = Entry(
@@ -253,7 +262,7 @@ class RulesAndRolesTest {
                 type = EntryType.PURCHASE,
                 storeId = Db.storeId,
                 lines = listOf(line(phone, 2.0, 8000.0, serials = "A1, A2")),
-                paid = 16000.0,
+                paid = Paise.of(16000.0),
             )
         assertSame(BillRules.Result.Ok, BillRules.check(buy, null, null))
         assertTrue(
@@ -272,7 +281,7 @@ class RulesAndRolesTest {
             type = EntryType.SALE,
             storeId = Db.storeId,
             lines = listOf(line(phone, 1.0, serials = sn)),
-            paid = 9000.0,
+            paid = Paise.of(9000.0),
         )
         assertSame(BillRules.Result.Ok, BillRules.check(sell("A1"), null, null))
         assertTrue(stop(BillRules.check(sell("Z9"), null, null)).contains("not in stock"))
@@ -288,13 +297,19 @@ class RulesAndRolesTest {
             Db.saveItem(it)
         }
         val in1 =
-            Entry(type = EntryType.PURCHASE, storeId = Db.storeId, lines = listOf(line(med, 1.0, 2.0)), paid = 2.0)
+            Entry(
+                type = EntryType.PURCHASE,
+                storeId = Db.storeId,
+                lines = listOf(line(med, 1.0, 2.0)),
+                paid = Paise.of(2.0),
+            )
         assertTrue(stop(BillRules.check(in1, null, null)).contains("batch"))
         assertSame(
             BillRules.Result.Ok,
             BillRules.check(in1.copy(lines = listOf(line(med, 1.0, 2.0, batch = "B2"))), null, null),
         )
-        val out1 = Entry(type = EntryType.SALE, storeId = Db.storeId, lines = listOf(line(med, 1.0)), paid = 3.0)
+        val out1 =
+            Entry(type = EntryType.SALE, storeId = Db.storeId, lines = listOf(line(med, 1.0)), paid = Paise.of(3.0))
         assertTrue(stop(BillRules.check(out1, null, null)).contains("batch"))
         assertSame(
             BillRules.Result.Ok,
@@ -336,12 +351,12 @@ class RulesAndRolesTest {
                     "PCS",
                 ),
             ),
-            paid = 100.0,
+            paid = Paise.of(100.0),
         )
-        assertEquals(10.71, bill.tax, 1e-9)
+        assertEquals(10.71, bill.tax.rupees(), 1e-9)
         val split = com.stockbook.app.util.taxSplit(bill)
         assertEquals(listOf("CGST", "SGST"), split.map { it.first })
-        assertEquals("the two lines on the bill add up to its tax", bill.tax, split.sumOf { it.second }, 1e-9)
+        assertEquals("the two lines on the bill add up to its tax", bill.tax.rupees(), split.sumOf { it.second }, 1e-9)
         // The accounting export needs no "Round Off" line for a paisa that was never there.
         val voucher = com.stockbook.app.util.TallyExport.vouchers(listOf(bill)).first()
         assertEquals(0.0, voucher.lines.sumOf { it.amount }, 1e-9)
@@ -357,7 +372,7 @@ class RulesAndRolesTest {
                 number = it,
                 storeId = Db.storeId,
                 partyId = ravi.id,
-                paid = 0.10,
+                paid = Paise.of(0.10),
             )
         }
         Db.applyChanges(
@@ -413,7 +428,7 @@ class RulesAndRolesTest {
                 type = EntryType.EXPENSE,
                 number = it,
                 storeId = Db.storeId,
-                paid = 1.0,
+                paid = Paise.of(1.0),
                 category = "Tea",
             )
         }
