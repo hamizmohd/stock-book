@@ -83,10 +83,10 @@ class NewFeaturesTest {
         assertEquals(12.00, e.cess.rupees(), 1e-9) // 99.99 × 12% = 11.9988 → 12.00
         assertEquals(Math.round(raw.rupees()).toDouble(), e.billTotal.rupees(), 1e-9)
         assertTrue(taxSplit(e).any { it.first == "Cess" })
-        val vs = TallyExport.vouchers(listOf(e))
+        val vs = TallyExport.vouchers(Db.queries, listOf(e))
         vs.forEach { v -> assertEquals(0.0, v.lines.sumOf { it.amount }, 0.001) }
         assertTrue(vs.first().lines.any { it.ledger == "Output Cess" })
-        val inv = EInvoice.invoice(e)
+        val inv = EInvoice.invoice(Db.queries, e)
         assertEquals(r(e.cess.rupees()), inv.getJSONObject("ValDtls").getDouble("CesVal"), 0.001)
         assertEquals(r(e.roundOff.rupees()), inv.getJSONObject("ValDtls").getDouble("RndOffAmt"), 0.001)
         assertEquals(r(e.billTotal.rupees()), inv.getJSONObject("ValDtls").getDouble("TotInvVal"), 0.001)
@@ -101,11 +101,11 @@ class NewFeaturesTest {
                 it.copy(gstin = "27ABCDE1234F1Z5", state = "Maharashtra", pincode = "400001", city = "Mumbai")
             }
         val big = sale(line(tv, 2.0), p = p)
-        var (obj, bad) = EWayBill.build(0..Long.MAX_VALUE)
+        var (obj, bad) = EWayBill.build(Db.queries, 0..Long.MAX_VALUE)
         assertEquals(0, obj.getJSONArray("billLists").length())
         assertTrue(bad.single().second.containsAll(listOf("Distance in km", "Vehicle no.")))
         Db.saveEntry(big.copy(vehicleNo = "MP09 AB 1234", distanceKm = 590))
-        EWayBill.build(0..Long.MAX_VALUE).let {
+        EWayBill.build(Db.queries, 0..Long.MAX_VALUE).let {
             obj = it.first
             bad = it.second
         }
@@ -119,7 +119,7 @@ class NewFeaturesTest {
 
         Db.updateSettings { it.copy(composition = true, compositionRate = 1.0) }
         assertEquals("BILL OF SUPPLY", billTitle(Db.queries, big))
-        val c = Composition.summary(0..Long.MAX_VALUE)
+        val c = Composition.summary(Db.queries, 0..Long.MAX_VALUE)
         assertEquals(60_000.0, c.turnover, 1e-6)
         assertEquals(600.0, c.tax, 1e-6)
     }
@@ -324,10 +324,10 @@ class NewFeaturesTest {
     @Test fun tallyXmlStillWellFormedWithNewLedgers() {
         val cola = item("Cola", gst = 28.0) { it.copy(cess = 12.0) }
         sale(line(cola, 2.0, cess = 12.0), paid = 10.0) { it.copy(roundOff = Paise.of(0.3)) }
-        val vs = TallyExport.vouchers(Db.entries.toList())
+        val vs = TallyExport.vouchers(Db.queries, Db.entries.toList())
         val f = DocumentBuilderFactory.newInstance().newDocumentBuilder()
         f.parse(TallyExport.vouchersXml(vs).byteInputStream())
-        f.parse(TallyExport.mastersXml(TallyExport.ledgers(vs)).byteInputStream())
+        f.parse(TallyExport.mastersXml(TallyExport.ledgers(Db.queries, vs)).byteInputStream())
         assertTrue(vs.all { v -> abs(v.lines.sumOf { it.amount }) < 0.001 })
     }
 }

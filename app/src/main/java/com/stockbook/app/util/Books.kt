@@ -43,7 +43,7 @@ object Books {
         shop.parties.forEach { opening(it.name, it.openingBalance.rupees()) }
         shop.accounts.forEach { opening(accountLedger(it), it.openingBalance.rupees()) }
         opening(OPENING_STOCK, shop.items.sumOf { it.openingStock * it.purchasePrice })
-        TallyExport.vouchers(shop.entries.filter { it.date <= upTo }).forEach { v ->
+        TallyExport.vouchers(shop, shop.entries.filter { it.date <= upTo }).forEach { v ->
             v.lines.forEach { l -> out += Posting(v.date, v.number, v.type, v.narration, l.ledger, l.amount) }
         }
         return out

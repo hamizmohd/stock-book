@@ -332,16 +332,16 @@ class AppLogicTest {
         )
         assertEquals(3, Db.addBankLines(lines))
         assertEquals("re-import is skipped", 0, Db.addBankLines(lines.map { it.copy(id = newId()) }))
-        assertEquals(2, BankImport.autoMatch(BANK_ACCOUNT))
+        assertEquals(2, BankImport.autoMatch(Db.queries, Db.bankRepo, BANK_ACCOUNT))
         assertEquals(setOf(pay.id, rent.id), Db.reconciledIds())
-        assertEquals(ravi.id, BankImport.guessParty("UPI-RAVI KIRANA-123"))
+        assertEquals(ravi.id, BankImport.guessParty(Db.queries, "UPI-RAVI KIRANA-123"))
         Db.deleteEntry(pay.id)
         assertEquals(setOf(rent.id), Db.reconciledIds())
         // cash entries never match bank lines
         entry(EntryType.EXPENSE, paid = 17.7, acc = CASH_ACCOUNT)
         assertEquals(
             0,
-            BankImport.autoMatch(BANK_ACCOUNT).let {
+            BankImport.autoMatch(Db.queries, Db.bankRepo, BANK_ACCOUNT).let {
                 if (Db.bankLines.count { it.matched } == 1) {
                     0
                 } else {
@@ -354,9 +354,9 @@ class AppLogicTest {
     @Test fun partyGuessIgnoresCommonWords() {
         val ravi = party("Ravi Kirana Store")
         val meena = party("Meena General Store")
-        assertEquals(meena.id, BankImport.guessParty("UPI-MEENA GENERAL STORE-mgs@okaxis"))
-        assertEquals(ravi.id, BankImport.guessParty("UPI/RAVI/ravi@okicici"))
-        assertEquals(null, BankImport.guessParty("NEFT-SOME STORE TRADERS"))
+        assertEquals(meena.id, BankImport.guessParty(Db.queries, "UPI-MEENA GENERAL STORE-mgs@okaxis"))
+        assertEquals(ravi.id, BankImport.guessParty(Db.queries, "UPI/RAVI/ravi@okicici"))
+        assertEquals(null, BankImport.guessParty(Db.queries, "NEFT-SOME STORE TRADERS"))
     }
 
     @Test fun tallyExportBalancesAndIsValidXml() {
@@ -374,7 +374,7 @@ class AppLogicTest {
         entry(EntryType.INCOME, paid = 9.0, acc = BANK_ACCOUNT) { it.copy(category = "Interest") }
         entry(EntryType.CONTRA, paid = 30.0) { it.copy(toAccountId = BANK_ACCOUNT) }
         entry(EntryType.STOCK_OUT, line(rice, 1.0)) // not accounting
-        val vs = TallyExport.vouchers(Db.entries.toList())
+        val vs = TallyExport.vouchers(Db.queries, Db.entries.toList())
         assertEquals(
             listOf(
                 "Sales", "Receipt", "Sales", "Purchase", "Payment", "Credit Note", "Receipt", "Payment", "Receipt",
@@ -386,7 +386,7 @@ class AppLogicTest {
         val sale = vs.first { it.type == "Sales" && it.party == "Ravi" }
         assertTrue("IGST for other-state party", sale.lines.any { it.ledger == "Output IGST" })
         val f = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
-        val m = f.parse(TallyExport.mastersXml(TallyExport.ledgers(vs)).byteInputStream())
+        val m = f.parse(TallyExport.mastersXml(TallyExport.ledgers(Db.queries, vs)).byteInputStream())
         val v = f.parse(TallyExport.vouchersXml(vs).byteInputStream())
         assertEquals(vs.size, v.getElementsByTagName("VOUCHER").length)
         val names = (0 until m.getElementsByTagName("NAME").length).map {
@@ -412,7 +412,7 @@ class AppLogicTest {
         val ok = entry(EntryType.SALE, line(rice, 2.0, disc = 10.0), p = ravi)
         val bad = entry(EntryType.SALE, line(salt, 1.0), p = ravi)
         entry(EntryType.SALE, line(rice, 1.0)) // B2C: not an e-invoice
-        val (arr, missing) = EInvoice.build(Period.ALL.range())
+        val (arr, missing) = EInvoice.build(Db.queries, Period.ALL.range())
         assertEquals(1, arr.length())
         val inv = arr.getJSONObject(0)
         assertEquals(ok.numberStr, inv.getJSONObject("DocDtls").getString("No"))

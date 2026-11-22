@@ -426,7 +426,7 @@ class RulesAndRolesTest {
         assertEquals(listOf("CGST", "SGST"), split.map { it.first })
         assertEquals("the two lines on the bill add up to its tax", bill.tax.rupees(), split.sumOf { it.second }, 1e-9)
         // The accounting export needs no "Round Off" line for a paisa that was never there.
-        val voucher = com.stockbook.app.util.TallyExport.vouchers(listOf(bill)).first()
+        val voucher = com.stockbook.app.util.TallyExport.vouchers(Db.queries, listOf(bill)).first()
         assertEquals(0.0, voucher.lines.sumOf { it.amount }, 1e-9)
         assertTrue(voucher.lines.none { it.ledger == com.stockbook.app.util.TallyExport.ROUND })
     }

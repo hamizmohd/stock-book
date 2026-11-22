@@ -295,7 +295,7 @@ class RegressionTest {
         for (chars in listOf(24, 32, 48)) {
             Db.updateSettings { it.copy(printerChars = chars) }
             listOf(exp, contra).forEach { e ->
-                val text = String(ThermalPrinter.receipt(e), Charsets.US_ASCII)
+                val text = String(ThermalPrinter.receipt(Db.queries, e), Charsets.US_ASCII)
                 assertTrue(text.contains("1234.50") || text.contains("99.00"))
                 // The two-column lines (label left, value right) fit the paper however long the names are.
                 val rows = text.split('\n').filter { it.contains("State Bank") }
@@ -303,7 +303,7 @@ class RegressionTest {
                 rows.forEach { l -> assertTrue("too wide for $chars: $l", l.count { it.code in 32..126 } <= chars + 4) }
             }
         }
-        assertTrue(ThermalPrinter.test().isNotEmpty())
+        assertTrue(ThermalPrinter.test(Db.queries).isNotEmpty())
     }
 
     @Test fun amountInWordsNeverCrashes() {

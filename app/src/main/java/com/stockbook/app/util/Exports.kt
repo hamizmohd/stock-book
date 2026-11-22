@@ -1,6 +1,7 @@
 package com.stockbook.app.util
 
 import com.stockbook.app.data.*
+import com.stockbook.app.data.ledger.ShopQueries
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -57,8 +58,8 @@ object TallyExport {
     const val ROUND = "Round Off"
     const val CASH_SALE = "Cash Sales Customer"
 
-    private fun accountLedger(id: String): String =
-        Db.account(id)?.let { if (it.type == AccountType.CASH) "Cash" else it.name } ?: "Cash"
+    private fun accountLedger(shop: ShopQueries, id: String): String =
+        shop.account(id)?.let { if (it.type == AccountType.CASH) "Cash" else it.name } ?: "Cash"
 
     private fun taxLines(e: Entry, input: Boolean, sign: Double): List<Line> {
         val p = if (input) "Input" else "Output"
@@ -79,9 +80,9 @@ object TallyExport {
         return if (abs(diff) >= 0.005) l + Line(ROUND, -diff) else l
     }
 
-    fun vouchers(list: List<Entry>): List<Voucher> = list.sortedBy { it.date }.flatMap { e ->
-        val party = Db.party(e.partyId)?.name
-        val acc = accountLedger(e.accountId)
+    fun vouchers(shop: ShopQueries, list: List<Entry>): List<Voucher> = list.sortedBy { it.date }.flatMap { e ->
+        val party = shop.party(e.partyId)?.name
+        val acc = accountLedger(shop, e.accountId)
         val goods = r2((e.subtotal - e.discount + e.charges).rupees())
         val note = listOf(e.remark, e.category).filter { it.isNotBlank() }.joinToString(" · ")
         val out = mutableListOf<Voucher>()
@@ -251,7 +252,7 @@ object TallyExport {
                 note,
                 balanced(
                     listOf(
-                        Line(accountLedger(e.toAccountId ?: CASH_ACCOUNT), e.paid.rupees()),
+                        Line(accountLedger(shop, e.toAccountId ?: CASH_ACCOUNT), e.paid.rupees()),
                         Line(acc, (-e.paid).rupees()),
                     ),
                 ),
@@ -263,17 +264,17 @@ object TallyExport {
         out
     }
 
-    fun ledgers(vs: List<Voucher>): List<Ledger> {
+    fun ledgers(shop: ShopQueries, vs: List<Voucher>): List<Ledger> {
         val names = vs.flatMap { v -> v.lines.map { it.ledger } }.toSortedSet()
-        val expenseCats = Db.entries.filter {
+        val expenseCats = shop.entries.filter {
             it.type == EntryType.EXPENSE
         }.map { it.category.ifBlank { "Other Expenses" } }.toSet()
-        val incomeCats = Db.entries.filter {
+        val incomeCats = shop.entries.filter {
             it.type == EntryType.INCOME
         }.map { it.category.ifBlank { "Other Income" } }.toSet()
         return names.filter { it != "Cash" }.map { n ->
-            val party = Db.parties.firstOrNull { it.name == n }
-            val bank = Db.accounts.firstOrNull { it.type == AccountType.BANK && it.name == n }
+            val party = shop.parties.firstOrNull { it.name == n }
+            val bank = shop.accounts.firstOrNull { it.type == AccountType.BANK && it.name == n }
             when {
                 party != null -> Ledger(
                     n,
@@ -381,21 +382,21 @@ object EInvoice {
             ?: ""
 
     /** Problems that would stop the portal accepting the invoice (empty = ready). */
-    fun problems(e: Entry): List<String> {
-        val s = Db.settings
-        val p = Db.party(e.partyId)
+    fun problems(shop: ShopQueries, e: Entry): List<String> {
+        val s = shop.settings
+        val p = shop.party(e.partyId)
         val out = mutableListOf<String>()
         if (s.gstin.length != 15) out += "Your GSTIN (Bill Settings)"
         if (s.pincode.length != 6) out += "Your pincode (Bill Settings)"
         if (p == null || p.gstin.length != 15) out += "Party GSTIN"
         if (p != null && p.pincode.length != 6) out += "Party pincode (${p.name})"
-        e.lines.filter { (Db.item(it.itemId)?.hsn ?: "").length < 4 }.forEach { out += "HSN code for ${it.name}" }
+        e.lines.filter { (shop.item(it.itemId)?.hsn ?: "").length < 4 }.forEach { out += "HSN code for ${it.name}" }
         return out
     }
 
-    fun invoice(e: Entry): JSONObject {
-        val s = Db.settings
-        val p = requireNotNull(Db.party(e.partyId)) { "An e-invoice needs a party (${e.numberStr})" }
+    fun invoice(shop: ShopQueries, e: Entry): JSONObject {
+        val s = shop.settings
+        val p = requireNotNull(shop.party(e.partyId)) { "An e-invoice needs a party (${e.numberStr})" }
         val sellerSt = stateCode(s.state, s.gstin)
         val buyerSt = stateCode(p.state, p.gstin)
         val items = JSONArray()
@@ -403,7 +404,7 @@ object EInvoice {
         var sg = 0.0
         var ig = 0.0
         e.lines.forEachIndexed { i, l ->
-            val item = Db.item(l.itemId)
+            val item = shop.item(l.itemId)
             val tot = r2(l.gross.rupees())
             val disc = r2(l.gross.rupees() - l.amount.rupees())
             val ass = r2(l.amount.rupees())
@@ -486,18 +487,18 @@ object EInvoice {
     }
 
     /** B2B sales and sales returns in the range: those ready to file, and the ones missing details. */
-    fun build(range: LongRange): Pair<JSONArray, List<Pair<Entry, List<String>>>> {
-        val list = Db.entries.filter {
+    fun build(shop: ShopQueries, range: LongRange): Pair<JSONArray, List<Pair<Entry, List<String>>>> {
+        val list = shop.entries.filter {
             (it.type == EntryType.SALE || it.type == EntryType.SALES_RETURN) &&
                 it.date in range &&
-                Db.party(it.partyId)?.gstin?.isNotBlank() == true
+                shop.party(it.partyId)?.gstin?.isNotBlank() == true
         }
             .sortedBy { it.date }
         val arr = JSONArray()
         val bad = mutableListOf<Pair<Entry, List<String>>>()
         list.forEach { e ->
-            val pr = problems(e)
-            if (pr.isEmpty()) arr.put(invoice(e)) else bad += e to pr
+            val pr = problems(shop, e)
+            if (pr.isEmpty()) arr.put(invoice(shop, e)) else bad += e to pr
         }
         return arr to bad
     }
@@ -513,9 +514,9 @@ object EWayBill {
     private val dmy = SimpleDateFormat("dd/MM/yyyy", Locale.US)
     const val LIMIT = 50_000.0
 
-    fun problems(e: Entry): List<String> {
-        val s = Db.settings
-        val p = Db.party(e.partyId)
+    fun problems(shop: ShopQueries, e: Entry): List<String> {
+        val s = shop.settings
+        val p = shop.party(e.partyId)
         val out = mutableListOf<String>()
         if (s.gstin.length != 15) out += "Your GSTIN (Bill Settings)"
         if (s.pincode.length != 6) out += "Your pincode (Bill Settings)"
@@ -527,19 +528,19 @@ object EWayBill {
         }
         if (e.distanceKm <= 0) out += "Distance in km"
         if (e.vehicleNo.isBlank()) out += "Vehicle no."
-        e.lines.filter { (Db.item(it.itemId)?.hsn ?: "").length < 4 }.forEach { out += "HSN code for ${it.name}" }
+        e.lines.filter { (shop.item(it.itemId)?.hsn ?: "").length < 4 }.forEach { out += "HSN code for ${it.name}" }
         return out
     }
 
-    fun bill(e: Entry): JSONObject {
-        val s = Db.settings
-        val p = requireNotNull(Db.party(e.partyId)) { "An e-way bill needs a party (${e.numberStr})" }
+    fun bill(shop: ShopQueries, e: Entry): JSONObject {
+        val s = shop.settings
+        val p = requireNotNull(shop.party(e.partyId)) { "An e-way bill needs a party (${e.numberStr})" }
         val from = EInvoice.stateCode(s.state, s.gstin).toIntOrNull() ?: 0
         val to = EInvoice.stateCode(p.state, p.gstin).toIntOrNull() ?: 0
         val (cgst, sgst) = if (e.igst) 0.0 to 0.0 else gstHalves(e.tax.rupees())
         val items = JSONArray()
         e.lines.forEachIndexed { i, l ->
-            val item = Db.item(l.itemId)
+            val item = shop.item(l.itemId)
             items.put(
                 JSONObject().put("itemNo", i + 1).put("productName", l.name).put("productDesc", l.name)
                     .put(
@@ -590,15 +591,15 @@ object EWayBill {
     }
 
     /** Sales over ₹50,000 in the range: the portal file, and bills missing details. */
-    fun build(range: LongRange): Pair<JSONObject, List<Pair<Entry, List<String>>>> {
-        val list = Db.entries.filter {
+    fun build(shop: ShopQueries, range: LongRange): Pair<JSONObject, List<Pair<Entry, List<String>>>> {
+        val list = shop.entries.filter {
             it.type == EntryType.SALE && it.date in range && it.billTotal >= Paise.of(LIMIT)
         }.sortedBy { it.date }
         val arr = JSONArray()
         val bad = mutableListOf<Pair<Entry, List<String>>>()
         list.forEach { e ->
-            val pr = problems(e)
-            if (pr.isEmpty()) arr.put(bill(e)) else bad += e to pr
+            val pr = problems(shop, e)
+            if (pr.isEmpty()) arr.put(bill(shop, e)) else bad += e to pr
         }
         return JSONObject().put("version", "1.0.0621").put("billLists", arr) to bad
     }
@@ -610,14 +611,14 @@ object Composition {
     data class Summary(val turnover: Double, val rate: Double, val tax: Double)
 
     /** Quarterly CMP-08 figures: outward turnover (sales minus returns) × composition rate, half CGST and half SGST. */
-    fun summary(range: LongRange): Summary {
-        val list = Db.entries.filter { it.date in range }
+    fun summary(shop: ShopQueries, range: LongRange): Summary {
+        val list = shop.entries.filter { it.date in range }
         val turnover =
             list.filter { it.type == EntryType.SALE }.sumOf { (it.subtotal - it.discount + it.charges).rupees() } -
                 list.filter {
                     it.type == EntryType.SALES_RETURN
                 }.sumOf { (it.subtotal - it.discount + it.charges).rupees() }
-        val rate = Db.settings.compositionRate
+        val rate = shop.settings.compositionRate
         return Summary(turnover, rate, turnover * rate / 100.0)
     }
 }

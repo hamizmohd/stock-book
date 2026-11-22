@@ -81,10 +81,10 @@ class EdgeInputTest {
                 remark = "line1\nline2\u0000",
             ),
         )
-        val vs = TallyExport.vouchers(Db.entries.toList())
+        val vs = TallyExport.vouchers(Db.queries, Db.entries.toList())
         val f = DocumentBuilderFactory.newInstance().newDocumentBuilder()
         f.parse(TallyExport.vouchersXml(vs).byteInputStream(Charsets.UTF_8))
-        f.parse(TallyExport.mastersXml(TallyExport.ledgers(vs)).byteInputStream(Charsets.UTF_8))
+        f.parse(TallyExport.mastersXml(TallyExport.ledgers(Db.queries, vs)).byteInputStream(Charsets.UTF_8))
     }
 
     @Test fun csvKeepsTextCommasAndBlocksFormulas() {

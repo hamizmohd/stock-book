@@ -585,7 +585,7 @@ private fun PrinterDialog(onDismiss: () -> Unit) {
         confirmButton = {
             TextButton(enabled = s.printerAddress.isNotBlank(), onClick = {
                 toast(ctx, t("Printing test…"))
-                ThermalPrinter.send(ctx, ThermalPrinter.test()) { err ->
+                ThermalPrinter.send(Db.queries, ctx, ThermalPrinter.test(Db.queries)) { err ->
                     toast(
                         ctx,
                         err ?: "Test printed",

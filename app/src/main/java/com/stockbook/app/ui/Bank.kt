@@ -173,7 +173,11 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                             close()
                             toast(
                                 ctx,
-                                tn(BankImport.autoMatch(accountId), "{0} more line matched", "{0} more lines matched"),
+                                tn(
+                                    BankImport.autoMatch(Db.queries, Db.bankRepo, accountId),
+                                    "{0} more line matched",
+                                    "{0} more lines matched",
+                                ),
                             )
                         })
                         DropdownMenuItem(text = { Text(t("Remove imported statement")) }, leadingIcon = {
@@ -384,7 +388,14 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                                 nav.navigate(
                                     Routes.entryEdit(
                                         type = t.name,
-                                        party = if (t.usesParty) BankImport.guessParty(l.desc).orEmpty() else "",
+                                        party = if (t.usesParty) {
+                                            BankImport.guessParty(
+                                                Db.queries,
+                                                l.desc,
+                                            ).orEmpty()
+                                        } else {
+                                            ""
+                                        },
                                         bank = l.id,
                                     ),
                                 )
@@ -477,7 +488,7 @@ private fun LineHeader(l: BankLine, modifier: Modifier, trailing: @Composable ()
 
 @Composable
 private fun UnmatchedCard(l: BankLine, nav: NavController, onCreate: () -> Unit) {
-    val cands = remember(l, Db.entries.size, Db.bankLines.size) { BankImport.candidates(l).take(3) }
+    val cands = remember(l, Db.entries.size, Db.bankLines.size) { BankImport.candidates(Db.queries, l).take(3) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).softCard(16).padding(14.dp)) {
         LineHeader(l, Modifier.fillMaxWidth())
         if (cands.isNotEmpty()) {
@@ -633,7 +644,7 @@ private fun MappingDialog(p: BankImport.Parsed, account: Account, onDismiss: () 
                 Db.saveAccount(account.copy(stmtMap = final.toJson(p.headers)))
                 val (lines, skipped) = BankImport.toLines(p, final, account.id)
                 val added = Db.addBankLines(lines)
-                val auto = BankImport.autoMatch(account.id)
+                val auto = BankImport.autoMatch(Db.queries, Db.bankRepo, account.id)
                 toast(
                     ctx,
                     t("{0} new lines", added) + (

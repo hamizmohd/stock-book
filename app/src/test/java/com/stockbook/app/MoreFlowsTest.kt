@@ -191,7 +191,7 @@ class MoreFlowsTest {
                     ),
                 ),
             )
-            BankImport.autoMatch(BANK_ACCOUNT)
+            BankImport.autoMatch(Db.queries, Db.bankRepo, BANK_ACCOUNT)
         }
         tab("Settings")
         click("Cash & Bank")
@@ -281,7 +281,7 @@ class MoreFlowsTest {
         }
         // thermal receipt bytes for a sale with QR
         val e = Db.entries.first()
-        assertTrue(ThermalPrinter.receipt(e).size > 100)
+        assertTrue(ThermalPrinter.receipt(Db.queries, e).size > 100)
     }
 
     @Test fun fullZipBackupRestoresDataAndPhotos() {

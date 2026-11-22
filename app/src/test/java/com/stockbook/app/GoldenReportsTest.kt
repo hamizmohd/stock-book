@@ -267,16 +267,16 @@ class GoldenReportsTest {
         line("=== bank lines")
         // importedAt is the real time the statement was read in; it is not a number the app shows.
         Db.bankLines.forEach { line(it.toJson().apply { remove("importedAt") }.toString()) }
-        val vs = TallyExport.vouchers(Db.entries.toList())
+        val vs = TallyExport.vouchers(Db.queries, Db.entries.toList())
         line("=== tally masters")
-        line(TallyExport.mastersXml(TallyExport.ledgers(vs)))
+        line(TallyExport.mastersXml(TallyExport.ledgers(Db.queries, vs)))
         line("=== tally vouchers")
         line(TallyExport.vouchersXml(vs))
-        val (inv, invBad) = EInvoice.build(range)
+        val (inv, invBad) = EInvoice.build(Db.queries, range)
         line("=== e-invoice")
         line(inv.toString(1))
         invBad.forEach { (e, why) -> line("not ready: ${e.numberStr}: $why") }
-        val (ewb, ewbBad) = EWayBill.build(range)
+        val (ewb, ewbBad) = EWayBill.build(Db.queries, range)
         line("=== e-way bill")
         line(ewb.toString(1))
         ewbBad.forEach { (e, why) -> line("not ready: ${e.numberStr}: $why") }

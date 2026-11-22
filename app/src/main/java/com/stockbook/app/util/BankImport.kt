@@ -5,6 +5,8 @@ import com.stockbook.app.data.Db
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Paise
+import com.stockbook.app.data.ledger.ShopQueries
+import com.stockbook.app.data.repo.BankRepository
 import org.json.JSONObject
 import java.text.ParsePosition
 import java.text.SimpleDateFormat
@@ -259,10 +261,11 @@ object BankImport {
     private const val DAY = 86_400_000L
 
     /** Book entries that could be this bank line: same account, same amount, within 7 days, not already reconciled. */
-    fun candidates(line: BankLine, taken: Set<String> = Db.reconciledIds()): List<Entry> = Db.entries.filter { e ->
-        e.id !in taken && abs(Db.accountDelta(e, line.accountId) - line.amount.rupees()) < 0.01 &&
-            abs(e.date - line.date) <= 7 * DAY
-    }.sortedWith(compareBy<Entry>({ if (nameInDesc(it, line)) 0 else 1 }, { abs(it.date - line.date) }))
+    fun candidates(shop: ShopQueries, line: BankLine, taken: Set<String> = shop.reconciledIds()): List<Entry> =
+        shop.entries.filter { e ->
+            e.id !in taken && abs(shop.accountDelta(e, line.accountId) - line.amount.rupees()) < 0.01 &&
+                abs(e.date - line.date) <= 7 * DAY
+        }.sortedWith(compareBy<Entry>({ if (nameInDesc(shop, it, line)) 0 else 1 }, { abs(it.date - line.date) }))
 
     /** Words too common in shop names to identify a party ("Store", "Traders", ...). */
     private val COMMON = setOf(
@@ -285,27 +288,27 @@ object BankImport {
         return nameWords(name).count { d.contains(it) }
     }
 
-    private fun nameInDesc(e: Entry, l: BankLine): Boolean {
-        val p = Db.party(e.partyId)?.name ?: return false
+    private fun nameInDesc(shop: ShopQueries, e: Entry, l: BankLine): Boolean {
+        val p = shop.party(e.partyId)?.name ?: return false
         return nameScore(p, l.desc) > 0 || l.desc.lowercase().contains(e.numberStr.lowercase())
     }
 
     /** Links lines that have exactly one obvious book entry. Returns how many were matched. */
-    fun autoMatch(accountId: String): Int {
-        val taken = Db.reconciledIds().toMutableSet()
+    fun autoMatch(shop: ShopQueries, bank: BankRepository, accountId: String): Int {
+        val taken = shop.reconciledIds().toMutableSet()
         var n = 0
-        Db.bankLines.filter {
+        shop.bankLines.filter {
             it.accountId == accountId && !it.matched && !it.ignored
         }.sortedBy { it.date }.forEach { l ->
-            val c = candidates(l, taken)
+            val c = candidates(shop, l, taken)
             val pick = when {
                 c.size == 1 -> c[0]
-                c.size > 1 && nameInDesc(c[0], l) && !nameInDesc(c[1], l) -> c[0]
+                c.size > 1 && nameInDesc(shop, c[0], l) && !nameInDesc(shop, c[1], l) -> c[0]
                 c.size > 1 && abs(c[0].date - l.date) < DAY && abs(c[1].date - l.date) >= DAY -> c[0]
                 else -> null
             }
             if (pick != null) {
-                Db.matchBankLine(l.id, pick.id, auto = true)
+                bank.match(l.id, pick.id, auto = true)
                 taken += pick.id
                 n++
             }
@@ -314,8 +317,9 @@ object BankImport {
     }
 
     /** Party whose name appears in the narration (e.g. "UPI/RAVI KIRANA/..."), for pre-filling new entries. */
-    fun guessParty(desc: String): String? =
-        Db.parties.map { it to nameScore(it.name, desc) }.filter { it.second > 0 }.maxByOrNull { it.second }?.first?.id
+    fun guessParty(shop: ShopQueries, desc: String): String? = shop.parties.map {
+        it to nameScore(it.name, desc)
+    }.filter { it.second > 0 }.maxByOrNull { it.second }?.first?.id
 
     /** Entry types offered for an unmatched line: money in or money out. */
     fun typesFor(l: BankLine): List<EntryType> = if (l.amount.isPositive) {

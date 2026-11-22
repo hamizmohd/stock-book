@@ -94,7 +94,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                             toast(ctx, t("Set up your printer in Settings → Thermal Printer"))
                         } else {
                             toast(ctx, t("Printing…"))
-                            ThermalPrinter.send(ctx, ThermalPrinter.receipt(e)) { err ->
+                            ThermalPrinter.send(Db.queries, ctx, ThermalPrinter.receipt(Db.queries, e)) { err ->
                                 toast(
                                     ctx,
                                     err ?: "Printed",
