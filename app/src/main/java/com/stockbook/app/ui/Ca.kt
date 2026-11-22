@@ -92,7 +92,7 @@ fun CaExportScreen(nav: NavController) {
 
     fun excelNow() {
         val files = listOf("daybook", "gstr1", "gstpurchase", "hsn", "pnl", "balances").map { k ->
-            reportCsv(ctx, buildReport(k, range, label))
+            reportCsv(ctx, buildReport(Db.queries, k, range, label))
         }
         shareFiles(ctx, files, "text/csv", "Send Excel files")
     }

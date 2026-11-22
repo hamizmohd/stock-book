@@ -207,7 +207,7 @@ class AppLogicTest {
         val es = Db.entries.toList()
         assertEquals(140.0, Db.profit(es), 1e-9)
         assertEquals(100.0, Db.netProfit(es), 1e-9)
-        val r = buildReport("pnl", Period.ALL.range(), "All")
+        val r = buildReport(Db.queries, "pnl", Period.ALL.range(), "All")
         assertEquals("NET PROFIT", r.footer!![0])
         assertEquals(100.0, num(r.footer!![1]), 1e-9)
     }
@@ -229,7 +229,7 @@ class AppLogicTest {
         assertEquals(20.0, b[1].qty, 1e-9)
         assertEquals(26.0, stock(med), 1e-9)
         assertEquals(listOf("A1"), Db.expiringBatches(30).map { it.second.name })
-        val r = buildReport("expiry", Period.ALL.range(), "")
+        val r = buildReport(Db.queries, "expiry", Period.ALL.range(), "")
         assertEquals(1, r.rows.size)
     }
 
@@ -241,16 +241,16 @@ class AppLogicTest {
         entry(EntryType.EXPENSE, paid = 20.0) { it.copy(category = "Rent") }
         for (k in REPORT_KINDS) {
             for (per in Period.entries) {
-                val r = buildReport(k.key, per.range(now - 40 * day, now), per.label)
+                val r = buildReport(Db.queries, k.key, per.range(now - 40 * day, now), per.label)
                 assertEquals("${k.key} column count", r.headers.size, r.weights.size)
                 r.rows.forEach { assertEquals("${k.key} row width", r.headers.size, it.size) }
                 r.footer?.let { assertEquals("${k.key} footer width", r.headers.size, it.size) }
             }
         }
-        val g = buildReport("gstr3b", Period.ALL.range(), "")
+        val g = buildReport(Db.queries, "gstr3b", Period.ALL.range(), "")
         // output tax 2*15*5% = 1.5, input tax 5*8*5% = 2.0
         assertEquals(-0.5, num(g.footer!!.last()), 1e-9)
-        val cash = buildReport("cashbook", Period.ALL.range(), "")
+        val cash = buildReport(Db.queries, "cashbook", Period.ALL.range(), "")
         assertEquals(Db.accounts.sumOf { Db.accountBalance(it) }, num(cash.footer!!.last()), 1e-9)
     }
 
@@ -455,7 +455,7 @@ class AppLogicTest {
         keys += TYPE_HINTS.values
         keys += listOf("Added", "Changed", "Deleted", "Restored")
         REPORT_KINDS.forEach { k ->
-            val r = buildReport(k.key, Period.ALL.range(), "")
+            val r = buildReport(Db.queries, k.key, Period.ALL.range(), "")
             keys += r.title
             keys +=
                 r.headers

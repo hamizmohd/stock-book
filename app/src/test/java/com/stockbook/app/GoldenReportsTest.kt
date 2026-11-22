@@ -241,7 +241,7 @@ class GoldenReportsTest {
         Db.stores.forEach { store ->
             Db.updateSettings { it.copy(currentStoreId = store.id) }
             REPORT_KINDS.forEach { k ->
-                val rep = buildReport(k.key, range, "FY 2025-26")
+                val rep = buildReport(Db.queries, k.key, range, "FY 2025-26")
                 line("=== report ${k.key} @ ${store.name}: ${rep.title} / ${rep.subtitle}")
                 line(rep.headers.joinToString(" | "))
                 rep.rows.forEach { line(it.joinToString(" | ")) }

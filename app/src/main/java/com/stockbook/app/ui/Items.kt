@@ -167,7 +167,7 @@ fun ItemsTab(nav: NavController) {
                     }, leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) }, onClick = {
                         close()
                         openFile(ctx, "application/pdf") {
-                            reportPdf(ctx, buildReport("stock", Period.ALL.range(), "As of today"))
+                            reportPdf(ctx, buildReport(Db.queries, "stock", Period.ALL.range(), "As of today"))
                         }
                     })
                 }
@@ -178,7 +178,7 @@ fun ItemsTab(nav: NavController) {
                         onClick = {
                             close()
                             shareFile(ctx, "text/csv") {
-                                reportCsv(ctx, buildReport("stock", Period.ALL.range(), "As of today"))
+                                reportCsv(ctx, buildReport(Db.queries, "stock", Period.ALL.range(), "As of today"))
                             }
                         },
                     )

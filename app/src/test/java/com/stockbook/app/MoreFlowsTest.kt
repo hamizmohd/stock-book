@@ -276,7 +276,7 @@ class MoreFlowsTest {
             )
         }
         for (k in REPORT_KINDS) {
-            val r = buildReport(k.key, Period.ALL.range(), "All time")
+            val r = buildReport(Db.queries, k.key, Period.ALL.range(), "All time")
             assertTrue("${k.key} csv", reportCsv(ctx, r).readText().lines().first().isNotBlank())
         }
         // thermal receipt bytes for a sale with QR

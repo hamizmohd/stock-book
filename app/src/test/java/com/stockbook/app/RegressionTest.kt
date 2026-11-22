@@ -335,7 +335,7 @@ class RegressionTest {
                 paid = Paise.of(52.0),
             ),
         )
-        val r = buildReport("profit", Period.ALL.range(), "")
+        val r = buildReport(Db.queries, "profit", Period.ALL.range(), "")
         val reportProfit = num(r.footer!!.last())
         assertEquals(Db.profit(Db.entries), reportProfit, 0.005)
     }

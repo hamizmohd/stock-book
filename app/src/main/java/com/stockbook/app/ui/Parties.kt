@@ -71,7 +71,9 @@ fun PartiesTab(nav: NavController) {
                     Text(t("Party balances PDF"))
                 }, leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) }, onClick = {
                     close()
-                    openFile(ctx, "application/pdf") { reportPdf(ctx, buildReport("balances", Period.ALL.range(), "")) }
+                    openFile(ctx, "application/pdf") {
+                        reportPdf(ctx, buildReport(Db.queries, "balances", Period.ALL.range(), ""))
+                    }
                 })
                 DropdownMenuItem(text = {
                     Text(t("Party-wise report"))
