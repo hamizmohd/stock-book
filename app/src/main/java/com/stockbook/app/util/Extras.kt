@@ -19,6 +19,8 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.stockbook.app.MainActivity
 import com.stockbook.app.data.*
+import com.stockbook.app.data.ledger.ShopQueries
+import com.stockbook.app.data.repo.ItemRepository
 import java.io.File
 import java.util.Locale
 
@@ -33,10 +35,10 @@ fun canNotify(ctx: Context): Boolean = Build.VERSION.SDK_INT < 33 ||
 /**
  * Shows a phone notification for items that crossed into low stock between [before] and now.
  */
-fun notifyLowStock(ctx: Context, before: Map<String, Double>) {
-    if (!Db.settings.lowStockAlert || !canNotify(ctx)) return
-    val after = Db.stockMap()
-    val newlyLow = Db.items.filter { i ->
+fun notifyLowStock(shop: ShopQueries, ctx: Context, before: Map<String, Double>) {
+    if (!shop.settings.lowStockAlert || !canNotify(ctx)) return
+    val after = shop.stockMap()
+    val newlyLow = shop.items.filter { i ->
         val level = if (i.lowStock > 0) i.lowStock else 0.0
         val b = before[i.id] ?: return@filter false
         val a = after[i.id] ?: return@filter false
@@ -56,7 +58,7 @@ fun notifyLowStock(ctx: Context, before: Map<String, Double>) {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
     val text = newlyLow.joinToString("\n") {
-        "${it.name}: ${(after[it.id] ?: 0.0).q()} ${it.unit} left (${Db.store(it.storeId)?.name ?: ""})"
+        "${it.name}: ${(after[it.id] ?: 0.0).q()} ${it.unit} left (${shop.store(it.storeId)?.name ?: ""})"
     }
     val n = NotificationCompat.Builder(ctx, CHANNEL)
         .setSmallIcon(android.R.drawable.stat_sys_warning)
@@ -88,8 +90,8 @@ fun notifyLowStock(ctx: Context, before: Map<String, Double>) {
 // ---------------- UPI QR ----------------
 
 /** UPI payment link for scanning with any UPI app. */
-fun upiLink(amount: Double, note: String): String? {
-    val s = Db.settings
+fun upiLink(shop: ShopQueries, amount: Double, note: String): String? {
+    val s = shop.settings
     if (s.upi.isBlank()) return null
     val sb = StringBuilder("upi://pay?pa=").append(Uri.encode(s.upi))
         .append("&pn=").append(Uri.encode(s.businessName.ifBlank { "Shop" }))
@@ -158,7 +160,7 @@ data class ImportResult(val added: Int, val updated: Int, val skipped: List<Stri
  * Imports items into the current store. Matching is by item name: existing items get their
  * prices and details updated (opening stock is left alone), new ones are added.
  */
-fun importItemsCsv(text: String): ImportResult {
+fun importItemsCsv(shop: ShopQueries, items: ItemRepository, text: String): ImportResult {
     val lines = text.removePrefix("\uFEFF").lines().filter { it.isNotBlank() }
     if (lines.isEmpty()) return ImportResult(0, 0, listOf("The file is empty"))
     val head = splitCsv(lines.first()).map { it.lowercase() }
@@ -186,11 +188,11 @@ fun importItemsCsv(text: String): ImportResult {
     var added = 0
     var updated = 0
     val skipped = mutableListOf<String>()
-    val storeId = Db.storeId
+    val storeId = shop.storeId
     lines.drop(1).forEachIndexed { idx, raw ->
         val c = splitCsv(raw)
         fun s(i: Int) = if (i in c.indices) c[i] else ""
-        fun d(i: Int) = num(s(i).replace(Db.settings.currency.trim(), "").replace("%", ""))
+        fun d(i: Int) = num(s(i).replace(shop.settings.currency.trim(), "").replace("%", ""))
         val name = s(cName)
         if (name.isBlank()) {
             skipped += "Row ${idx + 2}: no item name"
@@ -201,11 +203,11 @@ fun importItemsCsv(text: String): ImportResult {
             null
         } else {
             (
-                Db.categories.firstOrNull { it.name.equals(catName, true) }
-                    ?: Category(name = catName).also { Db.saveCategory(it) }
+                shop.categories.firstOrNull { it.name.equals(catName, true) }
+                    ?: Category(name = catName).also { items.saveCategory(it) }
                 ).id
         }
-        val existing = Db.items.firstOrNull { it.storeId == storeId && it.name.equals(name, true) }
+        val existing = shop.items.firstOrNull { it.storeId == storeId && it.name.equals(name, true) }
         val base = existing ?: Item(storeId = storeId)
         val item = base.copy(
             name = name,
@@ -222,7 +224,7 @@ fun importItemsCsv(text: String): ImportResult {
             lowStock = if (cLow >= 0 && s(cLow).isNotBlank()) d(cLow) else base.lowStock,
             location = s(cLoc).ifBlank { base.location },
         )
-        Db.saveItem(item)
+        items.save(item)
         if (existing == null) added++ else updated++
     }
     return ImportResult(added, updated, skipped)

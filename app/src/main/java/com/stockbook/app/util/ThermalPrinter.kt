@@ -195,7 +195,7 @@ object ThermalPrinter {
         }
         val payable = if (e.type == EntryType.SALE) e.due.rupees() else 0.0
         if (s.showQrOnBill && payable > 0.004) {
-            upiLink(payable, e.numberStr)?.let {
+            upiLink(shop, payable, e.numberStr)?.let {
                 p.center().line().line("Scan to pay Rs.${amt(payable)}")
                 p.qr(it)
                 p.line().left()

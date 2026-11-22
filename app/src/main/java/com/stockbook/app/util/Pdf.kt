@@ -463,7 +463,7 @@ fun billPdf(shop: ShopQueries, ctx: Context, e: Entry): File {
         }
         val payable = if (e.type == EntryType.SALE) e.due else e.billTotal
         if (s.showQrOnBill && payable > Paise.of(0.004)) {
-            upiLink(payable.rupees(), e.numberStr)?.let { link ->
+            upiLink(shop, payable.rupees(), e.numberStr)?.let { link ->
                 p.image(qrBitmap(link, 360), 90f, "Scan to pay ${money(payable.rupees())}")
             }
         }

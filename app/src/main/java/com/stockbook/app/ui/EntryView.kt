@@ -341,7 +341,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         else -> 0.0
                     }
                     if (s.showQrOnBill && payable > 0.004) {
-                        upiLink(payable, e.numberStr)?.let { link ->
+                        upiLink(Db.queries, payable, e.numberStr)?.let { link ->
                             val qr = remember(link) { qrBitmap(link, 400).asImageBitmap() }
                             Column(
                                 Modifier.fillMaxWidth().padding(top = 12.dp),

@@ -259,7 +259,7 @@ class AppLogicTest {
         val csv = ITEM_CSV_HEADERS.joinToString(",") + "\n" +
             "Salt,Grocery,PKT,15,25,22,30,0,2501,,999,3,\n" +
             "\"Sugar, 1 kg\",Grocery,KG,40,48,45,50,5,1701,890123,12,4,Rack 2\n"
-        val r = importItemsCsv(csv)
+        val r = importItemsCsv(Db.queries, Db.itemsRepo, csv)
         assertEquals(1, r.added)
         assertEquals(1, r.updated)
         val salt = Db.items.first { it.name == "Salt" }

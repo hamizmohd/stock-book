@@ -242,7 +242,7 @@ fun ItemsTab(nav: NavController) {
             "Import",
             onDismiss = { importText = null },
         ) {
-            val r = importItemsCsv(text)
+            val r = importItemsCsv(Db.queries, Db.itemsRepo, text)
             toast(
                 ctx,
                 t("{0} added, {1} updated", r.added, r.updated) +

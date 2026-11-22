@@ -289,7 +289,7 @@ fun EntryEditScreen(
             return
         }
         val saved = if (transfer) null else draft.id
-        notifyLowStock(ctx, before)
+        notifyLowStock(Db.queries, ctx, before)
         if (bankLine != null && saved != null) Db.matchBankLine(bankLine.id, saved)
         toast(ctx, t("Saved successfully"))
         nav.back()
