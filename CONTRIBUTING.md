@@ -51,6 +51,10 @@ Kover measures which lines the unit tests run. `gradlew koverHtmlReportDebug` wr
 
 ## Before opening a pull request
 
+Run the check from the `StockBook` folder and make sure it really ran: the output must show
+`Task :app:testDebugUnitTest` and the test count in `app/build/test-results/` must match the README. A command
+started in the wrong folder fails quietly and can look like a pass.
+
 - [ ] Tests pass, and a test covers the change (a bug fix gets a test that failed before the fix).
 - [ ] `gradlew.bat lintDebug` reports no issues, and `gradlew.bat ktlintCheck` passes (`gradlew.bat ktlintFormat` fixes most
       style problems; lines must stay within 120 characters).
