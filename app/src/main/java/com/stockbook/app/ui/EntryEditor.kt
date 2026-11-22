@@ -298,7 +298,17 @@ fun EntryEditScreen(
 
     fun trySave(view: Boolean) {
         viewAfterSave = view
-        when (val r = BillRules.check(draft, editing, source, typedDiscount = num(discount), creditAgreed = creditOk)) {
+        when (
+            val r = BillRules.check(
+                Db.queries,
+                Db.settings,
+                draft,
+                editing,
+                source,
+                typedDiscount = num(discount),
+                creditAgreed = creditOk,
+            )
+        ) {
             is BillRules.Result.Stop -> toast(ctx, r.message)
             is BillRules.Result.AskCredit -> confirmCredit = r.over
             is BillRules.Result.AskStock -> confirmNeg = r.short

@@ -178,11 +178,16 @@ class RulesAndRolesTest {
 
     @Test fun billRulesForMoneyEntries() {
         val pay = Entry(type = EntryType.PAYMENT_IN, storeId = Db.storeId, paid = Paise.of(50.0))
-        assertTrue(stop(BillRules.check(pay, null, null)).contains("party"))
+        assertTrue(stop(BillRules.check(Db.queries, Db.settings, pay, null, null)).contains("party"))
         assertTrue(
-            stop(BillRules.check(pay.copy(partyId = ravi.id, paid = Paise.of(0.0)), null, null)).contains("amount"),
+            stop(
+                BillRules.check(Db.queries, Db.settings, pay.copy(partyId = ravi.id, paid = Paise.of(0.0)), null, null),
+            ).contains("amount"),
         )
-        assertSame(BillRules.Result.Ok, BillRules.check(pay.copy(partyId = ravi.id), null, null))
+        assertSame(
+            BillRules.Result.Ok,
+            BillRules.check(Db.queries, Db.settings, pay.copy(partyId = ravi.id), null, null),
+        )
         val contra =
             Entry(
                 type = EntryType.CONTRA,
@@ -191,54 +196,86 @@ class RulesAndRolesTest {
                 accountId = CASH_ACCOUNT,
                 toAccountId = CASH_ACCOUNT,
             )
-        assertTrue(stop(BillRules.check(contra, null, null)).contains("different"))
-        assertSame(BillRules.Result.Ok, BillRules.check(contra.copy(toAccountId = BANK_ACCOUNT), null, null))
+        assertTrue(stop(BillRules.check(Db.queries, Db.settings, contra, null, null)).contains("different"))
+        assertSame(
+            BillRules.Result.Ok,
+            BillRules.check(Db.queries, Db.settings, contra.copy(toAccountId = BANK_ACCOUNT), null, null),
+        )
     }
 
     @Test fun billRulesForAmounts() {
-        assertSame(BillRules.Result.Ok, BillRules.check(sale(), null, null))
-        assertTrue(stop(BillRules.check(sale().copy(lines = emptyList()), null, null)).contains("quantity"))
-        assertTrue(stop(BillRules.check(sale().copy(paid = Paise.of(-1.0)), null, null)).contains("negative"))
-        assertTrue(stop(BillRules.check(sale(), null, null, typedDiscount = -5.0)).contains("negative"))
+        assertSame(BillRules.Result.Ok, BillRules.check(Db.queries, Db.settings, sale(), null, null))
         assertTrue(
-            stop(BillRules.check(sale(paid = 0.0).copy(discount = Paise.of(100.0)), null, null)).contains("Discount"),
+            stop(
+                BillRules.check(Db.queries, Db.settings, sale().copy(lines = emptyList()), null, null),
+            ).contains("quantity"),
+        )
+        assertTrue(
+            stop(
+                BillRules.check(Db.queries, Db.settings, sale().copy(paid = Paise.of(-1.0)), null, null),
+            ).contains("negative"),
+        )
+        assertTrue(
+            stop(
+                BillRules.check(Db.queries, Db.settings, sale(), null, null, typedDiscount = -5.0),
+            ).contains("negative"),
+        )
+        assertTrue(
+            stop(
+                BillRules.check(Db.queries, Db.settings, sale(paid = 0.0).copy(discount = Paise.of(100.0)), null, null),
+            ).contains("Discount"),
         )
         // A cash sale with money still due, or overpaid, has nobody to hold the difference.
-        assertTrue(stop(BillRules.check(sale(paid = 10.0), null, null)).contains("party"))
-        assertTrue(stop(BillRules.check(sale(paid = 99.0), null, null)).contains("Paid more"))
-        assertSame(BillRules.Result.Ok, BillRules.check(sale(party = ravi, paid = 10.0), null, null))
+        assertTrue(stop(BillRules.check(Db.queries, Db.settings, sale(paid = 10.0), null, null)).contains("party"))
+        assertTrue(stop(BillRules.check(Db.queries, Db.settings, sale(paid = 99.0), null, null)).contains("Paid more"))
+        assertSame(
+            BillRules.Result.Ok,
+            BillRules.check(Db.queries, Db.settings, sale(party = ravi, paid = 10.0), null, null),
+        )
     }
 
     @Test fun billRulesForCreditLimit() {
         val big = sale(q = 8.0, party = ravi, paid = 0.0) // 120 due, limit 100
-        val ask = BillRules.check(big, null, null)
+        val ask = BillRules.check(Db.queries, Db.settings, big, null, null)
         assertEquals(20.0, (ask as BillRules.Result.AskCredit).over, 1e-9)
         assertSame(
             "once the owner agrees it may be saved",
             BillRules.Result.Ok,
-            BillRules.check(big, null, null, creditAgreed = true),
+            BillRules.check(Db.queries, Db.settings, big, null, null, creditAgreed = true),
         )
         login(Role.SALES)
-        assertTrue("staff can't wave a credit limit through", stop(BillRules.check(big, null, null)).contains("owner"))
+        assertTrue(
+            "staff can't wave a credit limit through",
+            stop(BillRules.check(Db.queries, Db.settings, big, null, null)).contains("owner"),
+        )
         Session.user = null
         // Editing a bill only counts the extra it adds, not what it already added.
         Db.saveEntry(sale(q = 6.0, party = ravi, paid = 0.0)) // 90 due
         val saved = Db.entries.single()
-        assertSame(BillRules.Result.Ok, BillRules.check(saved.copy(remark = "same amount"), saved, null))
+        assertSame(
+            BillRules.Result.Ok,
+            BillRules.check(Db.queries, Db.settings, saved.copy(remark = "same amount"), saved, null),
+        )
     }
 
     @Test fun billRulesForStock() {
         val tooMany = sale(q = 12.0) // 10 in stock
-        val ask = BillRules.check(tooMany, null, null)
+        val ask = BillRules.check(Db.queries, Db.settings, tooMany, null, null)
         assertTrue((ask as BillRules.Result.AskStock).short.single().contains("available 10"))
         Db.updateSettings { it.copy(blockNegativeStock = true) }
-        assertTrue(stop(BillRules.check(tooMany, null, null)).contains("stock"))
+        assertTrue(stop(BillRules.check(Db.queries, Db.settings, tooMany, null, null)).contains("stock"))
         // Editing a saved bill: what it already took out counts as available again.
         Db.saveEntry(sale(q = 9.0))
         val saved = Db.entries.single()
         assertSame(
             BillRules.Result.Ok,
-            BillRules.check(saved.copy(lines = listOf(line(rice, 10.0)), paid = Paise.of(150.0)), saved, null),
+            BillRules.check(
+                Db.queries,
+                Db.settings,
+                saved.copy(lines = listOf(line(rice, 10.0)), paid = Paise.of(150.0)),
+                saved,
+                null,
+            ),
         )
         // Billing a challan: its goods have already left.
         val challan = Entry(
@@ -249,8 +286,11 @@ class RulesAndRolesTest {
         ).also {
             Db.saveEntry(it)
         }
-        assertSame(BillRules.Result.Ok, BillRules.check(sale(q = 1.0), null, Db.entry(challan.id)))
-        assertTrue(BillRules.check(sale(q = 1.0), null, null) is BillRules.Result.Stop)
+        assertSame(
+            BillRules.Result.Ok,
+            BillRules.check(Db.queries, Db.settings, sale(q = 1.0), null, Db.entry(challan.id)),
+        )
+        assertTrue(BillRules.check(Db.queries, Db.settings, sale(q = 1.0), null, null) is BillRules.Result.Stop)
     }
 
     @Test fun billRulesForSerialsAndBatches() {
@@ -264,27 +304,43 @@ class RulesAndRolesTest {
                 lines = listOf(line(phone, 2.0, 8000.0, serials = "A1, A2")),
                 paid = Paise.of(16000.0),
             )
-        assertSame(BillRules.Result.Ok, BillRules.check(buy, null, null))
+        assertSame(BillRules.Result.Ok, BillRules.check(Db.queries, Db.settings, buy, null, null))
         assertTrue(
             stop(
-                BillRules.check(buy.copy(lines = listOf(line(phone, 2.0, 8000.0, serials = "A1"))), null, null),
+                BillRules.check(
+                    Db.queries,
+                    Db.settings,
+                    buy.copy(lines = listOf(line(phone, 2.0, 8000.0, serials = "A1"))),
+                    null,
+                    null,
+                ),
             ).contains("serial"),
         )
         assertTrue(
             stop(
-                BillRules.check(buy.copy(lines = listOf(line(phone, 2.0, 8000.0, serials = "A1, A1"))), null, null),
+                BillRules.check(
+                    Db.queries,
+                    Db.settings,
+                    buy.copy(lines = listOf(line(phone, 2.0, 8000.0, serials = "A1, A1"))),
+                    null,
+                    null,
+                ),
             ).contains("twice"),
         )
         Db.saveEntry(buy)
-        assertTrue(stop(BillRules.check(buy.copy(id = newId()), null, null)).contains("already in stock"))
+        assertTrue(
+            stop(
+                BillRules.check(Db.queries, Db.settings, buy.copy(id = newId()), null, null),
+            ).contains("already in stock"),
+        )
         fun sell(sn: String) = Entry(
             type = EntryType.SALE,
             storeId = Db.storeId,
             lines = listOf(line(phone, 1.0, serials = sn)),
             paid = Paise.of(9000.0),
         )
-        assertSame(BillRules.Result.Ok, BillRules.check(sell("A1"), null, null))
-        assertTrue(stop(BillRules.check(sell("Z9"), null, null)).contains("not in stock"))
+        assertSame(BillRules.Result.Ok, BillRules.check(Db.queries, Db.settings, sell("A1"), null, null))
+        assertTrue(stop(BillRules.check(Db.queries, Db.settings, sell("Z9"), null, null)).contains("not in stock"))
 
         val med = Item(
             storeId = Db.storeId,
@@ -303,17 +359,29 @@ class RulesAndRolesTest {
                 lines = listOf(line(med, 1.0, 2.0)),
                 paid = Paise.of(2.0),
             )
-        assertTrue(stop(BillRules.check(in1, null, null)).contains("batch"))
+        assertTrue(stop(BillRules.check(Db.queries, Db.settings, in1, null, null)).contains("batch"))
         assertSame(
             BillRules.Result.Ok,
-            BillRules.check(in1.copy(lines = listOf(line(med, 1.0, 2.0, batch = "B2"))), null, null),
+            BillRules.check(
+                Db.queries,
+                Db.settings,
+                in1.copy(lines = listOf(line(med, 1.0, 2.0, batch = "B2"))),
+                null,
+                null,
+            ),
         )
         val out1 =
             Entry(type = EntryType.SALE, storeId = Db.storeId, lines = listOf(line(med, 1.0)), paid = Paise.of(3.0))
-        assertTrue(stop(BillRules.check(out1, null, null)).contains("batch"))
+        assertTrue(stop(BillRules.check(Db.queries, Db.settings, out1, null, null)).contains("batch"))
         assertSame(
             BillRules.Result.Ok,
-            BillRules.check(out1.copy(lines = listOf(line(med, 1.0, batch = "B1"))), null, null),
+            BillRules.check(
+                Db.queries,
+                Db.settings,
+                out1.copy(lines = listOf(line(med, 1.0, batch = "B1"))),
+                null,
+                null,
+            ),
         )
     }
 
