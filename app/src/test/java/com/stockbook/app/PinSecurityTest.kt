@@ -77,24 +77,24 @@ class PinSecurityTest {
 
     @Test fun wrongGuessesAreSlowedDown() {
         val t0 = 1_000_000L
-        repeat(4) { Pins.recordFailure(t0) }
-        assertEquals(0L, Pins.waitMs(t0)) // 4 wrong: no wait yet
-        Pins.recordFailure(t0)
-        assertEquals(30_000L, Pins.waitMs(t0)) // 5th wrong: 30 s
-        repeat(5) { Pins.recordFailure(t0 + 31_000) }
-        assertEquals(60_000L, Pins.waitMs(t0 + 31_000)) // 10th wrong: 60 s
-        repeat(40) { Pins.recordFailure(t0) }
-        assertTrue(Pins.waitMs(t0) <= 15 * 60_000L) // never more than 15 min
-        Pins.recordSuccess()
-        assertEquals(0L, Pins.waitMs(t0))
+        repeat(4) { Pins.recordFailure(Db.settingsRepo, t0) }
+        assertEquals(0L, Pins.waitMs(Db.settingsRepo, t0)) // 4 wrong: no wait yet
+        Pins.recordFailure(Db.settingsRepo, t0)
+        assertEquals(30_000L, Pins.waitMs(Db.settingsRepo, t0)) // 5th wrong: 30 s
+        repeat(5) { Pins.recordFailure(Db.settingsRepo, t0 + 31_000) }
+        assertEquals(60_000L, Pins.waitMs(Db.settingsRepo, t0 + 31_000)) // 10th wrong: 60 s
+        repeat(40) { Pins.recordFailure(Db.settingsRepo, t0) }
+        assertTrue(Pins.waitMs(Db.settingsRepo, t0) <= 15 * 60_000L) // never more than 15 min
+        Pins.recordSuccess(Db.settingsRepo)
+        assertEquals(0L, Pins.waitMs(Db.settingsRepo, t0))
         assertEquals(0, Db.settings.pinFails)
         // trying all 10,000 PINs now takes days instead of minutes
         var t = 0L
         var fails = 0
         Db.updateSettings { it.copy(pinFails = 0, pinLockUntil = 0) }
         repeat(10_000) {
-            t += Pins.waitMs(t) + 1_000
-            Pins.recordFailure(t)
+            t += Pins.waitMs(Db.settingsRepo, t) + 1_000
+            Pins.recordFailure(Db.settingsRepo, t)
             fails++
         }
         assertTrue("all PINs in ${t / 3_600_000} h", t > 7 * 24 * 3_600_000L)

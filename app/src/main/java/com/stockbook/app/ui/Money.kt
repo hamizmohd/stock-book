@@ -536,10 +536,10 @@ fun LockScreen(onUnlock: () -> Unit) {
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
     // Too many wrong PINs: count down before the keypad works again.
-    var waitSec by remember { mutableIntStateOf(((Pins.waitMs() + 999) / 1000).toInt()) }
+    var waitSec by remember { mutableIntStateOf(((Pins.waitMs(Db.settingsRepo) + 999) / 1000).toInt()) }
     LaunchedEffect(Db.settings.pinLockUntil) {
         while (true) {
-            waitSec = ((Pins.waitMs() + 999) / 1000).toInt()
+            waitSec = ((Pins.waitMs(Db.settingsRepo) + 999) / 1000).toInt()
             if (waitSec <= 0) break
             delay(1000)
         }
@@ -616,7 +616,7 @@ fun LockScreen(onUnlock: () -> Unit) {
                                             val staff = Db.staff.firstOrNull { Pins.matches(typed, it.pin) }
                                             when {
                                                 Pins.matches(typed, Db.settings.pin) -> {
-                                                    Pins.recordSuccess()
+                                                    Pins.recordSuccess(Db.settingsRepo)
                                                     // An older, weaker hash is replaced now that the PIN is known to be right.
                                                     Pins.strengthened(typed, Db.settings.pin)?.let { h ->
                                                         Db.updateSettings { it.copy(pin = h) }
@@ -625,7 +625,7 @@ fun LockScreen(onUnlock: () -> Unit) {
                                                 }
 
                                                 staff != null -> {
-                                                    Pins.recordSuccess()
+                                                    Pins.recordSuccess(Db.settingsRepo)
                                                     Pins.strengthened(typed, staff.pin)?.let { h ->
                                                         Db.saveStaff(staff.copy(pin = h))
                                                     }
@@ -634,7 +634,7 @@ fun LockScreen(onUnlock: () -> Unit) {
                                                 }
 
                                                 else -> {
-                                                    Pins.recordFailure()
+                                                    Pins.recordFailure(Db.settingsRepo)
                                                     error = true
                                                     pin = ""
                                                 }

@@ -1,6 +1,8 @@
 package com.stockbook.app.util
 
 import com.stockbook.app.data.Db
+import com.stockbook.app.data.repo.SettingsRepository
+import com.stockbook.app.data.repo.StaffRepository
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
@@ -77,31 +79,34 @@ object Pins {
     private fun unb64(s: String) = Base64.getDecoder().decode(s)
 
     /** Converts any plain-text PINs (from older versions or old backups) into hashes. */
-    fun upgradeStored() {
-        val s = Db.settings
-        if (s.pin.isNotEmpty() && !isHashed(s.pin)) Db.updateSettings { it.copy(pin = hash(it.pin)) }
-        Db.staff.filter {
+    fun upgradeStored(settings: SettingsRepository, staff: StaffRepository) {
+        val s = settings.current
+        if (s.pin.isNotEmpty() && !isHashed(s.pin)) settings.update { it.copy(pin = hash(it.pin)) }
+        staff.all.filter {
             it.pin.isNotEmpty() && !isHashed(it.pin)
-        }.forEach { Db.saveStaff(it.copy(pin = hash(it.pin))) }
+        }.forEach { staff.save(it.copy(pin = hash(it.pin))) }
     }
 
     // ---------- wrong-guess limit ----------
 
     /** Milliseconds to wait before the next PIN may be tried (0 = may try now). */
-    fun waitMs(now: Long = System.currentTimeMillis()): Long = (Db.settings.pinLockUntil - now).coerceAtLeast(0)
+    fun waitMs(settings: SettingsRepository, now: Long = System.currentTimeMillis()): Long = (
+        settings.current.pinLockUntil -
+            now
+        ).coerceAtLeast(0)
 
-    fun recordFailure(now: Long = System.currentTimeMillis()) {
-        val fails = Db.settings.pinFails + 1
+    fun recordFailure(settings: SettingsRepository, now: Long = System.currentTimeMillis()) {
+        val fails = settings.current.pinFails + 1
         val lock = if (fails % 5 == 0) {
             val rounds = fails / 5 // 1st round 30 s, then 60 s, 120 s … max 15 min
             now + (30_000L shl (rounds - 1).coerceAtMost(5)).coerceAtMost(15 * 60_000L)
         } else {
-            Db.settings.pinLockUntil
+            settings.current.pinLockUntil
         }
-        Db.updateSettings { it.copy(pinFails = fails, pinLockUntil = lock) }
+        settings.update { it.copy(pinFails = fails, pinLockUntil = lock) }
     }
 
-    fun recordSuccess() {
-        if (Db.settings.pinFails != 0) Db.updateSettings { it.copy(pinFails = 0, pinLockUntil = 0) }
+    fun recordSuccess(settings: SettingsRepository) {
+        if (settings.current.pinFails != 0) settings.update { it.copy(pinFails = 0, pinLockUntil = 0) }
     }
 }

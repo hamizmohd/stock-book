@@ -302,7 +302,7 @@ object Db {
         if (settings.lastSync <= limit) hybridClock.observe(settings.lastSync)
         journal.markAllWritten()
         ensureStore()
-        Pins.upgradeStored()
+        Pins.upgradeStored(settingsRepo, staffRepo)
         if (showNow) ready = true
     }
 
@@ -412,7 +412,7 @@ object Db {
         fromJson(o)
         journal.compactNext()
         ensureStore()
-        Pins.upgradeStored()
+        Pins.upgradeStored(settingsRepo, staffRepo)
         ready = true
     }
 

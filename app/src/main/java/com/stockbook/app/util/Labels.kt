@@ -10,6 +10,7 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.MultiFormatWriter
 import com.stockbook.app.data.Db
 import com.stockbook.app.data.Item
+import com.stockbook.app.data.repo.ItemRepository
 import java.io.File
 
 /** Barcode sticker sheets: A4, 3 columns × 8 rows (common 24-label sticker paper). */
@@ -18,11 +19,11 @@ object Labels {
     private const val ROWS = 8
 
     /** Gives the item a barcode if it has none (SB + 8 digits, unique in the shop) and saves it. */
-    fun ensureBarcode(i: Item): Item {
+    fun ensureBarcode(items: ItemRepository, i: Item): Item {
         if (i.barcode.isNotBlank()) return i
         // Giving an item a barcode changes the item: only for staff who may edit items.
         if (!com.stockbook.app.data.Session.canManageItems) return i
-        val used = Db.items.map { it.barcode }.toHashSet()
+        val used = items.all.map { it.barcode }.toHashSet()
         var n = (System.currentTimeMillis() / 1000 % 100_000_000).toInt()
         var code: String
         do {
@@ -30,7 +31,7 @@ object Labels {
             n++
         } while (code in used)
         val updated = i.copy(barcode = code)
-        Db.saveItem(updated)
+        items.save(updated)
         return updated
     }
 
