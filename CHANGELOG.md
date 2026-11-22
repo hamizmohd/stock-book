@@ -52,6 +52,8 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Tests (A8, part): `ArchitectureTest` locks in the layering rules that hold today (util/ and BillRules don't call
+  Db; only repositories, sync and start-up hold the ShopState writer; repositories don't call Db or Session).
 - Code (A13, part 1): `ui/Common.kt` (743 lines) is split by kind into `ui/components/` (theme and colours, bars,
   cards, fields, dialogs, scanner, rows), and the six biggest screens get a folder each (`ui/entry/`, `ui/home/`,
   `ui/settings/`, `ui/items/`, `ui/bank/`, `ui/money/`) with their cards and dialogs in files of their own. Code moved
