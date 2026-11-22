@@ -15,7 +15,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.stockbook.app.container
 import com.stockbook.app.data.Db
 import com.stockbook.app.util.*
 
@@ -23,103 +25,32 @@ import com.stockbook.app.util.*
 @Composable
 fun AccountsScreen(nav: NavController) {
     val ctx = LocalContext.current
-    var tab by remember { mutableIntStateOf(0) }
-    var ledger by remember { mutableStateOf<String?>(null) }
-    // Books are rebuilt only when data changes (each bill change adds an activity-log row).
-    val key = listOf(Db.audits.size, Db.entries.size, Db.parties.size, Db.items.size, Db.accounts.size)
-    val tb = remember(key) { Books.trialBalance(Db.queries) }
-    val pnlNow = remember(key) { Books.profitAndLoss(Db.queries) }
-    val bsNow = remember(key) { Books.balanceSheet(Db.queries) }
+    val vm = viewModel { AccountsViewModel(ctx.container.shop) }
+    val ui = vm.state
+    val tab = ui.tab
     val tabs = listOf("Balance Sheet", "Profit & Loss", "Trial Balance", "Ledgers")
 
-    fun report(): Report = when (tab) {
-        0 -> bsNow.let { bs ->
-            val n = maxOf(bs.liabilities.size, bs.assets.size)
-            Report(
-                "Balance Sheet",
-                "As on " + System.currentTimeMillis().dateStr(),
-                listOf("Liabilities", "Amount", "Assets", "Amount"),
-                listOf(2.4f, 1.3f, 2.4f, 1.3f),
-                1,
-                (0 until n).map { i ->
-                    listOf(
-                        bs.liabilities.getOrNull(i)?.first ?: "",
-                        bs.liabilities.getOrNull(i)?.second?.let(::f2) ?: "",
-                        bs.assets.getOrNull(i)?.first ?: "",
-                        bs.assets.getOrNull(i)?.second?.let(::f2) ?: "",
-                    )
-                },
-                listOf("Total", f2(bs.totalLiabilities), "Total", f2(bs.totalAssets)),
-            )
-        }
-
-        1 -> pnlNow.let { p ->
-            val rows = mutableListOf(
-                listOf("Sales", f2(p.sales)),
-                listOf("Add: Closing stock", f2(p.closingStock)),
-                listOf("Less: Opening stock", f2(p.openingStock)),
-                listOf("Less: Purchases", f2(p.purchases)),
-                listOf("Gross Profit", f2(p.grossProfit)),
-            )
-            p.incomes.forEach { rows += listOf("Add: ${it.first}", f2(it.second)) }
-            p.expenses.forEach { rows += listOf("Less: ${it.first}", f2(it.second)) }
-            Report(
-                "Profit & Loss",
-                "From the start till " + System.currentTimeMillis().dateStr(),
-                listOf("Particulars", "Amount"),
-                listOf(3f, 1.4f),
-                1,
-                rows,
-                listOf(if (p.netProfit >= 0) "Net Profit" else "Net Loss", f2(kotlin.math.abs(p.netProfit))),
-            )
-        }
-
-        else -> Report(
-            "Trial Balance",
-            "As on " + System.currentTimeMillis().dateStr(),
-            listOf("Ledger", "Group", "Debit", "Credit"),
-            listOf(2.4f, 1.8f, 1.3f, 1.3f),
-            2,
-            tb.map {
-                listOf(
-                    it.ledger,
-                    it.group,
-                    if (it.amount > 0) f2(it.amount) else "",
-                    if (it.amount < 0) f2(-it.amount) else "",
-                )
-            },
-            listOf(
-                "Total",
-                "",
-                f2(
-                    tb.filter {
-                        it.amount > 0
-                    }.sumOf { it.amount },
-                ),
-                f2(-tb.filter { it.amount < 0 }.sumOf { it.amount }),
-            ),
-        )
-    }
-
     Scaffold(topBar = {
-        BackBar(t("Accounts"), { nav.back() }, subtitle = Db.settings.businessName) {
-            if (tab < 3) {
+        BackBar(t("Accounts"), { nav.back() }, subtitle = ui.businessName) {
+            if (ui.canExport) {
                 IconButton(onClick = {
-                    openFile(ctx, "application/pdf") { reportPdf(Db.queries, ctx, report()) }
+                    openFile(ctx, "application/pdf") { reportPdf(ctx.container.shop, ctx, vm.report()!!) }
                 }) { Icon(Icons.Default.PictureAsPdf, "PDF") }
                 IconButton(onClick = {
-                    shareFile(ctx, "text/csv") { reportCsv(ctx, report()) }
+                    shareFile(ctx, "text/csv") { reportCsv(ctx, vm.report()!!) }
                 }) { Icon(Icons.Default.TableChart, "Excel") }
             }
         }
     }) { pad ->
         Column(Modifier.padding(pad)) {
             PrimaryScrollableTabRow(tab, edgePadding = 8.dp) {
-                tabs.forEachIndexed { i, s -> Tab(tab == i, { tab = i }, text = { Text(t(s)) }) }
+                tabs.forEachIndexed { i, s ->
+                    Tab(tab == i, { vm.onEvent(AccountsEvent.SelectTab(i)) }, text = { Text(t(s)) })
+                }
             }
             if (tab == 0) {
                 // On a phone the two sides are stacked; the PDF keeps the classic side-by-side layout.
-                val bs = bsNow
+                val bs = ui.sheet
                 val w = listOf(2.6f, 1.6f)
                 LazyColumn(Modifier.weight(1f)) {
                     item { ReportRow(listOf(t("Liabilities"), t("Amount")), w, 1, header = true) }
@@ -131,14 +62,14 @@ fun AccountsScreen(nav: NavController) {
                     item { ReportRow(listOf(t("Total"), f2(bs.totalAssets)), w, 1, header = true) }
                 }
             } else if (tab < 3) {
-                val r = remember(key, tab) { report() }
+                val r = remember(ui.trialBalance, ui.pnl, tab) { vm.report()!! }
                 ReportRow(r.headers.map { t(it) }, r.weights, r.rightFrom, header = true)
                 LazyColumn(Modifier.weight(1f)) { items(r.rows) { ReportRow(it, r.weights, r.rightFrom) } }
                 r.footer?.let { ReportRow(it, r.weights, r.rightFrom, header = true) }
             }
             if (tab < 3) {
                 if (tab == 0) {
-                    val bs = bsNow
+                    val bs = ui.sheet
                     val ok = kotlin.math.abs(bs.totalAssets - bs.totalLiabilities) < 0.05
                     Text(
                         if (ok) {
@@ -159,22 +90,22 @@ fun AccountsScreen(nav: NavController) {
                 )
             } else {
                 LazyColumn {
-                    items(tb, key = { it.ledger }) { b ->
+                    items(ui.trialBalance, key = { it.ledger }) { b ->
                         ListItem(
                             headlineContent = { Text(b.ledger, fontWeight = FontWeight.Medium) },
                             supportingContent = { Text(t(b.group)) },
                             trailingContent = { Text(Books.drCr(b.amount), fontWeight = FontWeight.SemiBold) },
-                            modifier = Modifier.clickable { ledger = b.ledger },
+                            modifier = Modifier.clickable { vm.onEvent(AccountsEvent.OpenLedger(b.ledger)) },
                         )
                     }
                 }
             }
         }
     }
-    ledger?.let { name ->
-        val (_, rows) = Books.ledger(Db.queries, name)
+    ui.ledger?.let { name ->
+        val rows = ui.ledgerRows
         AlertDialog(
-            onDismissRequest = { ledger = null },
+            onDismissRequest = { vm.onEvent(AccountsEvent.CloseLedger) },
             title = { Text(name) },
             text = {
                 LazyColumn(Modifier.heightIn(max = 460.dp)) {
@@ -205,28 +136,10 @@ fun AccountsScreen(nav: NavController) {
             },
             confirmButton = {
                 TextButton(onClick = {
-                    val r =
-                        Report(
-                            "Ledger: $name",
-                            "As on " + System.currentTimeMillis().dateStr(),
-                            listOf("Date", "Voucher", "Narration", "Debit", "Credit", "Balance"),
-                            listOf(1.3f, 1.4f, 2.6f, 1.2f, 1.2f, 1.5f),
-                            3,
-                            rows.map { (p, run) ->
-                                listOf(
-                                    if (p.date == 0L) "Opening" else p.date.dateStr(),
-                                    "${p.type} ${p.no}".trim(),
-                                    p.narration,
-                                    if (p.amount > 0) f2(p.amount) else "",
-                                    if (p.amount < 0) f2(-p.amount) else "",
-                                    Books.drCr(run),
-                                )
-                            },
-                        )
-                    openFile(ctx, "application/pdf") { reportPdf(Db.queries, ctx, r) }
+                    openFile(ctx, "application/pdf") { reportPdf(ctx.container.shop, ctx, vm.ledgerReport()!!) }
                 }) { Text(t("PDF")) }
             },
-            dismissButton = { TextButton(onClick = { ledger = null }) { Text(t("Close")) } },
+            dismissButton = { TextButton(onClick = { vm.onEvent(AccountsEvent.CloseLedger) }) { Text(t("Close")) } },
         )
     }
 }

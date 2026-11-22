@@ -52,6 +52,9 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Architecture (A7, first screen): the Accounts screen (trial balance, P&L, balance sheet, ledgers) reads one
+  `AccountsUiState` from `AccountsViewModel` and sends events; the reports it exports are built there. The ViewModel
+  has plain JUnit tests; `ArchitectureTest` keeps the screen off Db and Session.
 - Tests (A8, part): `ArchitectureTest` locks in the layering rules that hold today (util/ and BillRules don't call
   Db; only repositories, sync and start-up hold the ShopState writer; repositories don't call Db or Session).
 - Code (A13, part 1): `ui/Common.kt` (743 lines) is split by kind into `ui/components/` (theme and colours, bars,
