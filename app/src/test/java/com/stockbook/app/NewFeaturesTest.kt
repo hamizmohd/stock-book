@@ -123,9 +123,9 @@ class NewFeaturesTest {
 
     @Test fun booksBalanceAndBalanceSheetTallies() {
         val rice = item("Rice", open = 10.0, pp = 100.0, sp = 150.0, gst = 5.0)
-        val ravi = party("Ravi") { it.copy(openingBalance = 500.0) }
-        val sup = party("Supplier") { it.copy(type = PartyType.SUPPLIER, openingBalance = -2000.0) }
-        Db.saveAccount(Db.account(CASH_ACCOUNT)!!.copy(openingBalance = 1000.0))
+        val ravi = party("Ravi") { it.copy(openingBalance = Paise.of(500.0)) }
+        val sup = party("Supplier") { it.copy(type = PartyType.SUPPLIER, openingBalance = Paise.of(-2000.0)) }
+        Db.saveAccount(Db.account(CASH_ACCOUNT)!!.copy(openingBalance = Paise.of(1000.0)))
         Db.saveEntry(
             Entry(
                 type = EntryType.PURCHASE,
@@ -169,7 +169,7 @@ class NewFeaturesTest {
     @Test fun priceListCreditLimitAndLoyalty() {
         val rice = item("Rice", sp = 50.0) { it.copy(wholesalePrice = 45.0) }
         val pl = PriceList(name = "Hotels", prices = mapOf(rice.id to 42.0)).also { Db.savePriceList(it) }
-        val hotel = party("Hotel") { it.copy(priceListId = pl.id, creditLimit = 1000.0) }
+        val hotel = party("Hotel") { it.copy(priceListId = pl.id, creditLimit = Paise.of(1000.0)) }
         assertEquals(42.0, Db.salePriceFor(rice, Db.party(hotel.id)), 1e-9)
         assertEquals(50.0, Db.salePriceFor(rice, null), 1e-9)
         sale(line(rice, 20.0, 42.0), p = hotel)
@@ -226,7 +226,7 @@ class NewFeaturesTest {
             Db.saveItem(it)
         }
         val ravi = Party(name = "Ravi").also { Db.saveParty(it) }
-        Db.saveAccount(Db.account(BANK_ACCOUNT)!!.copy(name = "HDFC Bank", openingBalance = 5000.0))
+        Db.saveAccount(Db.account(BANK_ACCOUNT)!!.copy(name = "HDFC Bank", openingBalance = Paise.of(5000.0)))
         Db.saveEntry(
             Entry(
                 type = EntryType.SALE,

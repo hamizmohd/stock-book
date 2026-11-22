@@ -74,7 +74,7 @@ class GoldenReportsTest {
         }
         val main = Db.currentStore
         val godown = Store(id = "store-godown", name = "Godown").also { Db.saveStore(it) }
-        Db.saveAccount(Db.account(BANK_ACCOUNT)!!.copy(name = "HDFC Bank", openingBalance = 75_000.0))
+        Db.saveAccount(Db.account(BANK_ACCOUNT)!!.copy(name = "HDFC Bank", openingBalance = Paise.of(75_000.0)))
 
         fun money(max: Int) = r.nextInt(max * 100) / 100.0
         fun dateIn() = yearStart + r.nextInt(0, 360) * day + r.nextInt(9, 20) * 3_600_000L
@@ -96,12 +96,12 @@ class GoldenReportsTest {
             Party(
                 id = "party-%02d".format(k), name = "Party %02d".format(k),
                 type = if (k % 3 == 0) PartyType.SUPPLIER else PartyType.CUSTOMER,
-                openingBalance = money(6000) - 3000,
+                openingBalance = Paise.of(money(6000) - 3000),
                 state = if (gujarat) "Gujarat" else "Madhya Pradesh",
                 gstin = if (k % 2 == 0) "%sABCDE%04dF1Z%d".format(if (gujarat) "24" else "23", k, k % 10) else "",
                 address = "Shop $k, Main Road", city = if (gujarat) "Surat" else "Indore",
                 pincode = if (gujarat) "395003" else "452001",
-                creditDays = if (k % 4 == 1) 15 else 0, creditLimit = if (k == 1) 5000.0 else 0.0,
+                creditDays = if (k % 4 == 1) 15 else 0, creditLimit = Paise.of(if (k == 1) 5000.0 else 0.0),
                 createdAt = yearStart,
             ).also { Db.saveParty(it) }
         }

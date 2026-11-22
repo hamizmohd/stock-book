@@ -108,7 +108,7 @@ object Totals {
     /** What each party owes the shop (+) or the shop owes them (-). */
     fun partyBalances(parties: List<Party>, entries: List<Entry>): Map<String, Double> {
         val m = HashMap<String, Long>()
-        parties.forEach { m[it.id] = toPaise(it.openingBalance) }
+        parties.forEach { m[it.id] = it.openingBalance.v }
         entries.forEach { e -> e.partyId?.let { pid -> m[pid]?.let { m[pid] = it + toPaise(e.partyDelta) } } }
         return m.mapValues { it.value / 100.0 }
     }
@@ -116,7 +116,7 @@ object Totals {
     /** Money in each cash or bank account. */
     fun accountBalances(accounts: List<Account>, entries: List<Entry>): Map<String, Double> {
         val m = HashMap<String, Long>()
-        accounts.forEach { m[it.id] = toPaise(it.openingBalance) }
+        accounts.forEach { m[it.id] = it.openingBalance.v }
         entries.forEach { e ->
             if (e.type == EntryType.CONTRA) {
                 val moved = toPaise(e.paid)

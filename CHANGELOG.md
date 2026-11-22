@@ -52,6 +52,11 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Money (T6, step 3): party opening balances, credit limits and account opening balances are `Paise`, and the trial
+  balance adds each ledger up in whole paise, so books show exact amounts (no 190989.44000000015). Files keep the
+  same format. Unit prices stay exact decimals on purpose: a box of 12 at 100 is 8.3333 a piece, and rounding the
+  price to paise would change the bill. The golden file was re-recorded with the owner's OK: 29 lines lost only
+  floating-point noise; all 47 numbers on them are unchanged to the paisa.
 - The sync merge's rules (a newer edit wins, a delete blocks older copies, exact ties settled the same way on every
   phone) are pure functions in `data/sync/MergeRules.kt`, tested on their own (`MergeRulesTest`).
 - The shop's lists and settings live in `data/ShopState.kt`; settings are read and changed through

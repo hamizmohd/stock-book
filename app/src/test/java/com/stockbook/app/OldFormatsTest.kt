@@ -43,7 +43,7 @@ class OldFormatsTest {
         Db.reopen(dir)
         Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
         Db.updateSettings { it.copy(businessName = "Old Format Shop", state = "Madhya Pradesh", roundOff = true) }
-        Db.saveAccount(Db.account(BANK_ACCOUNT)!!.copy(openingBalance = 10_000.10))
+        Db.saveAccount(Db.account(BANK_ACCOUNT)!!.copy(openingBalance = Paise.of(10_000.10)))
         val st = Db.storeId
         val items = listOf(
             Item(
@@ -75,9 +75,22 @@ class OldFormatsTest {
             ),
         )
         items.forEach { Db.saveItem(it) }
-        val ravi = Party(id = "p1", name = "Ravi", openingBalance = 0.01, state = "Madhya Pradesh", createdAt = start)
+        val ravi =
+            Party(
+                id = "p1",
+                name = "Ravi",
+                openingBalance = Paise.of(0.01),
+                state = "Madhya Pradesh",
+                createdAt = start,
+            )
         val asha =
-            Party(id = "p2", name = "Asha", type = PartyType.SUPPLIER, openingBalance = -2500.55, state = "Gujarat")
+            Party(
+                id = "p2",
+                name = "Asha",
+                type = PartyType.SUPPLIER,
+                openingBalance = Paise.of(-2500.55),
+                state = "Gujarat",
+            )
         Db.saveParty(ravi)
         Db.saveParty(asha.copy(createdAt = start))
         fun line(i: Item, q: Double, p: Double, disc: Double = 0.0) =

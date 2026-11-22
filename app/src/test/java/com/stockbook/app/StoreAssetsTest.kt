@@ -108,8 +108,8 @@ class StoreAssetsTest {
             val now = System.currentTimeMillis()
             val day = 86_400_000L
             Db.saveStore(Db.currentStore.copy(name = "Main Shop"))
-            Db.saveAccount(Db.account(BANK_ACCOUNT)!!.copy(name = "HDFC Bank", openingBalance = 42_500.0))
-            Db.saveAccount(Db.account(CASH_ACCOUNT)!!.copy(openingBalance = 8_000.0))
+            Db.saveAccount(Db.account(BANK_ACCOUNT)!!.copy(name = "HDFC Bank", openingBalance = Paise.of(42_500.0)))
+            Db.saveAccount(Db.account(CASH_ACCOUNT)!!.copy(openingBalance = Paise.of(8_000.0)))
             val groc = Category(name = "Grocery").also { Db.saveCategory(it) }
             val snacks = Category(name = "Snacks & Tea").also { Db.saveCategory(it) }
             fun item(
@@ -141,14 +141,14 @@ class StoreAssetsTest {
                 city = "Indore",
                 creditDays = 15,
                 gstin = "23AAKPR5678M1Z3",
-                openingBalance = 1200.0,
+                openingBalance = Paise.of(1200.0),
             ).also { Db.saveParty(it) }
             val sup = Party(
                 name = "Sharma Traders",
                 phone = "9876500011",
                 type = PartyType.SUPPLIER,
                 state = "Gujarat",
-                openingBalance = -5000.0,
+                openingBalance = Paise.of(-5000.0),
             )
                 .also { Db.saveParty(it) }
             fun l(i: Item, q: Double, p: Double = i.salePrice) = EntryLine(i.id, i.name, q, p, i.gst, i.unit)

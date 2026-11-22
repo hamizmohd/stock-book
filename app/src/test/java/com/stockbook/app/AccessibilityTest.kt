@@ -34,7 +34,7 @@ class AccessibilityTest {
             Session.user = null
             Session.unlocked = true
             Db.saveItem(Item(storeId = Db.storeId, name = "Rice Bag", openingStock = 20.0, salePrice = 150.0))
-            Db.saveParty(Party(name = "Ravi Kirana", openingBalance = 500.0))
+            Db.saveParty(Party(name = "Ravi Kirana", openingBalance = Paise.of(500.0)))
         }
         rule.waitForIdle()
     }

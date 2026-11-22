@@ -50,7 +50,9 @@ class AppLogicTest {
         extra: (Party) -> Party = {
             it
         },
-    ) = extra(Party(name = name, openingBalance = ob, type = type, state = "Madhya Pradesh")).also { Db.saveParty(it) }
+    ) = extra(Party(name = name, openingBalance = Paise.of(ob), type = type, state = "Madhya Pradesh")).also {
+        Db.saveParty(it)
+    }
 
     private fun line(
         i: Item,
@@ -183,7 +185,7 @@ class AppLogicTest {
 
     @Test fun cashAndBankBalances() {
         val rice = item("Rice", open = 100.0, sp = 100.0)
-        Db.saveAccount(Db.account(BANK_ACCOUNT)!!.copy(openingBalance = 10_000.0))
+        Db.saveAccount(Db.account(BANK_ACCOUNT)!!.copy(openingBalance = Paise.of(10_000.0)))
         entry(EntryType.SALE, line(rice, 3.0), paid = 300.0) // +300 cash
         entry(EntryType.PURCHASE, line(rice, 10.0, price = 50.0), paid = 500.0, acc = BANK_ACCOUNT) // -500 bank
         entry(EntryType.EXPENSE, paid = 120.0) { it.copy(category = "Tea") } // -120 cash

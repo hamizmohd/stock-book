@@ -149,15 +149,15 @@ fun PartyEditScreen(nav: NavController, id: String) {
     var name by rememberSaveable { mutableStateOf(base.name) }
     var phone by rememberSaveable { mutableStateOf(base.phone) }
     var type by rememberSaveable { mutableStateOf(base.type) }
-    var opening by rememberSaveable { mutableStateOf(abs(base.openingBalance).field()) }
-    var openingReceive by rememberSaveable { mutableStateOf(base.openingBalance >= 0) }
+    var opening by rememberSaveable { mutableStateOf(abs(base.openingBalance.rupees()).field()) }
+    var openingReceive by rememberSaveable { mutableStateOf(base.openingBalance.v >= 0) }
     var address by rememberSaveable { mutableStateOf(base.address) }
     var gstin by rememberSaveable { mutableStateOf(base.gstin) }
     var state by rememberSaveable { mutableStateOf(base.state) }
     var pan by rememberSaveable { mutableStateOf(base.pan) }
     var creditDays by rememberSaveable { mutableStateOf(if (base.creditDays > 0) base.creditDays.toString() else "") }
     var wholesale by rememberSaveable { mutableStateOf(base.wholesale) }
-    var creditLimit by rememberSaveable { mutableStateOf(base.creditLimit.field()) }
+    var creditLimit by rememberSaveable { mutableStateOf(base.creditLimit.rupees().field()) }
     var priceList by rememberSaveable { mutableStateOf(base.priceListId ?: "") }
     var pickList by remember { mutableStateOf(false) }
     var pickState by remember { mutableStateOf(false) }
@@ -201,7 +201,11 @@ fun PartyEditScreen(nav: NavController, id: String) {
         val ob = num(opening).let { if (openingReceive) it else -it }
         val result = Db.saveParty(
             base.copy(
-                name = name.trim(), phone = phone.trim(), type = type, openingBalance = ob, address = address.trim(),
+                name = name.trim(), phone = phone.trim(), type = type,
+                openingBalance = Paise.of(
+                    ob,
+                ),
+                address = address.trim(),
                 gstin = gstin.trim().uppercase(),
                 state = state, city = city.trim(), pincode = pincode.trim(), pan = pan.trim().uppercase(),
                 creditDays =
@@ -210,7 +214,7 @@ fun PartyEditScreen(nav: NavController, id: String) {
                     365,
                 ) ?: 0,
                 wholesale = wholesale,
-                creditLimit = num(creditLimit).coerceAtLeast(0.0), priceListId = priceList.ifBlank { null },
+                creditLimit = Paise.of(num(creditLimit).coerceAtLeast(0.0)), priceListId = priceList.ifBlank { null },
             ),
         )
         if (!result.ok) return // refused: the reason is on screen, the form stays open
@@ -344,7 +348,7 @@ fun PartyDetailScreen(nav: NavController, id: String) {
     val list = remember(Db.revision, p.id) { Db.partyEntries(p.id).sortedByDescending { it.date } }
 
     fun statement() {
-        var run = p.openingBalance
+        var run = p.openingBalance.rupees()
         val rows = mutableListOf(listOf("", "", "Opening Balance", "", "", inr(run)))
         Db.partyEntries(p.id).filter { it.partyDelta != 0.0 }.sortedBy { it.date }.forEach { e ->
             run += e.partyDelta

@@ -31,7 +31,7 @@ class EncryptedDataTest {
         Db.reopen(dir)
         Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
         Db.saveItem(Item(storeId = Db.storeId, name = "Basmati Rice", openingStock = 25.0))
-        Db.saveParty(Party(name = "Ravi Traders", openingBalance = 1500.0))
+        Db.saveParty(Party(name = "Ravi Traders", openingBalance = Paise.of(1500.0)))
     }
 
     @After fun noKey() {
