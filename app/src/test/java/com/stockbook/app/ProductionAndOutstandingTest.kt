@@ -12,7 +12,8 @@ import java.io.File
 
 /** Production, outstanding bills and copying items, each on plain lists without Db. */
 class ProductionAndOutstandingTest {
-    private val state = ShopState()
+    private val shop = ShopState()
+    private val state = shop.writer()
     private val refuse: (
         Boolean,
         String,

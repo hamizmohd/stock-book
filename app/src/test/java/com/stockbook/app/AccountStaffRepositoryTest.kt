@@ -11,7 +11,8 @@ import java.io.File
 
 /** Account, staff and category rules on their own: a plain ShopState and a fixed role, no Db and no files. */
 class AccountStaffRepositoryTest {
-    private val state = ShopState()
+    private val shop = ShopState()
+    private val state = shop.writer()
     private var role = Role.OWNER
     private var saves = 0
     private val refuse: (

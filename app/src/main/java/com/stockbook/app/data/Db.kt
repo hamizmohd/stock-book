@@ -143,6 +143,9 @@ object Db : SyncHost, BackupHost {
     /** The shop's records in memory ([ShopState]); the properties below hand them out to existing callers. */
     val state = ShopState()
 
+    /** The only writer of [state]; handed to the repositories, the sync merge and restore. */
+    private val w = state.writer()
+
     init {
         // Formatting, translations and photos follow this shop.
         Display.settings = { state.settings }
@@ -150,12 +153,12 @@ object Db : SyncHost, BackupHost {
     }
 
     /** Reading and changing the settings. */
-    val settingsRepo = SettingsRepository(state) { save() }
+    val settingsRepo = SettingsRepository(w) { save() }
 
     /** Bills: numbering, saving, transfers, deleting. The activity log's wording is made here (it formats money). */
     val entriesRepo by lazy {
         EntryRepository(
-            state,
+            w,
             policy = { Session.policy },
             refuse = ::refuse,
             deny = { denied(it) },
@@ -175,7 +178,7 @@ object Db : SyncHost, BackupHost {
     /** The activity log and the recycle bin. */
     val auditRepo by lazy {
         AuditRepository(
-            state,
+            w,
             policy = { Session.policy },
             refuse = ::refuse,
             userName = { Session.user?.name ?: "Owner" },
@@ -185,12 +188,12 @@ object Db : SyncHost, BackupHost {
     }
 
     /** Bank statement lines and matching them to bills. */
-    val bankRepo by lazy { BankRepository(state, policy = { Session.policy }, refuse = ::refuse, save = ::save) }
+    val bankRepo by lazy { BankRepository(w, policy = { Session.policy }, refuse = ::refuse, save = ::save) }
 
     /** Customers, suppliers and their price lists. */
     val partiesRepo by lazy {
         PartyRepository(
-            state,
+            w,
             policy = { Session.policy },
             refuse = ::refuse,
             logDeleted = { e, summary -> logAudit("delete", e, summary, e) },
@@ -202,7 +205,7 @@ object Db : SyncHost, BackupHost {
     /** Cash and bank accounts. */
     val accountsRepo by lazy {
         AccountRepository(
-            state,
+            w,
             policy = { Session.policy },
             refuse = ::refuse,
             deny = { denied(it) },
@@ -211,12 +214,12 @@ object Db : SyncHost, BackupHost {
     }
 
     /** Staff members and their PINs (owner only). */
-    val staffRepo by lazy { StaffRepository(state, policy = { Session.policy }, refuse = ::refuse, save = ::save) }
+    val staffRepo by lazy { StaffRepository(w, policy = { Session.policy }, refuse = ::refuse, save = ::save) }
 
     /** Saving and deleting items. */
     val itemsRepo by lazy {
         ItemRepository(
-            state,
+            w,
             policy = { Session.policy },
             refuse = ::refuse,
             photo = { File(imagesDir, "$it.jpg") },
@@ -225,20 +228,20 @@ object Db : SyncHost, BackupHost {
         )
     }
 
-    val stores: SnapshotStateList<Store> get() = state.stores
-    val categories: SnapshotStateList<Category> get() = state.categories
-    val items: SnapshotStateList<Item> get() = state.items
-    val parties: SnapshotStateList<Party> get() = state.parties
-    val entries: SnapshotStateList<Entry> get() = state.entries
-    val accounts: SnapshotStateList<Account> get() = state.accounts
-    val staff: SnapshotStateList<Staff> get() = state.staff
-    val bankLines: SnapshotStateList<BankLine> get() = state.bankLines
-    val priceLists: SnapshotStateList<PriceList> get() = state.priceLists
-    val audits: SnapshotStateList<Audit> get() = state.audits
+    val stores: List<Store> get() = state.stores
+    val categories: List<Category> get() = state.categories
+    val items: List<Item> get() = state.items
+    val parties: List<Party> get() = state.parties
+    val entries: List<Entry> get() = state.entries
+    val accounts: List<Account> get() = state.accounts
+    val staff: List<Staff> get() = state.staff
+    val bankLines: List<BankLine> get() = state.bankLines
+    val priceLists: List<PriceList> get() = state.priceLists
+    val audits: List<Audit> get() = state.audits
     override var settings: Settings
         get() = state.settings
         set(v) {
-            state.settings = v
+            w.settings = v
         }
 
     /** True once data is in memory. The app shows a loading screen until then. */
@@ -280,16 +283,16 @@ object Db : SyncHost, BackupHost {
         if (data != null) {
             settings = data.settings ?: Settings()
             fun <T> l(name: String) = (data.tables[name] ?: emptyList()).toList() as List<T>
-            stores.replace(l("stores"))
-            categories.replace(l("categories"))
-            items.replace(l("items"))
-            parties.replace(l("parties"))
-            entries.replace(l("entries"))
-            accounts.replace(l("accounts"))
-            staff.replace(l("staff"))
-            bankLines.replace(l("bankLines"))
-            priceLists.replace(l("priceLists"))
-            audits.replace(l("audits"))
+            w.stores.replace(l("stores"))
+            w.categories.replace(l("categories"))
+            w.items.replace(l("items"))
+            w.parties.replace(l("parties"))
+            w.entries.replace(l("entries"))
+            w.accounts.replace(l("accounts"))
+            w.staff.replace(l("staff"))
+            w.bankLines.replace(l("bankLines"))
+            w.priceLists.replace(l("priceLists"))
+            w.audits.replace(l("audits"))
             stamps.putAll(data.stamps)
             tombs.putAll(data.tombs)
         }
@@ -329,18 +332,18 @@ object Db : SyncHost, BackupHost {
     }
 
     private fun ensureStore() {
-        if (stores.isEmpty()) stores.add(Store(name = "Main Store"))
+        if (stores.isEmpty()) w.stores.add(Store(name = "Main Store"))
         if (accounts.none {
                 it.id == CASH_ACCOUNT
             }
         ) {
-            accounts.add(0, Account(CASH_ACCOUNT, "Cash in Hand", AccountType.CASH))
+            w.accounts.add(0, Account(CASH_ACCOUNT, "Cash in Hand", AccountType.CASH))
         }
         if (accounts.none {
                 it.id == BANK_ACCOUNT
             }
         ) {
-            accounts.add(Account(BANK_ACCOUNT, "Bank Account", AccountType.BANK))
+            w.accounts.add(Account(BANK_ACCOUNT, "Bank Account", AccountType.BANK))
         }
         if (stores.none { it.id == settings.currentStoreId }) {
             settings = settings.copy(currentStoreId = stores.first().id)
@@ -403,16 +406,16 @@ object Db : SyncHost, BackupHost {
         val pl = o.list("priceLists", PriceList::from)
         val au = o.list("audits", Audit::from)
         settings = s
-        stores.replace(st)
-        categories.replace(c)
-        items.replace(i)
-        parties.replace(p)
-        entries.replace(e)
-        accounts.replace(a)
-        staff.replace(sf)
-        bankLines.replace(bl)
-        priceLists.replace(pl)
-        audits.replace(au)
+        w.stores.replace(st)
+        w.categories.replace(c)
+        w.items.replace(i)
+        w.parties.replace(p)
+        w.entries.replace(e)
+        w.accounts.replace(a)
+        w.staff.replace(sf)
+        w.bankLines.replace(bl)
+        w.priceLists.replace(pl)
+        w.audits.replace(au)
     }
 
     /** Replace everything with a backup. Throws if the JSON is not a valid backup. */
@@ -442,7 +445,7 @@ object Db : SyncHost, BackupHost {
     // ---------- journal ----------
 
     /** The ten synced tables, in file order ([shopTables]). */
-    private val tableDefs by lazy { shopTables(state) }
+    private val tableDefs by lazy { shopTables(w) }
 
     /** Saving: what changed goes to the journal, now and then the whole snapshot ([ShopJournal]). */
     private val journal by lazy {
@@ -527,7 +530,7 @@ object Db : SyncHost, BackupHost {
         // (Removing every unused store emptied the list, and crashed, when the main phone had no items or bills yet.)
         val used = (items.map { it.storeId } + entries.map { it.storeId }).toHashSet()
         val own = settings.currentStoreId
-        if (stores.size > 1 && own !in used) stores.removeAll { it.id == own }
+        if (stores.size > 1 && own !in used) w.stores.removeAll { it.id == own }
         if (stores.none { it.id == settings.currentStoreId }) {
             settings = settings.copy(currentStoreId = stores.first().id)
         }
@@ -574,7 +577,7 @@ object Db : SyncHost, BackupHost {
 
     fun saveStore(s: Store): SaveResult {
         refuse(Session.canDelete, "save store")?.let { return it }
-        stores.upsert(s) { it.id }
+        w.stores.upsert(s) { it.id }
         save()
         return SaveResult.Ok
     }
@@ -583,9 +586,9 @@ object Db : SyncHost, BackupHost {
         refuse(Session.canDelete, "delete store")?.let { return it }
         if (stores.size <= 1) return denied(t("The last store can't be deleted"))
         val itemIds = items.filter { it.storeId == id }.map { it.id }.toSet()
-        items.removeAll { it.id in itemIds }
-        entries.removeAll { it.storeId == id }
-        stores.removeAll { it.id == id }
+        w.items.removeAll { it.id in itemIds }
+        w.entries.removeAll { it.storeId == id }
+        w.stores.removeAll { it.id == id }
         unlinkOrphanBankLines()
         ensureStore()
         return SaveResult.Ok

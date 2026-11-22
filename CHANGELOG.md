@@ -52,6 +52,8 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Architecture (A11): `ShopState` lists are read-only; only the holder of `ShopState.Writer` (repositories, the
+  sync merge, start-up and restore) can change a record. `Db.items` and the other lists are now plain read-only lists.
 - Tests (A12): `SyncMergerTest`, `ShopJournalTest` and `ShopQueriesTest` test the merge, the journal writer and the
   cached lookups on their own (plain JUnit, no Db, no Robolectric); 230 tests in all.
 - Architecture (A5, rest): the sync merge moved to `SyncMerger`, saving to `ShopJournal`, reading the files to

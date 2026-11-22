@@ -8,7 +8,8 @@ import org.junit.Test
 
 /** PartyRepository on its own: a plain ShopState, a fixed role and a list for the activity log. */
 class PartyRepositoryTest {
-    private val state = ShopState()
+    private val shop = ShopState()
+    private val state = shop.writer()
     private var role = Role.OWNER
     private var saves = 0
     private var tidied = 0

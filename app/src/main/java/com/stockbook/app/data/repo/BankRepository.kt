@@ -9,7 +9,7 @@ import com.stockbook.app.data.upsert
 
 /** Bank statement lines: importing them, ticking them off against bills, and removing a statement. */
 class BankRepository(
-    private val state: ShopState,
+    private val state: ShopState.Writer,
     private val policy: () -> AccessPolicy,
     private val refuse: (allowed: Boolean, action: String) -> SaveResult.Denied?,
     private val save: () -> Unit,

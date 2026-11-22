@@ -8,7 +8,8 @@ import org.junit.Test
 
 /** BankRepository on its own: a plain ShopState and a fixed role. */
 class BankRepositoryTest {
-    private val state = ShopState()
+    private val shop = ShopState()
+    private val state = shop.writer()
     private var role = Role.OWNER
     private var saves = 0
     private val repo = BankRepository(

@@ -22,7 +22,7 @@ import com.stockbook.app.util.t
  * for now).
  */
 class EntryRepository(
-    private val state: ShopState,
+    private val state: ShopState.Writer,
     private val policy: () -> AccessPolicy,
     private val refuse: (allowed: Boolean, action: String) -> SaveResult.Denied?,
     private val deny: (reason: String) -> SaveResult.Denied,

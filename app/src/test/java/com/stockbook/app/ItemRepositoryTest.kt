@@ -10,7 +10,8 @@ import java.nio.file.Files
 
 /** ItemRepository on its own: a plain ShopState, a fixed role and counters instead of Db and files. */
 class ItemRepositoryTest {
-    private val state = ShopState()
+    private val shop = ShopState()
+    private val state = shop.writer()
     private var role = Role.OWNER
     private var saves = 0
     private var tidied = 0

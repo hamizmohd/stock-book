@@ -1,6 +1,5 @@
 package com.stockbook.app.data.ledger
 
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.stockbook.app.data.Account
 import com.stockbook.app.data.Audit
 import com.stockbook.app.data.BankLine
@@ -188,7 +187,7 @@ class ShopQueries(
      * so with thousands of bills a walk per row made screens slow. The positions are rebuilt when the data changes;
      * every hit is checked against the list itself and a miss falls back to a walk, so an answer is never stale.
      */
-    private class Index<T>(private val list: SnapshotStateList<T>, private val idOf: (T) -> String) {
+    private class Index<T>(private val list: List<T>, private val idOf: (T) -> String) {
         private var at = -1
         private var size = -1
         private var pos = HashMap<String, Int>()

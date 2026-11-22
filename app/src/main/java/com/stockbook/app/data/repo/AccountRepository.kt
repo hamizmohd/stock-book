@@ -15,7 +15,7 @@ import com.stockbook.app.util.t
  * refusal; [save] writes what changed (Db's for now).
  */
 class AccountRepository(
-    private val state: ShopState,
+    private val state: ShopState.Writer,
     private val policy: () -> AccessPolicy,
     private val refuse: (allowed: Boolean, action: String) -> SaveResult.Denied?,
     private val deny: (reason: String) -> SaveResult.Denied,
