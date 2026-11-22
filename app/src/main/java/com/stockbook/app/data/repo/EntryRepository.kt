@@ -1,21 +1,25 @@
 package com.stockbook.app.data.repo
 
 import com.stockbook.app.data.Entry
+import com.stockbook.app.data.EntryLine
 import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.Item
 import com.stockbook.app.data.SaveResult
 import com.stockbook.app.data.ShopState
 import com.stockbook.app.data.mapInPlace
 import com.stockbook.app.data.newId
 import com.stockbook.app.data.rules.AccessPolicy
 import com.stockbook.app.data.upsert
+import com.stockbook.app.util.q
 import com.stockbook.app.util.t
 
 /**
- * Bills and other entries: numbering, saving, stock transfers between stores, and deleting.
+ * Bills and other entries: numbering, saving, stock transfers between stores, production, and deleting.
  *
  * Every add, change and delete is written to the activity log ([audit]); [describe] gives the log's wording
  * (Db formats the amounts). [refuse] turns a failed role check into the on-screen refusal, [deny] shows any other
- * refusal, [save] writes what changed (Db's for now).
+ * refusal, [avgCost] gives each item's average purchase cost (Db caches it), [save] writes what changed (Db's
+ * for now).
  */
 class EntryRepository(
     private val state: ShopState,
@@ -23,6 +27,7 @@ class EntryRepository(
     private val refuse: (allowed: Boolean, action: String) -> SaveResult.Denied?,
     private val deny: (reason: String) -> SaveResult.Denied,
     private val audit: AuditRepository,
+    private val avgCost: () -> Map<String, Double>,
     private val describe: Describe,
     private val save: () -> Unit,
 ) {
@@ -123,5 +128,44 @@ class EntryRepository(
         }
         save()
         return SaveResult.Ok
+    }
+
+    /**
+     * Makes [qty] units of [item] from its bill of materials: a Stock Out of the raw materials and a Stock In of the
+     * finished item at the raw materials' average cost. Returns the Stock In entry.
+     */
+    fun produce(item: Item, qty: Double, date: Long = System.currentTimeMillis(), remark: String = ""): Entry? {
+        if (item.bom.isEmpty() || qty <= 0) return null
+        if (refuse(policy().canCreate(EntryType.STOCK_IN), "production") != null) return null
+        val avg = avgCost()
+        val raw = item.bom.mapNotNull { b ->
+            state.items.firstOrNull { it.id == b.itemId }?.let { r ->
+                EntryLine(r.id, r.name, b.qty * qty, avg[r.id] ?: r.purchasePrice, 0.0, r.unit)
+            }
+        }
+        val cost = raw.sumOf { it.amount } / qty
+        val note = if (remark.isNotBlank()) " · $remark" else ""
+        val outE = Entry(
+            type = EntryType.STOCK_OUT,
+            number = nextNumber(EntryType.STOCK_OUT),
+            storeId = item.storeId,
+            date = date,
+            lines = raw,
+            remark = "Used to make ${qty.q()} ${item.unit} ${item.name}$note",
+        )
+        val inE = Entry(
+            type = EntryType.STOCK_IN,
+            number = nextNumber(EntryType.STOCK_IN),
+            storeId = item.storeId,
+            date = date,
+            lines = listOf(EntryLine(item.id, item.name, qty, cost, 0.0, item.unit)),
+            remark = "Production$note",
+            linkId = outE.id,
+        )
+        state.entries.add(outE.copy(linkId = inE.id))
+        state.entries.add(inE)
+        audit.log("add", inE, "Production: ${qty.q()} ${item.unit} ${item.name}")
+        save()
+        return inE
     }
 }

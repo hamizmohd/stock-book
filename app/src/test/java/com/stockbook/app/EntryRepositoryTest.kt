@@ -32,6 +32,7 @@ class EntryRepositoryTest {
             refuse = refuse,
             deny = { SaveResult.Denied(it) },
             audit = audit,
+            avgCost = { emptyMap() },
             describe = object : EntryRepository.Describe {
                 override fun added(e: Entry) = "added ${e.numberStr}"
 

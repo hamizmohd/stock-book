@@ -24,11 +24,11 @@ flowchart TD
 | Layer | Package | Today |
 |---|---|---|
 | Screens | `ui/` | Call `Db` and `Session` directly (moving to one ViewModel per screen in A7) |
-| Db facade | `data/Db.kt` | Still holds production, outstanding bills, the sync merge and the journal writer; bills, the activity log, items, categories, parties, price lists, accounts, staff, bank lines and settings already go through repositories |
-| Repositories | `data/repo/` | Settings, Item, Account, Staff, Party, Bank, Audit, Entry. Copying items, production and the sync merge are next |
+| Db facade | `data/Db.kt` | Still holds the sync merge, the journal writer and cached totals; bills, the activity log, items, categories, parties, price lists, accounts, staff, bank lines and settings already go through repositories |
+| Repositories | `data/repo/` | Settings, Item, Account, Staff, Party, Bank, Audit, Entry. The sync merge (SyncMerger) is next |
 | State | `data/ShopState.kt` | The ten record lists and the settings |
 | Rules | `data/rules/AccessPolicy.kt`, `data/BillRules.kt` | Pure: what a role may do; whether a bill may be saved |
-| Calculations | `data/ledger/Totals.kt` | Pure: stock, batches, serials, average cost, balances, points |
+| Calculations | `data/ledger/Totals.kt` | Pure: stock, batches, serials, average cost, balances, points, outstanding bills |
 | Clock | `data/sync/HybridClock.kt` | Pure: stamps for sync |
 | Storage | `data/storage/` | `FileShopStorage`, `EncryptedShopStorage` (while a backup password is set), `MemoryShopStorage` (tests) |
 | Money | `data/Paise.kt` | Exact money type; the money fields still use Double (rest of T6) |

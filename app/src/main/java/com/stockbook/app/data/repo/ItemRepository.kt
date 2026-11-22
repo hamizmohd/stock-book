@@ -5,13 +5,13 @@ import com.stockbook.app.data.Item
 import com.stockbook.app.data.SaveResult
 import com.stockbook.app.data.ShopState
 import com.stockbook.app.data.mapInPlace
+import com.stockbook.app.data.newId
 import com.stockbook.app.data.rules.AccessPolicy
 import com.stockbook.app.data.upsert
 import java.io.File
 
 /**
- * Items and their categories: saving and deleting them, with what that changes in bills. Copying, serials and
- * batches follow in later steps.
+ * Items and their categories: saving, deleting and copying them between stores, with what that changes in bills.
  *
  * [refuse] turns a check that failed into the on-screen refusal (Db.refuse); [photo] is the item's photo file;
  * [afterLinesRemoved] tidies bank lines whose bill disappeared; [save] writes what changed (Db's save for now).
@@ -73,5 +73,26 @@ class ItemRepository(
         state.items.mapInPlace { if (it.categoryId == id) it.copy(categoryId = null) else it }
         save()
         return SaveResult.Ok
+    }
+
+    /** Copies items (with 0 opening stock) from another store into [toStore]; items it already has are skipped. */
+    fun copy(ids: Collection<String>, toStore: String): Int {
+        if (refuse(policy().canManageItems, "copy items") != null) return 0
+        var n = 0
+        state.items.filter { it.id in ids }.forEach { src ->
+            if (state.items.none { it.storeId == toStore && it.name.equals(src.name, true) }) {
+                state.items.add(
+                    src.copy(
+                        id = newId(),
+                        storeId = toStore,
+                        openingStock = 0.0,
+                        createdAt = System.currentTimeMillis(),
+                    ),
+                )
+                n++
+            }
+        }
+        save()
+        return n
     }
 }

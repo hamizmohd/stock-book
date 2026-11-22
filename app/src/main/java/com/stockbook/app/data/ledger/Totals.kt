@@ -145,4 +145,22 @@ object Totals {
         }
         return m
     }
+
+    /**
+     * A party's sale bills that are still unpaid. Payments are taken to settle the oldest bills first, so what the
+     * party still owes ([balance]) sits on the newest ones. Returns (bill, amount still outstanding), oldest first.
+     */
+    fun outstandingBills(balance: Double, partyEntries: List<Entry>): List<Pair<Entry, Double>> {
+        var remaining = balance
+        if (remaining <= 0.004) return emptyList()
+        val bills = partyEntries.filter { it.type == EntryType.SALE && it.due > 0.004 }.sortedByDescending { it.date }
+        val out = mutableListOf<Pair<Entry, Double>>()
+        for (b in bills) {
+            if (remaining <= 0.004) break
+            val o = minOf(b.due, remaining)
+            out += b to o
+            remaining -= o
+        }
+        return out.reversed()
+    }
 }
