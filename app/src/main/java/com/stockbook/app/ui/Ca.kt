@@ -38,20 +38,20 @@ fun CaExportScreen(nav: NavController) {
 
     fun tallyNow() {
         val list = Db.entries.filter { it.date in range }
-        val vs = TallyExport.vouchers(list)
+        val vs = TallyExport.vouchers(Db.queries, list)
         if (vs.isEmpty()) {
             toast(ctx, t("No sales, purchases or payments in this period"))
             return
         }
         val m = File(dir, "1_Tally_Masters_$stamp.xml").apply {
-            writeText(TallyExport.mastersXml(TallyExport.ledgers(vs)))
+            writeText(TallyExport.mastersXml(TallyExport.ledgers(Db.queries, vs)))
         }
         val v = File(dir, "2_Tally_Vouchers_$stamp.xml").apply { writeText(TallyExport.vouchersXml(vs)) }
         shareFiles(ctx, listOf(m, v), "text/xml", "Send Tally files")
     }
 
     fun einvoiceNow() {
-        val (arr, bad) = EInvoice.build(range)
+        val (arr, bad) = EInvoice.build(Db.queries, range)
         missing = bad.map { (e, p) -> "${e.numberStr}: add ${p.joinToString(", ")}" }
         if (arr.length() == 0) {
             toast(
@@ -70,7 +70,7 @@ fun CaExportScreen(nav: NavController) {
     }
 
     fun ewayNow() {
-        val (obj, bad) = EWayBill.build(range)
+        val (obj, bad) = EWayBill.build(Db.queries, range)
         val n = obj.getJSONArray("billLists").length()
         missing = bad.map { (e, p) -> "${e.numberStr}: add ${p.joinToString(", ")}" }
         if (n == 0) {
@@ -92,7 +92,7 @@ fun CaExportScreen(nav: NavController) {
 
     fun excelNow() {
         val files = listOf("daybook", "gstr1", "gstpurchase", "hsn", "pnl", "balances").map { k ->
-            reportCsv(ctx, buildReport(k, range, label))
+            reportCsv(ctx, buildReport(Db.queries, k, range, label))
         }
         shareFiles(ctx, files, "text/csv", "Send Excel files")
     }
@@ -164,7 +164,7 @@ fun CaExportScreen(nav: NavController) {
             }
             if (Db.settings.composition) {
                 item {
-                    val c = Composition.summary(range)
+                    val c = Composition.summary(Db.queries, range)
                     InfoCard(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth()) {
                         Text(t("Composition scheme – CMP-08"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Text(t("Pay this by the 18th after each quarter"), fontSize = 13.sp, color = TextMuted)

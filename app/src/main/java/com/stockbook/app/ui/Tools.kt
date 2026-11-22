@@ -55,7 +55,7 @@ fun LabelsScreen(nav: NavController) {
                         return@Button
                     }
                     val withCodes = chosen.map { (i, n) ->
-                        Labels.ensureBarcode(i) to n
+                        Labels.ensureBarcode(Db.itemsRepo, i) to n
                     }.filter { it.first.barcode.isNotBlank() }
                     if (withCodes.isEmpty()) {
                         toast(ctx, t("Choose items first"))

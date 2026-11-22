@@ -94,7 +94,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                             toast(ctx, t("Set up your printer in Settings → Thermal Printer"))
                         } else {
                             toast(ctx, t("Printing…"))
-                            ThermalPrinter.send(ctx, ThermalPrinter.receipt(e)) { err ->
+                            ThermalPrinter.send(Db.queries, ctx, ThermalPrinter.receipt(Db.queries, e)) { err ->
                                 toast(
                                     ctx,
                                     err ?: "Printed",
@@ -111,7 +111,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         )
                     }
                     OutlinedButton(
-                        onClick = { openFile(ctx, "application/pdf") { billPdf(ctx, e) } },
+                        onClick = { openFile(ctx, "application/pdf") { billPdf(Db.queries, ctx, e) } },
                         Modifier.weight(1f).height(52.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp),
                     ) {
@@ -124,7 +124,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         Text(t("PDF"), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Button(
-                        onClick = { shareFile(ctx, "application/pdf", "Share bill") { billPdf(ctx, e) } },
+                        onClick = { shareFile(ctx, "application/pdf", "Share bill") { billPdf(Db.queries, ctx, e) } },
                         Modifier.weight(1f).height(52.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp),
                     ) {
@@ -150,7 +150,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                     if (s.gstin.isNotBlank()) Text("GSTIN: ${s.gstin}", fontSize = 12.sp, color = TextMuted)
                     HorizontalDivider(Modifier.padding(vertical = 10.dp))
                     Text(
-                        t(billTitle(e)),
+                        t(billTitle(Db.queries, e)),
                         fontWeight = FontWeight.Bold,
                         color = typeColor(e.type),
                         modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -341,7 +341,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         else -> 0.0
                     }
                     if (s.showQrOnBill && payable > 0.004) {
-                        upiLink(payable, e.numberStr)?.let { link ->
+                        upiLink(Db.queries, payable, e.numberStr)?.let { link ->
                             val qr = remember(link) { qrBitmap(link, 400).asImageBitmap() }
                             Column(
                                 Modifier.fillMaxWidth().padding(top = 12.dp),

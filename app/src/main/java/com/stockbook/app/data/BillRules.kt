@@ -1,5 +1,6 @@
 package com.stockbook.app.data
 
+import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.util.money
 import com.stockbook.app.util.q
 import com.stockbook.app.util.t
@@ -25,6 +26,8 @@ object BillRules {
     }
 
     /**
+     * @param shop lookups and stock / balance totals of the shop
+     * @param settings the shop's settings (negative-stock rule)
      * @param draft the bill as it would be saved
      * @param editing the saved bill being changed, or null for a new one
      * @param source the order / challan this bill is made from, if any
@@ -32,6 +35,8 @@ object BillRules {
      * @param creditAgreed the owner has already agreed to go over the credit limit
      */
     fun check(
+        shop: ShopQueries,
+        settings: Settings,
         draft: Entry,
         editing: Entry?,
         source: Entry?,
@@ -39,7 +44,7 @@ object BillRules {
         creditAgreed: Boolean = false,
     ): Result {
         val type = draft.type
-        val party = Db.party(draft.partyId)
+        val party = shop.party(draft.partyId)
         if (type.noItems) {
             if (type.isPayment && draft.partyId == null) return Result.Stop(t("Select a party"))
             if (draft.paid <= Paise.ZERO) return Result.Stop(t("Enter amount"))
@@ -73,7 +78,7 @@ object BillRules {
         if (type.stockSign != 0) {
             val inThisBill = (editing?.lines ?: emptyList()).flatMap { it.serialList }.toSet()
             for (l in draft.lines) {
-                val item = Db.item(l.itemId) ?: continue
+                val item = shop.item(l.itemId) ?: continue
                 if (!item.trackSerial) continue
                 val sn = l.serialList
                 if (sn.size.toDouble() != l.qty) {
@@ -83,12 +88,12 @@ object BillRules {
                     return Result.Stop(t("{0}: the same serial no. is entered twice", item.name))
                 }
                 if (type.stockSign < 0) {
-                    val have = Db.serialsInStock(item.id) + inThisBill
+                    val have = shop.serialsInStock(item.id) + inThisBill
                     sn.firstOrNull {
                         it !in have
                     }?.let { return Result.Stop(t("{0}: serial no. {1} is not in stock", item.name, it)) }
                 } else {
-                    val have = Db.serialsInStock(item.id) - inThisBill
+                    val have = shop.serialsInStock(item.id) - inThisBill
                     sn.firstOrNull {
                         it in have
                     }?.let { return Result.Stop(t("{0}: serial no. {1} is already in stock", item.name, it)) }
@@ -96,7 +101,7 @@ object BillRules {
             }
         }
         if (type == EntryType.SALE && !creditAgreed) {
-            val over = Db.overCreditLimit(party, (draft.due - (editing?.due ?: Paise.ZERO)).rupees())
+            val over = shop.overCreditLimit(party, (draft.due - (editing?.due ?: Paise.ZERO)).rupees())
             if (over > 0.004) {
                 if (!Session.isOwner) return Result.Stop(t("Credit limit crossed by {0}. Ask the owner.", money(over)))
                 return Result.AskCredit(over)
@@ -107,9 +112,9 @@ object BillRules {
         }
         if (type.stockSign != 0) {
             val missing = draft.lines.filter { l ->
-                val item = Db.item(l.itemId) ?: return@filter false
+                val item = shop.item(l.itemId) ?: return@filter false
                 item.trackBatch && l.batch.isBlank() &&
-                    (type.stockSign > 0 || Db.batches(item).any { b -> b.name.isNotBlank() && b.qty > 0 })
+                    (type.stockSign > 0 || shop.batches(item).any { b -> b.name.isNotBlank() && b.qty > 0 })
             }.map { it.name }
             if (missing.isNotEmpty()) {
                 return Result.Stop(
@@ -119,7 +124,7 @@ object BillRules {
             }
         }
         if (type.stockSign < 0) {
-            val stock = Db.stockMap()
+            val stock = shop.stockMap()
             // Quantities already out of stock for this bill: the entry being edited, or the challan being billed.
             val already =
                 (editing?.lines ?: emptyList()) +
@@ -130,7 +135,7 @@ object BillRules {
                 if (ls.sumOf { it.qty } > avail + 1e-9) "${ls.first().name} (available ${avail.q()})" else null
             }
             if (short.isNotEmpty()) {
-                if (type == EntryType.TRANSFER_OUT || Db.settings.blockNegativeStock) {
+                if (type == EntryType.TRANSFER_OUT || settings.blockNegativeStock) {
                     return Result.Stop(t("Can't be more than current stock: {0}", short.joinToString()))
                 }
                 return Result.AskStock(short)

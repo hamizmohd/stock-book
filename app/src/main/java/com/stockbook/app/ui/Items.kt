@@ -167,7 +167,11 @@ fun ItemsTab(nav: NavController) {
                     }, leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) }, onClick = {
                         close()
                         openFile(ctx, "application/pdf") {
-                            reportPdf(ctx, buildReport("stock", Period.ALL.range(), "As of today"))
+                            reportPdf(
+                                Db.queries,
+                                ctx,
+                                buildReport(Db.queries, "stock", Period.ALL.range(), "As of today"),
+                            )
                         }
                     })
                 }
@@ -178,7 +182,7 @@ fun ItemsTab(nav: NavController) {
                         onClick = {
                             close()
                             shareFile(ctx, "text/csv") {
-                                reportCsv(ctx, buildReport("stock", Period.ALL.range(), "As of today"))
+                                reportCsv(ctx, buildReport(Db.queries, "stock", Period.ALL.range(), "As of today"))
                             }
                         },
                     )
@@ -238,7 +242,7 @@ fun ItemsTab(nav: NavController) {
             "Import",
             onDismiss = { importText = null },
         ) {
-            val r = importItemsCsv(text)
+            val r = importItemsCsv(Db.queries, Db.itemsRepo, text)
             toast(
                 ctx,
                 t("{0} added, {1} updated", r.added, r.updated) +

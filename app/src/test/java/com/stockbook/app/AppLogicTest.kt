@@ -207,7 +207,7 @@ class AppLogicTest {
         val es = Db.entries.toList()
         assertEquals(140.0, Db.profit(es), 1e-9)
         assertEquals(100.0, Db.netProfit(es), 1e-9)
-        val r = buildReport("pnl", Period.ALL.range(), "All")
+        val r = buildReport(Db.queries, "pnl", Period.ALL.range(), "All")
         assertEquals("NET PROFIT", r.footer!![0])
         assertEquals(100.0, num(r.footer!![1]), 1e-9)
     }
@@ -229,7 +229,7 @@ class AppLogicTest {
         assertEquals(20.0, b[1].qty, 1e-9)
         assertEquals(26.0, stock(med), 1e-9)
         assertEquals(listOf("A1"), Db.expiringBatches(30).map { it.second.name })
-        val r = buildReport("expiry", Period.ALL.range(), "")
+        val r = buildReport(Db.queries, "expiry", Period.ALL.range(), "")
         assertEquals(1, r.rows.size)
     }
 
@@ -241,16 +241,16 @@ class AppLogicTest {
         entry(EntryType.EXPENSE, paid = 20.0) { it.copy(category = "Rent") }
         for (k in REPORT_KINDS) {
             for (per in Period.entries) {
-                val r = buildReport(k.key, per.range(now - 40 * day, now), per.label)
+                val r = buildReport(Db.queries, k.key, per.range(now - 40 * day, now), per.label)
                 assertEquals("${k.key} column count", r.headers.size, r.weights.size)
                 r.rows.forEach { assertEquals("${k.key} row width", r.headers.size, it.size) }
                 r.footer?.let { assertEquals("${k.key} footer width", r.headers.size, it.size) }
             }
         }
-        val g = buildReport("gstr3b", Period.ALL.range(), "")
+        val g = buildReport(Db.queries, "gstr3b", Period.ALL.range(), "")
         // output tax 2*15*5% = 1.5, input tax 5*8*5% = 2.0
         assertEquals(-0.5, num(g.footer!!.last()), 1e-9)
-        val cash = buildReport("cashbook", Period.ALL.range(), "")
+        val cash = buildReport(Db.queries, "cashbook", Period.ALL.range(), "")
         assertEquals(Db.accounts.sumOf { Db.accountBalance(it) }, num(cash.footer!!.last()), 1e-9)
     }
 
@@ -259,7 +259,7 @@ class AppLogicTest {
         val csv = ITEM_CSV_HEADERS.joinToString(",") + "\n" +
             "Salt,Grocery,PKT,15,25,22,30,0,2501,,999,3,\n" +
             "\"Sugar, 1 kg\",Grocery,KG,40,48,45,50,5,1701,890123,12,4,Rack 2\n"
-        val r = importItemsCsv(csv)
+        val r = importItemsCsv(Db.queries, Db.itemsRepo, csv)
         assertEquals(1, r.added)
         assertEquals(1, r.updated)
         val salt = Db.items.first { it.name == "Salt" }
@@ -332,16 +332,16 @@ class AppLogicTest {
         )
         assertEquals(3, Db.addBankLines(lines))
         assertEquals("re-import is skipped", 0, Db.addBankLines(lines.map { it.copy(id = newId()) }))
-        assertEquals(2, BankImport.autoMatch(BANK_ACCOUNT))
+        assertEquals(2, BankImport.autoMatch(Db.queries, Db.bankRepo, BANK_ACCOUNT))
         assertEquals(setOf(pay.id, rent.id), Db.reconciledIds())
-        assertEquals(ravi.id, BankImport.guessParty("UPI-RAVI KIRANA-123"))
+        assertEquals(ravi.id, BankImport.guessParty(Db.queries, "UPI-RAVI KIRANA-123"))
         Db.deleteEntry(pay.id)
         assertEquals(setOf(rent.id), Db.reconciledIds())
         // cash entries never match bank lines
         entry(EntryType.EXPENSE, paid = 17.7, acc = CASH_ACCOUNT)
         assertEquals(
             0,
-            BankImport.autoMatch(BANK_ACCOUNT).let {
+            BankImport.autoMatch(Db.queries, Db.bankRepo, BANK_ACCOUNT).let {
                 if (Db.bankLines.count { it.matched } == 1) {
                     0
                 } else {
@@ -354,9 +354,9 @@ class AppLogicTest {
     @Test fun partyGuessIgnoresCommonWords() {
         val ravi = party("Ravi Kirana Store")
         val meena = party("Meena General Store")
-        assertEquals(meena.id, BankImport.guessParty("UPI-MEENA GENERAL STORE-mgs@okaxis"))
-        assertEquals(ravi.id, BankImport.guessParty("UPI/RAVI/ravi@okicici"))
-        assertEquals(null, BankImport.guessParty("NEFT-SOME STORE TRADERS"))
+        assertEquals(meena.id, BankImport.guessParty(Db.queries, "UPI-MEENA GENERAL STORE-mgs@okaxis"))
+        assertEquals(ravi.id, BankImport.guessParty(Db.queries, "UPI/RAVI/ravi@okicici"))
+        assertEquals(null, BankImport.guessParty(Db.queries, "NEFT-SOME STORE TRADERS"))
     }
 
     @Test fun tallyExportBalancesAndIsValidXml() {
@@ -374,7 +374,7 @@ class AppLogicTest {
         entry(EntryType.INCOME, paid = 9.0, acc = BANK_ACCOUNT) { it.copy(category = "Interest") }
         entry(EntryType.CONTRA, paid = 30.0) { it.copy(toAccountId = BANK_ACCOUNT) }
         entry(EntryType.STOCK_OUT, line(rice, 1.0)) // not accounting
-        val vs = TallyExport.vouchers(Db.entries.toList())
+        val vs = TallyExport.vouchers(Db.queries, Db.entries.toList())
         assertEquals(
             listOf(
                 "Sales", "Receipt", "Sales", "Purchase", "Payment", "Credit Note", "Receipt", "Payment", "Receipt",
@@ -386,7 +386,7 @@ class AppLogicTest {
         val sale = vs.first { it.type == "Sales" && it.party == "Ravi" }
         assertTrue("IGST for other-state party", sale.lines.any { it.ledger == "Output IGST" })
         val f = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
-        val m = f.parse(TallyExport.mastersXml(TallyExport.ledgers(vs)).byteInputStream())
+        val m = f.parse(TallyExport.mastersXml(TallyExport.ledgers(Db.queries, vs)).byteInputStream())
         val v = f.parse(TallyExport.vouchersXml(vs).byteInputStream())
         assertEquals(vs.size, v.getElementsByTagName("VOUCHER").length)
         val names = (0 until m.getElementsByTagName("NAME").length).map {
@@ -412,7 +412,7 @@ class AppLogicTest {
         val ok = entry(EntryType.SALE, line(rice, 2.0, disc = 10.0), p = ravi)
         val bad = entry(EntryType.SALE, line(salt, 1.0), p = ravi)
         entry(EntryType.SALE, line(rice, 1.0)) // B2C: not an e-invoice
-        val (arr, missing) = EInvoice.build(Period.ALL.range())
+        val (arr, missing) = EInvoice.build(Db.queries, Period.ALL.range())
         assertEquals(1, arr.length())
         val inv = arr.getJSONObject(0)
         assertEquals(ok.numberStr, inv.getJSONObject("DocDtls").getString("No"))
@@ -455,7 +455,7 @@ class AppLogicTest {
         keys += TYPE_HINTS.values
         keys += listOf("Added", "Changed", "Deleted", "Restored")
         REPORT_KINDS.forEach { k ->
-            val r = buildReport(k.key, Period.ALL.range(), "")
+            val r = buildReport(Db.queries, k.key, Period.ALL.range(), "")
             keys += r.title
             keys +=
                 r.headers

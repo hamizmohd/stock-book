@@ -289,7 +289,7 @@ fun EntryEditScreen(
             return
         }
         val saved = if (transfer) null else draft.id
-        notifyLowStock(ctx, before)
+        notifyLowStock(Db.queries, ctx, before)
         if (bankLine != null && saved != null) Db.matchBankLine(bankLine.id, saved)
         toast(ctx, t("Saved successfully"))
         nav.back()
@@ -298,7 +298,17 @@ fun EntryEditScreen(
 
     fun trySave(view: Boolean) {
         viewAfterSave = view
-        when (val r = BillRules.check(draft, editing, source, typedDiscount = num(discount), creditAgreed = creditOk)) {
+        when (
+            val r = BillRules.check(
+                Db.queries,
+                Db.settings,
+                draft,
+                editing,
+                source,
+                typedDiscount = num(discount),
+                creditAgreed = creditOk,
+            )
+        ) {
             is BillRules.Result.Stop -> toast(ctx, r.message)
             is BillRules.Result.AskCredit -> confirmCredit = r.over
             is BillRules.Result.AskStock -> confirmNeg = r.short

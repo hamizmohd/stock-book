@@ -241,7 +241,7 @@ class GoldenReportsTest {
         Db.stores.forEach { store ->
             Db.updateSettings { it.copy(currentStoreId = store.id) }
             REPORT_KINDS.forEach { k ->
-                val rep = buildReport(k.key, range, "FY 2025-26")
+                val rep = buildReport(Db.queries, k.key, range, "FY 2025-26")
                 line("=== report ${k.key} @ ${store.name}: ${rep.title} / ${rep.subtitle}")
                 line(rep.headers.joinToString(" | "))
                 rep.rows.forEach { line(it.joinToString(" | ")) }
@@ -255,11 +255,11 @@ class GoldenReportsTest {
         }
         Db.updateSettings { it.copy(currentStoreId = Db.stores.first().id) }
         line("=== trial balance")
-        Books.trialBalance().forEach { line(it.toString()) }
+        Books.trialBalance(Db.queries).forEach { line(it.toString()) }
         line("=== profit and loss")
-        line(Books.profitAndLoss().toString())
+        line(Books.profitAndLoss(Db.queries).toString())
         line("=== balance sheet")
-        line(Books.balanceSheet().toString())
+        line(Books.balanceSheet(Db.queries).toString())
         line("=== party balances and loyalty points")
         Db.parties.sortedBy { it.name }.forEach { line("${it.name}: ${Db.partyBalance(it)} points ${Db.points(it)}") }
         line("=== account balances")
@@ -267,16 +267,16 @@ class GoldenReportsTest {
         line("=== bank lines")
         // importedAt is the real time the statement was read in; it is not a number the app shows.
         Db.bankLines.forEach { line(it.toJson().apply { remove("importedAt") }.toString()) }
-        val vs = TallyExport.vouchers(Db.entries.toList())
+        val vs = TallyExport.vouchers(Db.queries, Db.entries.toList())
         line("=== tally masters")
-        line(TallyExport.mastersXml(TallyExport.ledgers(vs)))
+        line(TallyExport.mastersXml(TallyExport.ledgers(Db.queries, vs)))
         line("=== tally vouchers")
         line(TallyExport.vouchersXml(vs))
-        val (inv, invBad) = EInvoice.build(range)
+        val (inv, invBad) = EInvoice.build(Db.queries, range)
         line("=== e-invoice")
         line(inv.toString(1))
         invBad.forEach { (e, why) -> line("not ready: ${e.numberStr}: $why") }
-        val (ewb, ewbBad) = EWayBill.build(range)
+        val (ewb, ewbBad) = EWayBill.build(Db.queries, range)
         line("=== e-way bill")
         line(ewb.toString(1))
         ewbBad.forEach { (e, why) -> line("not ready: ${e.numberStr}: $why") }

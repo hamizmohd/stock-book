@@ -8,7 +8,6 @@ import android.net.Uri
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.core.graphics.createBitmap
 import androidx.exifinterface.media.ExifInterface
-import com.stockbook.app.data.Db
 import java.io.File
 
 /** Item photos live in <app files>/images/<itemId>.jpg, resized to at most 1000 px. */
@@ -16,7 +15,10 @@ object Photos {
     /** Bumped whenever a photo changes so screens reload it. */
     val version = mutableIntStateOf(0)
 
-    fun file(itemId: String): File = File(Db.imagesDir, "$itemId.jpg")
+    /** Where the photos are kept (next to the data file); the data layer sets it when it starts. */
+    @Volatile var folder: () -> File = { File("images") }
+
+    fun file(itemId: String): File = File(folder(), "$itemId.jpg")
     fun has(itemId: String): Boolean = file(itemId).exists()
 
     fun delete(itemId: String) {
@@ -59,7 +61,7 @@ object Photos {
                 drawBitmap(rotated, 0f, 0f, null)
             }
         }
-        Db.imagesDir.mkdirs()
+        folder().mkdirs()
         file(itemId).outputStream().use { upright.compress(Bitmap.CompressFormat.JPEG, 88, it) }
         version.intValue++
         true

@@ -82,7 +82,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                             4,
                             rows,
                         )
-                    openFile(ctx, "application/pdf") { reportPdf(ctx, r) }
+                    openFile(ctx, "application/pdf") { reportPdf(Db.queries, ctx, r) }
                 }) { Icon(Icons.Default.PictureAsPdf, "PDF") }
                 if (Session.canManageItems) {
                     IconButton(onClick = {

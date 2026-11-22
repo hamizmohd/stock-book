@@ -191,7 +191,7 @@ class MoreFlowsTest {
                     ),
                 ),
             )
-            BankImport.autoMatch(BANK_ACCOUNT)
+            BankImport.autoMatch(Db.queries, Db.bankRepo, BANK_ACCOUNT)
         }
         tab("Settings")
         click("Cash & Bank")
@@ -258,7 +258,7 @@ class MoreFlowsTest {
                     category = if (t.usesCategory) "Rent" else "",
                     igst = true, dueDate = now + day, remark = "Test remark", number = 1,
                 )
-            val f = billPdf(ctx, e)
+            val f = billPdf(Db.queries, ctx, e)
             assertTrue("$t pdf", f.exists() && f.length() > 500)
         }
     }
@@ -276,12 +276,12 @@ class MoreFlowsTest {
             )
         }
         for (k in REPORT_KINDS) {
-            val r = buildReport(k.key, Period.ALL.range(), "All time")
+            val r = buildReport(Db.queries, k.key, Period.ALL.range(), "All time")
             assertTrue("${k.key} csv", reportCsv(ctx, r).readText().lines().first().isNotBlank())
         }
         // thermal receipt bytes for a sale with QR
         val e = Db.entries.first()
-        assertTrue(ThermalPrinter.receipt(e).size > 100)
+        assertTrue(ThermalPrinter.receipt(Db.queries, e).size > 100)
     }
 
     @Test fun fullZipBackupRestoresDataAndPhotos() {
@@ -291,21 +291,21 @@ class MoreFlowsTest {
             },
             "${rice.id}.jpg",
         ).apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
-        val zip = AutoBackup.fullZip()
+        val zip = AutoBackup.fullZip(Db)
         rule.runOnUiThread { Db.deleteItem(rice.id) }
         assertTrue(!photo.exists() && Db.items.isEmpty())
-        rule.runOnUiThread { AutoBackup.restoreAny(zip) }
+        rule.runOnUiThread { AutoBackup.restoreAny(Db, zip) }
         assertEquals("Rice Bag", Db.items.single().name)
         assertTrue(photo.exists())
         assertEquals(4, photo.readBytes().size)
         // a plain .json backup still restores
-        rule.runOnUiThread { AutoBackup.restoreAny(Db.toJson().toString().toByteArray()) }
+        rule.runOnUiThread { AutoBackup.restoreAny(Db, Db.toJson().toString().toByteArray()) }
         assertEquals(1, Db.items.size)
     }
 
     @Test fun autoBackupWritesAFile() {
         val ctx = rule.activity
-        rule.runOnUiThread { assertNull(AutoBackup.runNow(ctx)) }
+        rule.runOnUiThread { assertNull(AutoBackup.runNow(Db, ctx)) }
         assertTrue(AutoBackup.list(ctx).isNotEmpty())
         Db.restore(AutoBackup.list(ctx).first().readText())
         assertEquals("Rice Bag", Db.items.first().name)

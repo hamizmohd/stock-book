@@ -52,6 +52,11 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Architecture (A5, rest): the sync merge moved to `SyncMerger`, saving to `ShopJournal`, reading the files to
+  `ShopFileReader`, and lookups and cached totals to `ShopQueries`; Db is down from 1,363 to about 740 lines of
+  start-up code and delegates. Nothing in `util/` or `BillRules` calls Db any more: reports, PDFs, exports, printing
+  and bank import take a `ShopQueries`, writes go through a repository passed in, and sync / backups work through
+  `SyncHost` / `BackupHost`. No behaviour change (golden test identical).
 - Money (T6, step 6): profit & loss, balance sheet, ledger running balances and the profit report add up in
   whole paise; closing stock and profit (which use average cost) are rounded to the paise once. The golden file
   was re-recorded with the owner's OK: 2 lines lose decimal noise (e.g. net profit 361826.24100930244 is now

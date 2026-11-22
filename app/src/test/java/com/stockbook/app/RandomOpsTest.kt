@@ -61,12 +61,12 @@ class RandomOpsTest {
             assertTrue("$ctx NaN in ${e.numberStr}", e.billTotal.rupees().isFinite() && e.paid.rupees().isFinite())
         }
         // books: every voucher balances, trial balance is zero, balance sheet tallies, ledgers agree with the app
-        TallyExport.vouchers(Db.entries.toList()).forEach { v ->
+        TallyExport.vouchers(Db.queries, Db.entries.toList()).forEach { v ->
             near(v.lines.sumOf { it.amount }, 0.0, "$ctx voucher ${v.number}")
         }
-        val tb = Books.trialBalance()
+        val tb = Books.trialBalance(Db.queries)
         near(tb.sumOf { it.amount }, 0.0, "$ctx trial balance")
-        val bs = Books.balanceSheet()
+        val bs = Books.balanceSheet(Db.queries)
         near(bs.totalAssets, bs.totalLiabilities, "$ctx balance sheet")
         Db.parties.forEach { p ->
             near(tb.firstOrNull { it.ledger == p.name }?.amount ?: 0.0, Db.partyBalance(p), "$ctx ledger ${p.name}")

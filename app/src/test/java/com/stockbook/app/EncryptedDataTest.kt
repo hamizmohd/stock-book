@@ -112,12 +112,12 @@ class EncryptedDataTest {
 
     @Test fun restoringALockedBackupEncryptsTheDataOnTheNewPhone() {
         setPassword("chai-2026")
-        val backup = AutoBackup.fullZip()
+        val backup = AutoBackup.fullZip(Db)
         val other = Files.createTempDirectory("phone2").toFile()
         Db.deviceKey = MemoryDeviceKey()
         Db.reopen(other)
         Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-        AutoBackup.restoreAny(backup, "chai-2026")
+        AutoBackup.restoreAny(Db, backup, "chai-2026")
         Db.flush()
         checkShop()
         assertTrue("the restored shop is encrypted too", File(other, DataKeyFile.NAME).exists())

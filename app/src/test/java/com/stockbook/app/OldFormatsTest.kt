@@ -182,6 +182,6 @@ class OldFormatsTest {
             )
             append("total ${m(e.billTotal.rupees())} paid ${m(e.paid.rupees())} due ${m(e.due.rupees())}\n")
         }
-        Books.trialBalance().forEach { append("tb ${it.ledger} (${it.group}) ${m(it.amount)}\n") }
+        Books.trialBalance(Db.queries).forEach { append("tb ${it.ledger} (${it.group}) ${m(it.amount)}\n") }
     }
 }

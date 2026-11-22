@@ -295,7 +295,7 @@ class RegressionTest {
         for (chars in listOf(24, 32, 48)) {
             Db.updateSettings { it.copy(printerChars = chars) }
             listOf(exp, contra).forEach { e ->
-                val text = String(ThermalPrinter.receipt(e), Charsets.US_ASCII)
+                val text = String(ThermalPrinter.receipt(Db.queries, e), Charsets.US_ASCII)
                 assertTrue(text.contains("1234.50") || text.contains("99.00"))
                 // The two-column lines (label left, value right) fit the paper however long the names are.
                 val rows = text.split('\n').filter { it.contains("State Bank") }
@@ -303,7 +303,7 @@ class RegressionTest {
                 rows.forEach { l -> assertTrue("too wide for $chars: $l", l.count { it.code in 32..126 } <= chars + 4) }
             }
         }
-        assertTrue(ThermalPrinter.test().isNotEmpty())
+        assertTrue(ThermalPrinter.test(Db.queries).isNotEmpty())
     }
 
     @Test fun amountInWordsNeverCrashes() {
@@ -335,7 +335,7 @@ class RegressionTest {
                 paid = Paise.of(52.0),
             ),
         )
-        val r = buildReport("profit", Period.ALL.range(), "")
+        val r = buildReport(Db.queries, "profit", Period.ALL.range(), "")
         val reportProfit = num(r.footer!!.last())
         assertEquals(Db.profit(Db.entries), reportProfit, 0.005)
     }
@@ -530,7 +530,7 @@ class RegressionTest {
         Party(name = secret, phone = "9876543210").also { Db.saveParty(it) }
         item("Saffron Special")
         Db.updateSettings { it.copy(syncCode = "WXYZA35792", syncPeer = "", lastSync = 1, peerClock = 0) }
-        Sync.startServer()
+        Sync.startServer(Db)
         val until = System.currentTimeMillis() + 5_000
         while (!Sync.serverRunning && System.currentTimeMillis() < until) Thread.sleep(20)
         assertTrue("server started", Sync.serverRunning)
@@ -569,7 +569,7 @@ class RegressionTest {
             start()
         }
 
-        val r = background { Sync.syncVia("127.0.0.1", tap.localPort, "WXYZA35792") }
+        val r = background { Sync.syncVia(Db, "127.0.0.1", tap.localPort, "WXYZA35792") }
         assertTrue("sync through the listener failed: ${r.exceptionOrNull()}", r.isSuccess)
         relay.join(5_000)
         tap.close()
@@ -593,7 +593,7 @@ class RegressionTest {
     @Test fun aChangedMessageIsRejected() {
         item("Rice")
         Db.updateSettings { it.copy(syncCode = "KLMNP22334", syncPeer = "", lastSync = 1, peerClock = 0) }
-        Sync.startServer()
+        Sync.startServer(Db)
         val until = System.currentTimeMillis() + 5_000
         while (!Sync.serverRunning && System.currentTimeMillis() < until) Thread.sleep(20)
         // Someone in the middle flips one bit of everything after the two hello messages.
@@ -635,7 +635,7 @@ class RegressionTest {
             start()
         }
         val before = Db.entries.size
-        val r = background { Sync.syncVia("127.0.0.1", tap.localPort, "KLMNP22334") }
+        val r = background { Sync.syncVia(Db, "127.0.0.1", tap.localPort, "KLMNP22334") }
         tap.close()
         assertTrue("a tampered sync must fail, not be merged", r.isFailure)
         assertEquals(before, Db.entries.size)
@@ -644,11 +644,11 @@ class RegressionTest {
     @Test fun syncMarksOnlyWhatItSent() {
         item("Rice")
         Db.updateSettings { it.copy(syncCode = "RSTUV24682", syncPeer = "", lastSync = 1, peerClock = 0) }
-        Sync.startServer()
+        Sync.startServer(Db)
         val until = System.currentTimeMillis() + 5_000
         while (!Sync.serverRunning && System.currentTimeMillis() < until) Thread.sleep(20)
         assertTrue("server started", Sync.serverRunning)
-        val r = background { Sync.syncWith("127.0.0.1", "RSTUV24682") }
+        val r = background { Sync.syncWith(Db, "127.0.0.1", "RSTUV24682") }
         assertTrue("sync failed: ${r.exceptionOrNull()}", r.isSuccess)
         // Both ends share one clock in this test. The main phone answered after the changes were packed, so a mark
         // later than its answer would skip anything saved in between.

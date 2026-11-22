@@ -1,9 +1,9 @@
 package com.stockbook.app.util
 
 import android.content.Context
-import com.stockbook.app.data.Db
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.ledger.ShopQueries
 import java.io.File
 
 data class Report(
@@ -43,13 +43,13 @@ val REPORT_KINDS = listOf(
 
 fun f2(v: Double) = inr(v)
 
-fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
-    val store = Db.currentStore
-    val items = Db.storeItems().sortedBy { it.name.lowercase() }
-    val all = Db.storeEntries()
+fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: String): Report {
+    val store = shop.currentStore
+    val items = shop.storeItems().sortedBy { it.name.lowercase() }
+    val all = shop.storeEntries()
     val inRange = all.filter { it.date in range }
-    val stock = Db.stockMap()
-    val avg = Db.avgCostMap()
+    val stock = shop.stockMap()
+    val avg = shop.avgCostMap()
     val sub = "${store.name}  •  $rangeLabel"
 
     return when (key) {
@@ -66,7 +66,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
                 ts += sv
                 listOf(
                     i.name,
-                    Db.category(i.categoryId)?.name ?: "-",
+                    shop.category(i.categoryId)?.name ?: "-",
                     "${s.q()} ${i.unit}",
                     f2(avg[i.id] ?: 0.0),
                     f2(v),
@@ -75,7 +75,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
             }
             Report(
                 "Stock Summary",
-                "${store.name}  •  As of ${Db.wallClock().dateStr()}",
+                "${store.name}  •  As of ${shop.now().dateStr()}",
                 listOf("Item", "Category", "Stock", "Avg Cost", "Stock Value", "Sale Value"),
                 listOf(3f, 1.6f, 1.4f, 1.2f, 1.5f, 1.5f),
                 2,
@@ -85,7 +85,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
         }
 
         "reorder" -> {
-            val rows = Db.reorderList().map { r ->
+            val rows = shop.reorderList().map { r ->
                 listOf(
                     r.item.name,
                     "${r.stock.q()} ${r.item.unit}",
@@ -114,7 +114,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
         "serials" -> {
             val rows = items.filter {
                 it.trackSerial
-            }.flatMap { i -> Db.serialsInStock(i.id).map { listOf(i.name, it) } }
+            }.flatMap { i -> shop.serialsInStock(i.id).map { listOf(i.name, it) } }
             Report(
                 "Serial No. / IMEI Stock",
                 store.name,
@@ -131,7 +131,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
                 .map {
                     listOf(
                         it.name,
-                        Db.category(it.categoryId)?.name ?: "-",
+                        shop.category(it.categoryId)?.name ?: "-",
                         "${(stock[it.id] ?: 0.0).q()} ${it.unit}",
                         "${it.lowStock.q()} ${it.unit}",
                     )
@@ -283,7 +283,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
                     listOf(i.name, "${q.q()} ${i.unit}", f2(amt), f2(cost), f2(amt - cost))
                 }
             }
-            // Net of returns, the same way Db.profit() and the dashboard count it.
+            // Net of returns, the same way shop.profit() and the dashboard count it.
             val discounts = inRange.filter { it.type == EntryType.SALE }.sumOf { it.discount.rupees() } -
                 inRange.filter { it.type == EntryType.SALES_RETURN }.sumOf { it.discount.rupees() }
             Report(
@@ -310,7 +310,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
                     e.date.dateStr(),
                     e.numberStr,
                     e.type.label,
-                    Db.party(e.partyId)?.name ?: e.otherStoreId?.let { Db.store(it)?.name } ?: "-",
+                    shop.party(e.partyId)?.name ?: e.otherStoreId?.let { shop.store(it)?.name } ?: "-",
                     if (e.type.noItems) "-" else e.totalQty.q(),
                     f2(e.amount.rupees()),
                 )
@@ -337,7 +337,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
 
         "partywise" -> {
             val byParty = inRange.groupBy { it.partyId }
-            val rows = Db.parties.sortedBy { it.name.lowercase() }.mapNotNull { p ->
+            val rows = shop.parties.sortedBy { it.name.lowercase() }.mapNotNull { p ->
                 val pe = byParty[p.id] ?: emptyList()
                 if (pe.isEmpty()) {
                     null
@@ -350,7 +350,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
                             pe.filter { it.type == EntryType.PURCHASE_RETURN }.sumOf { it.billTotal.rupees() }
                     val rec = pe.filter { it.type.partySign > 0 }.sumOf { it.paid.rupees() }
                     val paid = pe.filter { it.type.partySign < 0 }.sumOf { it.paid.rupees() }
-                    listOf(p.name, f2(s), f2(pu), f2(rec), f2(paid), balanceLabel(Db.partyBalance(p)))
+                    listOf(p.name, f2(s), f2(pu), f2(rec), f2(paid), balanceLabel(shop.partyBalance(p)))
                 }
             }
             Report(
@@ -364,8 +364,8 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
         }
 
         "balances" -> {
-            val bal = Db.partyBalances()
-            val list = Db.parties.sortedBy { it.name.lowercase() }
+            val bal = shop.partyBalances()
+            val list = shop.parties.sortedBy { it.name.lowercase() }
             val rec = bal.values.filter { it > 0 }.sum()
             val pay = -bal.values.filter { it < 0 }.sum()
             val rows = list.map { p ->
@@ -374,7 +374,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
             }
             Report(
                 "Party Balances",
-                "As of ${Db.wallClock().dateStr()}",
+                "As of ${shop.now().dateStr()}",
                 listOf("Party", "Type", "Phone", "To Receive", "To Pay"),
                 listOf(2.8f, 1.2f, 1.6f, 1.5f, 1.5f),
                 3,
@@ -384,8 +384,8 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
         }
 
         "expiry" -> {
-            val now = Db.wallClock()
-            val rows = Db.expiringBatches(90).map { (i, b) ->
+            val now = shop.now()
+            val rows = shop.expiringBatches(90).map { (i, b) ->
                 val days = Math.floorDiv(b.expiry - startOfDay(now), 86_400_000L)
                 listOf(
                     i.name,
@@ -410,7 +410,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
                     "",
                     "",
                     f2(
-                        Db.expiringBatches(90).sumOf { (i, b) ->
+                        shop.expiringBatches(90).sumOf { (i, b) ->
                             b.qty *
                                 (avg[i.id] ?: 0.0)
                         },
@@ -420,10 +420,10 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
         }
 
         "overdue" -> {
-            val now = Db.wallClock()
+            val now = shop.now()
             var total = 0.0
-            val rows = Db.parties.sortedBy { it.name.lowercase() }.flatMap { p ->
-                Db.outstandingBills(p).filter { (b, _) -> b.dueDate in 1 until now }.map { (b, o) ->
+            val rows = shop.parties.sortedBy { it.name.lowercase() }.flatMap { p ->
+                shop.outstandingBills(p).filter { (b, _) -> b.dueDate in 1 until now }.map { (b, o) ->
                     total += o
                     val days = ((now - b.dueDate) / 86_400_000L)
                     listOf(p.name, b.numberStr, b.date.dateStr(), b.dueDate.dateStr(), "$days", f2(o))
@@ -500,22 +500,22 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
         }
 
         "cashbook" -> {
-            val accounts = Db.accounts
+            val accounts = shop.accounts
             val ids = accounts.map { it.id }
-            val before = Db.entries.filter { it.date < range.first }
-            var run = accounts.sumOf { a -> a.openingBalance.rupees() + before.sumOf { Db.accountDelta(it, a.id) } }
+            val before = shop.entries.filter { it.date < range.first }
+            var run = accounts.sumOf { a -> a.openingBalance.rupees() + before.sumOf { shop.accountDelta(it, a.id) } }
             val rows = mutableListOf(listOf("", "", "Opening balance", "", "", "", f2(run)))
-            Db.entries.filter { it.date in range }.sortedBy { it.date }.forEach { e ->
+            shop.entries.filter { it.date in range }.sortedBy { it.date }.forEach { e ->
                 ids.forEach { aid ->
-                    val d = Db.accountDelta(e, aid)
+                    val d = shop.accountDelta(e, aid)
                     if (d != 0.0) {
                         run += d
                         rows += listOf(
                             e.date.dateStr(),
                             e.numberStr,
                             e.type.label +
-                                ((Db.party(e.partyId)?.name ?: e.category.ifBlank { null })?.let { " – $it" } ?: ""),
-                            Db.account(aid)?.name ?: "",
+                                ((shop.party(e.partyId)?.name ?: e.category.ifBlank { null })?.let { " – $it" } ?: ""),
+                            shop.account(aid)?.name ?: "",
                             if (d > 0) f2(d) else "",
                             if (d < 0) f2(-d) else "",
                             f2(run),
@@ -552,7 +552,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
             var tt = 0.0
             val rows = list.map { e ->
                 val sign = if (e.type == types[1]) -1.0 else 1.0
-                val p = Db.party(e.partyId)
+                val p = shop.party(e.partyId)
                 val taxable = sign * e.subtotal.rupees()
                 val tax = sign * e.tax.rupees()
                 val ig = if (e.igst) tax else 0.0
@@ -591,7 +591,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
             inRange.filter { it.type == EntryType.SALE || it.type == EntryType.SALES_RETURN }.forEach { e ->
                 val sign = if (e.type == EntryType.SALES_RETURN) -1.0 else 1.0
                 e.lines.forEach { l ->
-                    val hsn = Db.item(l.itemId)?.hsn?.ifBlank { null } ?: "No HSN"
+                    val hsn = shop.item(l.itemId)?.hsn?.ifBlank { null } ?: "No HSN"
                     val h = m.getOrPut("$hsn@${l.gst}") { H(rate = l.gst, unit = l.unit) }
                     h.qty += sign * l.qty
                     h.taxable += sign * l.amount.rupees()
@@ -674,9 +674,9 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
     }
 }
 
-fun reportPdf(ctx: Context, r: Report): File {
+fun reportPdf(shop: ShopQueries, ctx: Context, r: Report): File {
     val p = PdfWriter()
-    p.businessHeader()
+    p.businessHeader(shop)
     p.text(r.title, 13f, bold = true)
     p.text(r.subtitle, 9f)
     p.space(4f)

@@ -70,6 +70,37 @@ class EntryRepository(
     }
 
     /**
+     * Two phones that both made a bill before syncing both used the next free number (two "S-5").
+     * After a merge the bill made first keeps the number and the later one takes the next free number.
+     * The choice depends only on the bills themselves, so every phone picks the same one, and the renumbered
+     * bill travels to the other phones as a normal edit. Returns how many bills were renumbered.
+     */
+    fun renumberDuplicates(): Int {
+        val entries = state.entries
+        val seen = HashSet<Pair<String, Int>>()
+        if (entries.none { it.number > 0 && !seen.add(it.type.prefix to it.number) }) return 0
+        val firstMade = compareBy<Entry>({ it.createdAt }, { it.id })
+        val later = entries.filter { it.number > 0 }.groupBy { it.type.prefix to it.number }.values
+            .flatMap { it.sortedWith(firstMade).drop(1) }.sortedWith(firstMade)
+        val next = HashMap<String, Int>()
+        later.forEach { e ->
+            val n = next[e.type.prefix] ?: nextNumber(e.type)
+            next[e.type.prefix] = n + 1
+            val idx = entries.indexOfFirst { it.id == e.id }
+            if (idx < 0) return@forEach
+            val renumbered = e.copy(number = n)
+            entries[idx] = renumbered
+            audit.log(
+                "edit",
+                renumbered,
+                "${e.numberStr} is now ${renumbered.numberStr}: another phone used the same number",
+                e,
+            )
+        }
+        return later.size
+    }
+
+    /**
      * Moves stock from the entry's store to [Entry.otherStoreId]. Items are matched by
      * name in the destination store and created there if missing.
      */

@@ -75,13 +75,13 @@ fun SettingsTab(nav: NavController) {
             )
         }
         Db.updateSettings { it.copy(backupFolder = uri.toString(), autoBackup = true) }
-        toast(ctx, AutoBackup.runNow(ctx) ?: "Backup folder set. Backed up now.")
+        toast(ctx, AutoBackup.runNow(Db, ctx) ?: "Backup folder set. Backed up now.")
     }
 
     val backupLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
             uri ?: return@rememberLauncherForActivityResult
-            runCatching { ctx.contentResolver.openOutputStream(uri)?.use { it.write(AutoBackup.fullZip()) } }
+            runCatching { ctx.contentResolver.openOutputStream(uri)?.use { it.write(AutoBackup.fullZip(Db)) } }
                 .onSuccess { toast(ctx, t("Full backup saved")) }.onFailure {
                     toast(
                         ctx,
@@ -407,7 +407,7 @@ fun SettingsTab(nav: NavController) {
             SettingRow(Icons.Default.Share, t("Share backup"), t("Send the full backup to WhatsApp, Gmail, Drive…"), {
                 shareFile(ctx, "application/zip", "Share backup") {
                     val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
-                    File(dir, "StockBook_backup_${fileStamp()}.zip").apply { writeBytes(AutoBackup.fullZip()) }
+                    File(dir, "StockBook_backup_${fileStamp()}.zip").apply { writeBytes(AutoBackup.fullZip(Db)) }
                 }
             })
         }
@@ -517,7 +517,7 @@ fun SettingsTab(nav: NavController) {
                 onDismiss = { restoreBytes = null },
             ) {
                 runCatching {
-                    AutoBackup.restoreAny(bytes)
+                    AutoBackup.restoreAny(Db, bytes)
                 }.onSuccess {
                     toast(ctx, t("Data restored"))
                 }.onFailure { toast(ctx, t("This is not a Stock Book backup file")) }
@@ -585,7 +585,7 @@ private fun PrinterDialog(onDismiss: () -> Unit) {
         confirmButton = {
             TextButton(enabled = s.printerAddress.isNotBlank(), onClick = {
                 toast(ctx, t("Printing test…"))
-                ThermalPrinter.send(ctx, ThermalPrinter.test()) { err ->
+                ThermalPrinter.send(Db.queries, ctx, ThermalPrinter.test(Db.queries)) { err ->
                     toast(
                         ctx,
                         err ?: "Test printed",
@@ -714,7 +714,7 @@ private fun LockedRestoreDialog(bytes: ByteArray, onDismiss: () -> Unit) {
         },
         confirmButton = {
             TextButton(enabled = pw.isNotEmpty(), onClick = {
-                runCatching { AutoBackup.restoreAny(bytes, pw) }
+                runCatching { AutoBackup.restoreAny(Db, bytes, pw) }
                     .onSuccess {
                         toast(ctx, t("Data restored"))
                         onDismiss()

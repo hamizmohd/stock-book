@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.stockbook.app.data.ledger.Batch
+import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.ledger.Totals
 import com.stockbook.app.data.repo.AccountRepository
 import com.stockbook.app.data.repo.AuditRepository
@@ -17,14 +18,21 @@ import com.stockbook.app.data.repo.ItemRepository
 import com.stockbook.app.data.repo.PartyRepository
 import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.data.repo.StaffRepository
+import com.stockbook.app.data.storage.BackupHost
 import com.stockbook.app.data.storage.DataKeyFile
 import com.stockbook.app.data.storage.EncryptedShopStorage
 import com.stockbook.app.data.storage.FileShopStorage
+import com.stockbook.app.data.storage.ShopFileReader
+import com.stockbook.app.data.storage.ShopJournal
 import com.stockbook.app.data.storage.ShopStorage
 import com.stockbook.app.data.sync.HybridClock
-import com.stockbook.app.data.sync.MergeRules
+import com.stockbook.app.data.sync.SyncHost
+import com.stockbook.app.data.sync.SyncMerger
+import com.stockbook.app.data.sync.shopTables
 import com.stockbook.app.util.DataCrypto
 import com.stockbook.app.util.DeviceKey
+import com.stockbook.app.util.Display
+import com.stockbook.app.util.Photos
 import com.stockbook.app.util.Pins
 import com.stockbook.app.util.dateStr
 import com.stockbook.app.util.money
@@ -44,7 +52,7 @@ import java.util.concurrent.Executors
  * in the background and the journal starts again. Loading reads the snapshot and replays the journal;
  * a half-written last line (power cut) is skipped.
  */
-object Db {
+object Db : SyncHost, BackupHost {
     /** Where the data is kept (files on the phone; memory in some tests). Set when the data is opened. */
     private var storage: ShopStorage? = null
 
@@ -85,7 +93,7 @@ object Db {
      * written and read back before the old ones are deleted, so a failure leaves the data where it was. With a new
      * password the data key stays and only the key file changes. Returns false if nothing could be done.
      */
-    fun setDataEncryption(on: Boolean): Boolean {
+    override fun setDataEncryption(on: Boolean): Boolean {
         val cur = storage ?: return false
         val device = deviceKey ?: return false
         val keyFile = DataKeyFile(cur.dir)
@@ -111,7 +119,7 @@ object Db {
                 keyFile.delete()
                 cur.deleteFiles()
             }
-            journalLines = 0
+            journal.journalWritten()
             true
         }.getOrElse {
             runCatching { Log.w("StockBook", "Couldn't switch data encryption; the data stays as it was", it) }
@@ -121,7 +129,7 @@ object Db {
 
     /** Writes everything in memory to [target] now, and checks it reads back the same. */
     private fun moveTo(target: ShopStorage) {
-        val text = snapshotLists()()
+        val text = journal.snapshotLists()()
         var err: Throwable? = null
         target.writeSnapshot({ text }) { err = it }
         target.flush()
@@ -134,6 +142,12 @@ object Db {
 
     /** The shop's records in memory ([ShopState]); the properties below hand them out to existing callers. */
     val state = ShopState()
+
+    init {
+        // Formatting, translations and photos follow this shop.
+        Display.settings = { state.settings }
+        Photos.folder = { imagesDir }
+    }
 
     /** Reading and changing the settings. */
     val settingsRepo = SettingsRepository(state) { save() }
@@ -221,7 +235,7 @@ object Db {
     val bankLines: SnapshotStateList<BankLine> get() = state.bankLines
     val priceLists: SnapshotStateList<PriceList> get() = state.priceLists
     val audits: SnapshotStateList<Audit> get() = state.audits
-    var settings: Settings
+    override var settings: Settings
         get() = state.settings
         set(v) {
             state.settings = v
@@ -239,34 +253,26 @@ object Db {
         apply(s, read(s))
     }
 
-    /** Everything read from disk, already turned into app records (done off the main thread). */
-    class Loaded(
-        val settings: Settings?,
-        val tables: Map<String, Collection<Any>>,
-        val stamps: Map<String, LongArray>,
-        val tombs: Map<String, LongArray>,
-    )
-
     /**
      * Reads and parses the data files on all CPU cores; call on a background thread.
      * If the files can't be read they are kept aside (never overwritten) and the app starts empty.
      */
-    fun read(dir: File): Loaded? = storageFor(dir)?.let { read(it) }
+    fun read(dir: File): ShopFileReader.Loaded? = storageFor(dir)?.let { read(it) }
 
-    fun read(s: ShopStorage): Loaded? = try {
-        load(s)
+    fun read(s: ShopStorage): ShopFileReader.Loaded? = try {
+        ShopFileReader.read(s, tableDefs)
     } catch (e: Throwable) {
         s.keepUnreadable()
         null
     }
 
     /** Puts data read by [read] into memory. Call on the main thread (only swaps lists, no parsing). */
-    fun apply(dir: File, data: Loaded?, showNow: Boolean = true) =
+    fun apply(dir: File, data: ShopFileReader.Loaded?, showNow: Boolean = true) =
         apply(storageFor(dir) ?: error("The data is locked to another phone"), data, showNow)
 
     /** As [apply], for data read from any storage. */
     @Suppress("UNCHECKED_CAST")
-    fun apply(s: ShopStorage, data: Loaded?, showNow: Boolean = true) {
+    fun apply(s: ShopStorage, data: ShopFileReader.Loaded?, showNow: Boolean = true) {
         if (ready || storage != null) return
         storage = s
         stamps.clear()
@@ -304,9 +310,9 @@ object Db {
         stamps.values.forEach { hybridClock.observe(maxOf(it[0], it[1])) }
         tombs.values.forEach { hybridClock.observe(maxOf(it[0], it[1])) }
         if (settings.lastSync <= limit) hybridClock.observe(settings.lastSync)
-        markAllWritten()
+        journal.markAllWritten()
         ensureStore()
-        Pins.upgradeStored()
+        Pins.upgradeStored(settingsRepo, staffRepo)
         if (showNow) ready = true
     }
 
@@ -315,129 +321,11 @@ object Db {
      * bills this takes a few seconds: the app start calls it on a background thread (after [apply] with
      * showNow = false, before [show]) so the loading spinner keeps turning instead of the screen freezing.
      */
-    fun warmUp() {
-        stockMap()
-        avgCostMap()
-        partyBalances()
-        accountMemo.get(rev)
-        pointsMemo.get(rev)
-        byStoreMemo.get(rev)
-        byPartyMemo.get(rev)
-    }
+    fun warmUp() = queries.warmUp()
 
     /** Lets the screens appear (after [apply] with showNow = false). */
     fun show() {
         if (storage != null) ready = true
-    }
-
-    /** Runs [f] over [list] on all cores, keeping order. */
-    private fun <A, B> parallelMap(list: List<A>, f: (A) -> B): List<B> {
-        val cores = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
-        if (list.size < 2_000 || cores == 1) return list.map(f)
-        val pool = Executors.newFixedThreadPool(cores)
-        try {
-            val chunk = (list.size + cores - 1) / cores
-            return list.chunked(chunk).map { part -> pool.submit<List<B>> { part.map(f) } }.flatMap { it.get() }
-        } finally {
-            pool.shutdown()
-        }
-    }
-
-    /** One line of a version-3 snapshot. */
-    private class SnapshotRecord(
-        val table: String,
-        val id: String,
-        val record: Any,
-        val editedAt: Long,
-        val changedAt: Long,
-    )
-
-    private fun load(s: ShopStorage): Loaded? {
-        if (!s.hasData()) return null
-        val byName = tableDefs.associateBy { it.name }
-        val tables = LinkedHashMap<String, LinkedHashMap<String, Any>>().apply {
-            TABLES.forEach { put(it, LinkedHashMap()) }
-        }
-        val st = HashMap<String, LongArray>()
-        val tb = HashMap<String, LongArray>()
-        var settings: Settings? = null
-        fun tombsFrom(j: JSONObject?) = j?.keys()?.forEach { k ->
-            j.optJSONArray(k)?.let { a ->
-                tb[k] = longArrayOf(a.optLong(0), a.optLong(1))
-            }
-        }
-
-        val text = s.readSnapshot()
-        if (text != null) {
-            val firstLine = text.substringBefore('\n')
-            val v3 = runCatching { JSONObject(firstLine).optInt("version") == 3 }.getOrDefault(false)
-            if (!v3) {
-                // Older single-JSON snapshot (versions 1–2).
-                val o = JSONObject(text)
-                settings = o.optJSONObject("settings")?.let { Settings.from(it) }
-                TABLES.forEach { t ->
-                    val a = o.optJSONArray(t) ?: return@forEach
-                    val def = byName.getValue(t)
-                    parallelMap((0 until a.length()).map { a.getJSONObject(it) }) { def.from(it) }.forEach {
-                        tables.getValue(t)[def.id(it)] = it
-                    }
-                }
-                o.optJSONObject("_stamps")?.let { j ->
-                    j.keys().forEach { k ->
-                        j.optJSONArray(k)?.let { a ->
-                            st[k] = longArrayOf(a.optLong(0), a.optLong(1))
-                        }
-                    }
-                }
-                tombsFrom(o.optJSONObject("_tombs"))
-            } else {
-                // Version 3: a header line, then one record per line: table <TAB> edited-at <TAB> changed-at <TAB> json
-                val lines = text.split('\n')
-                val head = JSONObject(lines.first())
-                settings = head.optJSONObject("settings")?.let { Settings.from(it) }
-                tombsFrom(head.optJSONObject("_tombs"))
-                val recs = parallelMap(lines.subList(1, lines.size).filter { it.isNotEmpty() }) { line ->
-                    val p = line.split('\t', limit = 4)
-                    val def = byName.getValue(p[0])
-                    val obj = def.from(JSONObject(p[3]))
-                    SnapshotRecord(p[0], def.id(obj), obj, p[1].toLong(), p[2].toLong())
-                }
-                recs.forEach { r ->
-                    tables.getValue(r.table)[r.id] = r.record
-                    if (r.editedAt > 0) st["${r.table}/${r.id}"] = longArrayOf(r.editedAt, r.changedAt)
-                }
-            }
-        }
-        s.readJournal { line ->
-            val op = runCatching { JSONObject(line) }.getOrNull() ?: return@readJournal // torn last line
-            val t = op.optString("t")
-            val at = op.optLong("at", 0)
-            val seq = op.optLong("seq", at)
-            when (op.optString("op")) {
-                "put" -> {
-                    val def = byName[t] ?: return@readJournal
-                    val obj = runCatching { def.from(op.getJSONObject("v")) }.getOrNull() ?: return@readJournal
-                    val id = def.id(obj)
-                    tables.getValue(t)[id] = obj
-                    if (at > 0) {
-                        st["$t/$id"] = longArrayOf(at, seq)
-                        tb.remove("$t/$id")
-                    }
-                }
-
-                "del" -> {
-                    val id = op.optString("id")
-                    tables[t]?.remove(id)
-                    if (at > 0) {
-                        tb["$t/$id"] = longArrayOf(at, seq)
-                        st.remove("$t/$id")
-                    }
-                }
-
-                "settings" -> op.optJSONObject("v")?.let { settings = Settings.from(it) }
-            }
-        }
-        return Loaded(settings, tables.mapValues { it.value.values }, st, tb)
     }
 
     private fun ensureStore() {
@@ -461,13 +349,13 @@ object Db {
     }
 
     /** Folder for item photos, next to the data file. */
-    val imagesDir: File get() = File(storage?.dir ?: File("."), "images")
+    override val imagesDir: File get() = File(storage?.dir ?: File("."), "images")
 
-    val currentStore: Store get() = stores.firstOrNull { it.id == settings.currentStoreId } ?: stores.first()
-    val storeId: String get() = currentStore.id
+    val currentStore: Store get() = queries.currentStore
+    val storeId: String get() = queries.storeId
 
-    fun storeItems(): List<Item> = items.filter { it.storeId == storeId }
-    fun storeEntries(): List<Entry> = byStoreMemo.get(rev)[storeId] ?: emptyList()
+    fun storeItems(): List<Item> = queries.storeItems()
+    fun storeEntries(): List<Entry> = queries.storeEntries()
 
     /**
      * Changes whenever any data changes. Screens redo their heavy sums only when this moves
@@ -476,14 +364,14 @@ object Db {
     val revision: Int get() = rev
 
     /** All bills of a party, in the order they were added. */
-    fun partyEntries(partyId: String): List<Entry> = byPartyMemo.get(rev)[partyId] ?: emptyList()
+    fun partyEntries(partyId: String): List<Entry> = queries.partyEntries(partyId)
 
     /** All bills that have a line for this item. */
-    fun itemEntries(itemId: String): List<Entry> = byItemMemo.get(rev)[itemId] ?: emptyList()
+    fun itemEntries(itemId: String): List<Entry> = queries.itemEntries(itemId)
 
     // ---------- persistence ----------
 
-    fun toJson(): JSONObject = JSONObject()
+    override fun toJson(): JSONObject = JSONObject()
         .put("version", 1)
         .put("settings", settings.toJson())
         .put("stores", JSONArray().apply { stores.forEach { put(it.toJson()) } })
@@ -528,13 +416,13 @@ object Db {
     }
 
     /** Replace everything with a backup. Throws if the JSON is not a valid backup. */
-    fun restore(json: String) {
+    override fun restore(json: String) {
         val o = JSONObject(json)
         require(o.has("items") && o.has("stores")) { "Not a Stock Book backup file" }
         fromJson(o)
-        compactNext = true
+        journal.compactNext()
         ensureStore()
-        Pins.upgradeStored()
+        Pins.upgradeStored(settingsRepo, staffRepo)
         ready = true
     }
 
@@ -546,202 +434,52 @@ object Db {
         flush()
         storage = null
         ready = false
-        rewriteAll = false
-        saveError = null
+        journal.reset()
         fromJson(JSONObject())
         init(s)
     }
 
     // ---------- journal ----------
 
-    private val TABLES =
-        listOf(
-            "stores", "categories", "items", "parties", "entries", "accounts", "staff", "bankLines", "priceLists",
-            "audits",
-        )
+    /** The ten synced tables, in file order ([shopTables]). */
+    private val tableDefs by lazy { shopTables(state) }
 
-    private class Table(
-        val name: String,
-        val list: () -> List<Any>,
-        val id: (Any) -> String,
-        val json: (Any) -> JSONObject,
-        val from: (JSONObject) -> Any,
-    )
-
-    private val tableDefs by lazy {
-        listOf(
-            Table("stores", { stores }, { (it as Store).id }, { (it as Store).toJson() }, { Store.from(it) }),
-            Table("categories", {
-                categories
-            }, { (it as Category).id }, { (it as Category).toJson() }, { Category.from(it) }),
-            Table("items", { items }, { (it as Item).id }, { (it as Item).toJson() }, { Item.from(it) }),
-            Table("parties", { parties }, { (it as Party).id }, { (it as Party).toJson() }, { Party.from(it) }),
-            Table("entries", { entries }, { (it as Entry).id }, { (it as Entry).toJson() }, { Entry.from(it) }),
-            Table("accounts", { accounts }, { (it as Account).id }, { (it as Account).toJson() }, { Account.from(it) }),
-            Table("staff", { staff }, { (it as Staff).id }, { (it as Staff).toJson() }, { Staff.from(it) }),
-            Table("bankLines", {
-                bankLines
-            }, { (it as BankLine).id }, { (it as BankLine).toJson() }, { BankLine.from(it) }),
-            Table("priceLists", {
-                priceLists
-            }, { (it as PriceList).id }, { (it as PriceList).toJson() }, { PriceList.from(it) }),
-            Table("audits", { audits }, { (it as Audit).id }, { (it as Audit).toJson() }, { Audit.from(it) }),
-        )
+    /** Saving: what changed goes to the journal, now and then the whole snapshot ([ShopJournal]). */
+    private val journal by lazy {
+        ShopJournal(tables = { tableDefs }, settings = { settings }, storage = { storage }, clock = ::clock)
     }
 
-    /** What is already on disk: table -> id -> the exact object written (records are immutable, so a new object = a change). */
-    private val written = HashMap<String, HashMap<String, Any>>()
-    private var writtenSettings: Settings? = null
-    private var journalLines = 0
-    private var compactNext = false
+    /** Per record ("table/id"): [time of the edit, time it last changed here]; kept by [journal], shared with sync. */
+    private val stamps get() = journal.stamps
+
+    /** Deleted records, same layout, so a delete on one phone also deletes on the other. */
+    private val tombs get() = journal.tombs
 
     /**
-     * Why the last write to the phone's storage failed (storage full, …), or null while saving works.
+     * Why the last write to the phone's storage failed (storage full, ...), or null while saving works.
      * The app shows a warning while this is set: until a write succeeds, new bills exist only in memory.
      */
-    var saveError by mutableStateOf<String?>(null)
-        private set
+    val saveError: String? get() = journal.saveError
 
     /** Counts failed writes, so the warning comes back if it was closed and saving fails again. */
-    var saveFailures by mutableIntStateOf(0)
-        private set
-
-    /** A write failed: the files may miss changes, so the next save writes everything again instead of appending. */
-    @Volatile private var rewriteAll = false
-
-    private fun writeFailed(e: Throwable) {
-        rewriteAll = true
-        saveError = e.message ?: e.javaClass.simpleName
-        saveFailures++
-        runCatching { Log.w("StockBook", "Couldn't save to storage; will write everything again on the next save", e) }
-    }
+    val saveFailures: Int get() = journal.saveFailures
 
     /** Tries again to put everything on disk (the "Try again" button of the warning, and after freeing space). */
     fun retrySave() {
-        rewriteAll = true
-        save()
-    }
-
-    private const val COMPACT_AFTER = 4000
-
-    private fun markAllWritten() {
-        written.clear()
-        tableDefs.forEach { t ->
-            written[t.name] = HashMap<String, Any>().also { m -> t.list().forEach { m[t.id(it)] = it } }
-        }
-        writtenSettings = settings
-        journalLines = storage?.journalLineCount() ?: 0
+        rev++
+        journal.retrySave()
     }
 
     /** Records what changed since the last save and writes it in the background. */
     fun save() {
         rev++
-        if (storage == null) return
-        val now = clock()
-        val ops = ArrayList<String>()
-        tableDefs.forEach { t ->
-            val seen = written.getOrPut(t.name) { HashMap() }
-            val ids = HashSet<String>()
-            t.list().forEach { obj ->
-                val id = t.id(obj)
-                ids += id
-                if (seen[id] !== obj) {
-                    ops +=
-                        JSONObject().put("op", "put").put("t", t.name).put("at", now).put("v", t.json(obj)).toString()
-                    seen[id] = obj
-                    stamps["${t.name}/$id"] = longArrayOf(now, now)
-                    tombs.remove("${t.name}/$id")
-                }
-            }
-            if (seen.size != ids.size) {
-                seen.keys.filter { it !in ids }.forEach { id ->
-                    ops += JSONObject().put("op", "del").put("t", t.name).put("id", id).put("at", now).toString()
-                    seen.remove(id)
-                    tombs["${t.name}/$id"] = longArrayOf(now, now)
-                    stamps.remove("${t.name}/$id")
-                }
-            }
-        }
-        if (writtenSettings !== settings) {
-            ops += JSONObject().put("op", "settings").put("v", settings.toJson()).toString()
-            writtenSettings = settings
-        }
-        if (ops.isEmpty() && !compactNext && !rewriteAll) return
-        journalLines += ops.size
-        if (compactNext || rewriteAll || journalLines > COMPACT_AFTER) {
-            compactNext = false
-            rewriteAll = false
-            journalLines = 0
-            val snap = snapshotLists()
-            writeSnapshot(snap)
-        } else {
-            storage?.append(ops.joinToString("\n", postfix = "\n"), ::writeFailed)
-        }
+        journal.save()
     }
 
     /** Same as toJson().toString(), but only copies lists now; call the result on a background thread. */
-    fun snapshotMaker(): () -> String {
-        // Backups stay in the single-JSON format that Restore (and older versions of the app) read.
-        val s = settings
-        val lists = tableDefs.map { it to it.list().toList() }
-        return {
-            JSONObject().put("version", 2).put("settings", s.toJson()).apply {
-                lists.forEach { (t, l) -> put(t.name, JSONArray().apply { l.forEach { put(t.json(it)) } }) }
-            }.toString()
-        }
-    }
-
-    /** Copies of the current lists (cheap: the records themselves are immutable), serialized later off the main thread. */
-    private fun snapshotLists(): () -> String {
-        val s = settings
-        val lists = tableDefs.map { it to it.list().toList() }
-        val st = HashMap(stamps)
-        val tb = tombs.mapValues { it.value.copyOf() }
-        return {
-            // Version 3: header line + one record per line, so loading can use every CPU core.
-            val sb = StringBuilder(1 shl 20)
-            sb.append(
-                JSONObject().put("version", 3).put("settings", s.toJson())
-                    .put(
-                        "_tombs",
-                        JSONObject().apply {
-                            tb.forEach { (k, v) -> put(k, JSONArray().put(v[0]).put(v[1])) }
-                        },
-                    ).toString(),
-            ).append('\n')
-            lists.forEach { (t, l) ->
-                l.forEach { obj ->
-                    val id = t.id(obj)
-                    val stp = st["${t.name}/$id"]
-                    sb.append(
-                        t.name,
-                    ).append('\t').append(stp?.get(0) ?: 0L).append('\t').append(stp?.get(1) ?: 0L).append('\t')
-                        .append(t.json(obj).toString()).append('\n')
-                }
-            }
-            sb.toString()
-        }
-    }
-
-    private fun writeSnapshot(make: () -> String) {
-        storage?.writeSnapshot(make) { e ->
-            if (e == null) {
-                // Everything is on disk again (unless another write failed while this one ran).
-                if (!rewriteAll) saveError = null
-            } else {
-                // The changes of this save were not appended to the journal either: write everything again next time.
-                writeFailed(e)
-            }
-        }
-    }
+    override fun snapshotMaker(): () -> String = journal.snapshotMaker()
 
     // ---------- sync between phones ----------
-
-    /** Per record ("table/id"): [time of the edit on the phone that made it, time it last changed on this phone]. */
-    private val stamps = HashMap<String, LongArray>()
-
-    /** Deleted records, same layout, so a delete on one phone also deletes on the other. */
-    private val tombs = HashMap<String, LongArray>()
 
     /** This phone's clock for stamping edits ([HybridClock]). Tests replace it to act as a phone whose clock is wrong. */
     var hybridClock = HybridClock()
@@ -750,210 +488,41 @@ object Db {
     fun clock(): Long = hybridClock.now()
 
     /** The phone's own clock (reports use it for "today"). */
-    fun wallClock(): Long = hybridClock.wall()
+    override fun wallClock(): Long = hybridClock.wall()
+
+    /** Sending and merging changes between phones ([SyncMerger]); it shares the stamps and what is on disk. */
+    private val merger by lazy {
+        SyncMerger(
+            tables = { tableDefs },
+            stamps = stamps,
+            tombs = tombs,
+            clock = { hybridClock },
+            written = journal.written,
+            journal = journal::append,
+            afterMerge = {
+                entriesRepo.renumberDuplicates()
+                unlinkOrphanBankLines()
+                ensureStore()
+            },
+        )
+    }
 
     /** How many records the last merge ignored because their stamp was too far ahead. Shown on the sync screen. */
-    var skippedFuture by mutableIntStateOf(0)
-        private set
+    override val skippedFuture: Int get() = merger.skippedFuture
 
     /** Records changed on this phone (or received from others) after [since], for sending to another phone. */
-    fun changesSince(since: Long): JSONObject {
-        val puts = JSONArray()
-        val dels = JSONArray()
-        tableDefs.forEach { t ->
-            t.list().forEach { obj ->
-                val k = t.name + "/" + t.id(obj)
-                val st = stamps[k] ?: longArrayOf(0, 0)
-                if (st[1] > since || since == 0L) {
-                    puts.put(JSONObject().put("t", t.name).put("at", st[0]).put("v", t.json(obj)))
-                }
-            }
-        }
-        tombs.forEach { (k, v) ->
-            if (v[1] > since) {
-                dels.put(JSONObject().put("t", k.substringBefore('/')).put("id", k.substringAfter('/')).put("at", v[0]))
-            }
-        }
-        return JSONObject().put("now", clock()).put("puts", puts).put("dels", dels)
-    }
+    override fun changesSince(since: Long): JSONObject = merger.changesSince(since)
 
-    /**
-     * Merges changes from another phone: for each record the newer edit wins. Returns how many records changed here.
-     * Two edits with exactly the same stamp are settled the same way on every phone (a delete beats an edit;
-     * between two edits the one whose text sorts higher wins), so phones can't end up disagreeing.
-     */
-    fun applyChanges(o: JSONObject, force: Boolean = false): Int {
-        // Move our clock past everything the other phone has stamped before stamping anything ourselves.
-        // Stamps more than two days ahead of our clock are not believed: those records are skipped and counted.
-        val limit = hybridClock.limit()
-        var skipped = 0
-        o.optJSONArray("puts")?.let { a ->
-            for (i in 0 until a.length()) {
-                a.optJSONObject(i)?.optLong("at")?.let {
-                    if (it <= limit) {
-                        hybridClock.observe(it)
-                    }
-                }
-            }
-        }
-        o.optJSONArray("dels")?.let { a ->
-            for (i in 0 until a.length()) {
-                a.optJSONObject(i)?.optLong("at")?.let {
-                    if (it <= limit) {
-                        hybridClock.observe(it)
-                    }
-                }
-            }
-        }
-        val now = clock()
-        val ops = ArrayList<String>()
-        var n = 0
-        val byName = tableDefs.associateBy { it.name }
-        fun localAt(k: String) = maxOf(stamps[k]?.get(0) ?: -1, tombs[k]?.get(0) ?: -1)
-        // Changes are made to a plain copy of each table and written back to the screen's list once at the end.
-        // Replacing records one by one in the observable list cost about 0.16 ms each (4.9 s for 30,000), far more
-        // than everything else in a merge; one write-back per table is linear.
-        val work = HashMap<String, ArrayList<Any>>()
-        fun workOf(t: Table) = work.getOrPut(t.name) { ArrayList(t.list()) }
-        // Where each record sits in its table, worked out once per table, so no record is found by walking the list.
-        val positions = HashMap<String, HashMap<String, Int>>()
-        fun positionsOf(t: Table) = positions.getOrPut(t.name) {
-            HashMap<String, Int>().also { m -> workOf(t).forEachIndexed { i, o -> m.putIfAbsent(t.id(o), i) } }
-        }
-        // Records to delete are taken out in one pass at the end, so positions stay valid meanwhile.
-        val gone = HashMap<String, HashSet<String>>()
-        val changed = HashSet<String>()
-        o.optJSONArray("puts")?.let { a ->
-            for (i in 0 until a.length()) {
-                val c = a.getJSONObject(i)
-                val t = byName[c.optString("t")] ?: continue
-                val v = c.optJSONObject("v") ?: continue
-                val id = v.optString("id")
-                val k = "${t.name}/$id"
-                val at = c.optLong("at")
-                if (at > limit) {
-                    skipped++
-                    continue
-                }
-                val pos = positionsOf(t)[id]
-                val mine = pos?.let { workOf(t)[it] }
-                val exists = mine != null
-                if (!MergeRules.mayReplace(at, localAt(k), tombs[k]?.get(0), exists, force)) continue
-                val obj = runCatching { t.from(v) }.getOrNull() ?: continue
-                // Same stamp on both phones: keep the copy whose text sorts higher (identical copies change nothing).
-                if (!force &&
-                    mine != null &&
-                    MergeRules.tieKeepsMine(at, localAt(k), { t.json(obj).toString() }, { t.json(mine).toString() })
-                ) {
-                    continue
-                }
-                val list = workOf(t)
-                if (pos != null) {
-                    list[pos] = obj
-                } else {
-                    list.add(obj)
-                    positionsOf(t)[id] = list.size - 1
-                }
-                changed += t.name
-                written.getOrPut(t.name) { HashMap() }[id] = obj
-                stamps[k] = longArrayOf(at, now)
-                tombs.remove(k)
-                ops +=
-                    JSONObject().put("op", "put").put("t", t.name).put("at", at).put("seq", now).put("v", v).toString()
-                n++
-            }
-        }
-        o.optJSONArray("dels")?.let { a ->
-            for (i in 0 until a.length()) {
-                val c = a.getJSONObject(i)
-                val t = byName[c.optString("t")] ?: continue
-                val id = c.optString("id")
-                val k = "${t.name}/$id"
-                val at = c.optLong("at")
-                if (at > limit) {
-                    skipped++
-                    continue
-                }
-                // on an exact tie the delete wins, on every phone
-                if (!MergeRules.deleteApplies(at, stamps[k]?.get(0), force)) continue
-                if (positionsOf(t).remove(id) != null) {
-                    gone.getOrPut(t.name) { HashSet() } += id
-                    changed += t.name
-                    n++
-                }
-                written[t.name]?.remove(id)
-                tombs[k] = longArrayOf(at, now)
-                stamps.remove(k)
-                ops +=
-                    JSONObject().put(
-                        "op",
-                        "del",
-                    ).put("t", t.name).put("id", id).put("at", at).put("seq", now).toString()
-            }
-        }
-        changed.forEach { name ->
-            val t = byName.getValue(name)
-            val list = workOf(t)
-            gone[name]?.let { ids -> list.removeAll { t.id(it) in ids } }
-            @Suppress("UNCHECKED_CAST")
-            (t.list() as SnapshotStateList<Any>).replace(list)
-        }
-        val st = storage
-        if (ops.isNotEmpty() && st != null) {
-            journalLines += ops.size
-            st.append(ops.joinToString("\n", postfix = "\n"), ::writeFailed)
-        }
-        renumberDuplicates()
-        unlinkOrphanBankLines()
-        ensureStore()
-        skippedFuture = skipped
-        return n
-    }
-
-    /**
-     * Two phones that both made a bill before syncing both used the next free number (two "S-5").
-     * After a merge the bill made first keeps the number and the later one takes the next free number.
-     * The choice depends only on the bills themselves, so every phone picks the same one, and the renumbered
-     * bill travels to the other phones as a normal edit. Returns how many bills were renumbered.
-     */
-    private fun renumberDuplicates(): Int {
-        val seen = HashSet<Pair<String, Int>>()
-        var clash = false
-        for (e in entries) {
-            if (e.number > 0 && !seen.add(e.type.prefix to e.number)) {
-                clash = true
-                break
-            }
-        }
-        if (!clash) return 0
-        val firstMade = compareBy<Entry>({ it.createdAt }, { it.id })
-        val later = entries.filter { it.number > 0 }.groupBy { it.type.prefix to it.number }.values
-            .flatMap { it.sortedWith(firstMade).drop(1) }.sortedWith(firstMade)
-        val next = HashMap<String, Int>()
-        later.forEach { e ->
-            val n = next[e.type.prefix] ?: nextNumber(e.type)
-            next[e.type.prefix] = n + 1
-            val idx = entries.indexOfFirst { it.id == e.id }
-            if (idx < 0) return@forEach
-            val renumbered = e.copy(number = n)
-            entries[idx] = renumbered
-            logAudit(
-                "edit",
-                renumbered,
-                "${e.numberStr} is now ${renumbered.numberStr}: another phone used the same number",
-                e,
-            )
-        }
-        return later.size
-    }
+    /** Merges changes from another phone ([SyncMerger.applyChanges]). Returns how many records changed here. */
+    override fun applyChanges(o: JSONObject, force: Boolean): Int = merger.applyChanges(o, force)
 
     /** A new phone with nothing entered yet: on its first sync it takes the main phone's data as it is. */
-    fun isEmptyShop(): Boolean = items.isEmpty() && entries.isEmpty() && parties.isEmpty()
+    override fun isEmptyShop(): Boolean = items.isEmpty() && entries.isEmpty() && parties.isEmpty()
 
-    fun noChanges(): JSONObject = JSONObject().put("now", clock()).put("puts", JSONArray()).put("dels", JSONArray())
+    override fun noChanges(): JSONObject = merger.noChanges()
 
     /** After joining: drop this phone's own blank default store(s) now that the main phone's stores are here. */
-    fun dropEmptyLocalStores() {
+    override fun dropEmptyLocalStores() {
         // Only this phone's own blank store goes, and only when the main phone's stores are here to replace it.
         // (Removing every unused store emptied the list, and crashed, when the main phone had no items or bills yet.)
         val used = (items.map { it.storeId } + entries.map { it.storeId }).toHashSet()
@@ -968,48 +537,6 @@ object Db {
     /** Waits until everything is on disk (before a backup copy or in tests). */
     fun flush() {
         storage?.flush()
-    }
-
-    // ---------- cached totals ----------
-
-    /** A value computed once per data revision. */
-    private class Memo<T>(val f: () -> T) {
-        private var at = -1
-        private var value: Any? = null
-
-        @Suppress("UNCHECKED_CAST")
-        fun get(rev: Int): T {
-            if (at != rev) {
-                value = f()
-                at = rev
-            }
-            return value as T
-        }
-    }
-
-    // Bills grouped by store, party and item. Walking every bill for each party or item made screens freeze
-    // with a year of data (300 parties × 36,000 bills on the home screen alone); one walk per change is enough.
-    private val byStoreMemo = Memo { entries.groupBy { it.storeId } }
-    private val byPartyMemo = Memo {
-        val m = HashMap<String, ArrayList<Entry>>()
-        entries.forEach { e -> e.partyId?.let { m.getOrPut(it) { ArrayList() }.add(e) } }
-        m as Map<String, List<Entry>>
-    }
-    private val byItemMemo = Memo {
-        val m = HashMap<String, ArrayList<Entry>>()
-        entries.forEach { e ->
-            var last: String? = null
-            e.lines.forEach { l ->
-                if (l.itemId != last) {
-                    val list = m.getOrPut(l.itemId) { ArrayList() }
-                    if (list.lastOrNull() !== e) {
-                        list.add(e)
-                    }
-                    last = l.itemId
-                }
-            }
-        }
-        m as Map<String, List<Entry>>
     }
 
     // ---------- who may do what ----------
@@ -1041,7 +568,7 @@ object Db {
 
     // ---------- mutations ----------
 
-    fun updateSettings(f: (Settings) -> Settings) = settingsRepo.update(f)
+    override fun updateSettings(f: (Settings) -> Settings) = settingsRepo.update(f)
 
     fun selectStore(id: String) = settingsRepo.selectStore(id)
 
@@ -1112,7 +639,7 @@ object Db {
     private fun unlinkOrphanBankLines() = bankRepo.unlinkOrphans()
 
     /** Entry ids already reconciled with a statement line. */
-    fun reconciledIds(): Set<String> = bankLines.mapNotNull { it.entryId }.toHashSet()
+    fun reconciledIds(): Set<String> = queries.reconciledIds()
 
     fun deleteEntry(id: String): SaveResult = entriesRepo.delete(id)
 
@@ -1149,55 +676,6 @@ object Db {
 
     fun deletePriceList(id: String): SaveResult = partiesRepo.deletePriceList(id)
 
-    /** Price for [item] on a sale to [party]: party's price list, then wholesale price, then sale price. */
-    fun salePriceFor(item: Item, party: Party?): Double {
-        party?.priceListId?.let { pl ->
-            priceLists.firstOrNull { it.id == pl }?.prices?.get(item.id)?.let {
-                if (it > 0) {
-                    return it
-                }
-            }
-        }
-        return if (party?.wholesale == true && item.wholesalePrice > 0) item.wholesalePrice else item.salePrice
-    }
-
-    // ---------- credit limit & loyalty ----------
-
-    /** How far a new due amount would take the party over its credit limit (0 = within limit or no limit). */
-    fun overCreditLimit(p: Party?, extraDue: Double): Double {
-        if (p == null || p.creditLimit.v <= 0) return 0.0
-        return (partyBalance(p) + extraDue - p.creditLimit.rupees()).coerceAtLeast(0.0)
-    }
-
-    private val pointsMemo = Memo { Totals.points(entries, settings.pointsPer100) }
-
-    /** Loyalty points a customer has (whole points). [except] leaves out one bill (when editing it). */
-    fun points(p: Party?, except: Entry? = null): Double {
-        if (p == null || !settings.loyalty) return 0.0
-        var v = pointsMemo.get(rev)[p.id] ?: 0.0
-        if (except != null && except.partyId == p.id) {
-            v -= Totals.pointsEarned(except, settings.pointsPer100)
-            v += except.pointsUsed
-        }
-        return kotlin.math.floor(v + 1e-9).coerceAtLeast(0.0)
-    }
-
-    // ---------- serial numbers ----------
-
-    private val serialMemo = Memo { Totals.serials(entries) }
-
-    /** Serial numbers / IMEIs of an item that are in stock. */
-    fun serialsInStock(itemId: String): Set<String> = serialMemo.get(rev)[itemId] ?: emptySet()
-
-    /** Bills that mention a serial number / IMEI (warranty lookups). */
-    fun findSerial(q: String): List<Entry> {
-        val k = q.trim()
-        if (k.length < 3) return emptyList()
-        return entries.filter { e ->
-            e.lines.any { l -> l.serialList.any { it.contains(k, true) } }
-        }.sortedByDescending { it.date }
-    }
-
     // ---------- production (bill of materials) ----------
 
     /**
@@ -1207,158 +685,58 @@ object Db {
     fun produce(item: Item, qty: Double, date: Long = System.currentTimeMillis(), remark: String = ""): Entry? =
         entriesRepo.produce(item, qty, date, remark)
 
-    // ---------- reorder ----------
+    // ---------- lookups and cached totals ([ShopQueries]) ----------
 
-    data class Reorder(
-        val item: Item,
-        val stock: Double,
-        val soldPerDay: Double,
-        val daysLeft: Double,
-        val suggest: Double,
-    )
+    /** Lookups by id and totals cached per data revision. */
+    val queries = ShopQueries(state, revision = { rev }, wallClock = { wallClock() })
 
-    /** Items that will run out soon, from the last [days] days of sales; suggests enough for [cover] days. */
-    fun reorderList(days: Int = 30, cover: Int = 30): List<Reorder> {
-        val since = System.currentTimeMillis() - days * 86_400_000L
-        val sold = HashMap<String, Double>()
-        entries.filter { it.date >= since && it.storeId == storeId }.forEach { e ->
-            val sg = when (e.type) {
-                EntryType.SALE, EntryType.STOCK_OUT, EntryType.DELIVERY_CHALLAN -> 1.0
-                EntryType.SALES_RETURN -> -1.0
-                else -> 0.0
-            }
-            if (sg != 0.0) e.lines.forEach { sold[it.itemId] = (sold[it.itemId] ?: 0.0) + sg * it.qty }
-        }
-        val st = stockMap()
-        return storeItems().mapNotNull { i ->
-            val perDay = ((sold[i.id] ?: 0.0) / days).coerceAtLeast(0.0)
-            val stock = st[i.id] ?: 0.0
-            val need = maxOf(perDay * cover, i.lowStock * 2) - stock
-            val daysLeft = if (perDay > 0) stock / perDay else Double.MAX_VALUE
-            if (need > 0.0001 && (daysLeft < 14 || stock <= i.lowStock)) {
-                Reorder(i, stock, perDay, daysLeft, kotlin.math.ceil(need))
-            } else {
-                null
-            }
-        }.sortedBy { it.daysLeft }
-    }
+    fun salePriceFor(item: Item, party: Party?): Double = queries.salePriceFor(item, party)
 
-    // ---------- queries ----------
+    fun overCreditLimit(p: Party?, extraDue: Double): Double = queries.overCreditLimit(p, extraDue)
 
-    /**
-     * Finds a record by id without walking the whole list. Lists and reports ask for the item or party of every row,
-     * so with thousands of bills a walk per row made screens slow. The positions are rebuilt when the data changes;
-     * every hit is checked against the list itself and a miss falls back to a walk, so an answer is never stale.
-     */
-    private class Index<T>(private val list: SnapshotStateList<T>, private val idOf: (T) -> String) {
-        private var at = -1
-        private var size = -1
-        private var pos = HashMap<String, Int>()
+    fun points(p: Party?, except: Entry? = null): Double = queries.points(p, except)
 
-        @Synchronized fun get(id: String?, rev: Int): T? {
-            if (id.isNullOrEmpty()) return null
-            if (at != rev || size != list.size) {
-                val m = HashMap<String, Int>(list.size * 2)
-                list.forEachIndexed { i, v -> m.putIfAbsent(idOf(v), i) }
-                pos = m
-                at = rev
-                size = list.size
-            }
-            pos[id]?.let { i -> list.getOrNull(i)?.takeIf { idOf(it) == id }?.let { return it } }
-            return list.firstOrNull { idOf(it) == id }
-        }
-    }
+    fun serialsInStock(itemId: String): Set<String> = queries.serialsInStock(itemId)
 
-    private val itemIndex = Index(items) { it.id }
-    private val partyIndex = Index(parties) { it.id }
-    private val entryIndex = Index(entries) { it.id }
-    private val categoryIndex = Index(categories) { it.id }
+    fun findSerial(q: String): List<Entry> = queries.findSerial(q)
 
-    fun item(id: String?): Item? = itemIndex.get(id, rev)
-    fun party(id: String?): Party? = partyIndex.get(id, rev)
-    fun entry(id: String?): Entry? = entryIndex.get(id, rev)
-    fun store(id: String?): Store? = stores.firstOrNull { it.id == id }
-    fun category(id: String?): Category? = categoryIndex.get(id, rev)
+    fun reorderList(days: Int = 30, cover: Int = 30): List<ShopQueries.Reorder> = queries.reorderList(days, cover)
 
-    private val stockMemo = Memo { Totals.stock(items, entries) }
+    fun item(id: String?): Item? = queries.item(id)
 
-    /** Current stock for every item (primary units). Cached until the next change. */
-    fun stockMap(): Map<String, Double> = stockMemo.get(rev)
+    fun party(id: String?): Party? = queries.party(id)
 
-    fun stockOf(itemId: String): Double = stockMap()[itemId] ?: 0.0
+    fun entry(id: String?): Entry? = queries.entry(id)
 
-    private val batchMemo = Memo { Totals.batches(items, entries) }
+    fun store(id: String?): Store? = queries.store(id)
 
-    /** Batch-wise stock of an item, earliest expiry first (FEFO). Batches without expiry come last. */
-    fun batches(item: Item): List<Batch> = batchMemo.get(rev)[item.id] ?: emptyList()
+    fun category(id: String?): Category? = queries.category(id)
 
-    /** Batches in stock in the current store that expire before now + [days] (expired ones included). */
-    fun expiringBatches(days: Int): List<Pair<Item, Batch>> {
-        val limit = System.currentTimeMillis() + days * 86_400_000L
-        return storeItems().filter { it.trackBatch }.flatMap { i ->
-            batches(i).filter { it.qty > 0.0001 && it.expiry in 1..limit }.map { i to it }
-        }.sortedBy { it.second.expiry }
-    }
+    fun stockMap(): Map<String, Double> = queries.stockMap()
 
-    fun partyBalance(p: Party): Double = partyBalances()[p.id] ?: p.openingBalance.rupees()
+    fun stockOf(itemId: String): Double = queries.stockOf(itemId)
 
-    // Added up in whole paise; see Totals.partyBalances.
-    private val partyMemo = Memo { Totals.partyBalances(parties, entries) }
+    fun batches(item: Item): List<Batch> = queries.batches(item)
 
-    fun partyBalances(): Map<String, Double> = partyMemo.get(rev)
+    fun expiringBatches(days: Int): List<Pair<Item, Batch>> = queries.expiringBatches(days)
 
-    private val avgMemo = Memo { Totals.averageCost(items, entries) }
+    fun partyBalance(p: Party): Double = queries.partyBalance(p)
 
-    /** Weighted average purchase cost per primary unit (opening stock valued at purchase price). */
-    fun avgCostMap(): Map<String, Double> = avgMemo.get(rev)
+    fun partyBalances(): Map<String, Double> = queries.partyBalances()
 
-    /** Gross profit on sales (minus sales returns) using average purchase cost. */
-    // Cost at average price is not a whole-paise amount, so the total is rounded to paise once at the end.
-    fun profit(list: List<Entry>, avg: Map<String, Double> = avgCostMap()): Double = toPaise(
-        list.sumOf { e ->
-            val sign = when (e.type) {
-                EntryType.SALE -> 1.0
-                EntryType.SALES_RETURN -> -1.0
-                else -> 0.0
-            }
-            if (sign ==
-                0.0
-            ) {
-                0.0
-            } else {
-                sign *
-                    (e.lines.sumOf { l -> l.amount.rupees() - (avg[l.itemId] ?: 0.0) * l.qty } - e.discount.rupees())
-            }
-        },
-    ) / 100.0
+    fun avgCostMap(): Map<String, Double> = queries.avgCostMap()
 
-    /** Net profit = gross profit + other income - expenses. */
-    fun netProfit(list: List<Entry>, avg: Map<String, Double> = avgCostMap()): Double = (
-        Paise.of(profit(list, avg)) + list.filter { it.type == EntryType.INCOME }.sumOfPaise { it.paid } -
-            list.filter { it.type == EntryType.EXPENSE }.sumOfPaise { it.paid }
-        ).rupees()
+    fun profit(list: List<Entry>, avg: Map<String, Double> = avgCostMap()): Double = queries.profit(list, avg)
 
-    fun account(id: String?): Account? = accounts.firstOrNull { it.id == id }
+    fun netProfit(list: List<Entry>, avg: Map<String, Double> = avgCostMap()): Double = queries.netProfit(list, avg)
 
-    /** Movement of one entry for one account (+ in, - out). */
-    fun accountDelta(e: Entry, accountId: String): Double = when {
-        e.type == EntryType.CONTRA && e.accountId == accountId -> -e.paid.rupees()
-        e.type == EntryType.CONTRA && e.toAccountId == accountId -> e.paid.rupees()
-        e.type != EntryType.CONTRA && e.accountId == accountId -> e.cashDelta.rupees()
-        else -> 0.0
-    }
+    fun account(id: String?): Account? = queries.account(id)
 
-    private val accountMemo = Memo { Totals.accountBalances(accounts, entries) }
+    fun accountDelta(e: Entry, accountId: String): Double = queries.accountDelta(e, accountId)
 
-    fun accountBalance(a: Account): Double = accountMemo.get(rev)[a.id] ?: a.openingBalance.rupees()
+    fun accountBalance(a: Account): Double = queries.accountBalance(a)
 
-    /**
-     * Bills of a party that are still unpaid, newest payments settling the oldest bills first.
-     * Returns pairs of (bill, amount still outstanding).
-     */
-    fun outstandingBills(p: Party): List<Pair<Entry, Double>> =
-        Totals.outstandingBills(partyBalance(p), partyEntries(p.id))
+    fun outstandingBills(p: Party): List<Pair<Entry, Double>> = queries.outstandingBills(p)
 
-    fun isInterState(p: Party?): Boolean =
-        p != null && p.state.isNotBlank() && settings.state.isNotBlank() && !p.state.equals(settings.state, true)
+    fun isInterState(p: Party?): Boolean = queries.isInterState(p)
 }

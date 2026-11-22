@@ -1,6 +1,5 @@
 package com.stockbook.app.util
 
-import com.stockbook.app.data.Db
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -24,7 +23,7 @@ fun Double.q(): String {
  */
 fun inr(v: Double): String {
     val sign = if (v < -0.004) "-" else ""
-    if (Db.settings.currency.trim() !in
+    if (Display.settings().currency.trim() !in
         setOf("₹", "Rs", "Rs.", "INR", "")
     ) {
         return sign + String.format(Locale.US, "%,.2f", abs(v))
@@ -40,7 +39,7 @@ fun inr(v: Double): String {
     return "$sign$grouped.$dec"
 }
 
-fun money(v: Double): String = (if (v < -0.004) "-" else "") + Db.settings.currency + inr(abs(v))
+fun money(v: Double): String = (if (v < -0.004) "-" else "") + Display.settings().currency + inr(abs(v))
 fun moneyAbs(v: Double): String = money(abs(v))
 
 // Date formats follow the phone's language. They are made again only when the language changes (lists format

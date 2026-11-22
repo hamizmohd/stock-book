@@ -128,7 +128,7 @@ fun EntriesTab(nav: NavController) {
                         "",
                     ),
                 )
-                openFile(ctx, "application/pdf") { reportPdf(ctx, r) }
+                openFile(ctx, "application/pdf") { reportPdf(Db.queries, ctx, r) }
             }) { Icon(Icons.Default.PictureAsPdf, "PDF", tint = TextMuted) }
         }
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

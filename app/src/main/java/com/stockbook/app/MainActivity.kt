@@ -118,10 +118,10 @@ fun loadShop(app: Context, storage: ShopStorage) {
                 )
                 // No PIN and no staff: open straight away. Setting a PIN later takes effect on the next start or "Lock app now".
                 if (!Session.lockEnabled) Session.unlocked = true
-                AutoBackup.runIfDue(app)
+                AutoBackup.runIfDue(Db, app)
                 val st = Db.settings
-                if (st.syncCode.isNotBlank() && st.syncPeer.isBlank()) Sync.startServer()
-                if (st.syncPeer.isNotBlank()) Sync.startAuto()
+                if (st.syncCode.isNotBlank() && st.syncPeer.isBlank()) Sync.startServer(Db)
+                if (st.syncPeer.isNotBlank()) Sync.startAuto(Db)
             }
         }.start()
     }

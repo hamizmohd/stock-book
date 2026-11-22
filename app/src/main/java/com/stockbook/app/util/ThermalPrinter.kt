@@ -10,10 +10,10 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
-import com.stockbook.app.data.Db
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Paise
+import com.stockbook.app.data.ledger.ShopQueries
 import java.io.ByteArrayOutputStream
 import java.util.Locale
 import java.util.UUID
@@ -47,8 +47,8 @@ object ThermalPrinter {
 
     /** Sends bytes on a background thread; [done] is called on the main thread with an error message or null. */
     @SuppressLint("MissingPermission")
-    fun send(ctx: Context, bytes: ByteArray, done: (String?) -> Unit) {
-        val s = Db.settings
+    fun send(shop: ShopQueries, ctx: Context, bytes: ByteArray, done: (String?) -> Unit) {
+        val s = shop.settings
         val main = Handler(Looper.getMainLooper())
         if (s.printerAddress.isBlank()) {
             done("Choose a printer in Settings → Thermal Printer")
@@ -130,11 +130,11 @@ object ThermalPrinter {
 
     private fun amt(v: Double) = String.format(Locale.US, "%.2f", v)
 
-    fun receipt(e: Entry): ByteArray {
-        val s = Db.settings
+    fun receipt(shop: ShopQueries, e: Entry): ByteArray {
+        val s = shop.settings
         val w = s.printerChars.coerceIn(24, 64)
         val p = Esc(w)
-        val party = Db.party(e.partyId)
+        val party = shop.party(e.partyId)
         p.raw(0x1B, 0x40) // init
         p.center().bold(true).big(true).line(
             s.businessName.ifBlank {
@@ -144,7 +144,7 @@ object ThermalPrinter {
         if (s.address.isNotBlank()) p.wrap(s.address)
         if (s.phone.isNotBlank()) p.line("Ph: ${s.phone}")
         if (s.gstin.isNotBlank()) p.line("GSTIN: ${s.gstin}")
-        p.bold(true).line(billTitle(e)).bold(false)
+        p.bold(true).line(billTitle(shop, e)).bold(false)
         p.left().rule()
         p.lr("No: ${e.numberStr}", e.date.dateStr())
         party?.let {
@@ -155,10 +155,10 @@ object ThermalPrinter {
         if (e.type.noItems) {
             if (e.category.isNotBlank()) p.lr("Category", e.category)
             if (e.type == EntryType.CONTRA) {
-                p.lr("From", Db.account(e.accountId)?.name ?: "")
-                p.lr("To", Db.account(e.toAccountId)?.name ?: "")
+                p.lr("From", shop.account(e.accountId)?.name ?: "")
+                p.lr("To", shop.account(e.toAccountId)?.name ?: "")
             } else {
-                p.lr("Mode", Db.account(e.accountId)?.name ?: e.mode)
+                p.lr("Mode", shop.account(e.accountId)?.name ?: e.mode)
             }
             p.bold(true).lr("Amount", amt(e.paid.rupees())).bold(false)
         } else {
@@ -194,7 +194,7 @@ object ThermalPrinter {
         }
         val payable = if (e.type == EntryType.SALE) e.due.rupees() else 0.0
         if (s.showQrOnBill && payable > 0.004) {
-            upiLink(payable, e.numberStr)?.let {
+            upiLink(shop, payable, e.numberStr)?.let {
                 p.center().line().line("Scan to pay Rs.${amt(payable)}")
                 p.qr(it)
                 p.line().left()
@@ -206,8 +206,8 @@ object ThermalPrinter {
         return p.out.toByteArray()
     }
 
-    fun test(): ByteArray {
-        val p = Esc(Db.settings.printerChars.coerceIn(24, 64))
+    fun test(shop: ShopQueries): ByteArray {
+        val p = Esc(shop.settings.printerChars.coerceIn(24, 64))
         p.raw(0x1B, 0x40).center().bold(true).line("Stock Book").bold(false).line("Printer test OK").rule()
         p.left().lr("Left", "Right").line().line().line()
         return p.out.toByteArray()

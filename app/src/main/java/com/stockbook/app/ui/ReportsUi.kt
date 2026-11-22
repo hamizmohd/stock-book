@@ -98,14 +98,14 @@ fun ReportScreen(nav: NavController, key: String) {
     // Built again only when the data or the period changes, not on every redraw.
     val reportRange = if (kind.usesPeriod) period.range(from, to) else Period.ALL.range()
     val r = remember(Db.revision, Db.storeId, key, reportRange.first, reportRange.last, Db.settings.language) {
-        buildReport(key, reportRange, if (kind.usesPeriod) period.describe(from, to) else "")
+        buildReport(Db.queries, key, reportRange, if (kind.usesPeriod) period.describe(from, to) else "")
     }
 
     Scaffold(
         topBar = {
             BackBar(t(r.title), { nav.back() }, subtitle = r.subtitle) {
                 IconButton(onClick = {
-                    openFile(ctx, "application/pdf") { reportPdf(ctx, r) }
+                    openFile(ctx, "application/pdf") { reportPdf(Db.queries, ctx, r) }
                 }) { Icon(Icons.Default.PictureAsPdf, "PDF") }
                 MenuButton { close ->
                     DropdownMenuItem(
@@ -113,7 +113,7 @@ fun ReportScreen(nav: NavController, key: String) {
                         leadingIcon = { Icon(Icons.Default.Share, null) },
                         onClick = {
                             close()
-                            shareFile(ctx, "application/pdf") { reportPdf(ctx, r) }
+                            shareFile(ctx, "application/pdf") { reportPdf(Db.queries, ctx, r) }
                         },
                     )
                     DropdownMenuItem(text = { Text(t("Share Excel (CSV)")) }, leadingIcon = {
