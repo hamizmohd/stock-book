@@ -89,22 +89,22 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 | `data/rules/AccessPolicy.kt`, `data/ledger/Totals.kt`, `data/sync/HybridClock.kt`, `data/Paise.kt` | Pure Kotlin: role rules, running totals, the sync clock, exact money |
 | `data/storage/` | Reading and writing the data files: plain, encrypted (while a backup password is set), or in memory for tests |
 | `MainActivity.kt` | Screen routes (navigation) |
-| `ui/Common.kt` | Colours/theme and shared widgets (fields, dialogs, date picker, barcode scanner) |
-| `ui/Home.kt` | Bottom tabs, Stock dashboard, entry type picker, item/entry rows |
-| `ui/Items.kt` | Items list, add/edit item (photo, units, batches, IMEI, sizes/colours, raw materials) |
+| `ui/components/` | Shared widgets by kind: `Theme.kt` (colours, theme), `Bars.kt`, `Cards.kt`, `Fields.kt`, `Dialogs.kt` (dialogs, date picker), `Scanner.kt`, `Rows.kt` |
+| `ui/home/` | Bottom tabs, Stock dashboard, entry type picker, item/entry rows |
+| `ui/items/` | Items list, add/edit item (photo, units, batches, IMEI, sizes/colours, raw materials) |
 | `ui/ItemDetail.kt` | Item page (stock, batches, serials, variants, production), categories, copy items between stores |
 | `ui/Parties.kt` | Parties list, add/edit party, party details, statement, reminders |
 | `ui/Entries.kt` | Entries list tab |
-| `ui/EntryEditor.kt` | Entry editor (sale, purchase, returns, transfer, orders, payments) and the item picker |
+| `ui/entry/` | Entry editor (sale, purchase, returns, transfer, orders, payments) and the item picker |
 | `ui/EntryView.kt` | Bill screen: print, PDF, share, convert order → bill |
-| `ui/Settings.kt` | Settings tab, printer, PIN lock, backup/restore, help |
+| `ui/settings/` | Settings tab, printer, PIN lock, backup/restore, help |
 | `ui/BusinessSettings.kt` | Business & bill settings (logo, signature, design, GST scheme, loyalty) and stores |
 | `ui/ReportsUi.kt` | Reports list, one report, and the table that scrolls sideways when wide |
 | `util/Pdf.kt` | PDF bill and PDF writer, share/open helpers |
 | `util/Reports.kt` | All reports, PDF and CSV export |
 | `util/Format.kt` | Number, money and date formatting, date ranges |
 | `data/Session.kt` | Who is logged in (owner or staff) and what each role may do |
-| `ui/Money.kt` | Cash & Bank screen, Staff & Roles screen, lock screen with staff PINs and fingerprint |
+| `ui/money/` | Cash & Bank screen, Staff & Roles screen, lock screen with staff PINs and fingerprint |
 | `util/Extras.kt` | Low stock notifications, UPI QR code, Excel/CSV item import |
 | `util/Photos.kt` | Item photos (saved in app storage, resized) |
 | `util/ThermalPrinter.kt` | Bluetooth ESC/POS thermal receipt printing (58 / 80 mm) |
@@ -112,7 +112,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 | `util/BankImport.kt` | Bank statement column guessing, dates, amounts and auto-matching |
 | `util/StatementReader.kt` | Reads statements in any format: CSV/TXT, Excel .xlsx and .xls, web .xls, PDF (incl. password) |
 | `util/PdfText.kt` | PDF text extraction (PdfBox for Android) |
-| `ui/Bank.kt` | Bank reconciliation screen: import, column check, match, add missing entries |
+| `ui/bank/` | Bank reconciliation screen: import, column check, match, add missing entries |
 | `util/Exports.kt` | TallyPrime XML (masters + vouchers), NIC e-invoice JSON (schema 1.1), e-way bill bulk JSON, composition (CMP-08) summary |
 | `util/Books.kt`, `ui/Accounts.kt` | Double-entry books: ledgers, trial balance, P&L, balance sheet |
 | `util/Labels.kt` | Barcode label sheets (Code 128, A4 3×8) |
@@ -130,7 +130,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 ## Common edits
 
 - **App name:** `app/src/main/res/values/strings.xml`
-- **Colours:** top of `ui/Common.kt` (`Brand`, `InGreen`, `OutRed`)
+- **Colours:** `ui/components/Theme.kt` (`Brand`, `InGreen`, `OutRed`)
 - **Package / app id:** `namespace` and `applicationId` in `app/build.gradle.kts` (also move the
   source folders to match). Change this before publishing; it can't change afterwards.
 - **Units and GST rates offered:** `DEFAULT_UNITS` and `GST_RATES` in `data/Models.kt`
@@ -157,7 +157,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 - `*RepositoryTest`, `SyncMergerTest`, `ShopJournalTest`, `ShopQueriesTest`, `TotalsTest` – each data class on its own, without the rest of the app (plain JUnit, a few seconds)
 - `StoreAssetsTest` – makes the Play Store screenshots/icon (only with `STORE_ASSETS=1`)
 
-UI conventions: every colour is a named token in `ui/Common.kt`; money on cards uses `AmountText` (shrinks instead of wrapping); counted phrases use `tn()` for correct singular/plural; screens are capped at 720 dp wide on tablets (`ReadableWidth`).
+UI conventions: every colour is a named token in `ui/components/Theme.kt`; money on cards uses `AmountText` (shrinks instead of wrapping); counted phrases use `tn()` for correct singular/plural; screens are capped at 720 dp wide on tablets (`ReadableWidth`).
 
 Code style: `gradlew ktlintCheck` (CI runs it; `gradlew ktlintFormat` fixes most problems). Lines are at most 120 characters.
 

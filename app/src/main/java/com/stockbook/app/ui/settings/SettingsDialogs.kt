@@ -1,0 +1,302 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.stockbook.app.ui
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.Notes
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
+import androidx.navigation.NavController
+import com.stockbook.app.Routes
+import com.stockbook.app.data.*
+import com.stockbook.app.util.*
+import java.io.File
+
+@Composable
+internal fun PrinterDialog(onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    var refresh by remember { mutableIntStateOf(0) }
+    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
+    LaunchedEffect(Unit) { ThermalPrinter.permission?.let { if (!ThermalPrinter.hasPermission(ctx)) perm.launch(it) } }
+    val devices = remember(refresh) { ThermalPrinter.paired(ctx) }
+    val s = Db.settings
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color.White,
+        shape = RoundedCornerShape(20.dp),
+        title = { Text(t("Thermal Printer"), fontWeight = FontWeight.Bold) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    t(
+                        "Pair the printer in your phone's Bluetooth settings first (PIN is often 0000 or 1234), then choose it here.",
+                    ),
+                    fontSize = 13.sp,
+                    color = TextMuted,
+                )
+                if (!ThermalPrinter.hasPermission(ctx)) {
+                    TextButton(onClick = {
+                        ThermalPrinter.permission?.let { perm.launch(it) }
+                    }) { Text(t("Allow Bluetooth access")) }
+                } else if (devices.isEmpty()) {
+                    Text(t("No paired Bluetooth devices found"), color = OutRed, fontSize = 13.sp)
+                }
+                devices.forEach { d ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable {
+                            Db.updateSettings { it.copy(printerAddress = d.address, printerName = d.name) }
+                        }.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(s.printerAddress == d.address, {
+                            Db.updateSettings { it.copy(printerAddress = d.address, printerName = d.name) }
+                        })
+                        Column {
+                            Text(d.name, fontWeight = FontWeight.Medium)
+                            Text(d.address, fontSize = 11.sp, color = TextMuted)
+                        }
+                    }
+                }
+                Text(t("Paper width"), fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = s.printerChars < 48, onClick = {
+                        Db.updateSettings { it.copy(printerChars = 32) }
+                    }, label = { Text(t("58 mm (2 inch)")) })
+                    FilterChip(selected = s.printerChars >= 48, onClick = {
+                        Db.updateSettings { it.copy(printerChars = 48) }
+                    }, label = { Text(t("80 mm (3 inch)")) })
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = s.printerAddress.isNotBlank(), onClick = {
+                toast(ctx, t("Printing test…"))
+                ThermalPrinter.send(Db.queries, ctx, ThermalPrinter.test(Db.queries)) { err ->
+                    toast(
+                        ctx,
+                        err ?: "Test printed",
+                    )
+                }
+            }) { Text(t("Test print")) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Done")) } },
+    )
+}
+
+/** Sets, changes or removes the password that locks backup files. */
+@Composable
+internal fun BackupPasswordDialog(onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val hasKey = Db.settings.backupKey.isNotBlank()
+    var pw by remember { mutableStateOf("") }
+    var again by remember { mutableStateOf("") }
+    val mismatch = again.isNotEmpty() && again != pw
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(t("Backup password")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    t("New backups are locked with this password. Without it they can't be restored, so keep it safe."),
+                    fontSize = 13.sp,
+                )
+                OutlinedTextField(
+                    pw,
+                    { pw = it },
+                    label = { Text(t("Password (at least 6 characters)")) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    again,
+                    { again = it },
+                    label = { Text(t("Type it again")) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    isError = mismatch,
+                )
+                if (mismatch) Text(t("Passwords don't match"), color = OutRed, fontSize = 12.sp)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = pw.length >= BackupCrypto.MIN_PASSWORD && pw == again,
+                onClick = {
+                    Db.updateSettings { it.copy(backupKey = BackupCrypto.newStoredKey(pw)) }
+                    // The data file on this phone is encrypted too, under the same password (see Db.setDataEncryption).
+                    Db.setDataEncryption(true)
+                    toast(ctx, t("Backup password set"))
+                    onDismiss()
+                },
+            ) { Text(t("Save")) }
+        },
+        dismissButton = {
+            Row {
+                if (hasKey) {
+                    TextButton(onClick = {
+                        Db.updateSettings { it.copy(backupKey = "") }
+                        Db.setDataEncryption(false)
+                        toast(ctx, t("Backup password removed"))
+                        onDismiss()
+                    }) { Text(t("Remove password")) }
+                }
+                TextButton(onClick = onDismiss) { Text(t("Cancel")) }
+            }
+        },
+    )
+}
+
+/** Restoring a backup locked with a backup password: asks for it, and says plainly when it is wrong. */
+@Composable
+internal fun LockedRestoreDialog(bytes: ByteArray, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    var pw by remember { mutableStateOf("") }
+    var wrong by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(t("Restore backup?")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(t("All current data on this phone will be replaced by the backup. Take a backup first if unsure."))
+                Text(t("This backup is locked. Type its backup password."), fontWeight = FontWeight.SemiBold)
+                OutlinedTextField(
+                    pw,
+                    {
+                        pw = it
+                        wrong = false
+                    },
+                    label = { Text(t("Backup password")) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    isError = wrong,
+                )
+                if (wrong) Text(t("Wrong backup password"), color = OutRed, fontSize = 12.sp)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = pw.isNotEmpty(), onClick = {
+                runCatching { AutoBackup.restoreAny(Db, bytes, pw) }
+                    .onSuccess {
+                        toast(ctx, t("Data restored"))
+                        onDismiss()
+                    }.onFailure { e ->
+                        if (e is BackupCrypto.WrongPassword) {
+                            wrong = true
+                        } else {
+                            toast(ctx, t("This is not a Stock Book backup file"))
+                            onDismiss()
+                        }
+                    }
+            }) { Text(t("Restore")) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
+    )
+}
+
+@Composable
+internal fun PinSetupDialog(onDismiss: () -> Unit) {
+    val hasPin = Db.settings.pin.isNotEmpty()
+    var pin by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (hasPin) "App Lock" else "Set PIN Lock") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    if (hasPin) {
+                        "Enter a new 4-digit PIN to change it, or remove the lock."
+                    } else {
+                        "The app will ask for this PIN every time it opens."
+                    },
+                )
+                OutlinedTextField(
+                    pin,
+                    {
+                        if (it.length <= 4 && it.all(Char::isDigit)) {
+                            pin = it
+                        }
+                    },
+                    label = { Text(t("New PIN")) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    confirm,
+                    {
+                        if (it.length <= 4 && it.all(Char::isDigit)) {
+                            confirm = it
+                        }
+                    },
+                    label = { Text(t("Confirm PIN")) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = pin.length == 4 && pin == confirm,
+                onClick = {
+                    Db.updateSettings { it.copy(pin = Pins.hash(pin)) }
+                    onDismiss()
+                },
+            ) { Text(t("Save PIN")) }
+        },
+        dismissButton = {
+            Row {
+                if (hasPin && Db.staff.isEmpty()) {
+                    TextButton(onClick = {
+                        Db.updateSettings {
+                            it.copy(
+                                pin = "",
+                                bioUnlock = false,
+                            )
+                        }
+                        onDismiss()
+                    }) { Text(t("Remove lock"), color = OutRed) }
+                }
+                TextButton(onClick = onDismiss) { Text(t("Cancel")) }
+            }
+        },
+    )
+}

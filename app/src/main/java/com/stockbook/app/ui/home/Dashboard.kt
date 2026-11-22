@@ -1,0 +1,389 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.stockbook.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.Receipt
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
+import com.stockbook.app.Routes
+import com.stockbook.app.data.*
+import com.stockbook.app.util.*
+import com.stockbook.app.util.Period
+
+/** Everything the Stock tab shows, added up in one go. */
+internal class Dashboard(
+    val items: List<Item>,
+    val entries: List<Entry>,
+    val stockValue: Double,
+    val saleValue: Double,
+    val inQty: Double,
+    val outQty: Double,
+    val sales: Double,
+    val purchase: Double,
+    val profit: Double,
+    val low: List<Item>,
+    val recent: List<Entry>,
+)
+
+internal fun dashboard(range: LongRange): Dashboard {
+    val items = Db.storeItems()
+    val stock = Db.stockMap()
+    val avg = Db.avgCostMap()
+    val all = Db.storeEntries()
+    val es = all.filter { it.date in range }
+    var inQty = 0.0
+    var outQty = 0.0
+    var sales = 0.0
+    var purchase = 0.0
+    es.forEach { e ->
+        if (e.type.stockSign > 0) {
+            inQty += e.totalQty
+        } else if (e.type.stockSign < 0) {
+            outQty += e.totalQty
+        }
+        when (e.type) {
+            EntryType.SALE -> sales += e.billTotal.rupees()
+            EntryType.SALES_RETURN -> sales -= e.billTotal.rupees()
+            EntryType.PURCHASE -> purchase += e.billTotal.rupees()
+            EntryType.PURCHASE_RETURN -> purchase -= e.billTotal.rupees()
+            else -> {}
+        }
+    }
+    // The 8 newest without sorting every bill.
+    val recent = java.util.PriorityQueue<Entry>(9, compareBy { it.date }).also { q ->
+        all.forEach {
+            q.add(it)
+            if (q.size > 8) {
+                q.poll()
+            }
+        }
+    }
+        .sortedByDescending { it.date }
+    return Dashboard(
+        items, es,
+        stockValue = items.sumOf { (stock[it.id] ?: 0.0) * (avg[it.id] ?: 0.0) },
+        saleValue = items.sumOf {
+            (
+                stock[it.id]
+                    ?: 0.0
+                ) *
+                it.salePrice
+        },
+        inQty = inQty, outQty = outQty, sales = sales, purchase = purchase, profit = Db.profit(es, avg),
+        low = items.filter { isLow(it, stock[it.id] ?: 0.0) }, recent = recent,
+    )
+}
+
+/**
+ * The first thing the owner sees: today's sales and money, on an indigo "ledger page" (faint ruled lines and a
+ * marigold margin rule, like the bahi-khata books shops have always used).
+ */
+@Composable
+internal fun TodayCard(nav: NavController) {
+    val today = Period.TODAY.range()
+    val figures = remember(Db.revision, Db.storeId, today.first) {
+        val todays = Db.entries.filter { it.date in today }
+        val storeToday = todays.filter { it.storeId == Db.storeId }
+        doubleArrayOf(
+            storeToday.filter { it.type == EntryType.SALE }.sumOf { it.billTotal.rupees() } -
+                storeToday.filter { it.type == EntryType.SALES_RETURN }.sumOf { it.billTotal.rupees() },
+            storeToday.count { it.type == EntryType.SALE }.toDouble(),
+            todays.filter { it.type != EntryType.CONTRA && it.cashDelta > Paise.ZERO }.sumOf { it.cashDelta.rupees() },
+            -todays.filter { it.type != EntryType.CONTRA && it.cashDelta < Paise.ZERO }.sumOf { it.cashDelta.rupees() },
+            Db.accounts.filter { it.type == AccountType.CASH }.sumOf { Db.accountBalance(it) },
+        )
+    }
+    val sales = figures[0]
+    val bills = figures[1].toInt()
+    val moneyIn = figures[2]
+    val moneyOut = figures[3]
+    val cash = figures[4]
+    Column(
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(listOf(Brand, BrandDark)))
+            .drawBehind {
+                val rule = 26.dp.toPx()
+                var y = rule
+                while (y < size.height) {
+                    drawLine(Color.White.copy(alpha = .05f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+                    y +=
+                        rule
+                }
+                val margin = 14.dp.toPx()
+                drawLine(Marigold.copy(alpha = .55f), Offset(margin, 0f), Offset(margin, size.height), 2.dp.toPx())
+            }
+            .clickable(enabled = Session.canSeeReports) { nav.navigate(Routes.report("daybook")) }
+            .padding(start = 28.dp, end = 20.dp, top = 18.dp, bottom = 20.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                t("Today") + "  ·  " + System.currentTimeMillis().dateStr().substringBeforeLast(" "),
+                color = Color.White.copy(alpha = .78f),
+                fontSize = 13.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (Session.canSeeReports) {
+                Row(
+                    Modifier.background(
+                        Color.White.copy(alpha = .14f),
+                        CircleShape,
+                    ).padding(start = 12.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(t("Day book"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Icon(Icons.Default.ChevronRight, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(t("Sales today"), color = Color.White.copy(alpha = .78f), fontSize = 13.sp)
+        AmountText(money(sales), fontSize = 34.sp, color = Color.White, fontWeight = FontWeight.ExtraBold)
+        Text(
+            if (bills == 0) t("No bills yet today") else tn(bills, "{0} bill", "{0} bills"),
+            color = Marigold,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        if (Session.canSeeMoney) {
+            Spacer(Modifier.height(16.dp))
+            Row(
+                Modifier.fillMaxWidth().background(
+                    Color.White.copy(alpha = .10f),
+                    RoundedCornerShape(16.dp),
+                ).padding(12.dp),
+            ) {
+                TodayFigure(t("Money in"), money(moneyIn), Color(0xFF8BF0C7), Modifier.weight(1f))
+                TodayFigure(t("Money out"), money(moneyOut), Color(0xFFFFB4B4), Modifier.weight(1f))
+                TodayFigure(t("Cash in hand"), money(cash), Color.White, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TodayFigure(label: String, value: String, color: Color, modifier: Modifier) {
+    Column(modifier.padding(horizontal = 4.dp)) {
+        AmountText(label, color = Color.White.copy(alpha = .72f), fontSize = 12.sp, fontWeight = FontWeight.Normal)
+        AmountText(value, fontSize = 15.sp, color = color)
+    }
+}
+
+internal class QuickAction(
+    val label: String,
+    val icon: ImageVector,
+    val color: Color,
+    val soft: Color,
+    val onClick: () -> Unit,
+)
+
+/** Eight one-tap actions in a 4 × 2 grid: the things a shop does all day. */
+@Composable
+internal fun QuickActions(nav: NavController, openSheet: (String) -> Unit, showItems: () -> Unit) {
+    val ctx = LocalContext.current
+    val scan = rememberScanner { code ->
+        val m = Db.storeItems().firstOrNull { it.barcode == code }
+        if (m != null) nav.navigate(Routes.itemDetail(m.id)) else toast(ctx, t("No item with barcode {0}", code))
+    }
+    fun bill(type: EntryType) = { nav.navigate(Routes.entryEdit(type.name)) }
+    val actions = buildList {
+        if (Session.canCreate(
+                EntryType.SALE,
+            )
+        ) {
+            add(QuickAction(t("Sale"), Icons.Default.PointOfSale, Brand, BrandSoft, bill(EntryType.SALE)))
+        }
+        if (Session.canCreate(
+                EntryType.PURCHASE,
+            )
+        ) {
+            add(
+                QuickAction(t("Purchase"), Icons.Default.LocalShipping, InGreen, InGreenSoft, bill(EntryType.PURCHASE)),
+            )
+        }
+        if (Session.canCreate(
+                EntryType.PAYMENT_IN,
+            )
+        ) {
+            add(QuickAction(t("Payment In"), Icons.Default.Payments, Teal, TealSoft, bill(EntryType.PAYMENT_IN)))
+        }
+        if (Session.canCreate(
+                EntryType.EXPENSE,
+            )
+        ) {
+            add(QuickAction(t("Expense"), Icons.Default.MoneyOff, OutRed, OutRedSoft, bill(EntryType.EXPENSE)))
+        }
+        if (Session.canManageItems) {
+            add(
+                QuickAction(t("Add Item"), Icons.Default.AddBox, Brand, BrandSoft) {
+                    nav.navigate(Routes.itemEdit())
+                },
+            )
+        }
+        add(QuickAction(t("Scan"), Icons.Default.QrCodeScanner, Marigold, MarigoldSoft, scan))
+        add(QuickAction(t("Stock"), Icons.Default.Inventory2, Brand, BrandSoft, showItems))
+        add(QuickAction(t("More"), Icons.Default.GridView, IconMuted, ChipGray) { openSheet("all") })
+    }.take(8)
+    Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 16.dp)) {
+        actions.chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth()) {
+                row.forEach { a ->
+                    Column(
+                        Modifier.weight(
+                            1f,
+                        ).clip(RoundedCornerShape(16.dp)).clickable(onClick = a.onClick).padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            Modifier.size(52.dp).background(a.soft, RoundedCornerShape(18.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(a.icon, null, tint = a.color, modifier = Modifier.size(26.dp))
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            a.label,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Ink,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            lineHeight = 15.sp,
+                        )
+                    }
+                }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+internal class Attention(val text: String, val color: Color, val icon: ImageVector, val onClick: () -> Unit)
+
+/** Low stock, overdue dues and expiring batches in one place; says "All clear" when nothing needs doing. */
+@Composable
+internal fun AttentionCard(nav: NavController, lowCount: Int) {
+    val canSeeMoney = Session.canSeeMoney
+    val overdue = remember(Db.revision, canSeeMoney) {
+        val now = System.currentTimeMillis()
+        if (canSeeMoney) {
+            Db.parties.flatMap { p ->
+                Db.outstandingBills(p).filter { (b, _) -> b.dueDate in 1 until now }
+            }
+        } else {
+            emptyList()
+        }
+    }
+    val expiring = remember(Db.revision, Db.storeId) { Db.expiringBatches(30) }
+    val rows = buildList {
+        if (lowCount > 0) {
+            add(
+                Attention(
+                    tn(lowCount, "{0} item is low on stock", "{0} items are low on stock"),
+                    OutRed,
+                    Icons.Default.Inventory,
+                ) {
+                    nav.navigate(Routes.report("low"))
+                },
+            )
+        }
+        if (overdue.isNotEmpty()) {
+            add(
+                Attention(
+                    tn(
+                        overdue.size,
+                        "{0} bill overdue · {1} to collect",
+                        "{0} bills overdue · {1} to collect",
+                        money(
+                            overdue.sumOf {
+                                it.second
+                            },
+                        ),
+                    ),
+                    Marigold,
+                    Icons.Default.Schedule,
+                ) { nav.navigate(Routes.report("overdue")) },
+            )
+        }
+        if (expiring.isNotEmpty()) {
+            add(
+                Attention(
+                    tn(expiring.size, "{0} batch expires within 30 days", "{0} batches expire within 30 days"),
+                    OutRed,
+                    Icons.Default.EventBusy,
+                ) { nav.navigate(Routes.report("expiry")) },
+            )
+        }
+    }
+    Column(
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().softCard().padding(vertical = 6.dp),
+    ) {
+        Text(
+            t("Needs attention"),
+            fontWeight = FontWeight.Bold,
+            color = Ink,
+            modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 4.dp),
+        )
+        if (rows.isEmpty()) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.CheckCircle, null, tint = InGreen, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(t("All clear. Nothing needs you right now."), color = TextMuted)
+            }
+        }
+        rows.forEach { r ->
+            Row(
+                Modifier.fillMaxWidth().clickable(onClick = r.onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(36.dp).background(r.color.copy(alpha = .12f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(r.icon, null, tint = r.color, modifier = Modifier.size(20.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(r.text, Modifier.weight(1f), color = Ink, fontWeight = FontWeight.Medium)
+                Icon(Icons.Default.ChevronRight, null, tint = IconMuted)
+            }
+        }
+    }
+}

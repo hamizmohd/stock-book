@@ -1,0 +1,355 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.stockbook.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.Receipt
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
+import com.stockbook.app.Routes
+import com.stockbook.app.data.*
+import com.stockbook.app.util.*
+import com.stockbook.app.util.Period
+
+fun isLow(i: Item, stock: Double) = if (i.lowStock > 0) stock <= i.lowStock else stock <= 0
+
+val TYPE_HINTS = mapOf(
+    EntryType.PURCHASE to "Stock bought from a supplier",
+    EntryType.SALES_RETURN to "Customer returned goods to you",
+    EntryType.STOCK_IN to "Add stock without a bill (production, adjustment)",
+    EntryType.SALE to "Sell to a customer and make a bill",
+    EntryType.PURCHASE_RETURN to "Return goods to your supplier",
+    EntryType.STOCK_OUT to "Remove stock (damage, own use, adjustment)",
+    EntryType.TRANSFER_OUT to "Move stock to another store / godown",
+    EntryType.SALES_ORDER to "Order received from a customer (no stock change)",
+    EntryType.PURCHASE_ORDER to "Order placed with a supplier (no stock change)",
+    EntryType.QUOTATION to "Price estimate for a customer",
+    EntryType.DELIVERY_CHALLAN to "Send goods now, make the bill later",
+    EntryType.PAYMENT_IN to "Money received from a party",
+    EntryType.PAYMENT_OUT to "Money paid to a party",
+    EntryType.EXPENSE to "Shop expense: rent, salary, electricity…",
+    EntryType.INCOME to "Money earned outside sales: commission, interest…",
+    EntryType.CONTRA to "Deposit cash in bank, withdraw cash, move between accounts",
+)
+
+@Composable
+fun HomeScreen(nav: NavController) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var sheet by remember { mutableStateOf<String?>(null) }
+    val tabs = listOf(
+        Triple("Stock", Icons.Outlined.Inventory2, Icons.Default.Inventory2),
+        Triple("Items", Icons.Outlined.Category, Icons.Default.Category),
+        Triple("Parties", Icons.Outlined.People, Icons.Default.People),
+        Triple("Entries", Icons.Outlined.Receipt, Icons.Default.Receipt),
+        Triple("Settings", Icons.Outlined.Settings, Icons.Default.Settings),
+    )
+    Scaffold(
+        topBar = {
+            HomeBar(
+                title = {
+                    Column(Modifier.padding(start = 4.dp)) {
+                        // One store: a friendly greeting. Several: the store switcher takes that line (the bar has room for two).
+                        if (Db.stores.size > 1) {
+                            StoreSwitcher { nav.navigate(Routes.STORES) }
+                        } else {
+                            Text(
+                                greeting(),
+                                fontSize = 13.sp,
+                                color = TextMuted,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Text(
+                            Db.settings.businessName.ifBlank {
+                                "Stock Book"
+                            },
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 26.sp,
+                            letterSpacing = (-0.6).sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                },
+                actions = {
+                    if (Session.canSeeReports) {
+                        IconButton(
+                            onClick = { nav.navigate(Routes.REPORTS) },
+                            modifier = Modifier.padding(end = 12.dp).size(46.dp).background(BrandSoft, CircleShape),
+                        ) { Icon(Icons.Default.BarChart, t("Reports"), tint = Brand) }
+                    }
+                },
+            )
+        },
+        bottomBar = {
+            Column {
+                HorizontalDivider(color = Hairline)
+                NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
+                    tabs.forEachIndexed { i, (label, outlined, filled) ->
+                        val sel = tab == i
+                        NavigationBarItem(
+                            selected = sel,
+                            onClick = { tab = i },
+                            icon = { Icon(if (sel) filled else outlined, null) },
+                            // Long words (Tamil, Malayalam…) shrink instead of wrapping to two lines.
+                            label = {
+                                Text(
+                                    t(label),
+                                    fontSize = if (t(label).length > 8) 10.sp else 12.sp,
+                                    fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Brand,
+                                selectedTextColor = Brand,
+                                indicatorColor = BrandSoft,
+                                unselectedIconColor = IconMuted,
+                                unselectedTextColor = IconMuted,
+                            ),
+                        )
+                    }
+                }
+            }
+        },
+        floatingActionButton = {
+            val fab: @Composable (String, ImageVector, () -> Unit) -> Unit = { text, icon, onClick ->
+                ExtendedFloatingActionButton(
+                    onClick = onClick,
+                    // TalkBack reads this even while the button is still growing in and its text isn't shown.
+                    modifier = Modifier.semantics { contentDescription = text },
+                    icon = {
+                        Icon(icon, null)
+                    },
+                    text = { Text(text, fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+                    containerColor = Brand,
+                    contentColor = Color.White,
+                    shape = CircleShape,
+                    elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
+                )
+            }
+            when {
+                tab == 1 && Session.canManageItems -> fab(t("Add Item"), Icons.Default.Add) {
+                    nav.navigate(Routes.itemEdit())
+                }
+
+                tab == 2 && Session.canManageParties -> fab(t("Add Party"), Icons.Default.PersonAdd) {
+                    nav.navigate(Routes.partyEdit())
+                }
+
+                tab == 3 && Session.role != Role.VIEWER -> fab(t("New Entry"), Icons.Default.Add) { sheet = "all" }
+
+                else -> {}
+            }
+        },
+        containerColor = Color.White,
+    ) { pad ->
+        Box(Modifier.padding(pad).fillMaxSize()) {
+            when (tab) {
+                0 -> StockTab(nav, openSheet = { sheet = it }, showEntries = { tab = 3 }, showItems = { tab = 1 })
+                1 -> ItemsTab(nav)
+                2 -> PartiesTab(nav)
+                3 -> EntriesTab(nav)
+                else -> SettingsTab(nav)
+            }
+        }
+    }
+    sheet?.let { mode ->
+        EntryTypeSheet(mode, onDismiss = { sheet = null }) { t ->
+            sheet = null
+            nav.navigate(Routes.entryEdit(type = t.name))
+        }
+    }
+}
+
+@Composable
+fun EntryTypeSheet(mode: String, onDismiss: () -> Unit, onPick: (EntryType) -> Unit) {
+    val groups = listOf(
+        "Stock In" to listOf(EntryType.PURCHASE, EntryType.SALES_RETURN, EntryType.STOCK_IN),
+        "Stock Out" to
+            listOf(
+                EntryType.SALE,
+                EntryType.DELIVERY_CHALLAN,
+                EntryType.PURCHASE_RETURN,
+                EntryType.STOCK_OUT,
+                EntryType.TRANSFER_OUT,
+            ),
+        "Orders & Payments" to
+            listOf(
+                EntryType.SALES_ORDER,
+                EntryType.PURCHASE_ORDER,
+                EntryType.QUOTATION,
+                EntryType.PAYMENT_IN,
+                EntryType.PAYMENT_OUT,
+            ),
+        "Money" to listOf(EntryType.EXPENSE, EntryType.INCOME, EntryType.CONTRA),
+    ).filter { (g, _) ->
+        mode == "all" || (mode == "in" && g == "Stock In") || (mode == "out" && g == "Stock Out") ||
+            (mode == "money" && g == "Money")
+    }
+        .map { (g, ts) -> g to ts.filter { Session.canCreate(it) } }.filter { it.second.isNotEmpty() }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = Color.White,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        dragHandle = {
+            Box(Modifier.padding(top = 10.dp, bottom = 6.dp).size(40.dp, 4.dp).background(HandleGray, CircleShape))
+        },
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            Text(
+                t("What would you like to add?"),
+                fontWeight = FontWeight.Bold,
+                fontSize = 24.sp,
+                letterSpacing = (-0.5).sp,
+                color = Ink,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            )
+            groups.forEach { (g, types) ->
+                Text(
+                    t(g),
+                    color = TextMuted,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp),
+                )
+                types.forEach { t ->
+                    if (t == EntryType.TRANSFER_OUT && Db.stores.size < 2) return@forEach
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onPick(t) }.padding(horizontal = 20.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconChip(typeIcon(t), typeColor(t), size = 46)
+                        Spacer(Modifier.width(16.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                if (t == EntryType.TRANSFER_OUT) t("Transfer to Store") else t.label,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 16.sp,
+                                color = Ink,
+                            )
+                            Text(t(TYPE_HINTS[t] ?: ""), fontSize = 13.sp, color = TextMuted)
+                        }
+                        Icon(Icons.Default.ChevronRight, null, tint = IconMuted)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun EntryRow(e: Entry, showStore: Boolean = false, onClick: () -> Unit) {
+    val who = Db.party(e.partyId)?.name
+        ?: (
+            if (e.type == EntryType.CONTRA) {
+                "${Db.account(e.accountId)?.name ?: ""} → ${Db.account(e.toAccountId)?.name ?: ""}"
+            } else {
+                null
+            }
+            )
+        ?: e.category.ifBlank { null }
+        ?: e.otherStoreId?.let {
+            (if (e.type == EntryType.TRANSFER_OUT) "To " else "From ") +
+                (Db.store(it)?.name ?: "store")
+        }
+        ?: if (e.type == EntryType.SALE) t("Cash Sale") else e.remark.ifBlank { e.type.label }
+    Row(Modifier.listCard(onClick), verticalAlignment = Alignment.CenterVertically) {
+        IconChip(typeIcon(e.type), typeColor(e.type), size = 44)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                who,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.sp,
+                color = Ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            TagBadge(e.type.label, typeColor(e.type))
+            Text(
+                e.numberStr + " · " + e.date.dateStr() +
+                    (if (!e.type.noItems) " · " + tn(e.lines.size, "{0} item", "{0} items") else "") +
+                    (if (showStore) " · ${Db.store(e.storeId)?.name ?: ""}" else ""),
+                fontSize = 12.sp,
+                color = TextMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.widthIn(max = 140.dp), horizontalAlignment = Alignment.End) {
+            AmountText(money(e.amount.rupees()), fontSize = 16.sp, textAlign = TextAlign.End)
+            if (!e.type.noItems) {
+                Text(
+                    t("Qty {0}", e.totalQty.q()),
+                    fontSize = 12.sp,
+                    color = typeColor(e.type),
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+            if (e.due > Paise.of(0.004)) {
+                Text(
+                    t("Due {0}", money(e.due.rupees())),
+                    fontSize = 12.sp,
+                    color = Amber,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+    }
+}
+
+/** "Good morning, Ravi" for the header; the owner's first name only, and just the greeting when none is set. */
+private fun greeting(): String {
+    val h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+    val g = t(
+        when {
+            h < 12 -> "Good morning"
+            h < 17 -> "Good afternoon"
+            else -> "Good evening"
+        },
+    )
+    val first = Db.settings.ownerName.trim().substringBefore(' ')
+    return if (Session.isOwner && first.isNotEmpty()) "$g, $first" else g
+}
