@@ -138,7 +138,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 
 ## Tests
 
-`gradlew testDebugUnitTest` runs 217 tests in `app/src/test` (no phone needed):
+`gradlew testDebugUnitTest` runs 230 tests in `app/src/test` (no phone needed):
 
 - `AppLogicTest` – stock, transfers, challans, GST/IGST, party balances, overdue, cash & bank, profit, batches, every report, CSV import, backup, staff permissions, bank matching, Tally XML balances, e-invoice JSON, Hindi coverage
 - `StatementFormatsTest`, `BankImportTest`, `PdfReadTest` – statement files in every format (samples in `src/test/resources/statements`)
@@ -154,6 +154,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 - `SyncClockTest` – two phones with wrong clocks: a later edit wins whatever the clocks say, the clock survives a restart, equal stamps resolve the same on both phones, large merges stay quick
 - `SyncWireTest` – sync over a real socket: wrong code refused and locked out, right code syncs, zip bomb rejected
 - `RegressionTest` – one test per bug fixed in the code review: bank lines of deleted bills, restoring transfers and challan bills, statement amounts, long names on receipts, bills saved during a sync, duplicate bill numbers across phones, storage-full warning and recovery, sync traffic unreadable and tamper-proof on the Wi-Fi
+- `*RepositoryTest`, `SyncMergerTest`, `ShopJournalTest`, `ShopQueriesTest`, `TotalsTest` – each data class on its own, without the rest of the app (plain JUnit, a few seconds)
 - `StoreAssetsTest` – makes the Play Store screenshots/icon (only with `STORE_ASSETS=1`)
 
 UI conventions: every colour is a named token in `ui/Common.kt`; money on cards uses `AmountText` (shrinks instead of wrapping); counted phrases use `tn()` for correct singular/plural; screens are capped at 720 dp wide on tablets (`ReadableWidth`).

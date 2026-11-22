@@ -52,6 +52,8 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Tests (A12): `SyncMergerTest`, `ShopJournalTest` and `ShopQueriesTest` test the merge, the journal writer and the
+  cached lookups on their own (plain JUnit, no Db, no Robolectric); 230 tests in all.
 - Architecture (A5, rest): the sync merge moved to `SyncMerger`, saving to `ShopJournal`, reading the files to
   `ShopFileReader`, and lookups and cached totals to `ShopQueries`; Db is down from 1,363 to about 740 lines of
   start-up code and delegates. Nothing in `util/` or `BillRules` calls Db any more: reports, PDFs, exports, printing
