@@ -1,0 +1,290 @@
+package com.stockbook.app.data.ledger
+
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import com.stockbook.app.data.Account
+import com.stockbook.app.data.Category
+import com.stockbook.app.data.Entry
+import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.Item
+import com.stockbook.app.data.Paise
+import com.stockbook.app.data.Party
+import com.stockbook.app.data.ShopState
+import com.stockbook.app.data.Store
+import com.stockbook.app.data.sumOfPaise
+import com.stockbook.app.data.toPaise
+
+/**
+ * Read-only questions about the shop: records by id, bills grouped by store, party and item, and the totals
+ * (stock, batches, serials, balances, average cost, points), each worked out once per data revision
+ * ([revision] moves on every change). [storeId] is the store the app is showing.
+ */
+class ShopQueries(private val state: ShopState, private val revision: () -> Int, private val storeId: () -> String) {
+    // ---------- cached totals ----------
+
+    /** A value computed once per data revision. */
+    private class Memo<T>(val f: () -> T) {
+        private var at = -1
+        private var value: Any? = null
+
+        @Suppress("UNCHECKED_CAST")
+        fun get(rev: Int): T {
+            if (at != rev) {
+                value = f()
+                at = rev
+            }
+            return value as T
+        }
+    }
+
+    // Bills grouped by store, party and item. Walking every bill for each party or item made screens freeze
+    // with a year of data (300 parties × 36,000 bills on the home screen alone); one walk per change is enough.
+    private val byStoreMemo = Memo { state.entries.groupBy { it.storeId } }
+    private val byPartyMemo = Memo {
+        val m = HashMap<String, ArrayList<Entry>>()
+        state.entries.forEach { e -> e.partyId?.let { m.getOrPut(it) { ArrayList() }.add(e) } }
+        m as Map<String, List<Entry>>
+    }
+    private val byItemMemo = Memo {
+        val m = HashMap<String, ArrayList<Entry>>()
+        state.entries.forEach { e ->
+            var last: String? = null
+            e.lines.forEach { l ->
+                if (l.itemId != last) {
+                    val list = m.getOrPut(l.itemId) { ArrayList() }
+                    if (list.lastOrNull() !== e) {
+                        list.add(e)
+                    }
+                    last = l.itemId
+                }
+            }
+        }
+        m as Map<String, List<Entry>>
+    }
+
+    /** Price for [item] on a sale to [party]: party's price list, then wholesale price, then sale price. */
+    fun salePriceFor(item: Item, party: Party?): Double {
+        party?.priceListId?.let { pl ->
+            state.priceLists.firstOrNull { it.id == pl }?.prices?.get(item.id)?.let {
+                if (it > 0) {
+                    return it
+                }
+            }
+        }
+        return if (party?.wholesale == true && item.wholesalePrice > 0) item.wholesalePrice else item.salePrice
+    }
+
+    // ---------- credit limit & loyalty ----------
+
+    /** How far a new due amount would take the party over its credit limit (0 = within limit or no limit). */
+    fun overCreditLimit(p: Party?, extraDue: Double): Double {
+        if (p == null || p.creditLimit.v <= 0) return 0.0
+        return (partyBalance(p) + extraDue - p.creditLimit.rupees()).coerceAtLeast(0.0)
+    }
+
+    private val pointsMemo = Memo { Totals.points(state.entries, state.settings.pointsPer100) }
+
+    /** Loyalty points a customer has (whole points). [except] leaves out one bill (when editing it). */
+    fun points(p: Party?, except: Entry? = null): Double {
+        if (p == null || !state.settings.loyalty) return 0.0
+        var v = pointsMemo.get(revision())[p.id] ?: 0.0
+        if (except != null && except.partyId == p.id) {
+            v -= Totals.pointsEarned(except, state.settings.pointsPer100)
+            v += except.pointsUsed
+        }
+        return kotlin.math.floor(v + 1e-9).coerceAtLeast(0.0)
+    }
+
+    // ---------- serial numbers ----------
+
+    private val serialMemo = Memo { Totals.serials(state.entries) }
+
+    /** Serial numbers / IMEIs of an item that are in stock. */
+    fun serialsInStock(itemId: String): Set<String> = serialMemo.get(revision())[itemId] ?: emptySet()
+
+    /** Bills that mention a serial number / IMEI (warranty lookups). */
+    fun findSerial(q: String): List<Entry> {
+        val k = q.trim()
+        if (k.length < 3) return emptyList()
+        return state.entries.filter { e ->
+            e.lines.any { l -> l.serialList.any { it.contains(k, true) } }
+        }.sortedByDescending { it.date }
+    }
+
+    // ---------- reorder ----------
+
+    data class Reorder(
+        val item: Item,
+        val stock: Double,
+        val soldPerDay: Double,
+        val daysLeft: Double,
+        val suggest: Double,
+    )
+
+    /** Items that will run out soon, from the last [days] days of sales; suggests enough for [cover] days. */
+    fun reorderList(days: Int = 30, cover: Int = 30): List<Reorder> {
+        val since = System.currentTimeMillis() - days * 86_400_000L
+        val sold = HashMap<String, Double>()
+        state.entries.filter { it.date >= since && it.storeId == storeId() }.forEach { e ->
+            val sg = when (e.type) {
+                EntryType.SALE, EntryType.STOCK_OUT, EntryType.DELIVERY_CHALLAN -> 1.0
+                EntryType.SALES_RETURN -> -1.0
+                else -> 0.0
+            }
+            if (sg != 0.0) e.lines.forEach { sold[it.itemId] = (sold[it.itemId] ?: 0.0) + sg * it.qty }
+        }
+        val st = stockMap()
+        return storeItems().mapNotNull { i ->
+            val perDay = ((sold[i.id] ?: 0.0) / days).coerceAtLeast(0.0)
+            val stock = st[i.id] ?: 0.0
+            val need = maxOf(perDay * cover, i.lowStock * 2) - stock
+            val daysLeft = if (perDay > 0) stock / perDay else Double.MAX_VALUE
+            if (need > 0.0001 && (daysLeft < 14 || stock <= i.lowStock)) {
+                Reorder(i, stock, perDay, daysLeft, kotlin.math.ceil(need))
+            } else {
+                null
+            }
+        }.sortedBy { it.daysLeft }
+    }
+
+    // ---------- queries ----------
+
+    /**
+     * Finds a record by id without walking the whole list. Lists and reports ask for the item or party of every row,
+     * so with thousands of bills a walk per row made screens slow. The positions are rebuilt when the data changes;
+     * every hit is checked against the list itself and a miss falls back to a walk, so an answer is never stale.
+     */
+    private class Index<T>(private val list: SnapshotStateList<T>, private val idOf: (T) -> String) {
+        private var at = -1
+        private var size = -1
+        private var pos = HashMap<String, Int>()
+
+        @Synchronized fun get(id: String?, rev: Int): T? {
+            if (id.isNullOrEmpty()) return null
+            if (at != rev || size != list.size) {
+                val m = HashMap<String, Int>(list.size * 2)
+                list.forEachIndexed { i, v -> m.putIfAbsent(idOf(v), i) }
+                pos = m
+                at = rev
+                size = list.size
+            }
+            pos[id]?.let { i -> list.getOrNull(i)?.takeIf { idOf(it) == id }?.let { return it } }
+            return list.firstOrNull { idOf(it) == id }
+        }
+    }
+
+    private val itemIndex = Index(state.items) { it.id }
+    private val partyIndex = Index(state.parties) { it.id }
+    private val entryIndex = Index(state.entries) { it.id }
+    private val categoryIndex = Index(state.categories) { it.id }
+
+    fun item(id: String?): Item? = itemIndex.get(id, revision())
+    fun party(id: String?): Party? = partyIndex.get(id, revision())
+    fun entry(id: String?): Entry? = entryIndex.get(id, revision())
+    fun store(id: String?): Store? = state.stores.firstOrNull { it.id == id }
+    fun category(id: String?): Category? = categoryIndex.get(id, revision())
+
+    private val stockMemo = Memo { Totals.stock(state.items, state.entries) }
+
+    /** Current stock for every item (primary units). Cached until the next change. */
+    fun stockMap(): Map<String, Double> = stockMemo.get(revision())
+
+    fun stockOf(itemId: String): Double = stockMap()[itemId] ?: 0.0
+
+    private val batchMemo = Memo { Totals.batches(state.items, state.entries) }
+
+    /** Batch-wise stock of an item, earliest expiry first (FEFO). Batches without expiry come last. */
+    fun batches(item: Item): List<Batch> = batchMemo.get(revision())[item.id] ?: emptyList()
+
+    /** Batches in stock in the current store that expire before now + [days] (expired ones included). */
+    fun expiringBatches(days: Int): List<Pair<Item, Batch>> {
+        val limit = System.currentTimeMillis() + days * 86_400_000L
+        return storeItems().filter { it.trackBatch }.flatMap { i ->
+            batches(i).filter { it.qty > 0.0001 && it.expiry in 1..limit }.map { i to it }
+        }.sortedBy { it.second.expiry }
+    }
+
+    fun partyBalance(p: Party): Double = partyBalances()[p.id] ?: p.openingBalance.rupees()
+
+    // Added up in whole paise; see Totals.partyBalances.
+    private val partyMemo = Memo { Totals.partyBalances(state.parties, state.entries) }
+
+    fun partyBalances(): Map<String, Double> = partyMemo.get(revision())
+
+    private val avgMemo = Memo { Totals.averageCost(state.items, state.entries) }
+
+    /** Weighted average purchase cost per primary unit (opening stock valued at purchase price). */
+    fun avgCostMap(): Map<String, Double> = avgMemo.get(revision())
+
+    /** Gross profit on sales (minus sales returns) using average purchase cost. */
+    // Cost at average price is not a whole-paise amount, so the total is rounded to paise once at the end.
+    fun profit(list: List<Entry>, avg: Map<String, Double> = avgCostMap()): Double = toPaise(
+        list.sumOf { e ->
+            val sign = when (e.type) {
+                EntryType.SALE -> 1.0
+                EntryType.SALES_RETURN -> -1.0
+                else -> 0.0
+            }
+            if (sign ==
+                0.0
+            ) {
+                0.0
+            } else {
+                sign *
+                    (e.lines.sumOf { l -> l.amount.rupees() - (avg[l.itemId] ?: 0.0) * l.qty } - e.discount.rupees())
+            }
+        },
+    ) / 100.0
+
+    /** Net profit = gross profit + other income - expenses. */
+    fun netProfit(list: List<Entry>, avg: Map<String, Double> = avgCostMap()): Double = (
+        Paise.of(profit(list, avg)) + list.filter { it.type == EntryType.INCOME }.sumOfPaise { it.paid } -
+            list.filter { it.type == EntryType.EXPENSE }.sumOfPaise { it.paid }
+        ).rupees()
+
+    fun account(id: String?): Account? = state.accounts.firstOrNull { it.id == id }
+
+    /** Movement of one entry for one account (+ in, - out). */
+    fun accountDelta(e: Entry, accountId: String): Double = when {
+        e.type == EntryType.CONTRA && e.accountId == accountId -> -e.paid.rupees()
+        e.type == EntryType.CONTRA && e.toAccountId == accountId -> e.paid.rupees()
+        e.type != EntryType.CONTRA && e.accountId == accountId -> e.cashDelta.rupees()
+        else -> 0.0
+    }
+
+    private val accountMemo = Memo { Totals.accountBalances(state.accounts, state.entries) }
+
+    fun accountBalance(a: Account): Double = accountMemo.get(revision())[a.id] ?: a.openingBalance.rupees()
+
+    /**
+     * Bills of a party that are still unpaid, newest payments settling the oldest bills first.
+     * Returns pairs of (bill, amount still outstanding).
+     */
+    fun outstandingBills(p: Party): List<Pair<Entry, Double>> =
+        Totals.outstandingBills(partyBalance(p), partyEntries(p.id))
+
+    fun isInterState(p: Party?): Boolean = p != null && p.state.isNotBlank() && state.settings.state.isNotBlank() &&
+        !p.state.equals(state.settings.state, true)
+
+    fun storeItems(): List<Item> = state.items.filter { it.storeId == storeId() }
+
+    fun storeEntries(): List<Entry> = byStoreMemo.get(revision())[storeId()] ?: emptyList()
+
+    fun partyEntries(partyId: String): List<Entry> = byPartyMemo.get(revision())[partyId] ?: emptyList()
+
+    fun itemEntries(itemId: String): List<Entry> = byItemMemo.get(revision())[itemId] ?: emptyList()
+
+    /**
+     * Adds up stock, balances and the grouped bill lists once, before the first screen is drawn. With a year of
+     * bills this takes a few seconds: the app start calls it on a background thread so the loading spinner keeps
+     * turning instead of the screen freezing.
+     */
+    fun warmUp() {
+        stockMap()
+        avgCostMap()
+        partyBalances()
+        accountMemo.get(revision())
+        pointsMemo.get(revision())
+        byStoreMemo.get(revision())
+        byPartyMemo.get(revision())
+    }
+}
