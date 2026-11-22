@@ -381,11 +381,11 @@ object EInvoice {
         var ig = 0.0
         e.lines.forEachIndexed { i, l ->
             val item = Db.item(l.itemId)
-            val tot = r2(l.gross)
-            val disc = r2(l.gross - l.amount)
-            val ass = r2(l.amount)
-            val igst = if (e.igst) r2(l.tax) else 0.0
-            val half = if (e.igst) 0.0 else r2(l.tax / 2)
+            val tot = r2(l.gross.rupees())
+            val disc = r2(l.gross.rupees() - l.amount.rupees())
+            val ass = r2(l.amount.rupees())
+            val igst = if (e.igst) r2(l.tax.rupees()) else 0.0
+            val half = if (e.igst) 0.0 else r2(l.tax.rupees() / 2)
             ig += igst
             cg += half
             sg += half
@@ -397,8 +397,11 @@ object EInvoice {
                     .put(
                         "IgstAmt",
                         igst,
-                    ).put("CgstAmt", half).put("SgstAmt", half).put("CesRt", l.cess).put("CesAmt", r2(l.cessAmt))
-                    .put("TotItemVal", r2(ass + igst + half * 2 + r2(l.cessAmt))),
+                    ).put(
+                        "CgstAmt",
+                        half,
+                    ).put("SgstAmt", half).put("CesRt", l.cess).put("CesAmt", r2(l.cessAmt.rupees()))
+                    .put("TotItemVal", r2(ass + igst + half * 2 + r2(l.cessAmt.rupees()))),
             )
         }
         return JSONObject()
@@ -517,7 +520,7 @@ object EWayBill {
                         "hsnCode",
                         item?.hsn?.toLongOrNull() ?: 0,
                     ).put("quantity", r2(l.qty)).put("qtyUnit", EInvoice.uqc(l.unit))
-                    .put("taxableAmount", r2(l.amount))
+                    .put("taxableAmount", r2(l.amount.rupees()))
                     .put("sgstRate", if (e.igst) 0.0 else l.gst / 2).put("cgstRate", if (e.igst) 0.0 else l.gst / 2)
                     .put("igstRate", if (e.igst) l.gst else 0.0).put("cessRate", l.cess).put("cessNonAdvol", 0),
             )

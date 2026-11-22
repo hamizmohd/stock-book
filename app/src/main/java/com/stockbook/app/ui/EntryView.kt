@@ -395,8 +395,8 @@ private fun BillLineRow(l: EntryLine, onClick: () -> Unit) {
     val details = buildList {
         add("${l.qty.q()} ${l.unit} × ${money(l.price)}")
         if (l.discPct > 0) add(t("Discount") + " ${l.discPct.q()}%")
-        if (l.gst > 0) add("GST ${l.gst.q()}% ${money(l.tax)}")
-        if (l.cess > 0) add(t("{0}% cess", l.cess.q()) + " ${money(l.cessAmt)}")
+        if (l.gst > 0) add("GST ${l.gst.q()}% ${money(l.tax.rupees())}")
+        if (l.cess > 0) add(t("{0}% cess", l.cess.q()) + " ${money(l.cessAmt.rupees())}")
         if (l.batch.isNotBlank()) {
             add(t("Batch {0}", l.batch) + if (l.expiry > 0) " · " + t("Exp {0}", l.expiry.dateStr()) else "")
         }
@@ -406,7 +406,11 @@ private fun BillLineRow(l: EntryLine, onClick: () -> Unit) {
         Row(verticalAlignment = Alignment.Top) {
             Text(l.name, Modifier.weight(1f), fontWeight = FontWeight.Medium, color = Ink)
             Spacer(Modifier.width(12.dp))
-            Text(money(l.amount + l.tax + l.cessAmt), fontWeight = FontWeight.SemiBold, color = Ink)
+            Text(
+                money(l.amount.rupees() + l.tax.rupees() + l.cessAmt.rupees()),
+                fontWeight = FontWeight.SemiBold,
+                color = Ink,
+            )
         }
         Text(details.joinToString("  ·  "), fontSize = 12.sp, color = TextMuted, lineHeight = 17.sp)
     }

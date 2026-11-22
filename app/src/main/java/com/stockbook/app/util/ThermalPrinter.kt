@@ -171,7 +171,7 @@ object ThermalPrinter {
                 p.lr(
                     "  ${l.qty.q()} ${l.unit} x ${amt(l.price)}" + (if (l.discPct > 0) " -${l.discPct.q()}%" else "") +
                         (if (l.gst > 0) " +${l.gst.q()}%" else ""),
-                    amt(l.amount + l.tax),
+                    amt(l.amount.rupees() + l.tax.rupees()),
                 )
             }
             p.rule()

@@ -52,6 +52,7 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Money (T6, step 5a): each bill line's amount, gross, GST and cess are `Paise`; a bill adds its lines in whole paise.
 - Money (T6, step 4): bank statement amounts and running balances are `Paise`.
 - Money (T6, step 3): party opening balances, credit limits and account opening balances are `Paise`, and the trial
   balance adds each ledger up in whole paise, so books show exact amounts (no 190989.44000000015). Files keep the

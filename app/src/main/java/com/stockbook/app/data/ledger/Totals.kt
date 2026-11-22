@@ -91,7 +91,7 @@ object Totals {
             if (e.type == EntryType.PURCHASE) {
                 e.lines.forEach { l ->
                     qty[l.itemId] = (qty[l.itemId] ?: 0.0) + l.qty
-                    value[l.itemId] = (value[l.itemId] ?: 0.0) + l.amount
+                    value[l.itemId] = (value[l.itemId] ?: 0.0) + l.amount.rupees()
                 }
             }
         }

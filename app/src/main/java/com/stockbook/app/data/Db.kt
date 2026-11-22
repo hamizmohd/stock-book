@@ -1319,7 +1319,14 @@ object Db {
             EntryType.SALES_RETURN -> -1.0
             else -> 0.0
         }
-        if (sign == 0.0) 0.0 else sign * (e.lines.sumOf { l -> l.amount - (avg[l.itemId] ?: 0.0) * l.qty } - e.discount)
+        if (sign ==
+            0.0
+        ) {
+            0.0
+        } else {
+            sign *
+                (e.lines.sumOf { l -> l.amount.rupees() - (avg[l.itemId] ?: 0.0) * l.qty } - e.discount)
+        }
     }
 
     /** Net profit = gross profit + other income - expenses. */

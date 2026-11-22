@@ -143,7 +143,7 @@ class EntryRepository(
                 EntryLine(r.id, r.name, b.qty * qty, avg[r.id] ?: r.purchasePrice, 0.0, r.unit)
             }
         }
-        val cost = raw.sumOf { it.amount } / qty
+        val cost = raw.sumOf { it.amount.rupees() } / qty
         val note = if (remark.isNotBlank()) " · $remark" else ""
         val outE = Entry(
             type = EntryType.STOCK_OUT,
