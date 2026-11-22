@@ -104,7 +104,7 @@ class RulesAndRolesTest {
         Db.saveStore(Store(name = "X"))
         Db.deleteStore(Db.storeId)
         Db.savePriceList(PriceList(name = "X"))
-        Db.addBankLines(listOf(BankLine(accountId = BANK_ACCOUNT, date = 1, amount = 5.0)))
+        Db.addBankLines(listOf(BankLine(accountId = BANK_ACCOUNT, date = 1, amount = Paise.of(5.0))))
         assertNull(Db.produce(rice.copy(bom = listOf(BomLine(rice.id, 1.0))), 1.0))
         assertEquals(0, Db.copyItems(listOf(rice.id), "elsewhere"))
 

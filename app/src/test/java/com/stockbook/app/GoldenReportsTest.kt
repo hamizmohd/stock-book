@@ -213,7 +213,7 @@ class GoldenReportsTest {
                 date = e.date,
                 desc = "UPI ${e.numberStr}",
                 ref = "REF$k",
-                amount = e.type.cashSign * e.paid,
+                amount = Paise.of(e.type.cashSign * e.paid),
             )
         } + (1..6).map { k ->
             BankLine(
@@ -222,7 +222,7 @@ class GoldenReportsTest {
                 date = yearStart + k * 40 * day,
                 desc = "Charges $k",
                 ref = "CHG$k",
-                amount = -(k * 11.5),
+                amount = Paise.of(-(k * 11.5)),
             )
         }
         Db.addBankLines(lines)

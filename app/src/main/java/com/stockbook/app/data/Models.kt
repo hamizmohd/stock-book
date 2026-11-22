@@ -139,9 +139,9 @@ data class BankLine(
     val date: Long = 0,
     val desc: String = "",
     val ref: String = "",
-    val amount: Double = 0.0,
+    val amount: Paise = Paise.ZERO,
     /** Running balance printed on the statement, if the statement has one. */
-    val balance: Double? = null,
+    val balance: Paise? = null,
     val entryId: String? = null,
     val ignored: Boolean = false,
     /** Matched automatically (true) or by the user (false). */
@@ -153,12 +153,12 @@ data class BankLine(
     /** Same transaction imported twice (overlapping statements) has the same key. */
     val dupKey: String get() = "$accountId|$date|${"%.2f".format(
         Locale.US,
-        amount,
+        amount.rupees(),
     )}|${desc.trim().lowercase()}|${ref.trim()}"
 
     fun toJson(): JSONObject =
         JSONObject().put("id", id).put("accountId", accountId).put("date", date).put("desc", desc)
-            .put("ref", ref).put("amount", amount).put("balance", balance ?: JSONObject.NULL).put(
+            .put("ref", ref).put("amount", amount.rupees()).put("balance", balance?.rupees() ?: JSONObject.NULL).put(
                 "entryId",
                 entryId ?: "",
             )
@@ -167,7 +167,7 @@ data class BankLine(
     companion object {
         fun from(o: JSONObject) = BankLine(
             o.getString("id"), o.optString("accountId"), o.optLong("date"), o.optString("desc"), o.optString("ref"),
-            o.optDouble("amount", 0.0), if (o.isNull("balance")) null else o.optDouble("balance"),
+            Paise.of(o.optDouble("amount", 0.0)), if (o.isNull("balance")) null else Paise.of(o.optDouble("balance")),
             o.optString("entryId").ifBlank {
                 null
             },

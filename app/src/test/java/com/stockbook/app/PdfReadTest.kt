@@ -25,7 +25,7 @@ class PdfReadTest {
         assertTrue("got $r", r is StatementReader.Result.Ok)
         val p = (r as StatementReader.Result.Ok).parsed
         val (ls, _) = BankImport.toLines(p, BankImport.guess(p.headers), "bank")
-        assertEquals(listOf(5000.0, -15000.0, 215.0, -2000.0), ls.map { it.amount })
+        assertEquals(listOf(5000.0, -15000.0, 215.0, -2000.0), ls.map { it.amount.rupees() })
     }
 
     @Test fun lockedPdfAsksForPasswordThenOpens() {

@@ -16,7 +16,7 @@ class BankImportTest {
         val p = assertNotNullP(BankImport.parse(csv))
         val m = BankImport.guess(p.headers)
         val (lines, _) = BankImport.toLines(p, m, "bank")
-        return lines.map { Triple(d(it.date), it.desc, it.amount) }
+        return lines.map { Triple(d(it.date), it.desc, it.amount.rupees()) }
     }
     private fun <T> assertNotNullP(v: T?): T {
         assertNotNull("header row not found", v)

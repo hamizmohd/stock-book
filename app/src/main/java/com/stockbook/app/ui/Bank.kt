@@ -108,7 +108,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
             e.id !in reconciled && e.date in (startOfDay(from)..endOfDay(to)) && Db.accountDelta(e, accountId) != 0.0
         }.sortedByDescending { it.date }
     }
-    val bankBalance = lines.filter { it.balance != null }.maxByOrNull { it.date }?.balance
+    val bankBalance = lines.filter { it.balance != null }.maxByOrNull { it.date }?.balance?.rupees()
     val bookBalance = Db.accountBalance(account)
 
     fun share() {
@@ -120,8 +120,8 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                     it.date.dateStr(),
                     it.ref,
                     "In bank, not in books: ${it.desc}",
-                    if (it.amount > 0) "+" else "-",
-                    inr(abs(it.amount)),
+                    if (it.amount.isPositive) "+" else "-",
+                    inr(it.amount.abs().rupees()),
                 )
         }
         booksOnly.forEach {
@@ -133,7 +133,8 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                 inr(abs(Db.accountDelta(it, accountId))),
             )
         }
-        val adjusted = bookBalance + toCheck.sumOf { it.amount } - booksOnly.sumOf { Db.accountDelta(it, accountId) }
+        val adjusted =
+            bookBalance + toCheck.sumOf { it.amount.rupees() } - booksOnly.sumOf { Db.accountDelta(it, accountId) }
         val r = Report(
             "Bank Reconciliation – ${account.name}",
             "Statement ${from.dateStr()} to ${to.dateStr()}  •  ${matched.size} matched",
@@ -368,8 +369,8 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                 Column {
                     Text(
                         t(
-                            if (l.amount > 0) "Money in {0} on {1}" else "Money out {0} on {1}",
-                            moneyAbs(l.amount),
+                            if (l.amount.isPositive) "Money in {0} on {1}" else "Money out {0} on {1}",
+                            moneyAbs(l.amount.rupees()),
                             l.date.dateStr(),
                         ),
                         color = TextMuted,
@@ -396,7 +397,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                                 Text(
                                     if (t == EntryType.CONTRA) {
                                         (
-                                            if (l.amount > 0) {
+                                            if (l.amount.isPositive) {
                                                 "Cash deposited / transfer in"
                                             } else {
                                                 "Cash withdrawn / transfer out"
@@ -460,14 +461,14 @@ private fun LineHeader(l: BankLine, modifier: Modifier, trailing: @Composable ()
         Column(horizontalAlignment = Alignment.End) {
             Text(
                 (
-                    if (l.amount > 0) {
+                    if (l.amount.isPositive) {
                         "+ "
                     } else {
                         "- "
                     }
-                    ) + moneyAbs(l.amount),
+                    ) + moneyAbs(l.amount.rupees()),
                 fontWeight = FontWeight.Bold,
-                color = if (l.amount > 0) InGreen else OutRed,
+                color = if (l.amount.isPositive) InGreen else OutRed,
             )
             trailing()
         }
@@ -602,14 +603,14 @@ private fun MappingDialog(p: BankImport.Parsed, account: Account, onDismiss: () 
                         )
                         Text(
                             (
-                                if (l.amount > 0) {
+                                if (l.amount.isPositive) {
                                     "+"
                                 } else {
                                     ""
                                 }
-                                ) + inr(l.amount),
+                                ) + inr(l.amount.rupees()),
                             fontSize = 12.sp,
-                            color = if (l.amount > 0) InGreen else OutRed,
+                            color = if (l.amount.isPositive) InGreen else OutRed,
                         )
                     }
                 }

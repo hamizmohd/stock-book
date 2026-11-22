@@ -4,6 +4,7 @@ import com.stockbook.app.data.BankLine
 import com.stockbook.app.data.Db
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.Paise
 import org.json.JSONObject
 import java.text.ParsePosition
 import java.text.SimpleDateFormat
@@ -245,8 +246,8 @@ object BankImport {
                     date = date,
                     desc = c(m.desc).replace(Regex("\\s+"), " "),
                     ref = c(m.ref),
-                    amount = Math.round(amt * 100) / 100.0,
-                    balance = parseAmount(c(m.balance)),
+                    amount = Paise(Math.round(amt * 100)),
+                    balance = parseAmount(c(m.balance))?.let { Paise.of(it) },
                 )
             }
         }
@@ -259,7 +260,7 @@ object BankImport {
 
     /** Book entries that could be this bank line: same account, same amount, within 7 days, not already reconciled. */
     fun candidates(line: BankLine, taken: Set<String> = Db.reconciledIds()): List<Entry> = Db.entries.filter { e ->
-        e.id !in taken && abs(Db.accountDelta(e, line.accountId) - line.amount) < 0.01 &&
+        e.id !in taken && abs(Db.accountDelta(e, line.accountId) - line.amount.rupees()) < 0.01 &&
             abs(e.date - line.date) <= 7 * DAY
     }.sortedWith(compareBy<Entry>({ if (nameInDesc(it, line)) 0 else 1 }, { abs(it.date - line.date) }))
 
@@ -317,7 +318,7 @@ object BankImport {
         Db.parties.map { it to nameScore(it.name, desc) }.filter { it.second > 0 }.maxByOrNull { it.second }?.first?.id
 
     /** Entry types offered for an unmatched line: money in or money out. */
-    fun typesFor(l: BankLine): List<EntryType> = if (l.amount > 0) {
+    fun typesFor(l: BankLine): List<EntryType> = if (l.amount.isPositive) {
         listOf(EntryType.PAYMENT_IN, EntryType.INCOME, EntryType.CONTRA, EntryType.SALE)
     } else {
         listOf(EntryType.PAYMENT_OUT, EntryType.EXPENSE, EntryType.CONTRA, EntryType.PURCHASE)
