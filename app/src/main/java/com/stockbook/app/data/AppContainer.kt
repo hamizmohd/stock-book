@@ -1,0 +1,108 @@
+package com.stockbook.app.data
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import com.stockbook.app.data.ledger.ShopQueries
+import com.stockbook.app.data.repo.AccountRepository
+import com.stockbook.app.data.repo.AuditRepository
+import com.stockbook.app.data.repo.BankRepository
+import com.stockbook.app.data.repo.EntryRepository
+import com.stockbook.app.data.repo.ItemRepository
+import com.stockbook.app.data.repo.PartyRepository
+import com.stockbook.app.data.repo.SettingsRepository
+import com.stockbook.app.data.repo.StaffRepository
+import com.stockbook.app.data.rules.AccessPolicy
+import com.stockbook.app.data.storage.BackupHost
+import com.stockbook.app.data.storage.ShopStorage
+import com.stockbook.app.data.sync.SyncHost
+import com.stockbook.app.util.AutoBackup
+import com.stockbook.app.util.DeviceKey
+import com.stockbook.app.util.KeystoreDeviceKey
+import com.stockbook.app.util.Sync
+import java.io.File
+
+/**
+ * Everything the app is made of, created once at start-up ([com.stockbook.app.StockBookApp]) and handed to the
+ * screens: the read-only view of the shop, the repositories, the role checks, sync and backups, and loading the data.
+ *
+ * The shop's state, its storage and the repositories are still built inside [Db] (which the existing screens and
+ * tests call); the container hands out those same objects, so new code (the ViewModels of A7) takes them from here
+ * instead of calling Db. When Db goes (A8) they are built here.
+ */
+class AppContainer(
+    private val app: Context,
+    /** This phone's own key (Android Keystore), which locks the data file's key while a backup password is set. */
+    val deviceKey: DeviceKey = KeystoreDeviceKey(),
+) {
+    val shop: ShopQueries get() = Db.queries
+    val settings: SettingsRepository get() = Db.settingsRepo
+    val items: ItemRepository get() = Db.itemsRepo
+    val parties: PartyRepository get() = Db.partiesRepo
+    val entries: EntryRepository get() = Db.entriesRepo
+    val accounts: AccountRepository get() = Db.accountsRepo
+    val staff: StaffRepository get() = Db.staffRepo
+    val bank: BankRepository get() = Db.bankRepo
+    val audit: AuditRepository get() = Db.auditRepo
+
+    /** What the logged-in person may do. */
+    val policy: () -> AccessPolicy = { Session.policy }
+
+    val sync: SyncHost get() = Db
+    val backup: BackupHost get() = Db
+
+    private val main = Handler(Looper.getMainLooper())
+
+    @Volatile private var loading = false
+
+    /** Starts reading the shop's data (once per app start, even if the screen is rotated while it loads). */
+    fun startLoading(dir: File = app.filesDir) {
+        Db.deviceKey = deviceKey
+        if (Db.ready || loading) return
+        loading = true
+        Thread {
+            // Encrypted data restored from another phone needs the backup password once (DataUnlockScreen).
+            val storage = runCatching { Db.storageFor(dir) }.getOrNull()
+            if (storage == null) main.post { Db.lockedDir = dir } else load(storage)
+        }.start()
+    }
+
+    /**
+     * Reads the shop's data and shows it. A year of a busy shop's data takes a few seconds to read: it is read off
+     * the main thread behind a loading screen. Call on a background thread.
+     */
+    fun load(storage: ShopStorage) {
+        val t0 = System.currentTimeMillis()
+        val data = Db.read(storage)
+        val t1 = System.currentTimeMillis()
+        main.post {
+            Db.apply(storage, data, showNow = false)
+            val t2 = System.currentTimeMillis()
+            // Totals for the first screen are added up off the screen thread too, so the spinner keeps turning.
+            Thread {
+                runCatching { Db.warmUp() }
+                main.post {
+                    Db.show()
+                    runCatching {
+                        android.util.Log.i(
+                            "StockBook",
+                            "Data read in ${t1 - t0} ms, put in memory in ${t2 - t1} ms, " +
+                                "totals in ${System.currentTimeMillis() - t2} ms (${Db.entries.size} bills)",
+                        )
+                    }
+                    afterLoad()
+                }
+            }.start()
+        }
+    }
+
+    /** Once the data is in memory: open without a PIN if none is set, back up if due, start sync. */
+    private fun afterLoad() {
+        // No PIN and no staff: open straight away. Setting a PIN later takes effect on the next start or "Lock app now".
+        if (!Session.lockEnabled) Session.unlocked = true
+        AutoBackup.runIfDue(backup, app)
+        val st = settings.current
+        if (st.syncCode.isNotBlank() && st.syncPeer.isBlank()) Sync.startServer(sync)
+        if (st.syncPeer.isNotBlank()) Sync.startAuto(sync)
+    }
+}
