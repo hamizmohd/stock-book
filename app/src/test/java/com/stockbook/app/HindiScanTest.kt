@@ -52,7 +52,7 @@ class HindiScanTest {
                     storeId = Db.storeId,
                     partyId = p.id,
                     lines = listOf(EntryLine(rice.id, "Rice", 1.0, 10.0, 5.0, "PCS")),
-                    paid = 2.0,
+                    paid = Paise.of(2.0),
                     dueDate = 1,
                 ),
             )

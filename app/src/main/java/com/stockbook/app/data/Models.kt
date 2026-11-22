@@ -442,10 +442,10 @@ data class Entry(
     val partyId: String? = null,
     val date: Long = System.currentTimeMillis(),
     val lines: List<EntryLine> = emptyList(),
-    val discount: Double = 0.0,
-    val charges: Double = 0.0,
+    val discount: Paise = Paise.ZERO,
+    val charges: Paise = Paise.ZERO,
     /** Amount paid/received now. For payment entries this is the payment amount. */
-    val paid: Double = 0.0,
+    val paid: Paise = Paise.ZERO,
     val mode: String = "Cash",
     val remark: String = "",
     /** For transfers: the twin entry in the other store. For converted orders: the source order. */
@@ -466,7 +466,7 @@ data class Entry(
     /** Name of the staff member who added it (blank = owner). */
     val createdBy: String = "",
     /** Added to make the total a whole rupee (between -0.50 and +0.50). */
-    val roundOff: Double = 0.0,
+    val roundOff: Paise = Paise.ZERO,
     /** Loyalty points redeemed on this bill (their value is part of [discount]). */
     val pointsUsed: Double = 0.0,
     /** E-way bill: vehicle number and distance in km. */
@@ -476,37 +476,40 @@ data class Entry(
     val numberStr: String get() = type.prefix + number
 
     // Worked out once per bill (a bill is never changed in place; an edit makes a new one).
-    val subtotal: Double = lines.sumOfPaise { it.amount }.rupees()
+    val subtotal: Paise = lines.sumOfPaise { it.amount }
 
     /** GST only. */
-    val tax: Double = lines.sumOfPaise { it.tax }.rupees()
-    val cess: Double = lines.sumOfPaise { it.cessAmt }.rupees()
+    val tax: Paise = lines.sumOfPaise { it.tax }
+    val cess: Paise = lines.sumOfPaise { it.cessAmt }
 
-    /** Total before round-off. */
-    val rawTotal: Double get() = if (type.noItems) 0.0 else paise(subtotal + tax + cess - discount + charges)
-    val billTotal: Double get() = if (type.noItems) 0.0 else paise(rawTotal + roundOff)
+    /** Total before round-off. Everything here is whole paise, so the sums are exact. */
+    val rawTotal: Paise get() = if (type.noItems) Paise.ZERO else subtotal + tax + cess - discount + charges
+    val billTotal: Paise get() = if (type.noItems) Paise.ZERO else rawTotal + roundOff
 
     /** Amount shown in lists. */
-    val amount: Double get() = if (type.noItems) paid else billTotal
+    val amount: Paise get() = if (type.noItems) paid else billTotal
 
     /** Change to the balance of [accountId] (CONTRA is handled by the account itself). */
-    val cashDelta: Double get() = type.cashSign * paid
-    val due: Double get() = if (type.tracksPayment) billTotal - paid else 0.0
+    val cashDelta: Paise get() = paid * type.cashSign
+    val due: Paise get() = if (type.tracksPayment) billTotal - paid else Paise.ZERO
 
     /** Change in "party owes you" caused by this entry. */
-    val partyDelta: Double get() = type.partySign * (billTotal - paid)
+    val partyDelta: Paise get() = (billTotal - paid) * type.partySign
     val totalQty: Double = lines.sumOf { it.qty }
 
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("type", type.name).put("number", number).put("storeId", storeId)
         .put("partyId", partyId ?: "").put("date", date)
         .put("lines", JSONArray().apply { lines.forEach { put(it.toJson()) } })
-        .put("discount", discount).put("charges", charges).put("paid", paid).put("mode", mode)
+        .put(
+            "discount",
+            discount.rupees(),
+        ).put("charges", charges.rupees()).put("paid", paid.rupees()).put("mode", mode)
         .put("remark", remark).put("linkId", linkId ?: "").put("otherStoreId", otherStoreId ?: "")
         .put("createdAt", createdAt).put("accountId", accountId).put("toAccountId", toAccountId ?: "")
         .put("category", category).put("igst", igst).put("dueDate", dueDate).put("createdBy", createdBy)
         .apply {
-            if (roundOff != 0.0) put("roundOff", roundOff)
+            if (!roundOff.isZero) put("roundOff", roundOff.rupees())
             if (pointsUsed != 0.0) put("pointsUsed", pointsUsed)
             if (vehicleNo.isNotEmpty()) put("vehicleNo", vehicleNo)
             if (distanceKm != 0) put("distanceKm", distanceKm)
@@ -523,9 +526,9 @@ data class Entry(
                 partyId = o.optString("partyId").ifBlank { null },
                 date = o.optLong("date"),
                 lines = (0 until arr.length()).map { EntryLine.from(arr.getJSONObject(it)) },
-                discount = o.optDouble("discount", 0.0),
-                charges = o.optDouble("charges", 0.0),
-                paid = o.optDouble("paid", 0.0),
+                discount = Paise.of(o.optDouble("discount", 0.0)),
+                charges = Paise.of(o.optDouble("charges", 0.0)),
+                paid = Paise.of(o.optDouble("paid", 0.0)),
                 mode = o.optString("mode", "Cash"),
                 remark = o.optString("remark"),
                 linkId = o.optString("linkId").ifBlank { null },
@@ -545,7 +548,7 @@ data class Entry(
                 igst = o.optBoolean("igst", false),
                 dueDate = o.optLong("dueDate", 0),
                 createdBy = o.optString("createdBy"),
-                roundOff = o.optDouble("roundOff", 0.0),
+                roundOff = Paise.of(o.optDouble("roundOff", 0.0)),
                 pointsUsed = o.optDouble("pointsUsed", 0.0),
                 vehicleNo = o.optString("vehicleNo"),
                 distanceKm = o.optInt("distanceKm", 0),

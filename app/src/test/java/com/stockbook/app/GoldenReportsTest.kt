@@ -141,8 +141,8 @@ class GoldenReportsTest {
                     if (!t.noItems && lines.isEmpty()) return@repeat
                     var e = Entry(
                         id = "entry-%03d".format(step), type = t, storeId = store.id, partyId = p?.id, lines = lines,
-                        discount = if (r.nextInt(6) == 0) money(50) else 0.0,
-                        charges = if (r.nextInt(6) == 0) money(80) else 0.0,
+                        discount = Paise.of(if (r.nextInt(6) == 0) money(50) else 0.0),
+                        charges = Paise.of(if (r.nextInt(6) == 0) money(80) else 0.0),
                         accountId = if (r.nextBoolean()) CASH_ACCOUNT else BANK_ACCOUNT, igst = Db.isInterState(p),
                         category = if (t.usesCategory) listOf("Rent", "Tea & Food", "Commission").random(r) else "",
                         date = date, createdAt = date,
@@ -156,14 +156,14 @@ class GoldenReportsTest {
                         toAccountId = if (t == EntryType.CONTRA) BANK_ACCOUNT else null,
                     )
                     val rounds = !t.noItems && !t.isTransfer && t != EntryType.STOCK_IN && t != EntryType.STOCK_OUT
-                    if (rounds) e = e.copy(roundOff = Math.round(e.rawTotal) - e.rawTotal)
+                    if (rounds) e = e.copy(roundOff = Paise.of(Math.round(e.rawTotal.rupees()) - e.rawTotal.rupees()))
                     val paid = when {
                         t.noItems -> money(3000) + 1
-                        t.tracksPayment && p == null -> e.billTotal.coerceAtLeast(0.0)
-                        t.tracksPayment -> listOf(0.0, e.billTotal, money(1000)).random(r)
+                        t.tracksPayment && p == null -> e.billTotal.rupees().coerceAtLeast(0.0)
+                        t.tracksPayment -> listOf(0.0, e.billTotal.rupees(), money(1000)).random(r)
                         else -> 0.0
                     }
-                    e = e.copy(paid = Math.round(paid * 100) / 100.0)
+                    e = e.copy(paid = Paise.of(Math.round(paid * 100) / 100.0))
                     if (t == EntryType.TRANSFER_OUT) Db.saveTransfer(e) else Db.saveEntry(e)
                 }
 
@@ -171,9 +171,12 @@ class GoldenReportsTest {
                     val ls = old.lines.map {
                         it.copy(qty = if (Db.item(it.itemId)?.trackSerial == true) it.qty else it.qty + 1)
                     }
-                    var e = old.copy(lines = ls, paid = if (old.type.noItems) old.paid + 1 else old.paid)
-                    if (!old.type.noItems && old.roundOff != 0.0) {
-                        e = e.copy(roundOff = 0.0).let { x -> x.copy(roundOff = Math.round(x.rawTotal) - x.rawTotal) }
+                    var e = old.copy(lines = ls, paid = if (old.type.noItems) old.paid + Paise(100L) else old.paid)
+                    if (!old.type.noItems && old.roundOff.isZero.not()) {
+                        e =
+                            e.copy(roundOff = Paise.ZERO).let { x ->
+                                x.copy(roundOff = Paise.of(Math.round(x.rawTotal.rupees()) - x.rawTotal.rupees()))
+                            }
                     }
                     Db.saveEntry(e)
                 }
@@ -189,7 +192,7 @@ class GoldenReportsTest {
                     Db.saveEntry(
                         Entry(
                             id = "entry-%03d".format(step), type = EntryType.SALE, storeId = ch.storeId,
-                            partyId = ch.partyId, lines = ch.lines, linkId = ch.id, paid = 0.0,
+                            partyId = ch.partyId, lines = ch.lines, linkId = ch.id, paid = Paise.of(0.0),
                             date = maxOf(date, ch.date), createdAt = maxOf(date, ch.date),
                         ),
                     )
@@ -205,7 +208,9 @@ class GoldenReportsTest {
         Db.updateSettings { it.copy(currentStoreId = main.id) }
 
         // A bank statement: some lines match bills paid by bank, some don't.
-        val byBank = Db.entries.filter { it.accountId == BANK_ACCOUNT && it.paid > 0 }.sortedBy { it.date }.take(12)
+        val byBank = Db.entries.filter {
+            it.accountId == BANK_ACCOUNT && it.paid > Paise.ZERO
+        }.sortedBy { it.date }.take(12)
         val lines = byBank.mapIndexed { k, e ->
             BankLine(
                 id = "bank-%02d".format(k),
@@ -213,7 +218,7 @@ class GoldenReportsTest {
                 date = e.date,
                 desc = "UPI ${e.numberStr}",
                 ref = "REF$k",
-                amount = Paise.of(e.type.cashSign * e.paid),
+                amount = e.paid * e.type.cashSign,
             )
         } + (1..6).map { k ->
             BankLine(

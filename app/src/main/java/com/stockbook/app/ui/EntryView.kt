@@ -192,7 +192,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         if (p.phone.isNotBlank()) Text(p.phone, fontSize = 13.sp)
                         if (p.gstin.isNotBlank()) Text("GSTIN: ${p.gstin}", fontSize = 12.sp, color = TextMuted)
                     }
-                    if (e.dueDate > 0 && e.due > 0.004) {
+                    if (e.dueDate > 0 && e.due > Paise.of(0.004)) {
                         Text(
                             t("Payment due by {0}", e.dueDate.dateStr()) +
                                 if (e.dueDate < System.currentTimeMillis()) "  " + t("(overdue)") else "",
@@ -221,7 +221,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                                 },
                                 Modifier.weight(1f),
                             )
-                            Text(money(e.paid), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text(money(e.paid.rupees()), fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         }
                         if (e.type == EntryType.CONTRA) {
                             Row {
@@ -258,7 +258,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         }
                         Row {
                             Text(t("Taxable amount"), Modifier.weight(1f), color = TextMuted)
-                            Text(money(e.subtotal))
+                            Text(money(e.subtotal.rupees()))
                         }
                         taxSplit(e).forEach { (k, v) ->
                             Row {
@@ -266,26 +266,29 @@ fun EntryViewScreen(nav: NavController, id: String) {
                                 Text(money(v))
                             }
                         }
-                        if (e.discount > 0) {
+                        if (e.discount > Paise.ZERO) {
                             Row {
                                 Text(t("Discount"), Modifier.weight(1f), color = TextMuted)
-                                Text(t("- ") + money(e.discount))
+                                Text(t("- ") + money(e.discount.rupees()))
                             }
                         }
-                        if (e.charges > 0) {
+                        if (e.charges > Paise.ZERO) {
                             Row {
                                 Text(t("Extra charges"), Modifier.weight(1f), color = TextMuted)
-                                Text(money(e.charges))
+                                Text(money(e.charges.rupees()))
                             }
                         }
-                        if (kotlin.math.abs(e.roundOff) > 0.004) {
+                        if (kotlin.math.abs(e.roundOff.rupees()) > 0.004) {
                             Row {
                                 Text(
                                     t("Round Off"),
                                     Modifier.weight(1f),
                                     color = TextMuted,
                                 )
-                                Text((if (e.roundOff > 0) "+ " else "- ") + money(kotlin.math.abs(e.roundOff)))
+                                Text(
+                                    (if (e.roundOff > Paise.ZERO) "+ " else "- ") +
+                                        money(kotlin.math.abs(e.roundOff.rupees())),
+                                )
                             }
                         }
                         Row(Modifier.padding(top = 6.dp)) {
@@ -294,7 +297,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                                 Modifier.weight(1f),
                                 fontWeight = FontWeight.Bold,
                             )
-                            Text(money(e.billTotal), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text(money(e.billTotal.rupees()), fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         }
                         if (e.type.tracksPayment) {
                             Row {
@@ -304,7 +307,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                                     Modifier.weight(1f),
                                     color = TextMuted,
                                 )
-                                Text(money(e.paid))
+                                Text(money(e.paid.rupees()))
                             }
                             Row {
                                 Text(
@@ -313,9 +316,9 @@ fun EntryViewScreen(nav: NavController, id: String) {
                                     fontWeight = FontWeight.SemiBold,
                                 )
                                 Text(
-                                    money(e.due),
+                                    money(e.due.rupees()),
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (e.due > 0.004) Amber else Color.Unspecified,
+                                    color = if (e.due > Paise.of(0.004)) Amber else Color.Unspecified,
                                 )
                             }
                         }
@@ -333,8 +336,8 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         )
                     }
                     val payable = when (e.type) {
-                        EntryType.SALE -> e.due
-                        EntryType.QUOTATION, EntryType.SALES_ORDER -> e.billTotal
+                        EntryType.SALE -> e.due.rupees()
+                        EntryType.QUOTATION, EntryType.SALES_ORDER -> e.billTotal.rupees()
                         else -> 0.0
                     }
                     if (s.showQrOnBill && payable > 0.004) {

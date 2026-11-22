@@ -132,18 +132,24 @@ fun EntryEditScreen(
             (
                 (
                     editing?.let {
-                        it.discount -
+                        it.discount.rupees() -
                             it.pointsUsed * (settings.pointValue.takeIf { v -> v > 0 } ?: 1.0)
                     }
-                        ?: source?.discount
+                        ?: source?.discount?.rupees()
                         ?: 0.0
                     )
                 ).field(),
         )
     }
-    var charges by remember { mutableStateOf((editing?.charges ?: source?.charges ?: 0.0).field()) }
+    var charges by remember { mutableStateOf((editing?.charges ?: source?.charges)?.rupees()?.field() ?: 0.0.field()) }
     var paid by remember {
-        mutableStateOf((editing?.paid ?: bankLine?.amount?.let { kotlin.math.abs(it.rupees()) } ?: 0.0).field())
+        mutableStateOf(
+            (
+                editing?.paid?.rupees() ?: bankLine?.amount?.let {
+                    kotlin.math.abs(it.rupees())
+                } ?: 0.0
+                ).field(),
+        )
     }
     var paidTouched by remember { mutableStateOf(editing != null || bankLine != null) }
     var mode by remember { mutableStateOf(editing?.mode?.takeIf { it != "Cash" } ?: "UPI") }
@@ -241,9 +247,9 @@ fun EntryEditScreen(
         id = editing?.id ?: newEntryId, type = type, number = editing?.number ?: 0, storeId = storeId, partyId = party,
         date = date, lines = if (type.noItems) emptyList() else built.filter { it.qty > 0 },
         discount =
-        num(discount) + pointsUsed * pv,
-        charges = num(charges),
-        paid = num(paid), mode = if (isCashAccount) "Cash" else mode, remark = remark.trim(),
+        Paise.of(num(discount) + pointsUsed * pv),
+        charges = Paise.of(num(charges)),
+        paid = Paise.of(num(paid)), mode = if (isCashAccount) "Cash" else mode, remark = remark.trim(),
         linkId =
         editing?.linkId ?: source?.id,
         otherStoreId = if (type == EntryType.TRANSFER_OUT) toStore else editing?.otherStoreId,
@@ -257,7 +263,7 @@ fun EntryEditScreen(
     // Round the grand total to the nearest rupee (bills, not stock vouchers).
     val rounds = settings.roundOff && !type.isTransfer && type != EntryType.STOCK_IN && type != EntryType.STOCK_OUT
     val draft = if (rounds && !type.noItems) {
-        draft0.copy(roundOff = kotlin.math.round(draft0.rawTotal) - draft0.rawTotal)
+        draft0.copy(roundOff = Paise.of(kotlin.math.round(draft0.rawTotal.rupees()) - draft0.rawTotal.rupees()))
     } else {
         draft0
     }
@@ -265,7 +271,9 @@ fun EntryEditScreen(
     LaunchedEffect(draft.billTotal, party) {
         // Always a dot as the decimal mark: on phones set to a comma-decimal language "12,50" would be read back as 1250.
         if (type.tracksPayment && !paidTouched && party == null) {
-            paid = draft.billTotal.takeIf { it > 0 }?.let { "%.2f".format(java.util.Locale.US, it) } ?: ""
+            paid =
+                draft.billTotal.takeIf { it > Paise.ZERO }?.let { "%.2f".format(java.util.Locale.US, it.rupees()) }
+                    ?: ""
         }
         if (type.tracksPayment && !paidTouched && party != null) paid = ""
     }
@@ -326,7 +334,7 @@ fun EntryEditScreen(
                             Modifier.weight(1f),
                             color = TextMuted,
                         )
-                        Text(money(draft.billTotal), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        Text(money(draft.billTotal.rupees()), fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     }
                 }
                 Row(
@@ -370,7 +378,8 @@ fun EntryEditScreen(
                     }
                     Db.party(party)?.let { p ->
                         Text(
-                            t("Current balance: ") + balanceLabel(Db.partyBalance(p) - (editing?.partyDelta ?: 0.0)),
+                            t("Current balance: ") +
+                                balanceLabel(Db.partyBalance(p) - (editing?.partyDelta?.rupees() ?: 0.0)),
                             fontSize = 12.sp,
                             color = TextMuted,
                             modifier = Modifier.padding(top = 6.dp),
@@ -397,7 +406,7 @@ fun EntryEditScreen(
                             )
                         }
                         if (p.creditLimit.v > 0 && type == EntryType.SALE) {
-                            val over = Db.overCreditLimit(p, draft.due - (editing?.due ?: 0.0))
+                            val over = Db.overCreditLimit(p, (draft.due - (editing?.due ?: Paise.ZERO)).rupees())
                             Text(
                                 t("Credit limit: {0}", money(p.creditLimit.rupees())) +
                                     if (over > 0.004) " · " + t("crossed by {0}", money(over)) else "",
@@ -503,7 +512,7 @@ fun EntryEditScreen(
                     InfoCard(Modifier.fillMaxWidth()) {
                         Row {
                             Text(t("Taxable amount"), Modifier.weight(1f))
-                            Text(money(draft.subtotal))
+                            Text(money(draft.subtotal.rupees()))
                         }
                         taxSplit(draft).forEach { (k, v) ->
                             Row {
@@ -541,7 +550,7 @@ fun EntryEditScreen(
                                 Text("= " + money(pointsUsed * pv), color = TextMuted)
                             }
                         }
-                        if (kotlin.math.abs(draft.roundOff) > 0.004) {
+                        if (kotlin.math.abs(draft.roundOff.rupees()) > 0.004) {
                             Row {
                                 Text(
                                     t("Round Off"),
@@ -550,12 +559,12 @@ fun EntryEditScreen(
                                 )
                                 Text(
                                     (
-                                        if (draft.roundOff > 0) {
+                                        if (draft.roundOff > Paise.ZERO) {
                                             "+ "
                                         } else {
                                             "- "
                                         }
-                                        ) + money(kotlin.math.abs(draft.roundOff)),
+                                        ) + money(kotlin.math.abs(draft.roundOff.rupees())),
                                     color = TextMuted,
                                 )
                             }
@@ -563,9 +572,9 @@ fun EntryEditScreen(
                         Spacer(Modifier.height(6.dp))
                         Row {
                             Text(t("Grand Total"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                            Text(money(draft.billTotal), fontWeight = FontWeight.Bold)
+                            Text(money(draft.billTotal.rupees()), fontWeight = FontWeight.Bold)
                         }
-                        if (type == EntryType.SALE && (draft.billTotal >= 50_000 || vehicleNo.isNotBlank())) {
+                        if (type == EntryType.SALE && (draft.billTotal >= Paise(5000000L) || vehicleNo.isNotBlank())) {
                             Spacer(Modifier.height(6.dp))
                             Text(t("E-way bill details (needed above ₹50,000)"), fontSize = 13.sp, color = TextMuted)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -597,17 +606,21 @@ fun EntryEditScreen(
                                     prefix = settings.currency,
                                 )
                                 TextButton(onClick = {
-                                    paid = "%.2f".format(java.util.Locale.US, draft.billTotal.coerceAtLeast(0.0))
+                                    paid =
+                                        "%.2f".format(
+                                            java.util.Locale.US,
+                                            draft.billTotal.coerceAtLeast(Paise.ZERO).rupees(),
+                                        )
                                     paidTouched = true
                                 }) { Text(t("Full")) }
                             }
                             AccountChips(account) { account = it }
                             if (!isCashAccount) ModeChips(mode) { mode = it }
-                            if (draft.due > 0.004) {
+                            if (draft.due > Paise.of(0.004)) {
                                 Text(
                                     t(
                                         "Balance due: {0}",
-                                        money(draft.due),
+                                        money(draft.due.rupees()),
                                     ) +
                                         (
                                             if (party == null) {

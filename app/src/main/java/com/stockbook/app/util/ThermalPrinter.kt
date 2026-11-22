@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import com.stockbook.app.data.Db
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.Paise
 import java.io.ByteArrayOutputStream
 import java.util.Locale
 import java.util.UUID
@@ -159,7 +160,7 @@ object ThermalPrinter {
             } else {
                 p.lr("Mode", Db.account(e.accountId)?.name ?: e.mode)
             }
-            p.bold(true).lr("Amount", amt(e.paid)).bold(false)
+            p.bold(true).lr("Amount", amt(e.paid.rupees())).bold(false)
         } else {
             p.lr("Item", "Amount")
             p.rule()
@@ -176,22 +177,22 @@ object ThermalPrinter {
             }
             p.rule()
             p.lr("Items: ${e.lines.size}  Qty: ${e.totalQty.q()}", "")
-            p.lr("Taxable", amt(e.subtotal))
+            p.lr("Taxable", amt(e.subtotal.rupees()))
             taxSplit(e).forEach { (k, v) -> p.lr(k, amt(v)) }
-            if (e.discount > 0) p.lr("Discount", "-" + amt(e.discount))
-            if (e.charges > 0) p.lr("Charges", amt(e.charges))
-            if (kotlin.math.abs(e.roundOff) > 0.004) p.lr("Round Off", amt(e.roundOff))
-            p.bold(true).big(true).center().line("TOTAL Rs.${amt(e.billTotal)}").big(false).bold(false).left()
+            if (e.discount > Paise.ZERO) p.lr("Discount", "-" + amt(e.discount.rupees()))
+            if (e.charges > Paise.ZERO) p.lr("Charges", amt(e.charges.rupees()))
+            if (kotlin.math.abs(e.roundOff.rupees()) > 0.004) p.lr("Round Off", amt(e.roundOff.rupees()))
+            p.bold(true).big(true).center().line("TOTAL Rs.${amt(e.billTotal.rupees())}").big(false).bold(false).left()
             if (e.type.tracksPayment) {
-                p.lr("Paid", amt(e.paid))
-                if (e.due > 0.004) p.bold(true).lr("Balance due", amt(e.due)).bold(false)
+                p.lr("Paid", amt(e.paid.rupees()))
+                if (e.due > Paise.of(0.004)) p.bold(true).lr("Balance due", amt(e.due.rupees())).bold(false)
             }
         }
         if (e.remark.isNotBlank()) {
             p.rule()
             p.wrap("Note: ${e.remark}")
         }
-        val payable = if (e.type == EntryType.SALE) e.due else 0.0
+        val payable = if (e.type == EntryType.SALE) e.due.rupees() else 0.0
         if (s.showQrOnBill && payable > 0.004) {
             upiLink(payable, e.numberStr)?.let {
                 p.center().line().line("Scan to pay Rs.${amt(payable)}")

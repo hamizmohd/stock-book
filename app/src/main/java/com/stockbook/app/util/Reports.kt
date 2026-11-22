@@ -284,8 +284,8 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
                 }
             }
             // Net of returns, the same way Db.profit() and the dashboard count it.
-            val discounts = inRange.filter { it.type == EntryType.SALE }.sumOf { it.discount } -
-                inRange.filter { it.type == EntryType.SALES_RETURN }.sumOf { it.discount }
+            val discounts = inRange.filter { it.type == EntryType.SALE }.sumOf { it.discount.rupees() } -
+                inRange.filter { it.type == EntryType.SALES_RETURN }.sumOf { it.discount.rupees() }
             Report(
                 "Item-wise Profit",
                 "$sub  •  Cost = average purchase price",
@@ -312,11 +312,11 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
                     e.type.label,
                     Db.party(e.partyId)?.name ?: e.otherStoreId?.let { Db.store(it)?.name } ?: "-",
                     if (e.type.noItems) "-" else e.totalQty.q(),
-                    f2(e.amount),
+                    f2(e.amount.rupees()),
                 )
             }
-            val sales = list.filter { it.type == EntryType.SALE }.sumOf { it.billTotal }
-            val purch = list.filter { it.type == EntryType.PURCHASE }.sumOf { it.billTotal }
+            val sales = list.filter { it.type == EntryType.SALE }.sumOf { it.billTotal.rupees() }
+            val purch = list.filter { it.type == EntryType.PURCHASE }.sumOf { it.billTotal.rupees() }
             Report(
                 "Day Book",
                 sub,
@@ -343,13 +343,13 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
                     null
                 } else {
                     val s =
-                        pe.filter { it.type == EntryType.SALE }.sumOf { it.billTotal } -
-                            pe.filter { it.type == EntryType.SALES_RETURN }.sumOf { it.billTotal }
+                        pe.filter { it.type == EntryType.SALE }.sumOf { it.billTotal.rupees() } -
+                            pe.filter { it.type == EntryType.SALES_RETURN }.sumOf { it.billTotal.rupees() }
                     val pu =
-                        pe.filter { it.type == EntryType.PURCHASE }.sumOf { it.billTotal } -
-                            pe.filter { it.type == EntryType.PURCHASE_RETURN }.sumOf { it.billTotal }
-                    val rec = pe.filter { it.type.partySign > 0 }.sumOf { it.paid }
-                    val paid = pe.filter { it.type.partySign < 0 }.sumOf { it.paid }
+                        pe.filter { it.type == EntryType.PURCHASE }.sumOf { it.billTotal.rupees() } -
+                            pe.filter { it.type == EntryType.PURCHASE_RETURN }.sumOf { it.billTotal.rupees() }
+                    val rec = pe.filter { it.type.partySign > 0 }.sumOf { it.paid.rupees() }
+                    val paid = pe.filter { it.type.partySign < 0 }.sumOf { it.paid.rupees() }
                     listOf(p.name, f2(s), f2(pu), f2(rec), f2(paid), balanceLabel(Db.partyBalance(p)))
                 }
             }
@@ -441,7 +441,8 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
         }
 
         "pnl" -> {
-            fun sum(t: EntryType) = inRange.filter { it.type == t }.sumOf { it.subtotal - it.discount + it.charges }
+            fun sum(t: EntryType) =
+                inRange.filter { it.type == t }.sumOf { (it.subtotal - it.discount + it.charges).rupees() }
             val sales = sum(EntryType.SALE)
             val sret = sum(EntryType.SALES_RETURN)
             val cogs = inRange.sumOf { e ->
@@ -462,13 +463,13 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
             rows += listOf("GROSS PROFIT", f2(gross))
             income.groupBy { it.category.ifBlank { "Other" } }.forEach { (c, l) ->
                 rows +=
-                    listOf("Add: $c", f2(l.sumOf { it.paid }))
+                    listOf("Add: $c", f2(l.sumOf { it.paid.rupees() }))
             }
             exp.groupBy { it.category.ifBlank { "Other" } }.toSortedMap().forEach { (c, l) ->
                 rows +=
-                    listOf("Less: $c", f2(-l.sumOf { it.paid }))
+                    listOf("Less: $c", f2(-l.sumOf { it.paid.rupees() }))
             }
-            val net = gross + income.sumOf { it.paid } - exp.sumOf { it.paid }
+            val net = gross + income.sumOf { it.paid.rupees() } - exp.sumOf { it.paid.rupees() }
             Report(
                 "Profit & Loss",
                 sub,
@@ -482,9 +483,9 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
 
         "expenses" -> {
             val exp = inRange.filter { it.type == EntryType.EXPENSE }
-            val total = exp.sumOf { it.paid }
+            val total = exp.sumOf { it.paid.rupees() }
             val rows = exp.groupBy { it.category.ifBlank { "Other" } }.map { (c, l) ->
-                val s = l.sumOf { it.paid }
+                val s = l.sumOf { it.paid.rupees() }
                 listOf(c, "${l.size}", if (total > 0) "%.1f%%".format(s * 100 / total) else "-", f2(s))
             }.sortedByDescending { num(it[3]) }
             Report(
@@ -552,19 +553,19 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
             val rows = list.map { e ->
                 val sign = if (e.type == types[1]) -1.0 else 1.0
                 val p = Db.party(e.partyId)
-                val taxable = sign * e.subtotal
-                val tax = sign * e.tax
+                val taxable = sign * e.subtotal.rupees()
+                val tax = sign * e.tax.rupees()
                 val ig = if (e.igst) tax else 0.0
                 val (cg, sg) = if (e.igst) 0.0 to 0.0 else com.stockbook.app.data.gstHalves(tax)
                 tv += taxable
                 ti += ig
                 tc += cg
                 ts += sg
-                tt += sign * e.billTotal
+                tt += sign * e.billTotal.rupees()
                 listOf(
                     e.date.dateStr(), e.numberStr, p?.name ?: "Cash",
                     p?.gstin?.ifBlank { null } ?: if (sale) "B2C" else "-",
-                    f2(taxable), f2(ig), f2(cg), f2(sg), f2(sign * e.billTotal),
+                    f2(taxable), f2(ig), f2(cg), f2(sg), f2(sign * e.billTotal.rupees()),
                 )
             }
             Report(
@@ -636,16 +637,19 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
 
         "gstr3b" -> {
             fun tot(t: EntryType, f: (Entry) -> Double) = inRange.filter { it.type == t }.sumOf(f)
-            val outTaxable = tot(EntryType.SALE) { it.subtotal } - tot(EntryType.SALES_RETURN) { it.subtotal }
-            val outTax = tot(EntryType.SALE) { it.tax } - tot(EntryType.SALES_RETURN) { it.tax }
+            val outTaxable =
+                tot(EntryType.SALE) { it.subtotal.rupees() } - tot(EntryType.SALES_RETURN) { it.subtotal.rupees() }
+            val outTax = tot(EntryType.SALE) { it.tax.rupees() } - tot(EntryType.SALES_RETURN) { it.tax.rupees() }
             val outIgst =
-                inRange.filter { it.igst && it.type == EntryType.SALE }.sumOf { it.tax } -
-                    inRange.filter { it.igst && it.type == EntryType.SALES_RETURN }.sumOf { it.tax }
-            val inTaxable = tot(EntryType.PURCHASE) { it.subtotal } - tot(EntryType.PURCHASE_RETURN) { it.subtotal }
-            val inTax = tot(EntryType.PURCHASE) { it.tax } - tot(EntryType.PURCHASE_RETURN) { it.tax }
+                inRange.filter { it.igst && it.type == EntryType.SALE }.sumOf { it.tax.rupees() } -
+                    inRange.filter { it.igst && it.type == EntryType.SALES_RETURN }.sumOf { it.tax.rupees() }
+            val inTaxable =
+                tot(EntryType.PURCHASE) { it.subtotal.rupees() } -
+                    tot(EntryType.PURCHASE_RETURN) { it.subtotal.rupees() }
+            val inTax = tot(EntryType.PURCHASE) { it.tax.rupees() } - tot(EntryType.PURCHASE_RETURN) { it.tax.rupees() }
             val inIgst =
-                inRange.filter { it.igst && it.type == EntryType.PURCHASE }.sumOf { it.tax } -
-                    inRange.filter { it.igst && it.type == EntryType.PURCHASE_RETURN }.sumOf { it.tax }
+                inRange.filter { it.igst && it.type == EntryType.PURCHASE }.sumOf { it.tax.rupees() } -
+                    inRange.filter { it.igst && it.type == EntryType.PURCHASE_RETURN }.sumOf { it.tax.rupees() }
             fun row(n: String, taxable: Double, tax: Double, ig: Double) =
                 com.stockbook.app.data.gstHalves(tax - ig).let { (c, s) ->
                     listOf(n, f2(taxable), f2(ig), f2(c), f2(s), f2(tax))

@@ -23,7 +23,7 @@ class ShopStorageTest {
                 storeId = Db.storeId,
                 partyId = ravi.id,
                 lines = listOf(EntryLine(rice.id, "Rice", 2.0, 52.5, 0.0, "KG")),
-                paid = 5.0,
+                paid = Paise.of(5.0),
             ),
         )
         assertTrue("later changes go to the journal", mem.journalLineCount() >= 2)

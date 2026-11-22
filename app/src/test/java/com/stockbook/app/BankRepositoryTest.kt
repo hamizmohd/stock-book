@@ -35,7 +35,8 @@ class BankRepositoryTest {
 
     @Test fun matchingTicksALineOffAndADeletedBillUnticksIt() {
         repo.add(listOf(line("a", "R1", 500.0)))
-        state.entries += Entry(id = "bill", type = EntryType.PAYMENT_IN, paid = 500.0, accountId = BANK_ACCOUNT)
+        state.entries +=
+            Entry(id = "bill", type = EntryType.PAYMENT_IN, paid = Paise.of(500.0), accountId = BANK_ACCOUNT)
         repo.match("a", "bill", auto = true)
         assertEquals("bill", repo.all.single().entryId)
         assertTrue(repo.all.single().auto)

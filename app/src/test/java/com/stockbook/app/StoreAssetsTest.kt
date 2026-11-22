@@ -158,7 +158,7 @@ class StoreAssetsTest {
                     lines = listOf(
                         l(rice, 10.0, 1450.0),
                     ),
-                    paid = 10000.0,
+                    paid = Paise.of(10000.0),
                     igst = true, accountId = BANK_ACCOUNT, mode = "UPI",
                 ),
             )
@@ -169,7 +169,7 @@ class StoreAssetsTest {
                     partyId = ravi.id,
                     date = now - 2 * day,
                     lines = listOf(l(rice, 3.0, 1580.0), l(dal, 10.0), l(oil, 6.0)),
-                    paid = 3000.0,
+                    paid = Paise.of(3000.0),
                     dueDate = now + 13 * day,
                 ),
             )
@@ -182,7 +182,7 @@ class StoreAssetsTest {
                 ).let { e ->
                     e.copy(
                         roundOff =
-                        Math.round(e.rawTotal) - e.rawTotal,
+                        Paise.of(Math.round(e.rawTotal.rupees()) - e.rawTotal.rupees()),
                     )
                 }.let { e -> e.copy(paid = e.billTotal) },
             )
@@ -191,7 +191,7 @@ class StoreAssetsTest {
                     type = EntryType.EXPENSE,
                     storeId = Db.storeId,
                     date = now - day,
-                    paid = 1840.0,
+                    paid = Paise.of(1840.0),
                     category = "Electricity",
                 ),
             )
@@ -202,7 +202,7 @@ class StoreAssetsTest {
                     partyId = ravi.id,
                     date =
                     now - 3_000_000,
-                    paid = 2000.0,
+                    paid = Paise.of(2000.0),
                     accountId = BANK_ACCOUNT,
                     mode = "UPI",
                 ),

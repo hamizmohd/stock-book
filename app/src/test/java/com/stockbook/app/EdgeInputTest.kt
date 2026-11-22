@@ -57,7 +57,15 @@ class EdgeInputTest {
                 },
             )
         // What the customer sees: each line rounded to paise, and the total equals the sum of the printed numbers.
-        assertEquals((e.lines.sumOfPaise { it.amount } + e.lines.sumOfPaise { it.tax }).rupees(), e.billTotal, 1e-9)
+        assertEquals(
+            (
+                e.lines.sumOfPaise {
+                    it.amount
+                } + e.lines.sumOfPaise { it.tax }
+                ).rupees(),
+            e.billTotal.rupees(),
+            1e-9,
+        )
         e.lines.forEach { l -> assertEquals(l.amount.rupees(), Math.round(l.amount.rupees() * 100) / 100.0, 1e-12) }
     }
 

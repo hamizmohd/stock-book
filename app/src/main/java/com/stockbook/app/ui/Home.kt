@@ -436,10 +436,10 @@ private fun dashboard(range: LongRange): Dashboard {
             outQty += e.totalQty
         }
         when (e.type) {
-            EntryType.SALE -> sales += e.billTotal
-            EntryType.SALES_RETURN -> sales -= e.billTotal
-            EntryType.PURCHASE -> purchase += e.billTotal
-            EntryType.PURCHASE_RETURN -> purchase -= e.billTotal
+            EntryType.SALE -> sales += e.billTotal.rupees()
+            EntryType.SALES_RETURN -> sales -= e.billTotal.rupees()
+            EntryType.PURCHASE -> purchase += e.billTotal.rupees()
+            EntryType.PURCHASE_RETURN -> purchase -= e.billTotal.rupees()
             else -> {}
         }
     }
@@ -479,11 +479,11 @@ private fun TodayCard(nav: NavController) {
         val todays = Db.entries.filter { it.date in today }
         val storeToday = todays.filter { it.storeId == Db.storeId }
         doubleArrayOf(
-            storeToday.filter { it.type == EntryType.SALE }.sumOf { it.billTotal } -
-                storeToday.filter { it.type == EntryType.SALES_RETURN }.sumOf { it.billTotal },
+            storeToday.filter { it.type == EntryType.SALE }.sumOf { it.billTotal.rupees() } -
+                storeToday.filter { it.type == EntryType.SALES_RETURN }.sumOf { it.billTotal.rupees() },
             storeToday.count { it.type == EntryType.SALE }.toDouble(),
-            todays.filter { it.type != EntryType.CONTRA && it.cashDelta > 0 }.sumOf { it.cashDelta },
-            -todays.filter { it.type != EntryType.CONTRA && it.cashDelta < 0 }.sumOf { it.cashDelta },
+            todays.filter { it.type != EntryType.CONTRA && it.cashDelta > Paise.ZERO }.sumOf { it.cashDelta.rupees() },
+            -todays.filter { it.type != EntryType.CONTRA && it.cashDelta < Paise.ZERO }.sumOf { it.cashDelta.rupees() },
             Db.accounts.filter { it.type == AccountType.CASH }.sumOf { Db.accountBalance(it) },
         )
     }
@@ -835,7 +835,7 @@ fun EntryRow(e: Entry, showStore: Boolean = false, onClick: () -> Unit) {
         }
         Spacer(Modifier.width(8.dp))
         Column(Modifier.widthIn(max = 140.dp), horizontalAlignment = Alignment.End) {
-            AmountText(money(e.amount), fontSize = 16.sp, textAlign = TextAlign.End)
+            AmountText(money(e.amount.rupees()), fontSize = 16.sp, textAlign = TextAlign.End)
             if (!e.type.noItems) {
                 Text(
                     t("Qty {0}", e.totalQty.q()),
@@ -844,8 +844,13 @@ fun EntryRow(e: Entry, showStore: Boolean = false, onClick: () -> Unit) {
                     fontWeight = FontWeight.Medium,
                 )
             }
-            if (e.due > 0.004) {
-                Text(t("Due {0}", money(e.due)), fontSize = 12.sp, color = Amber, fontWeight = FontWeight.SemiBold)
+            if (e.due > Paise.of(0.004)) {
+                Text(
+                    t("Due {0}", money(e.due.rupees())),
+                    fontSize = 12.sp,
+                    color = Amber,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         }
     }

@@ -98,13 +98,13 @@ class OldFormatsTest {
         val bills = listOf(
             Entry(
                 id = "e1", type = EntryType.PURCHASE, storeId = st, partyId = "p2", igst = true, date = start + day,
-                lines = listOf(line(items[0], 100.0, 40.005), line(items[2], 7.5, 133.335)), paid = 1000.0,
+                lines = listOf(line(items[0], 100.0, 40.005), line(items[2], 7.5, 133.335)), paid = Paise.of(1000.0),
                 accountId = BANK_ACCOUNT,
             ),
             Entry(
                 id = "e2", type = EntryType.SALE, storeId = st, partyId = "p1", date = start + 2 * day,
                 lines = listOf(line(items[0], 2.75, 52.45, 2.5), line(items[1], 33.0, 0.15)),
-                discount = 1.11, charges = 0.99, paid = 50.0, accountId = CASH_ACCOUNT,
+                discount = Paise.of(1.11), charges = Paise.of(0.99), paid = Paise.of(50.0), accountId = CASH_ACCOUNT,
             ),
             Entry(
                 id = "e3",
@@ -121,14 +121,14 @@ class OldFormatsTest {
                 storeId = st,
                 partyId = "p1",
                 date = start + 4 * day,
-                paid = 0.1,
+                paid = Paise.of(0.1),
             ),
             Entry(
                 id = "e5",
                 type = EntryType.EXPENSE,
                 storeId = st,
                 date = start + 5 * day,
-                paid = 333.33,
+                paid = Paise.of(333.33),
                 category = "Rent",
                 accountId = CASH_ACCOUNT,
             ),
@@ -137,14 +137,16 @@ class OldFormatsTest {
                 type = EntryType.CONTRA,
                 storeId = st,
                 date = start + 6 * day,
-                paid = 0.07,
+                paid = Paise.of(0.07),
                 accountId = CASH_ACCOUNT,
                 toAccountId = BANK_ACCOUNT,
             ),
         )
         bills.forEach { e ->
             val rounds = !e.type.noItems
-            Db.saveEntry(if (rounds) e.copy(roundOff = Math.round(e.rawTotal) - e.rawTotal) else e)
+            Db.saveEntry(
+                if (rounds) e.copy(roundOff = Paise.of(Math.round(e.rawTotal.rupees()) - e.rawTotal.rupees())) else e,
+            )
         }
         Db.flush()
         // The snapshot was written after the restore; the bills above are in the journal.
@@ -173,8 +175,12 @@ class OldFormatsTest {
         Db.parties.sortedBy { it.id }.forEach { append("party ${it.name} ${m(Db.partyBalance(it))}\n") }
         Db.accounts.sortedBy { it.id }.forEach { append("account ${it.name} ${m(Db.accountBalance(it))}\n") }
         Db.entries.sortedBy { it.id }.forEach { e ->
-            append("${e.id} ${e.type} sub ${m(e.subtotal)} tax ${m(e.tax)} cess ${m(e.cess)} round ${m(e.roundOff)} ")
-            append("total ${m(e.billTotal)} paid ${m(e.paid)} due ${m(e.due)}\n")
+            append(
+                "${e.id} ${e.type} sub ${m(
+                    e.subtotal.rupees(),
+                )} tax ${m(e.tax.rupees())} cess ${m(e.cess.rupees())} round ${m(e.roundOff.rupees())} ",
+            )
+            append("total ${m(e.billTotal.rupees())} paid ${m(e.paid.rupees())} due ${m(e.due.rupees())}\n")
         }
         Books.trialBalance().forEach { append("tb ${it.ledger} (${it.group}) ${m(it.amount)}\n") }
     }

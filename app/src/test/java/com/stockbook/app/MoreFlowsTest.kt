@@ -169,7 +169,7 @@ class MoreFlowsTest {
                     type = EntryType.PAYMENT_IN,
                     storeId = Db.storeId,
                     partyId = ravi.id,
-                    paid = 5000.0,
+                    paid = Paise.of(5000.0),
                     accountId = BANK_ACCOUNT,
                     date =
                     now - day,
@@ -205,7 +205,7 @@ class MoreFlowsTest {
         click("Bank Charges")
         click("Save")
         assertEquals(2, Db.bankLines.count { it.matched })
-        assertEquals(17.70, Db.entries.first { it.type == EntryType.EXPENSE }.paid, 1e-9)
+        assertEquals(17.70, Db.entries.first { it.type == EntryType.EXPENSE }.paid.rupees(), 1e-9)
         assertEquals(BANK_ACCOUNT, Db.entries.first { it.type == EntryType.EXPENSE }.accountId)
         see("Everything is matched ✓")
     }
@@ -253,7 +253,7 @@ class MoreFlowsTest {
                 Entry(
                     type = t, storeId = Db.storeId, partyId = if (t.usesParty) ravi.id else null,
                     lines = if (t.noItems) emptyList() else lines,
-                    paid = 100.0, accountId = BANK_ACCOUNT,
+                    paid = Paise.of(100.0), accountId = BANK_ACCOUNT,
                     toAccountId = if (t == EntryType.CONTRA) CASH_ACCOUNT else null,
                     category = if (t.usesCategory) "Rent" else "",
                     igst = true, dueDate = now + day, remark = "Test remark", number = 1,

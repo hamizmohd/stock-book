@@ -62,7 +62,7 @@ class NewFeaturesTest {
                 storeId = Db.storeId,
                 partyId = p?.id,
                 lines = l.toList(),
-                paid = paid,
+                paid = Paise.of(paid),
                 igst = Db.isInterState(p),
             ),
         )
@@ -75,18 +75,21 @@ class NewFeaturesTest {
         val cola = item("Cola", gst = 28.0, sp = 33.33) { it.copy(cess = 12.0) }
         val ravi = party("Ravi") { it.copy(gstin = "23AAKPR5678M1Z3") }
         val raw = Entry(type = EntryType.SALE, lines = listOf(line(cola, 3.0, cess = 12.0))).rawTotal
-        val e = sale(line(cola, 3.0, cess = 12.0), p = ravi) { it.copy(roundOff = Math.round(raw) - raw) }
-        assertEquals(28.00, e.tax, 1e-9) // 99.99 × 28% = 27.9972 → rounded to paise on the bill
-        assertEquals(12.00, e.cess, 1e-9) // 99.99 × 12% = 11.9988 → 12.00
-        assertEquals(Math.round(raw).toDouble(), e.billTotal, 1e-9)
+        val e =
+            sale(line(cola, 3.0, cess = 12.0), p = ravi) {
+                it.copy(roundOff = Paise.of(Math.round(raw.rupees()) - raw.rupees()))
+            }
+        assertEquals(28.00, e.tax.rupees(), 1e-9) // 99.99 × 28% = 27.9972 → rounded to paise on the bill
+        assertEquals(12.00, e.cess.rupees(), 1e-9) // 99.99 × 12% = 11.9988 → 12.00
+        assertEquals(Math.round(raw.rupees()).toDouble(), e.billTotal.rupees(), 1e-9)
         assertTrue(taxSplit(e).any { it.first == "Cess" })
         val vs = TallyExport.vouchers(listOf(e))
         vs.forEach { v -> assertEquals(0.0, v.lines.sumOf { it.amount }, 0.001) }
         assertTrue(vs.first().lines.any { it.ledger == "Output Cess" })
         val inv = EInvoice.invoice(e)
-        assertEquals(r(e.cess), inv.getJSONObject("ValDtls").getDouble("CesVal"), 0.001)
-        assertEquals(r(e.roundOff), inv.getJSONObject("ValDtls").getDouble("RndOffAmt"), 0.001)
-        assertEquals(r(e.billTotal), inv.getJSONObject("ValDtls").getDouble("TotInvVal"), 0.001)
+        assertEquals(r(e.cess.rupees()), inv.getJSONObject("ValDtls").getDouble("CesVal"), 0.001)
+        assertEquals(r(e.roundOff.rupees()), inv.getJSONObject("ValDtls").getDouble("RndOffAmt"), 0.001)
+        assertEquals(r(e.billTotal.rupees()), inv.getJSONObject("ValDtls").getDouble("TotInvVal"), 0.001)
     }
 
     private fun r(v: Double) = Math.round(v * 100) / 100.0
@@ -111,7 +114,7 @@ class NewFeaturesTest {
         assertEquals("MP09AB1234", b.getString("vehicleNo"))
         assertEquals(23, b.getInt("fromStateCode"))
         assertEquals(27, b.getInt("toStateCode"))
-        assertEquals(r(big.tax), b.getDouble("igstValue"), 0.001)
+        assertEquals(r(big.tax.rupees()), b.getDouble("igstValue"), 0.001)
         assertEquals(1006, b.getJSONArray("itemList").getJSONObject(0).getLong("hsnCode"))
 
         Db.updateSettings { it.copy(composition = true, compositionRate = 1.0) }
@@ -132,13 +135,15 @@ class NewFeaturesTest {
                 storeId = Db.storeId,
                 partyId = sup.id,
                 lines = listOf(line(rice, 20.0, 110.0)),
-                paid = 1000.0,
+                paid = Paise.of(1000.0),
             ),
         )
         sale(line(rice, 5.0), p = ravi, paid = 300.0)
         sale(line(rice, 2.0), paid = 315.0)
-        Db.saveEntry(Entry(type = EntryType.EXPENSE, storeId = Db.storeId, paid = 200.0, category = "Rent"))
-        Db.saveEntry(Entry(type = EntryType.INCOME, storeId = Db.storeId, paid = 50.0, category = "Commission"))
+        Db.saveEntry(Entry(type = EntryType.EXPENSE, storeId = Db.storeId, paid = Paise.of(200.0), category = "Rent"))
+        Db.saveEntry(
+            Entry(type = EntryType.INCOME, storeId = Db.storeId, paid = Paise.of(50.0), category = "Commission"),
+        )
         val tb = Books.trialBalance()
         assertEquals(0.0, tb.sumOf { it.amount }, 0.01)
         assertEquals(Db.partyBalance(Db.party(ravi.id)!!), tb.first { it.ledger == "Ravi" }.amount, 0.01)
@@ -154,7 +159,7 @@ class NewFeaturesTest {
     @Test fun activityLogAndRecycleBin() {
         val rice = item("Rice")
         val e = sale(line(rice, 2.0), paid = 30.0)
-        Db.saveEntry(e.copy(lines = listOf(line(rice, 3.0)), paid = 45.0))
+        Db.saveEntry(e.copy(lines = listOf(line(rice, 3.0)), paid = Paise.of(45.0)))
         assertTrue(Db.audits.first().summary.contains("Rice 2 → 3"))
         Db.deleteEntry(e.id)
         assertEquals(97.0 + 3.0, Db.stockOf(rice.id), 1e-9)
@@ -182,7 +187,8 @@ class NewFeaturesTest {
         val c = party("Loyal")
         sale(line(rice, 50.0, 50.0), p = c, paid = 2500.0)
         assertEquals(50.0, Db.points(Db.party(c.id)), 1e-9)
-        val used = sale(line(rice, 2.0, 50.0), p = c, paid = 80.0) { it.copy(pointsUsed = 20.0, discount = 20.0) }
+        val used =
+            sale(line(rice, 2.0, 50.0), p = c, paid = 80.0) { it.copy(pointsUsed = 20.0, discount = Paise.of(20.0)) }
         assertEquals(50.0 - 20.0 + 1.6, Db.points(Db.party(c.id)) + 0.6, 1e-9) // 31.6 → 31 whole points
         assertEquals(50.0, Db.points(Db.party(c.id), except = used), 1e-9)
     }
@@ -253,7 +259,7 @@ class NewFeaturesTest {
                 type = EntryType.SALE,
                 storeId = Db.storeId,
                 lines = listOf(EntryLine(rice.id, "Rice", 2.0, 60.0, 0.0, "PCS")),
-                paid = 120.0,
+                paid = Paise.of(120.0),
             ),
         )
         Db.saveParty(Db.party(ravi.id)!!.copy(phone = "98765"))
@@ -317,7 +323,7 @@ class NewFeaturesTest {
 
     @Test fun tallyXmlStillWellFormedWithNewLedgers() {
         val cola = item("Cola", gst = 28.0) { it.copy(cess = 12.0) }
-        sale(line(cola, 2.0, cess = 12.0), paid = 10.0) { it.copy(roundOff = 0.3) }
+        sale(line(cola, 2.0, cess = 12.0), paid = 10.0) { it.copy(roundOff = Paise.of(0.3)) }
         val vs = TallyExport.vouchers(Db.entries.toList())
         val f = DocumentBuilderFactory.newInstance().newDocumentBuilder()
         f.parse(TallyExport.vouchersXml(vs).byteInputStream())
