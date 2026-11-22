@@ -53,7 +53,10 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ### Changed
 - Code (A13, part 1): `ui/Common.kt` (743 lines) is split by kind into `ui/components/` (theme and colours, bars,
-  cards, fields, dialogs, scanner, rows). Code moved only; nothing on screen changes.
+  cards, fields, dialogs, scanner, rows), and the six biggest screens get a folder each (`ui/entry/`, `ui/home/`,
+  `ui/settings/`, `ui/items/`, `ui/bank/`, `ui/money/`) with their cards and dialogs in files of their own. Code moved
+  only; nothing on screen changes. Four screen functions are still over 400 lines on their own (bill editor, settings,
+  item editor, bank reconciliation); they get split when they move to ViewModels (A7).
 - Architecture (A6): the app has an Application class (`StockBookApp`) that builds one `AppContainer` at start-up.
   Loading the data, the first backup and starting sync moved there from MainActivity; the container hands out the
   shop view, repositories, role check, sync and backups for the ViewModels to come.
