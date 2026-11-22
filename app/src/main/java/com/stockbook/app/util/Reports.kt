@@ -199,7 +199,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
                         by.getOrPut(l.itemId) { Sums() }.let {
                             it.pq += l.qty
                             it.pa +=
-                                l.amount + l.tax
+                                l.amount.rupees() + l.tax.rupees()
                         }
                     }
 
@@ -207,7 +207,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
                         by.getOrPut(l.itemId) { Sums() }.let {
                             it.pq -=
                                 l.qty
-                            it.pa -= l.amount + l.tax
+                            it.pa -= l.amount.rupees() + l.tax.rupees()
                         }
                     }
 
@@ -215,7 +215,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
                         by.getOrPut(l.itemId) { Sums() }.let {
                             it.sq += l.qty
                             it.sa +=
-                                l.amount + l.tax
+                                l.amount.rupees() + l.tax.rupees()
                         }
                     }
 
@@ -223,7 +223,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
                         by.getOrPut(l.itemId) { Sums() }.let {
                             it.sq -=
                                 l.qty
-                            it.sa -= l.amount + l.tax
+                            it.sa -= l.amount.rupees() + l.tax.rupees()
                         }
                     }
 
@@ -268,7 +268,7 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
                 }
                 e.lines.forEach { l ->
                     qtyBy[l.itemId] = (qtyBy[l.itemId] ?: 0.0) + sign * l.qty
-                    amtBy[l.itemId] = (amtBy[l.itemId] ?: 0.0) + sign * l.amount
+                    amtBy[l.itemId] = (amtBy[l.itemId] ?: 0.0) + sign * l.amount.rupees()
                 }
             }
             val rows = items.mapNotNull { i ->
@@ -593,8 +593,8 @@ fun buildReport(key: String, range: LongRange, rangeLabel: String): Report {
                     val hsn = Db.item(l.itemId)?.hsn?.ifBlank { null } ?: "No HSN"
                     val h = m.getOrPut("$hsn@${l.gst}") { H(rate = l.gst, unit = l.unit) }
                     h.qty += sign * l.qty
-                    h.taxable += sign * l.amount
-                    h.tax += sign * l.tax
+                    h.taxable += sign * l.amount.rupees()
+                    h.tax += sign * l.tax.rupees()
                 }
             }
             val rows = m.map { (k, h) ->

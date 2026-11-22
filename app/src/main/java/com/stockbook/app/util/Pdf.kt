@@ -409,10 +409,10 @@ fun billPdf(ctx: Context, e: Entry): File {
                 if (showDisc) add(if (l.discPct > 0) l.discPct.q() else "")
                 if (showTax) {
                     add(l.gst.q())
-                    add("%.2f".format(java.util.Locale.US, l.tax))
+                    add("%.2f".format(java.util.Locale.US, l.tax.rupees()))
                 }
-                if (showCess) add(if (l.cess > 0) "%.2f".format(java.util.Locale.US, l.cessAmt) else "")
-                add("%.2f".format(java.util.Locale.US, l.amount + l.tax + l.cessAmt))
+                if (showCess) add(if (l.cess > 0) "%.2f".format(java.util.Locale.US, l.cessAmt.rupees()) else "")
+                add("%.2f".format(java.util.Locale.US, l.amount.rupees() + l.tax.rupees() + l.cessAmt.rupees()))
             }
             p.row(cells, weights, rightFrom = 2)
             if (l.serials.isNotBlank()) {

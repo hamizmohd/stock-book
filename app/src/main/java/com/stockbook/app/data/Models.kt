@@ -396,14 +396,15 @@ data class EntryLine(
 ) {
     // A line never changes after it is made, so its amounts are worked out once. Lists, reports and the dashboard
     // read them for every bill on every redraw; recalculating each time made a year of bills freeze the phone.
-    val gross: Double = paise(qty * price)
+    // Amounts are whole paise (Paise.of: the bills' one rounding rule); the price is a rate and keeps its decimals.
+    val gross: Paise = Paise.of(qty * price)
 
     /** Taxable value after line discount. */
-    val amount: Double = paise(qty * price * (1 - discPct / 100.0))
+    val amount: Paise = Paise.of(qty * price * (1 - discPct / 100.0))
 
     /** GST on this line (cess is separate: [cessAmt]). */
-    val tax: Double = paise(amount * gst / 100.0)
-    val cessAmt: Double = paise(amount * cess / 100.0)
+    val tax: Paise = Paise.of(amount.rupees() * gst / 100.0)
+    val cessAmt: Paise = Paise.of(amount.rupees() * cess / 100.0)
     val serialList: List<String> get() = serials.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
 
     fun toJson(): JSONObject = JSONObject().put("itemId", itemId).put("name", name).put("qty", qty)
@@ -475,11 +476,11 @@ data class Entry(
     val numberStr: String get() = type.prefix + number
 
     // Worked out once per bill (a bill is never changed in place; an edit makes a new one).
-    val subtotal: Double = paise(lines.sumOf { it.amount })
+    val subtotal: Double = lines.sumOfPaise { it.amount }.rupees()
 
     /** GST only. */
-    val tax: Double = paise(lines.sumOf { it.tax })
-    val cess: Double = paise(lines.sumOf { it.cessAmt })
+    val tax: Double = lines.sumOfPaise { it.tax }.rupees()
+    val cess: Double = lines.sumOfPaise { it.cessAmt }.rupees()
 
     /** Total before round-off. */
     val rawTotal: Double get() = if (type.noItems) 0.0 else paise(subtotal + tax + cess - discount + charges)
