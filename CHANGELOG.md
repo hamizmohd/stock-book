@@ -52,6 +52,10 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Money (T6, step 6): profit & loss, balance sheet, ledger running balances and the profit report add up in
+  whole paise; closing stock and profit (which use average cost) are rounded to the paise once. The golden file
+  was re-recorded with the owner's OK: 2 lines lose decimal noise (e.g. net profit 361826.24100930244 is now
+  361826.24); nothing else changes.
 - Money (T6, step 5b): a bill's discount, charges, payment, round-off and every total worked out from them (subtotal,
   GST, cess, bill total, amount due, party and cash changes) are `Paise`: a bill's arithmetic is now exact whole
   paise. Files and sync keep the same format; every report and export is unchanged (golden test identical).

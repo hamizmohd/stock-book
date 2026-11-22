@@ -23,6 +23,12 @@ object Books {
     ) // + Dr, - Cr
     data class Bal(val ledger: String, val group: String, val amount: Double) // + Dr, - Cr
 
+    /** Adds money in whole paise, so totals are exact (no 0.30000000000000004 from adding decimals). */
+    private inline fun <T> Iterable<T>.sumPaise(f: (T) -> Double): Double = sumOf { toPaise(f(it)) } / 100.0
+
+    /** Rounds a computed value (stock at average cost) to whole paise. */
+    private fun toNearestPaise(v: Double): Double = toPaise(v) / 100.0
+
     private fun accountLedger(a: Account) = if (a.type == AccountType.CASH) CASH else a.name
 
     /** All postings up to [upTo] (inclusive), openings first. */
@@ -74,14 +80,16 @@ object Books {
     // Each ledger is added up in whole paise, so a balance is exact (no 190989.44000000015 from adding decimals).
     fun trialBalance(upTo: Long = Long.MAX_VALUE): List<Bal> = postings(upTo).groupBy {
         it.ledger
-    }.map { (l, ps) -> Bal(l, groupOf(l), ps.sumOf { toPaise(it.amount) } / 100.0) }
+    }.map { (l, ps) -> Bal(l, groupOf(l), ps.sumPaise { it.amount }) }
         .filter { abs(it.amount) >= 0.005 }.sortedWith(compareBy({ it.group }, { it.ledger }))
 
     /** Value of the stock in hand today at average purchase cost. */
     fun closingStock(): Double {
         val st = Db.stockMap()
         val avg = Db.avgCostMap()
-        return Db.items.sumOf { (st[it.id] ?: 0.0).coerceAtLeast(0.0) * (avg[it.id] ?: it.purchasePrice) }
+        return toNearestPaise(
+            Db.items.sumOf { (st[it.id] ?: 0.0).coerceAtLeast(0.0) * (avg[it.id] ?: it.purchasePrice) },
+        )
     }
 
     private val NOMINAL =
@@ -101,10 +109,10 @@ object Books {
     fun profitAndLoss(): Pnl {
         val tb = trialBalance()
         val open = tb.firstOrNull { it.ledger == OPENING_STOCK }?.amount ?: 0.0
-        val purchases = tb.filter { it.group == "Purchase Accounts" }.sumOf { it.amount }
-        val sales = -tb.filter { it.group == "Sales Accounts" }.sumOf { it.amount }
+        val purchases = tb.filter { it.group == "Purchase Accounts" }.sumPaise { it.amount }
+        val sales = -tb.filter { it.group == "Sales Accounts" }.sumPaise { it.amount }
         val closing = closingStock()
-        val gross = sales + closing - open - purchases
+        val gross = listOf(sales, closing, -open, -purchases).sumPaise { it }
         val inc = tb.filter { it.group == "Indirect Incomes" }.map { it.ledger to -it.amount }
         val exp = tb.filter { it.group == "Indirect Expenses" }.map { it.ledger to it.amount }
         return Pnl(
@@ -115,13 +123,13 @@ object Books {
             gross,
             inc,
             exp,
-            gross + inc.sumOf { it.second } - exp.sumOf { it.second },
+            (listOf(gross) + inc.map { it.second } + exp.map { -it.second }).sumPaise { it },
         )
     }
 
     data class Sheet(val liabilities: List<Pair<String, Double>>, val assets: List<Pair<String, Double>>) {
-        val totalLiabilities get() = liabilities.sumOf { it.second }
-        val totalAssets get() = assets.sumOf { it.second }
+        val totalLiabilities get() = liabilities.sumPaise { it.second }
+        val totalAssets get() = assets.sumPaise { it.second }
     }
 
     fun balanceSheet(): Sheet {
@@ -134,10 +142,10 @@ object Books {
         liab += "Capital (opening)" to capital
         liab += (if (pnl.netProfit >= 0) "Add: Net Profit" else "Less: Net Loss") to pnl.netProfit
         fun groupSum(g: String, dr: Boolean) =
-            real.filter { it.group == g && (it.amount > 0) == dr }.sumOf { abs(it.amount) }
+            real.filter { it.group == g && (it.amount > 0) == dr }.sumPaise { abs(it.amount) }
         groupSum("Sundry Creditors", false).takeIf { it > 0.004 }?.let { liab += "Sundry Creditors (to pay)" to it }
         groupSum("Sundry Debtors", false).takeIf { it > 0.004 }?.let { liab += "Advances from customers" to it }
-        val taxNet = real.filter { it.group == "Duties & Taxes" }.sumOf { it.amount }
+        val taxNet = real.filter { it.group == "Duties & Taxes" }.sumPaise { it.amount }
         if (taxNet < -0.004) liab += "GST payable" to -taxNet
         real.filter { it.group == "Bank Accounts" && it.amount < 0 }.forEach {
             liab +=
@@ -157,13 +165,13 @@ object Books {
     /** One ledger's postings with a running balance. */
     fun ledger(name: String, range: LongRange? = null): Pair<Double, List<Pair<Posting, Double>>> {
         val ps = postings().filter { it.ledger == name }
-        val opening = ps.filter { range != null && it.date < range.first }.sumOf { it.amount }
+        val opening = ps.filter { range != null && it.date < range.first }.sumOf { toPaise(it.amount) }
         var run = opening
         val rows = ps.filter { range == null || it.date in range }.map {
-            run += it.amount
-            it to run
+            run += toPaise(it.amount)
+            it to run / 100.0
         }
-        return opening to rows
+        return opening / 100.0 to rows
     }
 
     fun drCr(v: Double): String = if (abs(v) < 0.005) "0.00" else inr(abs(v)) + if (v > 0) " Dr" else " Cr"
