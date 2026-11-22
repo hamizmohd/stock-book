@@ -29,7 +29,7 @@ flowchart TD
 | State | `data/ShopState.kt` | The ten record lists and the settings |
 | Rules | `data/rules/AccessPolicy.kt`, `data/BillRules.kt` | Pure: what a role may do; whether a bill may be saved |
 | Calculations | `data/ledger/Totals.kt` | Pure: stock, batches, serials, average cost, balances, points, outstanding bills |
-| Clock | `data/sync/HybridClock.kt` | Pure: stamps for sync |
+| Sync rules | `data/sync/HybridClock.kt`, `data/sync/MergeRules.kt` | Pure: stamps for sync, and which edit wins a merge (the merge itself still runs in Db) |
 | Storage | `data/storage/` | `FileShopStorage`, `EncryptedShopStorage` (while a backup password is set), `MemoryShopStorage` (tests) |
 | Money | `data/Paise.kt` | Exact money type; the money fields still use Double (rest of T6) |
 | Helpers | `util/` | Reports, PDFs, exports, sync, backups, printing. Still call `Db` (to take repositories or plain data in A5) |

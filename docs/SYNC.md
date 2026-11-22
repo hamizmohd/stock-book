@@ -50,6 +50,7 @@ round). A phone with nothing entered yet takes the main phone's data as it is on
 
 For each record the edit with the larger `at` wins.
 
+- **Which edit wins** is decided by the pure functions in `data/sync/MergeRules.kt`.
 - **Hybrid logical clock** (`data/sync/HybridClock.kt`). A phone's clock is `max(its own time, the largest stamp it has ever seen) + 1`, and it
   carries on from the newest stamp on disk after a restart. So an edit made after a sync is always newer than
   everything that sync delivered, even if that phone's own time is wrong.
