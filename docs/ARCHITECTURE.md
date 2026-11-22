@@ -50,6 +50,9 @@ Calls go down the diagram, never up:
   Compose, no `Db`. They are what moves to a `:core` module later (A9).
 - Only `data/storage/` reads or writes the data files.
 
+`ArchitectureTest` fails the build if `util/` or `BillRules` calls `Db`, if anything outside the repositories,
+`data/sync/` and the start-up code takes the `ShopState.Writer`, or if a repository calls `Db` or `Session`.
+
 The repositories and pure classes have tests that run without `Db` (`*RepositoryTest`, `TotalsTest`,
 `AccessPolicyTest`, `HybridClockTest`, `PaiseTest`). `GoldenReportsTest` checks that a refactor changes no number.
 
