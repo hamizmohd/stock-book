@@ -2,13 +2,18 @@ package com.stockbook.app.data.ledger
 
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.stockbook.app.data.Account
+import com.stockbook.app.data.Audit
+import com.stockbook.app.data.BankLine
 import com.stockbook.app.data.Category
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Item
 import com.stockbook.app.data.Paise
 import com.stockbook.app.data.Party
+import com.stockbook.app.data.PriceList
+import com.stockbook.app.data.Settings
 import com.stockbook.app.data.ShopState
+import com.stockbook.app.data.Staff
 import com.stockbook.app.data.Store
 import com.stockbook.app.data.sumOfPaise
 import com.stockbook.app.data.toPaise
@@ -16,9 +21,39 @@ import com.stockbook.app.data.toPaise
 /**
  * Read-only questions about the shop: records by id, bills grouped by store, party and item, and the totals
  * (stock, batches, serials, balances, average cost, points), each worked out once per data revision
- * ([revision] moves on every change). [storeId] is the store the app is showing.
+ * ([revision] moves on every change). Screens and reports read the shop through it; only repositories change it.
  */
-class ShopQueries(private val state: ShopState, private val revision: () -> Int, private val storeId: () -> String) {
+class ShopQueries(
+    private val state: ShopState,
+    private val revision: () -> Int,
+    private val wallClock: () -> Long = System::currentTimeMillis,
+) {
+    // ---------- the records, read-only ----------
+
+    val stores: List<Store> get() = state.stores
+    val categories: List<Category> get() = state.categories
+    val items: List<Item> get() = state.items
+    val parties: List<Party> get() = state.parties
+    val entries: List<Entry> get() = state.entries
+    val accounts: List<Account> get() = state.accounts
+    val staff: List<Staff> get() = state.staff
+    val bankLines: List<BankLine> get() = state.bankLines
+    val priceLists: List<PriceList> get() = state.priceLists
+    val audits: List<Audit> get() = state.audits
+    val settings: Settings get() = state.settings
+
+    /** The store the app is showing. */
+    val currentStore: Store get() = state.stores.firstOrNull { it.id == state.settings.currentStoreId }
+        ?: state.stores.first()
+
+    val storeId: String get() = currentStore.id
+
+    /** The phone's own clock (reports use it for "today"). */
+    fun now(): Long = wallClock()
+
+    /** Bank lines already matched to a bill. */
+    fun reconciledIds(): Set<String> = state.bankLines.mapNotNull { it.entryId }.toHashSet()
+
     // ---------- cached totals ----------
 
     /** A value computed once per data revision. */
@@ -124,7 +159,7 @@ class ShopQueries(private val state: ShopState, private val revision: () -> Int,
     fun reorderList(days: Int = 30, cover: Int = 30): List<Reorder> {
         val since = System.currentTimeMillis() - days * 86_400_000L
         val sold = HashMap<String, Double>()
-        state.entries.filter { it.date >= since && it.storeId == storeId() }.forEach { e ->
+        state.entries.filter { it.date >= since && it.storeId == storeId }.forEach { e ->
             val sg = when (e.type) {
                 EntryType.SALE, EntryType.STOCK_OUT, EntryType.DELIVERY_CHALLAN -> 1.0
                 EntryType.SALES_RETURN -> -1.0
@@ -265,9 +300,9 @@ class ShopQueries(private val state: ShopState, private val revision: () -> Int,
     fun isInterState(p: Party?): Boolean = p != null && p.state.isNotBlank() && state.settings.state.isNotBlank() &&
         !p.state.equals(state.settings.state, true)
 
-    fun storeItems(): List<Item> = state.items.filter { it.storeId == storeId() }
+    fun storeItems(): List<Item> = state.items.filter { it.storeId == storeId }
 
-    fun storeEntries(): List<Entry> = byStoreMemo.get(revision())[storeId()] ?: emptyList()
+    fun storeEntries(): List<Entry> = byStoreMemo.get(revision())[storeId] ?: emptyList()
 
     fun partyEntries(partyId: String): List<Entry> = byPartyMemo.get(revision())[partyId] ?: emptyList()
 

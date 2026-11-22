@@ -341,8 +341,8 @@ object Db {
     /** Folder for item photos, next to the data file. */
     val imagesDir: File get() = File(storage?.dir ?: File("."), "images")
 
-    val currentStore: Store get() = stores.firstOrNull { it.id == settings.currentStoreId } ?: stores.first()
-    val storeId: String get() = currentStore.id
+    val currentStore: Store get() = queries.currentStore
+    val storeId: String get() = queries.storeId
 
     fun storeItems(): List<Item> = queries.storeItems()
     fun storeEntries(): List<Entry> = queries.storeEntries()
@@ -629,7 +629,7 @@ object Db {
     private fun unlinkOrphanBankLines() = bankRepo.unlinkOrphans()
 
     /** Entry ids already reconciled with a statement line. */
-    fun reconciledIds(): Set<String> = bankLines.mapNotNull { it.entryId }.toHashSet()
+    fun reconciledIds(): Set<String> = queries.reconciledIds()
 
     fun deleteEntry(id: String): SaveResult = entriesRepo.delete(id)
 
@@ -678,7 +678,7 @@ object Db {
     // ---------- lookups and cached totals ([ShopQueries]) ----------
 
     /** Lookups by id and totals cached per data revision. */
-    val queries = ShopQueries(state, revision = { rev }, storeId = { storeId })
+    val queries = ShopQueries(state, revision = { rev }, wallClock = { wallClock() })
 
     fun salePriceFor(item: Item, party: Party?): Double = queries.salePriceFor(item, party)
 
