@@ -145,6 +145,7 @@ object Db {
             refuse = ::refuse,
             deny = { denied(it) },
             audit = auditRepo,
+            avgCost = ::avgCostMap,
             describe = object : EntryRepository.Describe {
                 override fun added(e: Entry) = "${e.numberStr} added · ${money(e.amount)}"
 
@@ -1113,25 +1114,7 @@ object Db {
     fun deleteEntry(id: String): SaveResult = entriesRepo.delete(id)
 
     /** Copies items (with 0 opening stock) from another store into the current one. */
-    fun copyItems(ids: Collection<String>, toStore: String): Int {
-        if (refuse(Session.canManageItems, "copy items") != null) return 0
-        var n = 0
-        items.filter { it.id in ids }.forEach { src ->
-            if (items.none { it.storeId == toStore && it.name.equals(src.name, true) }) {
-                items.add(
-                    src.copy(
-                        id = newId(),
-                        storeId = toStore,
-                        openingStock = 0.0,
-                        createdAt = System.currentTimeMillis(),
-                    ),
-                )
-                n++
-            }
-        }
-        save()
-        return n
-    }
+    fun copyItems(ids: Collection<String>, toStore: String): Int = itemsRepo.copy(ids, toStore)
 
     // ---------- activity log & recycle bin ----------
 
@@ -1218,49 +1201,8 @@ object Db {
      * Makes [qty] units of [item] from its bill of materials: a Stock Out of the raw materials and a Stock In of the
      * finished item at the raw materials' average cost. Returns the Stock In entry.
      */
-    fun produce(item: Item, qty: Double, date: Long = System.currentTimeMillis(), remark: String = ""): Entry? {
-        if (item.bom.isEmpty() || qty <= 0) return null
-        if (refuse(Session.canCreate(EntryType.STOCK_IN), "production") != null) return null
-        val avg = avgCostMap()
-        val raw = item.bom.mapNotNull { b ->
-            item(b.itemId)?.let { r ->
-                EntryLine(
-                    r.id,
-                    r.name,
-                    b.qty * qty,
-                    avg[r.id] ?: r.purchasePrice,
-                    0.0,
-                    r.unit,
-                )
-            }
-        }
-        val cost = raw.sumOf { it.amount } / qty
-        val note = if (remark.isNotBlank()) " · $remark" else ""
-        val outE =
-            Entry(
-                type = EntryType.STOCK_OUT,
-                number = nextNumber(EntryType.STOCK_OUT),
-                storeId = item.storeId,
-                date = date,
-                lines = raw,
-                remark = "Used to make ${qty.q()} ${item.unit} ${item.name}$note",
-            )
-        val inE =
-            Entry(
-                type = EntryType.STOCK_IN,
-                number = nextNumber(EntryType.STOCK_IN),
-                storeId = item.storeId,
-                date = date,
-                lines = listOf(EntryLine(item.id, item.name, qty, cost, 0.0, item.unit)),
-                remark = "Production$note",
-                linkId = outE.id,
-            )
-        entries.add(outE.copy(linkId = inE.id))
-        entries.add(inE)
-        logAudit("add", inE, "Production: ${qty.q()} ${item.unit} ${item.name}")
-        save()
-        return inE
-    }
+    fun produce(item: Item, qty: Double, date: Long = System.currentTimeMillis(), remark: String = ""): Entry? =
+        entriesRepo.produce(item, qty, date, remark)
 
     // ---------- reorder ----------
 
@@ -1400,21 +1342,8 @@ object Db {
      * Bills of a party that are still unpaid, newest payments settling the oldest bills first.
      * Returns pairs of (bill, amount still outstanding).
      */
-    fun outstandingBills(p: Party): List<Pair<Entry, Double>> {
-        var remaining = partyBalance(p)
-        if (remaining <= 0.004) return emptyList()
-        val bills = partyEntries(p.id).filter {
-            it.type == EntryType.SALE && it.due > 0.004
-        }.sortedByDescending { it.date }
-        val out = mutableListOf<Pair<Entry, Double>>()
-        for (b in bills) {
-            if (remaining <= 0.004) break
-            val o = minOf(b.due, remaining)
-            out += b to o
-            remaining -= o
-        }
-        return out.reversed()
-    }
+    fun outstandingBills(p: Party): List<Pair<Entry, Double>> =
+        Totals.outstandingBills(partyBalance(p), partyEntries(p.id))
 
     fun isInterState(p: Party?): Boolean =
         p != null && p.state.isNotBlank() && settings.state.isNotBlank() && !p.state.equals(settings.state, true)
