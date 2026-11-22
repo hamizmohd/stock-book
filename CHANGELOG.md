@@ -52,6 +52,9 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Architecture (A6): the app has an Application class (`StockBookApp`) that builds one `AppContainer` at start-up.
+  Loading the data, the first backup and starting sync moved there from MainActivity; the container hands out the
+  shop view, repositories, role check, sync and backups for the ViewModels to come.
 - Architecture (A11): `ShopState` lists are read-only; only the holder of `ShopState.Writer` (repositories, the
   sync merge, start-up and restore) can change a record. `Db.items` and the other lists are now plain read-only lists.
 - Tests (A12): `SyncMergerTest`, `ShopJournalTest` and `ShopQueriesTest` test the merge, the journal writer and the

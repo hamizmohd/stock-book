@@ -20,14 +20,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.stockbook.app.data.AppContainer
 import com.stockbook.app.data.Db
 import com.stockbook.app.data.Session
 import com.stockbook.app.data.storage.ShopStorage
 import com.stockbook.app.ui.*
-import com.stockbook.app.util.AutoBackup
-import com.stockbook.app.util.KeystoreDeviceKey
 import com.stockbook.app.util.PdfText
-import com.stockbook.app.util.Sync
 
 object Routes {
     fun itemEdit(id: String = "") = "itemEdit?id=$id"
@@ -62,28 +60,12 @@ object Routes {
 
 /** FragmentActivity (a ComponentActivity) so the fingerprint prompt can attach to it. */
 class MainActivity : FragmentActivity() {
-    companion object {
-        /** The data is loaded once per app start, even if the screen is rotated while it loads. */
-        @Volatile private var loading = false
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CrashLog.install(this)
         PdfText.install(this)
-        // The data file's key is locked by this phone's Keystore while a backup password is set.
-        Db.deviceKey = KeystoreDeviceKey()
-        if (!Db.ready && !loading) {
-            loading = true
-            val dir = filesDir
-            val app = applicationContext
-            val main = android.os.Handler(mainLooper)
-            Thread {
-                // Encrypted data restored from another phone needs the backup password once (DataUnlockScreen).
-                val storage = runCatching { Db.storageFor(dir) }.getOrNull()
-                if (storage == null) main.post { Db.lockedDir = dir } else loadShop(app, storage)
-            }.start()
-        }
+        // Reads the shop (once per app start); the data file's key is locked by this phone's Keystore.
+        container.startLoading()
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(
                 android.graphics.Color.TRANSPARENT,
@@ -95,37 +77,8 @@ class MainActivity : FragmentActivity() {
     }
 }
 
-/**
- * Reads the shop's data and shows it. A year of a busy shop's data takes a few seconds to read: it is read off the
- * main thread behind a loading screen. Call on a background thread.
- */
-fun loadShop(app: Context, storage: ShopStorage) {
-    val main = android.os.Handler(android.os.Looper.getMainLooper())
-    val t0 = System.currentTimeMillis()
-    val data = Db.read(storage)
-    val t1 = System.currentTimeMillis()
-    main.post {
-        Db.apply(storage, data, showNow = false)
-        val t2 = System.currentTimeMillis()
-        // Totals for the first screen are added up off the screen thread too, so the spinner keeps turning.
-        Thread {
-            runCatching { Db.warmUp() }
-            main.post {
-                Db.show()
-                android.util.Log.i(
-                    "StockBook",
-                    "Data read in ${t1 - t0} ms, put in memory in ${t2 - t1} ms, totals in ${System.currentTimeMillis() - t2} ms (${Db.entries.size} bills)",
-                )
-                // No PIN and no staff: open straight away. Setting a PIN later takes effect on the next start or "Lock app now".
-                if (!Session.lockEnabled) Session.unlocked = true
-                AutoBackup.runIfDue(Db, app)
-                val st = Db.settings
-                if (st.syncCode.isNotBlank() && st.syncPeer.isBlank()) Sync.startServer(Db)
-                if (st.syncPeer.isNotBlank()) Sync.startAuto(Db)
-            }
-        }.start()
-    }
-}
+/** Reads the shop's data from [storage] and shows it ([AppContainer.load]). Call on a background thread. */
+fun loadShop(app: Context, storage: ShopStorage) = app.container.load(storage)
 
 @Composable
 fun App() {

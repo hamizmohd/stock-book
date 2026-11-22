@@ -27,6 +27,7 @@ flowchart TD
 | Layer | Package | Today |
 |---|---|---|
 | Screens | `ui/` | Call `Db` and `Session` directly (moving to one ViewModel per screen in A7) |
+| App container | `StockBookApp.kt`, `data/AppContainer.kt` | Built once at start-up; hands out `ShopQueries`, the repositories, the role check, sync and backups, and loads the data. New screens and ViewModels (A7) take what they need from `context.container` instead of `Db` |
 | Db facade | `data/Db.kt` | Start-up, opening/locking the data, and one-line delegates to the pieces below; implements `SyncHost` and `BackupHost` for sync and backups. Still has the role-check refusals and the store add/delete (moves out with A6) |
 | Repositories | `data/repo/` | Settings, Item, Account, Staff, Party, Bank, Audit, Entry (also renumbers bills that clash after a sync) |
 | State | `data/ShopState.kt` | The ten record lists and the settings, read-only for everyone. Changes go through `ShopState.Writer`, which Db asks for once and hands to the repositories, the sync merge (`shopTables`) and restore |
