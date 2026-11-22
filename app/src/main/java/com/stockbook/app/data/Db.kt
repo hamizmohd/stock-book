@@ -10,6 +10,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.stockbook.app.data.ledger.Batch
 import com.stockbook.app.data.ledger.Totals
 import com.stockbook.app.data.repo.AccountRepository
+import com.stockbook.app.data.repo.AuditRepository
 import com.stockbook.app.data.repo.BankRepository
 import com.stockbook.app.data.repo.ItemRepository
 import com.stockbook.app.data.repo.PartyRepository
@@ -134,6 +135,18 @@ object Db {
 
     /** Reading and changing the settings. */
     val settingsRepo = SettingsRepository(state) { save() }
+
+    /** The activity log and the recycle bin. */
+    val auditRepo by lazy {
+        AuditRepository(
+            state,
+            policy = { Session.policy },
+            refuse = ::refuse,
+            userName = { Session.user?.name ?: "Owner" },
+            nextNumber = ::nextNumber,
+            save = ::save,
+        )
+    }
 
     /** Bank statement lines and matching them to bills. */
     val bankRepo by lazy { BankRepository(state, policy = { Session.policy }, refuse = ::refuse, save = ::save) }
@@ -1174,19 +1187,8 @@ object Db {
 
     // ---------- activity log & recycle bin ----------
 
-    private fun logAudit(action: String, e: Entry, summary: String, before: Entry? = null) {
-        audits.add(
-            0,
-            Audit(
-                by = Session.user?.name ?: "Owner",
-                action = action,
-                entryId = e.id,
-                summary = summary,
-                before = before?.toJson()?.toString() ?: "",
-            ),
-        )
-        if (audits.size > 5000) audits.removeRange(5000, audits.size)
-    }
+    private fun logAudit(action: String, e: Entry, summary: String, before: Entry? = null) =
+        auditRepo.log(action, e, summary, before)
 
     private fun changeSummary(a: Entry, b: Entry): String = buildList {
         if (a.billTotal != b.billTotal) add("total ${money(a.billTotal)} → ${money(b.billTotal)}")
@@ -1202,62 +1204,10 @@ object Db {
     }.joinToString(", ")
 
     /** Deleted bills that can still be restored (newest first). */
-    fun recycleBin(): List<Audit> {
-        val ids = entries.map { it.id }.toHashSet()
-        return audits.filter { it.action == "delete" && !it.restored && it.before.isNotBlank() && it.entryId !in ids }
-    }
+    fun recycleBin(): List<Audit> = auditRepo.recycleBin()
 
-    /** A deleted bill as it can come back today, or null if its party, store or items no longer exist. */
-    private fun restorable(a: Audit, taken: Set<Pair<String, Int>> = emptySet()): Entry? {
-        val e = runCatching { Entry.from(JSONObject(a.before)) }.getOrNull() ?: return null
-        if (entries.any { it.id == e.id }) return null
-        if (e.partyId != null && party(e.partyId) == null) return null
-        if (store(e.storeId) == null) return null
-        val lines = e.lines.filter { item(it.itemId) != null }
-        if (!e.type.noItems && lines.isEmpty()) return null
-        val key = e.type.prefix to e.number
-        val clash = key in taken || entries.any { it.type.prefix == e.type.prefix && it.number == e.number }
-        return e.copy(
-            lines = lines,
-            number = if (clash) nextNumber(e.type) else e.number,
-            // A bank account deleted since then moved its entries to Cash in Hand; a restored bill follows them.
-            accountId = if (account(e.accountId) == null) CASH_ACCOUNT else e.accountId,
-            toAccountId = e.toAccountId?.let { if (account(it) == null) CASH_ACCOUNT else it },
-        )
-    }
-
-    /**
-     * Puts a deleted bill back. Returns false if its items, party or store no longer exist.
-     * A stock transfer comes back as a pair (both stores), and a sale made from a delivery challan marks the
-     * challan as billed again, so stock is never counted on one side only or deducted twice.
-     */
-    fun restoreDeleted(a: Audit): Boolean {
-        if (refuse(Session.canDelete, "restore deleted bill") != null) return false
-        val back = restorable(a) ?: return false
-        val restored = mutableListOf(a to back)
-        if (back.type.isTransfer && back.linkId != null && entry(back.linkId) == null) {
-            val twinAudit =
-                audits.firstOrNull {
-                    it.action == "delete" && !it.restored && it.before.isNotBlank() &&
-                        it.entryId == back.linkId
-                }
-                    ?: return false
-            val twin = restorable(twinAudit, setOf(back.type.prefix to back.number)) ?: return false
-            restored += twinAudit to twin
-        }
-        restored.forEach { (audit, e) ->
-            val i = audits.indexOfFirst { it.id == audit.id }
-            if (i >= 0) audits[i] = audits[i].copy(restored = true)
-            entries.add(e)
-        }
-        if (back.type == EntryType.SALE) {
-            val idx = entries.indexOfFirst { it.id == back.linkId && it.type == EntryType.DELIVERY_CHALLAN }
-            if (idx >= 0) entries[idx] = entries[idx].copy(type = EntryType.CHALLAN_BILLED)
-        }
-        restored.forEach { (_, e) -> logAudit("restore", e, "${e.numberStr} restored from recycle bin") }
-        save()
-        return true
-    }
+    /** Puts a deleted bill back; false if its items, party or store no longer exist ([AuditRepository.restoreDeleted]). */
+    fun restoreDeleted(a: Audit): Boolean = auditRepo.restoreDeleted(a)
 
     // ---------- price lists ----------
 
