@@ -22,6 +22,7 @@ import com.stockbook.app.data.storage.EncryptedShopStorage
 import com.stockbook.app.data.storage.FileShopStorage
 import com.stockbook.app.data.storage.ShopStorage
 import com.stockbook.app.data.sync.HybridClock
+import com.stockbook.app.data.sync.MergeRules
 import com.stockbook.app.util.DataCrypto
 import com.stockbook.app.util.DeviceKey
 import com.stockbook.app.util.Pins
@@ -837,11 +838,13 @@ object Db {
                 val pos = positionsOf(t)[id]
                 val mine = pos?.let { workOf(t)[it] }
                 val exists = mine != null
-                if (!force && exists && at < localAt(k)) continue
-                if (!force && !exists && tombs[k]?.let { it[0] >= at } == true) continue
+                if (!MergeRules.mayReplace(at, localAt(k), tombs[k]?.get(0), exists, force)) continue
                 val obj = runCatching { t.from(v) }.getOrNull() ?: continue
                 // Same stamp on both phones: keep the copy whose text sorts higher (identical copies change nothing).
-                if (!force && mine != null && at == localAt(k) && t.json(obj).toString() <= t.json(mine).toString()) {
+                if (!force &&
+                    mine != null &&
+                    MergeRules.tieKeepsMine(at, localAt(k), { t.json(obj).toString() }, { t.json(mine).toString() })
+                ) {
                     continue
                 }
                 val list = workOf(t)
@@ -872,7 +875,7 @@ object Db {
                     continue
                 }
                 // on an exact tie the delete wins, on every phone
-                if (!force && at < (stamps[k]?.get(0) ?: -1)) continue
+                if (!MergeRules.deleteApplies(at, stamps[k]?.get(0), force)) continue
                 if (positionsOf(t).remove(id) != null) {
                     gone.getOrPut(t.name) { HashSet() } += id
                     changed += t.name

@@ -52,6 +52,8 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- The sync merge's rules (a newer edit wins, a delete blocks older copies, exact ties settled the same way on every
+  phone) are pure functions in `data/sync/MergeRules.kt`, tested on their own (`MergeRulesTest`).
 - The shop's lists and settings live in `data/ShopState.kt`; settings are read and changed through
   `data/repo/SettingsRepository.kt` (first repository; `Db.settings` and `Db.updateSettings` delegate to it).
   Saving and deleting items and categories go through `data/repo/ItemRepository.kt`, accounts through
