@@ -52,6 +52,8 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Architecture (A7): the report list and each report read their state from `ReportsViewModel` / `ReportViewModel`
+  (the period chosen and the report, built again only when the data or the period changes).
 - Architecture (A7, first screen): the Accounts screen (trial balance, P&L, balance sheet, ledgers) reads one
   `AccountsUiState` from `AccountsViewModel` and sends events; the reports it exports are built there. The ViewModel
   has plain JUnit tests; `ArchitectureTest` keeps the screen off Db and Session.

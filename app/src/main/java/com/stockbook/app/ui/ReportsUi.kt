@@ -36,8 +36,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import java.io.File
@@ -46,8 +48,10 @@ import java.io.File
 
 @Composable
 fun ReportsScreen(nav: NavController) {
+    val ctx = LocalContext.current
+    val vm = viewModel { ReportsViewModel(ctx.container.shop) }
     Scaffold(topBar = {
-        BackBar(t("Reports"), { nav.back() }, subtitle = Db.currentStore.name)
+        BackBar(t("Reports"), { nav.back() }, subtitle = vm.state.storeName)
     }, containerColor = Surface2) { pad ->
         LazyColumn(
             Modifier.padding(pad),
@@ -91,21 +95,16 @@ fun ReportsScreen(nav: NavController) {
 @Composable
 fun ReportScreen(nav: NavController, key: String) {
     val ctx = LocalContext.current
-    val kind = REPORT_KINDS.firstOrNull { it.key == key } ?: REPORT_KINDS.first()
-    var period by rememberSaveable { mutableStateOf(Period.MONTH) }
-    var from by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
-    var to by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
-    // Built again only when the data or the period changes, not on every redraw.
-    val reportRange = if (kind.usesPeriod) period.range(from, to) else Period.ALL.range()
-    val r = remember(Db.revision, Db.storeId, key, reportRange.first, reportRange.last, Db.settings.language) {
-        buildReport(Db.queries, key, reportRange, if (kind.usesPeriod) period.describe(from, to) else "")
-    }
+    val vm = viewModel(key = "report-$key") { ReportViewModel(ctx.container.shop, key) }
+    val ui = vm.state
+    val kind = ui.kind
+    val r = ui.report
 
     Scaffold(
         topBar = {
             BackBar(t(r.title), { nav.back() }, subtitle = r.subtitle) {
                 IconButton(onClick = {
-                    openFile(ctx, "application/pdf") { reportPdf(Db.queries, ctx, r) }
+                    openFile(ctx, "application/pdf") { reportPdf(ctx.container.shop, ctx, r) }
                 }) { Icon(Icons.Default.PictureAsPdf, "PDF") }
                 MenuButton { close ->
                     DropdownMenuItem(
@@ -113,7 +112,7 @@ fun ReportScreen(nav: NavController, key: String) {
                         leadingIcon = { Icon(Icons.Default.Share, null) },
                         onClick = {
                             close()
-                            shareFile(ctx, "application/pdf") { reportPdf(Db.queries, ctx, r) }
+                            shareFile(ctx, "application/pdf") { reportPdf(ctx.container.shop, ctx, r) }
                         },
                     )
                     DropdownMenuItem(text = { Text(t("Share Excel (CSV)")) }, leadingIcon = {
@@ -132,11 +131,7 @@ fun ReportScreen(nav: NavController, key: String) {
         Column(Modifier.padding(pad).fillMaxSize()) {
             if (kind.usesPeriod) {
                 Spacer(Modifier.height(8.dp))
-                PeriodBar(period, from, to, { p, f, t ->
-                    period = p
-                    from = f
-                    to = t
-                })
+                PeriodBar(ui.period, ui.from, ui.to, { p, f, t -> vm.onEvent(ReportEvent.ChangePeriod(p, f, t)) })
                 Spacer(Modifier.height(8.dp))
             }
             ReportTable(r, Modifier.weight(1f)) {

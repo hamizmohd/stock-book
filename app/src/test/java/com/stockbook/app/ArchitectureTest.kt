@@ -59,7 +59,12 @@ class ArchitectureTest {
     }
 
     /** Screens that already read one UiState from a ViewModel (A7); add each screen here as it moves. */
-    private val screensOnViewModels = listOf("ui/Accounts.kt", "ui/AccountsViewModel.kt")
+    private val screensOnViewModels = listOf(
+        "ui/Accounts.kt",
+        "ui/AccountsViewModel.kt",
+        "ui/ReportsUi.kt",
+        "ui/ReportViewModel.kt",
+    )
 
     @Test fun screensOnViewModelsNeverCallDbOrSession() {
         val files = screensOnViewModels.map { File(src, it) }
