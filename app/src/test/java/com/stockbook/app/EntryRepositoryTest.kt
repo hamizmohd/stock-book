@@ -1,0 +1,112 @@
+package com.stockbook.app
+
+import com.stockbook.app.data.*
+import com.stockbook.app.data.repo.AuditRepository
+import com.stockbook.app.data.repo.EntryRepository
+import com.stockbook.app.data.rules.AccessPolicy
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+
+/** EntryRepository on its own: a plain ShopState, a fixed role and a real AuditRepository. */
+class EntryRepositoryTest {
+    private val state = ShopState()
+    private var role = Role.OWNER
+    private var user = ""
+    private var saves = 0
+    private val refuse: (
+        Boolean,
+        String,
+    ) -> SaveResult.Denied? = { ok, _ -> if (ok) null else SaveResult.Denied("role") }
+    private lateinit var repo: EntryRepository
+    private lateinit var audit: AuditRepository
+
+    @Before fun shop() {
+        audit =
+            AuditRepository(state, {
+                AccessPolicy(role, user)
+            }, refuse, { "Asha" }, { repo.nextNumber(it) }, { saves++ })
+        repo = EntryRepository(
+            state,
+            policy = { AccessPolicy(role, user) },
+            refuse = refuse,
+            deny = { SaveResult.Denied(it) },
+            audit = audit,
+            describe = object : EntryRepository.Describe {
+                override fun added(e: Entry) = "added ${e.numberStr}"
+
+                override fun changed(old: Entry, new: Entry) = "changed ${new.numberStr}"
+
+                override fun deleted(e: Entry) = "deleted ${e.numberStr}"
+            },
+            save = { saves++ },
+        )
+        state.stores += Store(id = "main", name = "Main")
+        state.stores += Store(id = "godown", name = "Godown")
+        state.items += Item(id = "rice", storeId = "main", name = "Rice", unit = "KG")
+    }
+
+    private fun line(qty: Double = 1.0) = EntryLine("rice", "Rice", qty, 50.0, 0.0, "KG")
+
+    @Test fun billsAreNumberedPerTypeAndLogged() {
+        repo.save(Entry(id = "s1", type = EntryType.SALE, storeId = "main", lines = listOf(line())))
+        repo.save(Entry(id = "s2", type = EntryType.SALE, storeId = "main", lines = listOf(line())))
+        repo.save(Entry(id = "p1", type = EntryType.PURCHASE, storeId = "main", lines = listOf(line())))
+        assertEquals(listOf(1, 2, 1), listOf("s1", "s2", "p1").map { id -> state.entries.first { it.id == id }.number })
+        repo.save(state.entries.first { it.id == "s1" }.copy(lines = listOf(line(3.0))))
+        assertEquals(listOf("edit", "add", "add", "add"), audit.all.map { it.action })
+        assertTrue("the edit keeps the old version", audit.all.first().before.isNotBlank())
+    }
+
+    @Test fun billingAChallanMarksItBilledAndDeletingTheSaleUnbillsIt() {
+        repo.save(Entry(id = "dc", type = EntryType.DELIVERY_CHALLAN, storeId = "main", lines = listOf(line())))
+        repo.save(Entry(id = "sale", type = EntryType.SALE, storeId = "main", linkId = "dc", lines = listOf(line())))
+        assertEquals(EntryType.CHALLAN_BILLED, state.entries.first { it.id == "dc" }.type)
+        assertEquals(SaveResult.Ok, repo.delete("sale"))
+        assertEquals(EntryType.DELIVERY_CHALLAN, state.entries.single().type)
+    }
+
+    @Test fun aTransferMakesBothHalvesAndTheItemInTheOtherStore() {
+        val out =
+            Entry(
+                id = "t",
+                type = EntryType.TRANSFER_OUT,
+                storeId = "main",
+                otherStoreId = "godown",
+                lines = listOf(line(2.0)),
+            )
+        assertEquals(SaveResult.Ok, repo.saveTransfer(out))
+        val tOut = state.entries.first { it.type == EntryType.TRANSFER_OUT }
+        val tIn = state.entries.first { it.type == EntryType.TRANSFER_IN }
+        assertEquals(tIn.id, tOut.linkId)
+        assertEquals(tOut.id, tIn.linkId)
+        val copy = state.items.single { it.storeId == "godown" }
+        assertEquals("Rice", copy.name)
+        assertEquals(0.0, copy.openingStock, 0.0)
+        assertEquals(copy.id, tIn.lines.single().itemId)
+        assertEquals(SaveResult.Ok, repo.delete(tIn.id))
+        assertTrue("deleting one half deletes both", state.entries.isEmpty())
+    }
+
+    @Test fun aTransferToTheSameOrAMissingStoreIsRefused() {
+        val same = Entry(type = EntryType.TRANSFER_OUT, storeId = "main", otherStoreId = "main", lines = listOf(line()))
+        assertTrue(repo.saveTransfer(same) is SaveResult.Denied)
+        assertTrue(repo.saveTransfer(same.copy(otherStoreId = "gone")) is SaveResult.Denied)
+        assertTrue(state.entries.isEmpty())
+    }
+
+    @Test fun rolesAreChecked() {
+        role = Role.SALES
+        user = "Ravi"
+        assertTrue(
+            "sales staff can't purchase",
+            repo.save(Entry(type = EntryType.PURCHASE, storeId = "main")) is SaveResult.Denied,
+        )
+        assertEquals(
+            SaveResult.Ok,
+            repo.save(Entry(id = "s", type = EntryType.SALE, storeId = "main", createdBy = "Ravi")),
+        )
+        assertTrue("or delete", repo.delete("s") is SaveResult.Denied)
+        assertEquals(1, state.entries.size)
+    }
+}
