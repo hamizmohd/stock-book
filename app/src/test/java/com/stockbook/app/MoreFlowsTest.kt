@@ -258,7 +258,7 @@ class MoreFlowsTest {
                     category = if (t.usesCategory) "Rent" else "",
                     igst = true, dueDate = now + day, remark = "Test remark", number = 1,
                 )
-            val f = billPdf(ctx, e)
+            val f = billPdf(Db.queries, ctx, e)
             assertTrue("$t pdf", f.exists() && f.length() > 500)
         }
     }

@@ -675,9 +675,9 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
     }
 }
 
-fun reportPdf(ctx: Context, r: Report): File {
+fun reportPdf(shop: ShopQueries, ctx: Context, r: Report): File {
     val p = PdfWriter()
-    p.businessHeader()
+    p.businessHeader(shop)
     p.text(r.title, 13f, bold = true)
     p.text(r.subtitle, 9f)
     p.space(4f)

@@ -167,7 +167,11 @@ fun ItemsTab(nav: NavController) {
                     }, leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) }, onClick = {
                         close()
                         openFile(ctx, "application/pdf") {
-                            reportPdf(ctx, buildReport(Db.queries, "stock", Period.ALL.range(), "As of today"))
+                            reportPdf(
+                                Db.queries,
+                                ctx,
+                                buildReport(Db.queries, "stock", Period.ALL.range(), "As of today"),
+                            )
                         }
                     })
                 }

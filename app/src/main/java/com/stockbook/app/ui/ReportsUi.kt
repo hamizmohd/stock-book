@@ -105,7 +105,7 @@ fun ReportScreen(nav: NavController, key: String) {
         topBar = {
             BackBar(t(r.title), { nav.back() }, subtitle = r.subtitle) {
                 IconButton(onClick = {
-                    openFile(ctx, "application/pdf") { reportPdf(ctx, r) }
+                    openFile(ctx, "application/pdf") { reportPdf(Db.queries, ctx, r) }
                 }) { Icon(Icons.Default.PictureAsPdf, "PDF") }
                 MenuButton { close ->
                     DropdownMenuItem(
@@ -113,7 +113,7 @@ fun ReportScreen(nav: NavController, key: String) {
                         leadingIcon = { Icon(Icons.Default.Share, null) },
                         onClick = {
                             close()
-                            shareFile(ctx, "application/pdf") { reportPdf(ctx, r) }
+                            shareFile(ctx, "application/pdf") { reportPdf(Db.queries, ctx, r) }
                         },
                     )
                     DropdownMenuItem(text = { Text(t("Share Excel (CSV)")) }, leadingIcon = {

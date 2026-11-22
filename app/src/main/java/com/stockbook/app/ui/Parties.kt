@@ -72,7 +72,7 @@ fun PartiesTab(nav: NavController) {
                 }, leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) }, onClick = {
                     close()
                     openFile(ctx, "application/pdf") {
-                        reportPdf(ctx, buildReport(Db.queries, "balances", Period.ALL.range(), ""))
+                        reportPdf(Db.queries, ctx, buildReport(Db.queries, "balances", Period.ALL.range(), ""))
                     }
                 })
                 DropdownMenuItem(text = {
@@ -383,7 +383,7 @@ fun PartyDetailScreen(nav: NavController, id: String) {
                 rows,
                 listOf("", "", "Closing Balance", "", "", balanceLabel(balance)),
             )
-        openFile(ctx, "application/pdf") { reportPdf(ctx, r) }
+        openFile(ctx, "application/pdf") { reportPdf(Db.queries, ctx, r) }
     }
 
     fun reminderText() = "Hi ${p.name}, this is a gentle reminder that ${moneyAbs(balance)} is pending " +

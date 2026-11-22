@@ -144,7 +144,7 @@ object ThermalPrinter {
         if (s.address.isNotBlank()) p.wrap(s.address)
         if (s.phone.isNotBlank()) p.line("Ph: ${s.phone}")
         if (s.gstin.isNotBlank()) p.line("GSTIN: ${s.gstin}")
-        p.bold(true).line(billTitle(e)).bold(false)
+        p.bold(true).line(billTitle(Db.queries, e)).bold(false)
         p.left().rule()
         p.lr("No: ${e.numberStr}", e.date.dateStr())
         party?.let {

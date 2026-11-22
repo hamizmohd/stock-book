@@ -118,7 +118,7 @@ class NewFeaturesTest {
         assertEquals(1006, b.getJSONArray("itemList").getJSONObject(0).getLong("hsnCode"))
 
         Db.updateSettings { it.copy(composition = true, compositionRate = 1.0) }
-        assertEquals("BILL OF SUPPLY", billTitle(big))
+        assertEquals("BILL OF SUPPLY", billTitle(Db.queries, big))
         val c = Composition.summary(0..Long.MAX_VALUE)
         assertEquals(60_000.0, c.turnover, 1e-6)
         assertEquals(600.0, c.tax, 1e-6)

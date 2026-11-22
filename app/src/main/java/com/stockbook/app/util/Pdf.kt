@@ -14,6 +14,7 @@ import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Paise
 import com.stockbook.app.data.PriceKind
+import com.stockbook.app.data.ledger.ShopQueries
 import java.io.File
 
 /** Minimal A4 PDF writer with automatic page breaks and simple tables. */
@@ -172,8 +173,8 @@ class PdfWriter {
 }
 
 /** Business name, address and logo at the top of bills and reports, in the chosen bill design. */
-fun PdfWriter.businessHeader() {
-    val s = Db.settings
+fun PdfWriter.businessHeader(shop: ShopQueries) {
+    val s = shop.settings
     val lines = listOfNotNull(
         s.address.ifBlank { null },
         listOf(s.city, s.pincode).filter { it.isNotBlank() }.joinToString(" - ").ifBlank { null },
@@ -268,8 +269,8 @@ fun shareFile(ctx: Context, mime: String, title: String = "Share", make: () -> F
     runSafely(ctx, make)?.let { f -> handOver(ctx) { shareFile(ctx, f, mime, title) } }
 }
 
-fun billTitle(e: Entry): String = when (e.type) {
-    EntryType.SALE -> if (e.tax > Paise.ZERO && !Db.settings.composition) "TAX INVOICE" else "BILL OF SUPPLY"
+fun billTitle(shop: ShopQueries, e: Entry): String = when (e.type) {
+    EntryType.SALE -> if (e.tax > Paise.ZERO && !shop.settings.composition) "TAX INVOICE" else "BILL OF SUPPLY"
     EntryType.PURCHASE -> "PURCHASE BILL"
     EntryType.SALES_RETURN -> "CREDIT NOTE (SALES RETURN)"
     EntryType.PURCHASE_RETURN -> "DEBIT NOTE (PURCHASE RETURN)"
@@ -314,12 +315,12 @@ fun rate(v: Double): String {
 }
 
 /** Builds the bill / voucher PDF for an entry. */
-fun billPdf(ctx: Context, e: Entry): File {
+fun billPdf(shop: ShopQueries, ctx: Context, e: Entry): File {
     val p = PdfWriter()
-    val party = Db.party(e.partyId)
-    p.businessHeader()
-    p.text(billTitle(e), 13f, bold = true, align = Paint.Align.CENTER)
-    if (e.type == EntryType.SALE && Db.settings.composition) {
+    val party = shop.party(e.partyId)
+    p.businessHeader(shop)
+    p.text(billTitle(shop, e), 13f, bold = true, align = Paint.Align.CENTER)
+    if (e.type == EntryType.SALE && shop.settings.composition) {
         p.text(
             "Composition taxable person, not eligible to collect tax on supplies",
             8f,
@@ -329,14 +330,14 @@ fun billPdf(ctx: Context, e: Entry): File {
     }
     p.pair("No: ${e.numberStr}", "Date: ${e.date.dateStr()}", 10f)
     p.pair(
-        "Store: ${Db.store(e.storeId)?.name ?: ""}",
+        "Store: ${shop.store(e.storeId)?.name ?: ""}",
         e.otherStoreId?.let {
-            (if (e.type == EntryType.TRANSFER_OUT) "To: " else "From: ") + (Db.store(it)?.name ?: "")
+            (if (e.type == EntryType.TRANSFER_OUT) "To: " else "From: ") + (shop.store(it)?.name ?: "")
         } ?: (if (e.dueDate > 0 && e.due > Paise.of(0.004)) "Due date: ${e.dueDate.dateStr()}" else ""),
         10f,
     )
-    if (Db.settings.state.isNotBlank() && e.lines.any { it.gst > 0 }) {
-        p.text("Place of supply: ${party?.state?.ifBlank { null } ?: Db.settings.state}", 9f)
+    if (shop.settings.state.isNotBlank() && e.lines.any { it.gst > 0 }) {
+        p.text("Place of supply: ${party?.state?.ifBlank { null } ?: shop.settings.state}", 9f)
     }
     if (party != null) {
         p.space(4f)
@@ -356,8 +357,8 @@ fun billPdf(ctx: Context, e: Entry): File {
         p.rule()
         when (e.type) {
             EntryType.CONTRA -> {
-                p.pair("From", Db.account(e.accountId)?.name ?: "")
-                p.pair("To", Db.account(e.toAccountId)?.name ?: "")
+                p.pair("From", shop.account(e.accountId)?.name ?: "")
+                p.pair("To", shop.account(e.toAccountId)?.name ?: "")
                 p.pair("Amount", money(e.paid.rupees()), 12f, bold = true)
             }
 
@@ -374,9 +375,9 @@ fun billPdf(ctx: Context, e: Entry): File {
                 )
                 p.pair(
                     "Paid through",
-                    (Db.account(e.accountId)?.name ?: "") + if (e.mode != "Cash") " (${e.mode})" else "",
+                    (shop.account(e.accountId)?.name ?: "") + if (e.mode != "Cash") " (${e.mode})" else "",
                 )
-                party?.let { p.pair("Balance after this", balanceLabel(Db.partyBalance(it))) }
+                party?.let { p.pair("Balance after this", balanceLabel(shop.partyBalance(it))) }
             }
         }
     } else {
@@ -404,7 +405,7 @@ fun billPdf(ctx: Context, e: Entry): File {
         p.row(headers, weights, rightFrom = 2, bold = true, shade = true)
         e.lines.forEachIndexed { i, l ->
             val expiry = if (l.expiry > 0) " Exp " + l.expiry.dateStr() else ""
-            val hsn = (Db.item(l.itemId)?.hsn?.takeIf { it.isNotBlank() }?.let { " (HSN $it)" } ?: "") +
+            val hsn = (shop.item(l.itemId)?.hsn?.takeIf { it.isNotBlank() }?.let { " (HSN $it)" } ?: "") +
                 (if (l.batch.isNotBlank()) " [Batch ${l.batch}$expiry]" else "")
             val cells = mutableListOf("${i + 1}", l.name + hsn, "${l.qty.q()} ${l.unit}", rate(l.price)).apply {
                 if (showDisc) add(if (l.discPct > 0) l.discPct.q() else "")
@@ -442,7 +443,7 @@ fun billPdf(ctx: Context, e: Entry): File {
         p.text("In words: ${amountInWords(e.billTotal.rupees())}", 9f)
         if (e.type.tracksPayment) {
             p.pair(
-                "${if (e.type.partySign > 0) "Received" else "Paid"} (${Db.account(e.accountId)?.name ?: e.mode})",
+                "${if (e.type.partySign > 0) "Received" else "Paid"} (${shop.account(e.accountId)?.name ?: e.mode})",
                 money(e.paid.rupees()),
             )
             p.pair("Balance Due", money(e.due.rupees()), 10f, bold = true)
@@ -452,7 +453,7 @@ fun billPdf(ctx: Context, e: Entry): File {
         p.space(6f)
         p.text("Remark: ${e.remark}", 9f)
     }
-    val s = Db.settings
+    val s = shop.settings
     if (e.type == EntryType.SALE || e.type == EntryType.QUOTATION || e.type == EntryType.SALES_ORDER) {
         if (s.bankDetails.isNotBlank() || s.upi.isNotBlank()) {
             p.space(8f)

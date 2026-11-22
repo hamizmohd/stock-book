@@ -105,7 +105,7 @@ fun AccountsScreen(nav: NavController) {
         BackBar(t("Accounts"), { nav.back() }, subtitle = Db.settings.businessName) {
             if (tab < 3) {
                 IconButton(onClick = {
-                    openFile(ctx, "application/pdf") { reportPdf(ctx, report()) }
+                    openFile(ctx, "application/pdf") { reportPdf(Db.queries, ctx, report()) }
                 }) { Icon(Icons.Default.PictureAsPdf, "PDF") }
                 IconButton(onClick = {
                     shareFile(ctx, "text/csv") { reportCsv(ctx, report()) }
@@ -223,7 +223,7 @@ fun AccountsScreen(nav: NavController) {
                                 )
                             },
                         )
-                    openFile(ctx, "application/pdf") { reportPdf(ctx, r) }
+                    openFile(ctx, "application/pdf") { reportPdf(Db.queries, ctx, r) }
                 }) { Text(t("PDF")) }
             },
             dismissButton = { TextButton(onClick = { ledger = null }) { Text(t("Close")) } },

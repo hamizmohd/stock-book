@@ -111,7 +111,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         )
                     }
                     OutlinedButton(
-                        onClick = { openFile(ctx, "application/pdf") { billPdf(ctx, e) } },
+                        onClick = { openFile(ctx, "application/pdf") { billPdf(Db.queries, ctx, e) } },
                         Modifier.weight(1f).height(52.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp),
                     ) {
@@ -124,7 +124,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         Text(t("PDF"), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Button(
-                        onClick = { shareFile(ctx, "application/pdf", "Share bill") { billPdf(ctx, e) } },
+                        onClick = { shareFile(ctx, "application/pdf", "Share bill") { billPdf(Db.queries, ctx, e) } },
                         Modifier.weight(1f).height(52.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp),
                     ) {
@@ -150,7 +150,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                     if (s.gstin.isNotBlank()) Text("GSTIN: ${s.gstin}", fontSize = 12.sp, color = TextMuted)
                     HorizontalDivider(Modifier.padding(vertical = 10.dp))
                     Text(
-                        t(billTitle(e)),
+                        t(billTitle(Db.queries, e)),
                         fontWeight = FontWeight.Bold,
                         color = typeColor(e.type),
                         modifier = Modifier.align(Alignment.CenterHorizontally),

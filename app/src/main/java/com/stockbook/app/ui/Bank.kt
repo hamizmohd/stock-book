@@ -154,7 +154,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                 inr(adjusted),
             ),
         )
-        openFile(ctx, "application/pdf") { reportPdf(ctx, r) }
+        openFile(ctx, "application/pdf") { reportPdf(Db.queries, ctx, r) }
     }
 
     Scaffold(
