@@ -22,7 +22,8 @@ import com.stockbook.app.data.storage.EncryptedShopStorage
 import com.stockbook.app.data.storage.FileShopStorage
 import com.stockbook.app.data.storage.ShopStorage
 import com.stockbook.app.data.sync.HybridClock
-import com.stockbook.app.data.sync.MergeRules
+import com.stockbook.app.data.sync.SyncMerger
+import com.stockbook.app.data.sync.SyncTable
 import com.stockbook.app.util.DataCrypto
 import com.stockbook.app.util.DeviceKey
 import com.stockbook.app.util.Pins
@@ -560,32 +561,26 @@ object Db {
             "audits",
         )
 
-    private class Table(
-        val name: String,
-        val list: () -> List<Any>,
-        val id: (Any) -> String,
-        val json: (Any) -> JSONObject,
-        val from: (JSONObject) -> Any,
-    )
-
     private val tableDefs by lazy {
         listOf(
-            Table("stores", { stores }, { (it as Store).id }, { (it as Store).toJson() }, { Store.from(it) }),
-            Table("categories", {
+            SyncTable("stores", { stores }, { (it as Store).id }, { (it as Store).toJson() }, { Store.from(it) }),
+            SyncTable("categories", {
                 categories
             }, { (it as Category).id }, { (it as Category).toJson() }, { Category.from(it) }),
-            Table("items", { items }, { (it as Item).id }, { (it as Item).toJson() }, { Item.from(it) }),
-            Table("parties", { parties }, { (it as Party).id }, { (it as Party).toJson() }, { Party.from(it) }),
-            Table("entries", { entries }, { (it as Entry).id }, { (it as Entry).toJson() }, { Entry.from(it) }),
-            Table("accounts", { accounts }, { (it as Account).id }, { (it as Account).toJson() }, { Account.from(it) }),
-            Table("staff", { staff }, { (it as Staff).id }, { (it as Staff).toJson() }, { Staff.from(it) }),
-            Table("bankLines", {
+            SyncTable("items", { items }, { (it as Item).id }, { (it as Item).toJson() }, { Item.from(it) }),
+            SyncTable("parties", { parties }, { (it as Party).id }, { (it as Party).toJson() }, { Party.from(it) }),
+            SyncTable("entries", { entries }, { (it as Entry).id }, { (it as Entry).toJson() }, { Entry.from(it) }),
+            SyncTable("accounts", {
+                accounts
+            }, { (it as Account).id }, { (it as Account).toJson() }, { Account.from(it) }),
+            SyncTable("staff", { staff }, { (it as Staff).id }, { (it as Staff).toJson() }, { Staff.from(it) }),
+            SyncTable("bankLines", {
                 bankLines
             }, { (it as BankLine).id }, { (it as BankLine).toJson() }, { BankLine.from(it) }),
-            Table("priceLists", {
+            SyncTable("priceLists", {
                 priceLists
             }, { (it as PriceList).id }, { (it as PriceList).toJson() }, { PriceList.from(it) }),
-            Table("audits", { audits }, { (it as Audit).id }, { (it as Audit).toJson() }, { Audit.from(it) }),
+            SyncTable("audits", { audits }, { (it as Audit).id }, { (it as Audit).toJson() }, { Audit.from(it) }),
         )
     }
 
@@ -752,205 +747,41 @@ object Db {
     /** The phone's own clock (reports use it for "today"). */
     fun wallClock(): Long = hybridClock.wall()
 
+    /** Sending and merging changes between phones ([SyncMerger]); it shares the stamps and what is on disk. */
+    private val merger by lazy {
+        SyncMerger(
+            tables = { tableDefs },
+            stamps = stamps,
+            tombs = tombs,
+            clock = { hybridClock },
+            written = written,
+            journal = { ops ->
+                storage?.let { st ->
+                    journalLines += ops.size
+                    st.append(ops.joinToString("\n", postfix = "\n"), ::writeFailed)
+                }
+            },
+            afterMerge = {
+                entriesRepo.renumberDuplicates()
+                unlinkOrphanBankLines()
+                ensureStore()
+            },
+        )
+    }
+
     /** How many records the last merge ignored because their stamp was too far ahead. Shown on the sync screen. */
-    var skippedFuture by mutableIntStateOf(0)
-        private set
+    val skippedFuture: Int get() = merger.skippedFuture
 
     /** Records changed on this phone (or received from others) after [since], for sending to another phone. */
-    fun changesSince(since: Long): JSONObject {
-        val puts = JSONArray()
-        val dels = JSONArray()
-        tableDefs.forEach { t ->
-            t.list().forEach { obj ->
-                val k = t.name + "/" + t.id(obj)
-                val st = stamps[k] ?: longArrayOf(0, 0)
-                if (st[1] > since || since == 0L) {
-                    puts.put(JSONObject().put("t", t.name).put("at", st[0]).put("v", t.json(obj)))
-                }
-            }
-        }
-        tombs.forEach { (k, v) ->
-            if (v[1] > since) {
-                dels.put(JSONObject().put("t", k.substringBefore('/')).put("id", k.substringAfter('/')).put("at", v[0]))
-            }
-        }
-        return JSONObject().put("now", clock()).put("puts", puts).put("dels", dels)
-    }
+    fun changesSince(since: Long): JSONObject = merger.changesSince(since)
 
-    /**
-     * Merges changes from another phone: for each record the newer edit wins. Returns how many records changed here.
-     * Two edits with exactly the same stamp are settled the same way on every phone (a delete beats an edit;
-     * between two edits the one whose text sorts higher wins), so phones can't end up disagreeing.
-     */
-    fun applyChanges(o: JSONObject, force: Boolean = false): Int {
-        // Move our clock past everything the other phone has stamped before stamping anything ourselves.
-        // Stamps more than two days ahead of our clock are not believed: those records are skipped and counted.
-        val limit = hybridClock.limit()
-        var skipped = 0
-        o.optJSONArray("puts")?.let { a ->
-            for (i in 0 until a.length()) {
-                a.optJSONObject(i)?.optLong("at")?.let {
-                    if (it <= limit) {
-                        hybridClock.observe(it)
-                    }
-                }
-            }
-        }
-        o.optJSONArray("dels")?.let { a ->
-            for (i in 0 until a.length()) {
-                a.optJSONObject(i)?.optLong("at")?.let {
-                    if (it <= limit) {
-                        hybridClock.observe(it)
-                    }
-                }
-            }
-        }
-        val now = clock()
-        val ops = ArrayList<String>()
-        var n = 0
-        val byName = tableDefs.associateBy { it.name }
-        fun localAt(k: String) = maxOf(stamps[k]?.get(0) ?: -1, tombs[k]?.get(0) ?: -1)
-        // Changes are made to a plain copy of each table and written back to the screen's list once at the end.
-        // Replacing records one by one in the observable list cost about 0.16 ms each (4.9 s for 30,000), far more
-        // than everything else in a merge; one write-back per table is linear.
-        val work = HashMap<String, ArrayList<Any>>()
-        fun workOf(t: Table) = work.getOrPut(t.name) { ArrayList(t.list()) }
-        // Where each record sits in its table, worked out once per table, so no record is found by walking the list.
-        val positions = HashMap<String, HashMap<String, Int>>()
-        fun positionsOf(t: Table) = positions.getOrPut(t.name) {
-            HashMap<String, Int>().also { m -> workOf(t).forEachIndexed { i, o -> m.putIfAbsent(t.id(o), i) } }
-        }
-        // Records to delete are taken out in one pass at the end, so positions stay valid meanwhile.
-        val gone = HashMap<String, HashSet<String>>()
-        val changed = HashSet<String>()
-        o.optJSONArray("puts")?.let { a ->
-            for (i in 0 until a.length()) {
-                val c = a.getJSONObject(i)
-                val t = byName[c.optString("t")] ?: continue
-                val v = c.optJSONObject("v") ?: continue
-                val id = v.optString("id")
-                val k = "${t.name}/$id"
-                val at = c.optLong("at")
-                if (at > limit) {
-                    skipped++
-                    continue
-                }
-                val pos = positionsOf(t)[id]
-                val mine = pos?.let { workOf(t)[it] }
-                val exists = mine != null
-                if (!MergeRules.mayReplace(at, localAt(k), tombs[k]?.get(0), exists, force)) continue
-                val obj = runCatching { t.from(v) }.getOrNull() ?: continue
-                // Same stamp on both phones: keep the copy whose text sorts higher (identical copies change nothing).
-                if (!force &&
-                    mine != null &&
-                    MergeRules.tieKeepsMine(at, localAt(k), { t.json(obj).toString() }, { t.json(mine).toString() })
-                ) {
-                    continue
-                }
-                val list = workOf(t)
-                if (pos != null) {
-                    list[pos] = obj
-                } else {
-                    list.add(obj)
-                    positionsOf(t)[id] = list.size - 1
-                }
-                changed += t.name
-                written.getOrPut(t.name) { HashMap() }[id] = obj
-                stamps[k] = longArrayOf(at, now)
-                tombs.remove(k)
-                ops +=
-                    JSONObject().put("op", "put").put("t", t.name).put("at", at).put("seq", now).put("v", v).toString()
-                n++
-            }
-        }
-        o.optJSONArray("dels")?.let { a ->
-            for (i in 0 until a.length()) {
-                val c = a.getJSONObject(i)
-                val t = byName[c.optString("t")] ?: continue
-                val id = c.optString("id")
-                val k = "${t.name}/$id"
-                val at = c.optLong("at")
-                if (at > limit) {
-                    skipped++
-                    continue
-                }
-                // on an exact tie the delete wins, on every phone
-                if (!MergeRules.deleteApplies(at, stamps[k]?.get(0), force)) continue
-                if (positionsOf(t).remove(id) != null) {
-                    gone.getOrPut(t.name) { HashSet() } += id
-                    changed += t.name
-                    n++
-                }
-                written[t.name]?.remove(id)
-                tombs[k] = longArrayOf(at, now)
-                stamps.remove(k)
-                ops +=
-                    JSONObject().put(
-                        "op",
-                        "del",
-                    ).put("t", t.name).put("id", id).put("at", at).put("seq", now).toString()
-            }
-        }
-        changed.forEach { name ->
-            val t = byName.getValue(name)
-            val list = workOf(t)
-            gone[name]?.let { ids -> list.removeAll { t.id(it) in ids } }
-            @Suppress("UNCHECKED_CAST")
-            (t.list() as SnapshotStateList<Any>).replace(list)
-        }
-        val st = storage
-        if (ops.isNotEmpty() && st != null) {
-            journalLines += ops.size
-            st.append(ops.joinToString("\n", postfix = "\n"), ::writeFailed)
-        }
-        renumberDuplicates()
-        unlinkOrphanBankLines()
-        ensureStore()
-        skippedFuture = skipped
-        return n
-    }
-
-    /**
-     * Two phones that both made a bill before syncing both used the next free number (two "S-5").
-     * After a merge the bill made first keeps the number and the later one takes the next free number.
-     * The choice depends only on the bills themselves, so every phone picks the same one, and the renumbered
-     * bill travels to the other phones as a normal edit. Returns how many bills were renumbered.
-     */
-    private fun renumberDuplicates(): Int {
-        val seen = HashSet<Pair<String, Int>>()
-        var clash = false
-        for (e in entries) {
-            if (e.number > 0 && !seen.add(e.type.prefix to e.number)) {
-                clash = true
-                break
-            }
-        }
-        if (!clash) return 0
-        val firstMade = compareBy<Entry>({ it.createdAt }, { it.id })
-        val later = entries.filter { it.number > 0 }.groupBy { it.type.prefix to it.number }.values
-            .flatMap { it.sortedWith(firstMade).drop(1) }.sortedWith(firstMade)
-        val next = HashMap<String, Int>()
-        later.forEach { e ->
-            val n = next[e.type.prefix] ?: nextNumber(e.type)
-            next[e.type.prefix] = n + 1
-            val idx = entries.indexOfFirst { it.id == e.id }
-            if (idx < 0) return@forEach
-            val renumbered = e.copy(number = n)
-            entries[idx] = renumbered
-            logAudit(
-                "edit",
-                renumbered,
-                "${e.numberStr} is now ${renumbered.numberStr}: another phone used the same number",
-                e,
-            )
-        }
-        return later.size
-    }
+    /** Merges changes from another phone ([SyncMerger.applyChanges]). Returns how many records changed here. */
+    fun applyChanges(o: JSONObject, force: Boolean = false): Int = merger.applyChanges(o, force)
 
     /** A new phone with nothing entered yet: on its first sync it takes the main phone's data as it is. */
     fun isEmptyShop(): Boolean = items.isEmpty() && entries.isEmpty() && parties.isEmpty()
 
-    fun noChanges(): JSONObject = JSONObject().put("now", clock()).put("puts", JSONArray()).put("dels", JSONArray())
+    fun noChanges(): JSONObject = merger.noChanges()
 
     /** After joining: drop this phone's own blank default store(s) now that the main phone's stores are here. */
     fun dropEmptyLocalStores() {
