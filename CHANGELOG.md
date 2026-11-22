@@ -52,6 +52,8 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Code (A13, part 1): `ui/Common.kt` (743 lines) is split by kind into `ui/components/` (theme and colours, bars,
+  cards, fields, dialogs, scanner, rows). Code moved only; nothing on screen changes.
 - Architecture (A6): the app has an Application class (`StockBookApp`) that builds one `AppContainer` at start-up.
   Loading the data, the first backup and starting sync moved there from MainActivity; the container hands out the
   shop view, repositories, role check, sync and backups for the ViewModels to come.

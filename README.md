@@ -89,7 +89,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 | `data/rules/AccessPolicy.kt`, `data/ledger/Totals.kt`, `data/sync/HybridClock.kt`, `data/Paise.kt` | Pure Kotlin: role rules, running totals, the sync clock, exact money |
 | `data/storage/` | Reading and writing the data files: plain, encrypted (while a backup password is set), or in memory for tests |
 | `MainActivity.kt` | Screen routes (navigation) |
-| `ui/Common.kt` | Colours/theme and shared widgets (fields, dialogs, date picker, barcode scanner) |
+| `ui/components/` | Shared widgets by kind: `Theme.kt` (colours, theme), `Bars.kt`, `Cards.kt`, `Fields.kt`, `Dialogs.kt` (dialogs, date picker), `Scanner.kt`, `Rows.kt` |
 | `ui/Home.kt` | Bottom tabs, Stock dashboard, entry type picker, item/entry rows |
 | `ui/Items.kt` | Items list, add/edit item (photo, units, batches, IMEI, sizes/colours, raw materials) |
 | `ui/ItemDetail.kt` | Item page (stock, batches, serials, variants, production), categories, copy items between stores |
@@ -130,7 +130,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 ## Common edits
 
 - **App name:** `app/src/main/res/values/strings.xml`
-- **Colours:** top of `ui/Common.kt` (`Brand`, `InGreen`, `OutRed`)
+- **Colours:** `ui/components/Theme.kt` (`Brand`, `InGreen`, `OutRed`)
 - **Package / app id:** `namespace` and `applicationId` in `app/build.gradle.kts` (also move the
   source folders to match). Change this before publishing; it can't change afterwards.
 - **Units and GST rates offered:** `DEFAULT_UNITS` and `GST_RATES` in `data/Models.kt`
@@ -157,7 +157,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 - `*RepositoryTest`, `SyncMergerTest`, `ShopJournalTest`, `ShopQueriesTest`, `TotalsTest` – each data class on its own, without the rest of the app (plain JUnit, a few seconds)
 - `StoreAssetsTest` – makes the Play Store screenshots/icon (only with `STORE_ASSETS=1`)
 
-UI conventions: every colour is a named token in `ui/Common.kt`; money on cards uses `AmountText` (shrinks instead of wrapping); counted phrases use `tn()` for correct singular/plural; screens are capped at 720 dp wide on tablets (`ReadableWidth`).
+UI conventions: every colour is a named token in `ui/components/Theme.kt`; money on cards uses `AmountText` (shrinks instead of wrapping); counted phrases use `tn()` for correct singular/plural; screens are capped at 720 dp wide on tablets (`ReadableWidth`).
 
 Code style: `gradlew ktlintCheck` (CI runs it; `gradlew ktlintFormat` fixes most problems). Lines are at most 120 characters.
 
