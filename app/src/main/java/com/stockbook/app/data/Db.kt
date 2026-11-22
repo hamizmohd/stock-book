@@ -1313,26 +1313,30 @@ object Db {
     fun avgCostMap(): Map<String, Double> = avgMemo.get(rev)
 
     /** Gross profit on sales (minus sales returns) using average purchase cost. */
-    fun profit(list: List<Entry>, avg: Map<String, Double> = avgCostMap()): Double = list.sumOf { e ->
-        val sign = when (e.type) {
-            EntryType.SALE -> 1.0
-            EntryType.SALES_RETURN -> -1.0
-            else -> 0.0
-        }
-        if (sign ==
-            0.0
-        ) {
-            0.0
-        } else {
-            sign *
-                (e.lines.sumOf { l -> l.amount.rupees() - (avg[l.itemId] ?: 0.0) * l.qty } - e.discount.rupees())
-        }
-    }
+    // Cost at average price is not a whole-paise amount, so the total is rounded to paise once at the end.
+    fun profit(list: List<Entry>, avg: Map<String, Double> = avgCostMap()): Double = toPaise(
+        list.sumOf { e ->
+            val sign = when (e.type) {
+                EntryType.SALE -> 1.0
+                EntryType.SALES_RETURN -> -1.0
+                else -> 0.0
+            }
+            if (sign ==
+                0.0
+            ) {
+                0.0
+            } else {
+                sign *
+                    (e.lines.sumOf { l -> l.amount.rupees() - (avg[l.itemId] ?: 0.0) * l.qty } - e.discount.rupees())
+            }
+        },
+    ) / 100.0
 
     /** Net profit = gross profit + other income - expenses. */
-    fun netProfit(list: List<Entry>, avg: Map<String, Double> = avgCostMap()): Double =
-        profit(list, avg) + list.filter { it.type == EntryType.INCOME }.sumOf { it.paid.rupees() } -
-            list.filter { it.type == EntryType.EXPENSE }.sumOf { it.paid.rupees() }
+    fun netProfit(list: List<Entry>, avg: Map<String, Double> = avgCostMap()): Double = (
+        Paise.of(profit(list, avg)) + list.filter { it.type == EntryType.INCOME }.sumOfPaise { it.paid } -
+            list.filter { it.type == EntryType.EXPENSE }.sumOfPaise { it.paid }
+        ).rupees()
 
     fun account(id: String?): Account? = accounts.firstOrNull { it.id == id }
 

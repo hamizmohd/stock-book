@@ -1806,9 +1806,9 @@ Bal(ledger=Party 26, group=Sundry Debtors, amount=28191.9)
 Bal(ledger=Party 28, group=Sundry Debtors, amount=-14935.59)
 Bal(ledger=Party 29, group=Sundry Debtors, amount=13394.5)
 === profit and loss
-Pnl(openingStock=456294.23, purchases=-18626.13, sales=200608.98, closingStock=603431.8410093024, grossProfit=366372.7210093024, incomes=[(Commission, 11434.12), (Rent, -19015.35), (Tea & Food, 3035.94)], expenses=[(Round Off, 1.19)], netProfit=361826.24100930244)
+Pnl(openingStock=456294.23, purchases=-18626.13, sales=200608.98, closingStock=603431.84, grossProfit=366372.72, incomes=[(Commission, 11434.12), (Rent, -19015.35), (Tea & Food, 3035.94)], expenses=[(Round Off, 1.19)], netProfit=361826.24)
 === balance sheet
-Sheet(liabilities=[(Capital (opening), 536640.58), (Add: Net Profit, 361826.24100930244), (Sundry Creditors (to pay), 29982.190000000002), (Advances from customers, 144530.25), (GST payable, 27965.539999999994)], assets=[(HDFC Bank, 190989.44), (Cash, -131496.86), (Sundry Debtors (to receive), 320217.21), (Advances to suppliers, 117803.17), (Closing Stock, 603431.8410093024)])
+Sheet(liabilities=[(Capital (opening), 536640.58), (Add: Net Profit, 361826.24), (Sundry Creditors (to pay), 29982.19), (Advances from customers, 144530.25), (GST payable, 27965.54)], assets=[(HDFC Bank, 190989.44), (Cash, -131496.86), (Sundry Debtors (to receive), 320217.21), (Advances to suppliers, 117803.17), (Closing Stock, 603431.84)])
 === party balances and loyalty points
 Party 01: 24294.23 points 0.0
 Party 02: 56485.44 points 263.0
