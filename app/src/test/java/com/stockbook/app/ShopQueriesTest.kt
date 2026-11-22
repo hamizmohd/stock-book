@@ -16,11 +16,12 @@ import org.junit.Test
 /** ShopQueries on its own: lookups and totals cached per revision. No Db, no Robolectric. */
 class ShopQueriesTest {
     private var rev = 0
-    private val state = ShopState().apply {
+    private val shop = ShopState()
+    private val state = shop.writer().apply {
         stores += Store(id = "s1", name = "Main")
         settings = settings.copy(currentStoreId = "s1")
     }
-    private val q = ShopQueries(state, revision = { rev }, wallClock = { 42L })
+    private val q = ShopQueries(shop, revision = { rev }, wallClock = { 42L })
 
     private fun sale(id: String, item: Item, qty: Double, party: Party? = null) = Entry(
         id = id,

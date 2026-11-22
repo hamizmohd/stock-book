@@ -29,7 +29,7 @@ flowchart TD
 | Screens | `ui/` | Call `Db` and `Session` directly (moving to one ViewModel per screen in A7) |
 | Db facade | `data/Db.kt` | Start-up, opening/locking the data, and one-line delegates to the pieces below; implements `SyncHost` and `BackupHost` for sync and backups. Still has the role-check refusals and the store add/delete (moves out with A6) |
 | Repositories | `data/repo/` | Settings, Item, Account, Staff, Party, Bank, Audit, Entry (also renumbers bills that clash after a sync) |
-| State | `data/ShopState.kt` | The ten record lists and the settings |
+| State | `data/ShopState.kt` | The ten record lists and the settings, read-only for everyone. Changes go through `ShopState.Writer`, which Db asks for once and hands to the repositories, the sync merge (`shopTables`) and restore |
 | Rules | `data/rules/AccessPolicy.kt`, `data/BillRules.kt` | Pure: what a role may do; whether a bill may be saved |
 | Calculations | `data/ledger/Totals.kt`, `data/ledger/ShopQueries.kt` | `Totals` is pure: stock, batches, serials, average cost, balances, points, outstanding bills. `ShopQueries` is the read-only view of the shop (records, settings, lookups by id, totals cached per change) that reports and exports take |
 | Sync | `data/sync/` | `HybridClock` and `MergeRules` are pure (stamps; which edit wins); `SyncMerger` runs the merge; `SyncTable` lists the ten tables; `SyncHost` is what `util/Sync.kt` needs |
@@ -43,6 +43,8 @@ Calls go down the diagram, never up:
 
 - `ui/` may use `data/` and `util/`. Nothing in `data/` or `util/` may use `ui/`.
 - Repositories use `ShopState`, `AccessPolicy` and functions handed to them; they never call `Db` or `Session`.
+- Only code given the `ShopState.Writer` (repositories, `data/sync/`, Db's start-up and restore) can add, replace or
+  remove a record; everyone else sees read-only lists.
 - `data/rules/`, `data/ledger/`, `data/sync/HybridClock.kt` and `data/Paise.kt` are pure Kotlin: no Android, no
   Compose, no `Db`. They are what moves to a `:core` module later (A9).
 - Only `data/storage/` reads or writes the data files.

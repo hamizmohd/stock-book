@@ -15,7 +15,8 @@ import org.junit.Test
 /** ShopJournal on its own: what a save appends, and that the files read back the same. No Db, no Robolectric. */
 class ShopJournalTest {
     private var now = 5_000L
-    private val state = ShopState()
+    private val shop = ShopState()
+    private val state = shop.writer()
     private val storage = MemoryShopStorage()
     private val tables = shopTables(state)
     private val journal =

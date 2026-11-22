@@ -10,7 +10,8 @@ import org.junit.Test
 
 /** EntryRepository on its own: a plain ShopState, a fixed role and a real AuditRepository. */
 class EntryRepositoryTest {
-    private val state = ShopState()
+    private val shop = ShopState()
+    private val state = shop.writer()
     private var role = Role.OWNER
     private var user = ""
     private var saves = 0

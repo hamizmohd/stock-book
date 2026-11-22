@@ -17,7 +17,7 @@ import org.json.JSONObject
  * for a restored bill whose number was taken meanwhile; [save] writes what changed (Db's for now).
  */
 class AuditRepository(
-    private val state: ShopState,
+    private val state: ShopState.Writer,
     private val policy: () -> AccessPolicy,
     private val refuse: (allowed: Boolean, action: String) -> SaveResult.Denied?,
     private val userName: () -> String,

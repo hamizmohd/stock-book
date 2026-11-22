@@ -17,7 +17,7 @@ import java.io.File
  * [afterLinesRemoved] tidies bank lines whose bill disappeared; [save] writes what changed (Db's save for now).
  */
 class ItemRepository(
-    private val state: ShopState,
+    private val state: ShopState.Writer,
     private val policy: () -> AccessPolicy,
     private val refuse: (allowed: Boolean, action: String) -> SaveResult.Denied?,
     private val photo: (itemId: String) -> File,

@@ -14,7 +14,7 @@ import com.stockbook.app.data.upsert
  * written to the activity log first ([logDeleted]) so it can be restored from the recycle bin.
  */
 class PartyRepository(
-    private val state: ShopState,
+    private val state: ShopState.Writer,
     private val policy: () -> AccessPolicy,
     private val refuse: (allowed: Boolean, action: String) -> SaveResult.Denied?,
     private val logDeleted: (bill: Entry, summary: String) -> Unit,

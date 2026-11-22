@@ -14,7 +14,8 @@ import org.junit.Test
 /** SyncMerger on its own: a plain ShopState, a fake clock and an in-memory journal. No Db, no Robolectric. */
 class SyncMergerTest {
     private var wall = 1_000_000L
-    private val state = ShopState()
+    private val shop = ShopState()
+    private val state = shop.writer()
     private val stamps = HashMap<String, LongArray>()
     private val tombs = HashMap<String, LongArray>()
     private val written = HashMap<String, HashMap<String, Any>>()

@@ -9,7 +9,7 @@ import com.stockbook.app.data.upsert
 
 /** Staff members and their roles and PINs. Only the owner may change them. */
 class StaffRepository(
-    private val state: ShopState,
+    private val state: ShopState.Writer,
     private val policy: () -> AccessPolicy,
     private val refuse: (allowed: Boolean, action: String) -> SaveResult.Denied?,
     private val save: () -> Unit,

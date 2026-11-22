@@ -7,7 +7,8 @@ import org.junit.Test
 
 /** SettingsRepository on its own: a plain ShopState and a counter for saves, no Db and no files. */
 class SettingsRepositoryTest {
-    private val state = ShopState()
+    private val shop = ShopState()
+    private val state = shop.writer()
     private var saves = 0
     private val repo = SettingsRepository(state) { saves++ }
 
