@@ -24,32 +24,32 @@ class BackupPasswordTest {
 
     @Test fun aLockedBackupNeedsTheRightPassword() {
         Db.updateSettings { it.copy(backupKey = BackupCrypto.newStoredKey("chai-2026")) }
-        val file = AutoBackup.fullZip()
+        val file = AutoBackup.fullZip(Db)
         assertTrue(BackupCrypto.isLocked(file))
         val readable = String(file, Charsets.ISO_8859_1)
         assertFalse("shop data is not readable in the file", readable.contains("Basmati") || readable.contains("Ravi"))
 
         emptyTheShop()
-        assertThrows(BackupCrypto.NeedsPassword::class.java) { AutoBackup.restoreAny(file) }
-        assertThrows(BackupCrypto.WrongPassword::class.java) { AutoBackup.restoreAny(file, "chai-2025") }
+        assertThrows(BackupCrypto.NeedsPassword::class.java) { AutoBackup.restoreAny(Db, file) }
+        assertThrows(BackupCrypto.WrongPassword::class.java) { AutoBackup.restoreAny(Db, file, "chai-2025") }
         assertTrue("a failed restore changes nothing", Db.items.isEmpty())
 
-        AutoBackup.restoreAny(file, "chai-2026")
+        AutoBackup.restoreAny(Db, file, "chai-2026")
         assertEquals(listOf("Basmati Rice"), Db.items.map { it.name })
         assertEquals(1500.0, Db.partyBalance(Db.parties.single()), 0.0)
         assertTrue("the restored shop keeps locking its backups", Db.settings.backupKey.isNotBlank())
     }
 
     @Test fun oldUnlockedBackupsStillRestore() {
-        val plainZip = AutoBackup.fullZip() // no password set: a plain .zip, as older versions wrote
+        val plainZip = AutoBackup.fullZip(Db) // no password set: a plain .zip, as older versions wrote
         val plainJson = Db.toJson().toString().toByteArray()
         assertFalse(BackupCrypto.isLocked(plainZip))
         assertEquals('P'.code.toByte(), plainZip[0])
         emptyTheShop()
-        AutoBackup.restoreAny(plainZip)
+        AutoBackup.restoreAny(Db, plainZip)
         assertEquals(listOf("Basmati Rice"), Db.items.map { it.name })
         emptyTheShop()
-        AutoBackup.restoreAny(plainJson, password = "ignored for an unlocked file")
+        AutoBackup.restoreAny(Db, plainJson, password = "ignored for an unlocked file")
         assertEquals(listOf("Ravi Traders"), Db.parties.map { it.name })
     }
 

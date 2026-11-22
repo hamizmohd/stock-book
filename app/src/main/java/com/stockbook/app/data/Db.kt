@@ -18,6 +18,7 @@ import com.stockbook.app.data.repo.ItemRepository
 import com.stockbook.app.data.repo.PartyRepository
 import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.data.repo.StaffRepository
+import com.stockbook.app.data.storage.BackupHost
 import com.stockbook.app.data.storage.DataKeyFile
 import com.stockbook.app.data.storage.EncryptedShopStorage
 import com.stockbook.app.data.storage.FileShopStorage
@@ -25,6 +26,7 @@ import com.stockbook.app.data.storage.ShopFileReader
 import com.stockbook.app.data.storage.ShopJournal
 import com.stockbook.app.data.storage.ShopStorage
 import com.stockbook.app.data.sync.HybridClock
+import com.stockbook.app.data.sync.SyncHost
 import com.stockbook.app.data.sync.SyncMerger
 import com.stockbook.app.data.sync.shopTables
 import com.stockbook.app.util.DataCrypto
@@ -48,7 +50,7 @@ import java.util.concurrent.Executors
  * in the background and the journal starts again. Loading reads the snapshot and replays the journal;
  * a half-written last line (power cut) is skipped.
  */
-object Db {
+object Db : SyncHost, BackupHost {
     /** Where the data is kept (files on the phone; memory in some tests). Set when the data is opened. */
     private var storage: ShopStorage? = null
 
@@ -89,7 +91,7 @@ object Db {
      * written and read back before the old ones are deleted, so a failure leaves the data where it was. With a new
      * password the data key stays and only the key file changes. Returns false if nothing could be done.
      */
-    fun setDataEncryption(on: Boolean): Boolean {
+    override fun setDataEncryption(on: Boolean): Boolean {
         val cur = storage ?: return false
         val device = deviceKey ?: return false
         val keyFile = DataKeyFile(cur.dir)
@@ -225,7 +227,7 @@ object Db {
     val bankLines: SnapshotStateList<BankLine> get() = state.bankLines
     val priceLists: SnapshotStateList<PriceList> get() = state.priceLists
     val audits: SnapshotStateList<Audit> get() = state.audits
-    var settings: Settings
+    override var settings: Settings
         get() = state.settings
         set(v) {
             state.settings = v
@@ -339,7 +341,7 @@ object Db {
     }
 
     /** Folder for item photos, next to the data file. */
-    val imagesDir: File get() = File(storage?.dir ?: File("."), "images")
+    override val imagesDir: File get() = File(storage?.dir ?: File("."), "images")
 
     val currentStore: Store get() = queries.currentStore
     val storeId: String get() = queries.storeId
@@ -361,7 +363,7 @@ object Db {
 
     // ---------- persistence ----------
 
-    fun toJson(): JSONObject = JSONObject()
+    override fun toJson(): JSONObject = JSONObject()
         .put("version", 1)
         .put("settings", settings.toJson())
         .put("stores", JSONArray().apply { stores.forEach { put(it.toJson()) } })
@@ -406,7 +408,7 @@ object Db {
     }
 
     /** Replace everything with a backup. Throws if the JSON is not a valid backup. */
-    fun restore(json: String) {
+    override fun restore(json: String) {
         val o = JSONObject(json)
         require(o.has("items") && o.has("stores")) { "Not a Stock Book backup file" }
         fromJson(o)
@@ -467,7 +469,7 @@ object Db {
     }
 
     /** Same as toJson().toString(), but only copies lists now; call the result on a background thread. */
-    fun snapshotMaker(): () -> String = journal.snapshotMaker()
+    override fun snapshotMaker(): () -> String = journal.snapshotMaker()
 
     // ---------- sync between phones ----------
 
@@ -478,7 +480,7 @@ object Db {
     fun clock(): Long = hybridClock.now()
 
     /** The phone's own clock (reports use it for "today"). */
-    fun wallClock(): Long = hybridClock.wall()
+    override fun wallClock(): Long = hybridClock.wall()
 
     /** Sending and merging changes between phones ([SyncMerger]); it shares the stamps and what is on disk. */
     private val merger by lazy {
@@ -498,21 +500,21 @@ object Db {
     }
 
     /** How many records the last merge ignored because their stamp was too far ahead. Shown on the sync screen. */
-    val skippedFuture: Int get() = merger.skippedFuture
+    override val skippedFuture: Int get() = merger.skippedFuture
 
     /** Records changed on this phone (or received from others) after [since], for sending to another phone. */
-    fun changesSince(since: Long): JSONObject = merger.changesSince(since)
+    override fun changesSince(since: Long): JSONObject = merger.changesSince(since)
 
     /** Merges changes from another phone ([SyncMerger.applyChanges]). Returns how many records changed here. */
-    fun applyChanges(o: JSONObject, force: Boolean = false): Int = merger.applyChanges(o, force)
+    override fun applyChanges(o: JSONObject, force: Boolean): Int = merger.applyChanges(o, force)
 
     /** A new phone with nothing entered yet: on its first sync it takes the main phone's data as it is. */
-    fun isEmptyShop(): Boolean = items.isEmpty() && entries.isEmpty() && parties.isEmpty()
+    override fun isEmptyShop(): Boolean = items.isEmpty() && entries.isEmpty() && parties.isEmpty()
 
-    fun noChanges(): JSONObject = merger.noChanges()
+    override fun noChanges(): JSONObject = merger.noChanges()
 
     /** After joining: drop this phone's own blank default store(s) now that the main phone's stores are here. */
-    fun dropEmptyLocalStores() {
+    override fun dropEmptyLocalStores() {
         // Only this phone's own blank store goes, and only when the main phone's stores are here to replace it.
         // (Removing every unused store emptied the list, and crashed, when the main phone had no items or bills yet.)
         val used = (items.map { it.storeId } + entries.map { it.storeId }).toHashSet()
@@ -558,7 +560,7 @@ object Db {
 
     // ---------- mutations ----------
 
-    fun updateSettings(f: (Settings) -> Settings) = settingsRepo.update(f)
+    override fun updateSettings(f: (Settings) -> Settings) = settingsRepo.update(f)
 
     fun selectStore(id: String) = settingsRepo.selectStore(id)
 

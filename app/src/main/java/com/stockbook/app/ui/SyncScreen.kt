@@ -30,14 +30,14 @@ fun SyncScreen(nav: NavController) {
         busy = true
         msg = t("Syncing…")
         Thread {
-            val r = runCatching { Sync.syncWith(h, c) }
+            val r = runCatching { Sync.syncWith(Db, h, c) }
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 busy = false
                 r.onSuccess {
                     if (Db.settings.syncPeer != h || Db.settings.syncCode != c) {
                         Db.updateSettings { st -> st.copy(syncPeer = h, syncCode = c) }
                     }
-                    Sync.startAuto()
+                    Sync.startAuto(Db)
                     msg = t("Synced: sent {0}, received {1} changes", it.sent, it.received)
                 }.onFailure {
                     msg =
@@ -88,7 +88,7 @@ fun SyncScreen(nav: NavController) {
                     Button(onClick = {
                         val c = Sync.newPairingCode()
                         Db.updateSettings { it.copy(syncCode = c, syncPeer = "", lastSync = 0, peerClock = 0) }
-                        Sync.startServer()
+                        Sync.startServer(Db)
                     }, enabled = !isOther) { Text(t("Make this the main phone")) }
                 }
             }

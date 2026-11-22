@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.stockbook.app.data.Db
+import com.stockbook.app.data.sync.SyncHost
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -120,13 +121,13 @@ object Sync {
 
     @Volatile private var lockedUntil = 0L
 
-    fun startServer() {
+    fun startServer(host: SyncHost) {
         if (serverRunning || starting) return
         starting = true
         failures.set(0)
         lockedUntil = 0 // a (new) pairing code starts with a clean slate
         // A main phone set up by an older version still has a 6-digit code: it gets a new, longer one.
-        if (!isValidCode(Db.settings.syncCode)) Db.updateSettings { it.copy(syncCode = newPairingCode()) }
+        if (!isValidCode(host.settings.syncCode)) host.updateSettings { it.copy(syncCode = newPairingCode()) }
         // Opening a network port is not allowed on the screen thread.
         Thread({
             val ss = runCatching {
@@ -141,7 +142,7 @@ object Sync {
             while (!ss.isClosed) {
                 val s = runCatching { ss.accept() }.getOrNull() ?: break
                 Thread({
-                    runCatching { serve(s) }
+                    runCatching { serve(host, s) }
                     runCatching { s.close() }
                 }, "sync-client").start()
             }
@@ -156,7 +157,7 @@ object Sync {
         Thread { runCatching { s?.close() } }.start()
     }
 
-    private fun serve(s: Socket) {
+    private fun serve(host: SyncHost, s: Socket) {
         s.soTimeout = 60_000
         val inp = DataInputStream(s.getInputStream())
         val out = DataOutputStream(s.getOutputStream())
@@ -176,7 +177,7 @@ object Sync {
         writePlain(out, JSONObject().put("pub", Base64.getEncoder().encodeToString(pair.public.encoded)).toString())
         val ch = Channel(inp, out, pair, theirPub, client = false)
 
-        val code = onMain { Db.settings.syncCode }
+        val code = onMain { host.settings.syncCode }
         val proof = JSONObject(ch.read()).optString("proof")
         if (code.isBlank() || !ch.proves("client", code, proof)) {
             Thread.sleep(1_000) // slow down guessing
@@ -191,13 +192,13 @@ object Sync {
         ch.write(JSONObject().put("ok", true).put("proof", ch.proof("server", code)).toString())
 
         val req = JSONObject(ch.read())
-        val received = Db.wallClock()
+        val received = host.wallClock()
         val reply = onMain {
             if (req.has("wall")) clockSkewMs = skew(req.optLong("wall"), received, received)
-            req.optJSONObject("changes")?.let { Db.applyChanges(it) }
-            Db.changesSince(req.optLong("since", 0))
+            req.optJSONObject("changes")?.let { host.applyChanges(it) }
+            host.changesSince(req.optLong("since", 0))
         }
-        ch.write(JSONObject().put("ok", true).put("changes", reply).put("wall", Db.wallClock()).toString())
+        ch.write(JSONObject().put("ok", true).put("changes", reply).put("wall", host.wallClock()).toString())
     }
 
     // ---------- other phones ----------
@@ -206,15 +207,15 @@ object Sync {
     data class Outcome(val sent: Int, val received: Int, val skewMs: Long? = null, val skipped: Int = 0)
 
     /** Two-way sync with the main phone at [host]. Call off the main thread. */
-    fun syncWith(host: String, code: String): Outcome = syncVia(host, PORT, code)
+    fun syncWith(shop: SyncHost, host: String, code: String): Outcome = syncVia(shop, host, PORT, code)
 
     /** [syncWith] on another port (tests put a listener between the two phones). */
-    fun syncVia(host: String, port: Int, code: String): Outcome {
+    fun syncVia(shop: SyncHost, host: String, port: Int, code: String): Outcome {
         val pin = code.trim()
-        val fresh = onMain { Db.settings.lastSync == 0L && Db.isEmptyShop() }
+        val fresh = onMain { shop.settings.lastSync == 0L && shop.isEmptyShop() }
         val (mine, since, myNow) = onMain {
-            val s = Db.settings
-            val c = if (fresh) Db.noChanges() else Db.changesSince(s.lastSync)
+            val s = shop.settings
+            val c = if (fresh) shop.noChanges() else shop.changesSince(s.lastSync)
             Triple(c, s.peerClock, c.optLong("now"))
         }
         Socket().use { sock ->
@@ -248,20 +249,20 @@ object Sync {
                 error("the other phone does not know the pairing code")
             }
 
-            val sentAt = Db.wallClock()
+            val sentAt = shop.wallClock()
             ch.write(JSONObject().put("since", since).put("changes", mine).put("wall", sentAt).toString())
             val reply = JSONObject(ch.read())
             reply.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
             val theirs = reply.getJSONObject("changes")
-            val skewMs = if (reply.has("wall")) skew(reply.optLong("wall"), sentAt, Db.wallClock()) else null
+            val skewMs = if (reply.has("wall")) skew(reply.optLong("wall"), sentAt, shop.wallClock()) else null
             val got = onMain {
                 clockSkewMs = skewMs
-                val n = Db.applyChanges(theirs, force = fresh)
-                if (fresh) Db.dropEmptyLocalStores()
+                val n = shop.applyChanges(theirs, force = fresh)
+                if (fresh) shop.dropEmptyLocalStores()
                 // Only what was packed at [myNow] has been sent. A bill saved while the sync was on the wire is newer
                 // than that and must go in the next round, so the mark stays at myNow (the records just received are
                 // offered back once and ignored by the main phone, which already has them).
-                Db.updateSettings { it.copy(lastSync = myNow, peerClock = theirs.optLong("now")) }
+                shop.updateSettings { it.copy(lastSync = myNow, peerClock = theirs.optLong("now")) }
                 n
             }
             return Outcome(
@@ -269,7 +270,7 @@ object Sync {
                 got,
                 skewMs,
                 onMain {
-                    Db.skippedFuture
+                    shop.skippedFuture
                 },
             )
         }
@@ -421,13 +422,13 @@ object Sync {
 
     /** Background auto-sync every minute while the app is open (other phones only). */
     private var auto: Thread? = null
-    fun startAuto() {
+    fun startAuto(shop: SyncHost) {
         if (auto?.isAlive == true) return
         auto = Thread({
             while (true) {
                 runCatching {
-                    val s = onMain { Db.settings }
-                    if (s.syncPeer.isNotBlank() && isValidCode(s.syncCode)) syncWith(s.syncPeer, s.syncCode)
+                    val s = onMain { shop.settings }
+                    if (s.syncPeer.isNotBlank() && isValidCode(s.syncCode)) syncWith(shop, s.syncPeer, s.syncCode)
                 }
                 Thread.sleep(60_000)
             }

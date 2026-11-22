@@ -291,21 +291,21 @@ class MoreFlowsTest {
             },
             "${rice.id}.jpg",
         ).apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
-        val zip = AutoBackup.fullZip()
+        val zip = AutoBackup.fullZip(Db)
         rule.runOnUiThread { Db.deleteItem(rice.id) }
         assertTrue(!photo.exists() && Db.items.isEmpty())
-        rule.runOnUiThread { AutoBackup.restoreAny(zip) }
+        rule.runOnUiThread { AutoBackup.restoreAny(Db, zip) }
         assertEquals("Rice Bag", Db.items.single().name)
         assertTrue(photo.exists())
         assertEquals(4, photo.readBytes().size)
         // a plain .json backup still restores
-        rule.runOnUiThread { AutoBackup.restoreAny(Db.toJson().toString().toByteArray()) }
+        rule.runOnUiThread { AutoBackup.restoreAny(Db, Db.toJson().toString().toByteArray()) }
         assertEquals(1, Db.items.size)
     }
 
     @Test fun autoBackupWritesAFile() {
         val ctx = rule.activity
-        rule.runOnUiThread { assertNull(AutoBackup.runNow(ctx)) }
+        rule.runOnUiThread { assertNull(AutoBackup.runNow(Db, ctx)) }
         assertTrue(AutoBackup.list(ctx).isNotEmpty())
         Db.restore(AutoBackup.list(ctx).first().readText())
         assertEquals("Rice Bag", Db.items.first().name)
