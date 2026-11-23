@@ -21,6 +21,7 @@ val MARATHI: Map<String, String> = mapOf(
     "Scan barcode" to "बारकोड स्कॅन करा",
     "Search settings" to "सेटिंग शोधा",
     "Making the file…" to "फाइल तयार होत आहे…",
+    "Add your first item" to "तुमची पहिली वस्तू जोडा",
     "Stock Out" to "स्टॉक गेला",
     "Sale, return, remove" to "विक्री, परतावा, काढा",
     "Cash in Hand" to "हातातील रोख",

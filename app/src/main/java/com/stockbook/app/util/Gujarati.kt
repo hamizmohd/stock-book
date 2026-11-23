@@ -21,6 +21,7 @@ val GUJARATI: Map<String, String> = mapOf(
     "Scan barcode" to "બારકોડ સ્કેન કરો",
     "Search settings" to "સેટિંગ શોધો",
     "Making the file…" to "ફાઇલ બની રહી છે…",
+    "Add your first item" to "તમારી પહેલી વસ્તુ ઉમેરો",
     "Stock Out" to "સ્ટોક ગયો",
     "Sale, return, remove" to "વેચાણ, પરત, કાઢો",
     "Cash in Hand" to "હાથ પર રોકડ",

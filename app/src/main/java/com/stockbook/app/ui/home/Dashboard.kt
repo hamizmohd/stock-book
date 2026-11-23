@@ -89,11 +89,11 @@ internal fun dashboard(shop: ShopQueries, range: LongRange): Dashboard {
             else -> {}
         }
     }
-    // The 8 newest without sorting every bill.
-    val recent = java.util.PriorityQueue<Entry>(9, compareBy { it.date }).also { q ->
+    // The 5 newest without sorting every bill ("All entries" opens the rest).
+    val recent = java.util.PriorityQueue<Entry>(6, compareBy { it.date }).also { q ->
         all.forEach {
             q.add(it)
-            if (q.size > 8) {
+            if (q.size > 5) {
                 q.poll()
             }
         }
@@ -293,6 +293,57 @@ internal fun QuickActions(nav: NavController, openSheet: (String) -> Unit, showI
 }
 
 internal class Attention(val text: String, val color: Color, val icon: ImageVector, val onClick: () -> Unit)
+
+/**
+ * The chosen period in one card: sales, purchase and profit, with entries and stock in / out behind "More details" (it was six
+ * boxes, which pushed the recent entries off the first screen).
+ */
+@Composable
+internal fun ActivitySummary(
+    sales: Double,
+    purchase: Double,
+    profit: Double,
+    entries: Int,
+    inQty: Double,
+    outQty: Double,
+) {
+    var more by rememberSaveable { mutableStateOf(false) }
+    Column(
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().softCard().padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        SummaryLine(Icons.Default.ShoppingCart, t("Total Sales"), money(sales), Ink)
+        SummaryLine(Icons.Default.LocalShipping, t("Total Purchase"), money(purchase), Ink)
+        val profitColor = if (profit >= 0) InGreen else OutRed
+        SummaryLine(Icons.AutoMirrored.Filled.TrendingUp, t("Profit"), money(profit), profitColor)
+        if (more) {
+            HorizontalDivider(Modifier.padding(vertical = 4.dp), color = Surface2)
+            SummaryLine(Icons.Default.Receipt, t("Entries"), entries.toString(), Ink)
+            SummaryLine(Icons.Default.SouthWest, t("Total Stock In"), inQty.q(), InGreen)
+            SummaryLine(Icons.Default.NorthEast, t("Total Stock Out"), outQty.q(), OutRed)
+        }
+        TextButton(onClick = { more = !more }, modifier = Modifier.align(Alignment.End)) {
+            Text(if (more) t("Fewer details") else t("More details"), color = Brand, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun SummaryLine(icon: ImageVector, label: String, value: String, color: Color) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconChip(icon, if (color == Ink) Brand else color, size = 28)
+        Spacer(Modifier.width(10.dp))
+        Text(
+            label,
+            Modifier.weight(1f),
+            fontSize = 14.sp,
+            color = TextMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.width(8.dp))
+        AmountText(value, fontSize = 17.sp, color = color)
+    }
+}
 
 /** Low stock, overdue dues and expiring batches in one place; says "All clear" when nothing needs doing. */
 @Composable
