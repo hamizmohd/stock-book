@@ -79,6 +79,9 @@ class ArchitectureTest {
         "ui/EntryViewModel.kt",
         "ui/Parties.kt",
         "ui/PartyViewModels.kt",
+        "ui/items/ItemsTab.kt",
+        "ui/items/ItemEditScreen.kt",
+        "ui/ItemViewModels.kt",
     )
 
     @Test fun screensOnViewModelsNeverCallDbOrSession() {

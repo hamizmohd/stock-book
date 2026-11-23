@@ -31,8 +31,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import java.io.File
@@ -94,8 +96,10 @@ private fun PhotoPicker(itemId: String) {
 @Composable
 fun ItemEditScreen(nav: NavController, id: String) {
     val ctx = LocalContext.current
-    val existing = remember { Db.item(id) }
-    val base = existing ?: Item(storeId = Db.storeId)
+    val app = ctx.container
+    val vm = viewModel(key = "item-edit-$id") { ItemEditViewModel(app.shop, app.items, app.entries, app.policy, id) }
+    val existing = vm.existing
+    val base = existing ?: remember { Item(storeId = vm.storeId) }
     var name by rememberSaveable { mutableStateOf(base.name) }
     var categoryId by rememberSaveable { mutableStateOf(base.categoryId ?: "") }
     var unit by rememberSaveable { mutableStateOf(base.unit) }
@@ -140,7 +144,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
     fun save(andNew: Boolean) {
         nameErr = null
         barErr = null
-        val others = Db.items.filter { it.storeId == base.storeId && it.id != base.id }
+        val others = vm.others(base.id)
         if (name.isBlank()) {
             nameErr = "Item name can't be empty"
             return
@@ -195,7 +199,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
             combos.forEach { (sz, c) ->
                 val n = listOf(name.trim(), sz, c).filter { it.isNotBlank() }.joinToString(" - ")
                 if (others.none { it.name.equals(n, true) }) {
-                    if (Db.saveItem(
+                    if (vm.save(
                             item.copy(
                                 id = newId(),
                                 name = n,
@@ -214,29 +218,11 @@ fun ItemEditScreen(nav: NavController, id: String) {
             nav.back()
             return
         }
-        if (!Db.saveItem(item).ok) return // refused: the reason is on screen, the form stays open
+        if (!vm.save(item).ok) return // refused: the reason is on screen, the form stays open
         if (trackSerial && existing == null && openingSerials.isNotBlank() && num(opening) > 0) {
             val sn = openingSerials.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
             // Opening pieces are recorded as a Stock In so each serial is known; opening stock itself stays 0.
-            Db.saveItem(item.copy(openingStock = 0.0))
-            Db.saveEntry(
-                Entry(
-                    type = EntryType.STOCK_IN,
-                    storeId = item.storeId,
-                    lines = listOf(
-                        EntryLine(
-                            item.id,
-                            item.name,
-                            sn.size.toDouble(),
-                            item.purchasePrice,
-                            0.0,
-                            item.unit,
-                            serials = sn.joinToString(", "),
-                        ),
-                    ),
-                    remark = "Opening stock",
-                ),
-            )
+            vm.recordOpeningSerials(item, sn)
         }
         toast(ctx, t("Saved"))
         nav.back()
@@ -247,7 +233,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
         topBar = {
             BackBar(if (existing == null) "Add Item" else "Edit Item", { nav.back() }) {
                 // Deleting an item also removes it from its bills: owner / admin only, like deleting a bill.
-                if (existing != null && Session.canDelete) {
+                if (vm.canDelete) {
                     IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, "Delete") }
                 }
             }
@@ -275,7 +261,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
                 name = it
                 nameErr = null
             }, t("Item name *"), error = nameErr)
-            PickField(t("Category"), Db.category(categoryId)?.name ?: "None") { pickCat = true }
+            PickField(t("Category"), vm.category(categoryId)?.name ?: "None") { pickCat = true }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 UnitField(unit, { unit = it }, "Primary unit *", Modifier.weight(1f))
                 Field(
@@ -308,14 +294,14 @@ fun ItemEditScreen(nav: NavController, id: String) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Field(purchase, {
                     purchase = it
-                }, t("Purchase price"), Modifier.weight(1f), number = true, prefix = Db.settings.currency)
+                }, t("Purchase price"), Modifier.weight(1f), number = true, prefix = vm.currency)
                 Field(sale, {
                     sale = it
-                }, t("Sale price"), Modifier.weight(1f), number = true, prefix = Db.settings.currency)
+                }, t("Sale price"), Modifier.weight(1f), number = true, prefix = vm.currency)
             }
             Field(wholesale, {
                 wholesale = it
-            }, t("Wholesale price (for wholesale parties)"), number = true, prefix = Db.settings.currency)
+            }, t("Wholesale price (for wholesale parties)"), number = true, prefix = vm.currency)
             // One per row: side by side these two labels wrapped onto two lines on a normal phone.
             Field(low, { low = it }, t("Low stock alert qty"), number = true)
             Field(location, { location = it }, t("Item location / rack"))
@@ -427,7 +413,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
             }
             if (showBom) {
                 bom.forEachIndexed { idx, b ->
-                    val r = Db.item(b.itemId)
+                    val r = vm.item(b.itemId)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -464,7 +450,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
                     Field(hsn, { hsn = it }, t("HSN code"), Modifier.weight(1f))
                     Field(mrp, {
                         mrp = it
-                    }, t("MRP"), Modifier.weight(1f), number = true, prefix = Db.settings.currency)
+                    }, t("MRP"), Modifier.weight(1f), number = true, prefix = vm.currency)
                 }
                 Text(t("GST rate"), fontSize = 13.sp, color = TextMuted)
                 Row(
@@ -488,10 +474,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
     if (pickBom) {
         PickerDialog(
             t("Raw material"),
-            Db.storeItems().filter {
-                it.id != base.id &&
-                    bom.none { b -> b.itemId == it.id }
-            }.sortedBy { it.name.lowercase() },
+            vm.materials(base.id, bom.map { it.itemId }),
             { it.name },
             { it.unit },
             onDismiss = { pickBom = false },
@@ -500,7 +483,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
     if (pickCat) {
         PickerDialog(
             t("Select Category"),
-            listOf(Category(id = "", name = "None")) + Db.categories.sortedBy { it.name.lowercase() },
+            listOf(Category(id = "", name = "None")) + vm.categories,
             { it.name },
             onDismiss = { pickCat = false },
             onAddNew = { newCat = true },
@@ -510,7 +493,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
     if (newCat) {
         NameDialog(t("New Category"), label = "Category name", onDismiss = { newCat = false }) { n ->
             val c = Category(name = n)
-            Db.saveCategory(c)
+            vm.saveCategory(c)
             categoryId = c.id
         }
     }
@@ -521,6 +504,6 @@ fun ItemEditScreen(nav: NavController, id: String) {
                 "You will lose all the data of this item (it will also be removed from its entries) and will not be able to get it back.",
             ),
             onDismiss = { confirmDelete = false },
-        ) { if (Db.deleteItem(base.id).ok) nav.popBackStack("home", false) }
+        ) { if (vm.delete()) nav.popBackStack("home", false) }
     }
 }
