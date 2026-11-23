@@ -169,6 +169,17 @@ tasks.register<Test>("testDebugTimingTests") {
     maxHeapSize = "2g"
     maxParallelForks = 1
     mustRunAfter(unit)
+    // "Alone" also means not beside the heavy build steps of the same run (CI builds the APKs and runs lint in the
+    // same command): on 23 Nov 2026 CI timed a bill save while R8 was shrinking the release APK and it took >150 ms.
+    // None of these steps depend on the tests, so they simply go first. Names only (looking tasks up by name would
+    // create every task, and some can't be created for this build).
+    val heavy = listOf(
+        "minifyReleaseWithR8", "lintDebug", "lintAnalyzeDebug", "lintAnalyzeDebugUnitTest",
+        "lintAnalyzeDebugAndroidTest", "lintVitalAnalyzeRelease", "lintReportDebug", "dexBuilderDebug",
+        "mergeProjectDexDebug", "packageDebug", "packageRelease", "assembleDebug", "assembleRelease",
+        "compileReleaseKotlin", "optimizeReleaseResources",
+    )
+    mustRunAfter(project.provider { heavy.filter { it in project.tasks.names } })
 }
 
 /** How many 2 GB test JVMs fit in this machine's memory, leaving about 3 GB for Gradle and the system. */
