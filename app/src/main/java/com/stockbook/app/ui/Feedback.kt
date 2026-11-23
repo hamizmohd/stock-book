@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import com.stockbook.app.container
 import com.stockbook.app.data.Db
 import com.stockbook.app.util.t
 import java.io.File
@@ -129,12 +130,13 @@ fun CrashReportDialog() {
  */
 @Composable
 fun SaveErrorDialog() {
-    val error = Db.saveError ?: return
+    val app = LocalContext.current.container
+    val error = app.saveError ?: return
     // Closing hides it only until the next failed save.
     var closedAt by remember { mutableIntStateOf(-1) }
-    if (closedAt == Db.saveFailures) return
+    if (closedAt == app.saveFailures) return
     AlertDialog(
-        onDismissRequest = { closedAt = Db.saveFailures },
+        onDismissRequest = { closedAt = app.saveFailures },
         containerColor = Color.White,
         shape = RoundedCornerShape(20.dp),
         title = { Text(t("Your data is not being saved"), fontWeight = FontWeight.Bold, color = OutRed) },
@@ -149,8 +151,8 @@ fun SaveErrorDialog() {
                 Text(error, fontSize = 12.sp, color = TextMuted)
             }
         },
-        confirmButton = { TextButton(onClick = { Db.retrySave() }) { Text(t("Try again")) } },
-        dismissButton = { TextButton(onClick = { closedAt = Db.saveFailures }) { Text(t("Close")) } },
+        confirmButton = { TextButton(onClick = { app.retrySave() }) { Text(t("Try again")) } },
+        dismissButton = { TextButton(onClick = { closedAt = app.saveFailures }) { Text(t("Close")) } },
     )
 }
 
@@ -161,8 +163,8 @@ fun SaveErrorDialog() {
 @Composable
 fun RefusalNotice() {
     val ctx = LocalContext.current
-    val refusal = Db.lastRefusal
-    var shown by rememberSaveable { mutableIntStateOf(Db.lastRefusal?.seq ?: 0) }
+    val refusal = ctx.container.lastRefusal
+    var shown by rememberSaveable { mutableIntStateOf(refusal?.seq ?: 0) }
     LaunchedEffect(refusal?.seq) {
         if (refusal != null && refusal.seq > shown) {
             shown = refusal.seq

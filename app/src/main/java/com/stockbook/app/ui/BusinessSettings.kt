@@ -35,8 +35,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import java.io.File
@@ -46,49 +48,16 @@ import java.io.File
 @Composable
 fun BusinessScreen(nav: NavController) {
     val ctx = LocalContext.current
-    val s = Db.settings
-    var name by rememberSaveable { mutableStateOf(s.businessName) }
-    var owner by rememberSaveable { mutableStateOf(s.ownerName) }
-    var phone by rememberSaveable { mutableStateOf(s.phone) }
-    var email by rememberSaveable { mutableStateOf(s.email) }
-    var address by rememberSaveable { mutableStateOf(s.address) }
-    var gstin by rememberSaveable { mutableStateOf(s.gstin) }
-    var state by rememberSaveable { mutableStateOf(s.state) }
-    var city by rememberSaveable { mutableStateOf(s.city) }
-    var pincode by rememberSaveable { mutableStateOf(s.pincode) }
+    val vm = viewModel { BusinessViewModel(ctx.container.settings) }
+    val f = vm.form
+
+    fun edit(change: (BusinessForm) -> BusinessForm) = vm.onEvent(BusinessEvent.Edit(change))
     var pickState by remember { mutableStateOf(false) }
-    var upi by rememberSaveable { mutableStateOf(s.upi) }
-    var bank by rememberSaveable { mutableStateOf(s.bankDetails) }
-    var footer by rememberSaveable { mutableStateOf(s.billFooter) }
-    var theme by rememberSaveable { mutableStateOf(s.billTheme) }
-    var roundOff by rememberSaveable { mutableStateOf(s.roundOff) }
-    var composition by rememberSaveable { mutableStateOf(s.composition) }
-    var compRate by rememberSaveable { mutableStateOf(s.compositionRate.q()) }
-    var loyalty by rememberSaveable { mutableStateOf(s.loyalty) }
-    var per100 by rememberSaveable { mutableStateOf(s.pointsPer100.q()) }
-    var pointValue by rememberSaveable { mutableStateOf(s.pointValue.q()) }
     Scaffold(
         topBar = { BackBar(t("Business & Bill Settings"), { nav.back() }) },
         bottomBar = {
             Button(onClick = {
-                Db.updateSettings {
-                    it.copy(
-                        businessName = name.trim(), ownerName = owner.trim(), phone = phone.trim(),
-                        email = email.trim(),
-                        address = address.trim(),
-                        gstin = gstin.trim().uppercase(), state = state, city = city.trim(), pincode = pincode.trim(),
-                        upi = upi.trim(), bankDetails = bank.trim(),
-                        billFooter = footer.trim(),
-                        billTheme = theme, roundOff = roundOff, composition = composition,
-                        compositionRate =
-                        num(compRate).takeIf { r -> r > 0 } ?: 1.0,
-                        loyalty = loyalty,
-                        pointsPer100 = num(
-                            per100,
-                        ).coerceAtLeast(0.0),
-                        pointValue = num(pointValue).coerceAtLeast(0.0),
-                    )
-                }
+                vm.onEvent(BusinessEvent.Save)
                 toast(ctx, t("Saved"))
                 nav.back()
             }, modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(12.dp).height(48.dp)) {
@@ -101,81 +70,94 @@ fun BusinessScreen(nav: NavController) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(t("Business Information"), fontWeight = FontWeight.SemiBold)
-            Field(name, { name = it }, t("Business name"))
-            Field(owner, { owner = it }, t("Owner name"))
-            Field(phone, { phone = it }, t("Phone number (shown on bill)"), phone = true)
-            Field(email, { email = it }, t("Email"))
-            Field(address, { address = it }, t("Business address"), singleLine = false, minLines = 2)
-            Field(gstin, { gstin = it }, t("GSTIN (optional)"))
-            PickField(t("State (for IGST / CGST+SGST)"), state.ifBlank { "Select state" }) { pickState = true }
+            Field(f.name, { edit { c -> c.copy(name = it) } }, t("Business name"))
+            Field(f.owner, { edit { c -> c.copy(owner = it) } }, t("Owner name"))
+            Field(f.phone, { edit { c -> c.copy(phone = it) } }, t("Phone number (shown on bill)"), phone = true)
+            Field(f.email, { edit { c -> c.copy(email = it) } }, t("Email"))
+            Field(f.address, {
+                edit { c -> c.copy(address = it) }
+            }, t("Business address"), singleLine = false, minLines = 2)
+            Field(f.gstin, { edit { c -> c.copy(gstin = it) } }, t("GSTIN (optional)"))
+            PickField(t("State (for IGST / CGST+SGST)"), f.state.ifBlank { "Select state" }) { pickState = true }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Field(city, { city = it }, t("City"), Modifier.weight(1f))
-                Field(pincode, { v ->
+                Field(f.city, { edit { c -> c.copy(city = it) } }, t("City"), Modifier.weight(1f))
+                Field(f.pincode, { v ->
                     if (v.length <= 6 && v.all(Char::isDigit)) {
-                        pincode = v
+                        edit { c -> c.copy(pincode = v) }
                     }
                 }, t("Pincode"), Modifier.weight(1f), number = true)
             }
             Spacer(Modifier.height(6.dp))
             Text(t("Payment details on bill"), fontWeight = FontWeight.SemiBold)
-            Field(upi, { upi = it }, t("UPI ID"))
-            Field(bank, { bank = it }, t("Bank details (name, account no., IFSC)"), singleLine = false, minLines = 3)
-            Field(footer, { footer = it }, t("Bill footer / terms"), singleLine = false, minLines = 2)
+            Field(f.upi, { edit { c -> c.copy(upi = it) } }, t("UPI ID"))
+            Field(f.bank, {
+                edit { c -> c.copy(bank = it) }
+            }, t("Bank details (name, account no., IFSC)"), singleLine = false, minLines = 3)
+            Field(f.footer, {
+                edit { c -> c.copy(footer = it) }
+            }, t("Bill footer / terms"), singleLine = false, minLines = 2)
 
             Spacer(Modifier.height(6.dp))
             Text(t("Bill design"), fontWeight = FontWeight.SemiBold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("classic" to "Classic", "modern" to "Modern", "simple" to "Simple").forEach { (k, l) ->
-                    FilterChip(theme == k, { theme = k }, { Text(t(l)) })
+                    FilterChip(f.theme == k, { edit { c -> c.copy(theme = k) } }, { Text(t(l)) })
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 BrandImage(LOGO, t("Logo"), Modifier.weight(1f))
                 BrandImage(SIGNATURE, t("Signature / stamp"), Modifier.weight(1f))
             }
-            CheckRow(roundOff, {
-                roundOff = it
+            CheckRow(f.roundOff, {
+                edit { c -> c.copy(roundOff = it) }
             }, t("Round off bill totals"), t("Grand total to the nearest rupee, shown as Round Off on the bill"))
 
             Spacer(Modifier.height(6.dp))
             Text(t("GST scheme"), fontWeight = FontWeight.SemiBold)
             CheckRow(
-                composition,
-                { composition = it },
+                f.composition,
+                { edit { c -> c.copy(composition = it) } },
                 t("Composition scheme"),
                 t("No GST on sales bills (Bill of Supply). Pay a flat rate on turnover every quarter (CMP-08)."),
             )
-            if (composition) {
-                Field(compRate, {
-                    compRate = it
+            if (f.composition) {
+                Field(f.compRate, {
+                    edit { c -> c.copy(compRate = it) }
                 }, t("Composition rate % (traders 1%, restaurants 5%)"), number = true)
             }
 
             Spacer(Modifier.height(6.dp))
             Text(t("Loyalty points"), fontWeight = FontWeight.SemiBold)
-            CheckRow(loyalty, {
-                loyalty = it
+            CheckRow(f.loyalty, {
+                edit { c -> c.copy(loyalty = it) }
             }, t("Give loyalty points to customers"), t("Customers earn points on sales and use them as a discount"))
-            if (loyalty) {
+            if (f.loyalty) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Field(per100, { per100 = it }, t("Points per ₹100"), Modifier.weight(1f), number = true)
-                    Field(pointValue, { pointValue = it }, t("₹ value of 1 point"), Modifier.weight(1f), number = true)
+                    Field(f.per100, {
+                        edit { c -> c.copy(per100 = it) }
+                    }, t("Points per ₹100"), Modifier.weight(1f), number = true)
+                    Field(f.pointValue, {
+                        edit { c -> c.copy(pointValue = it) }
+                    }, t("₹ value of 1 point"), Modifier.weight(1f), number = true)
                 }
             }
         }
     }
     if (pickState) {
         PickerDialog(t("Select State"), INDIAN_STATES, { it }, onDismiss = { pickState = false }) {
-            state = it
+            edit { c -> c.copy(state = it) }
         }
     }
 }
 
 @Composable
 fun StoresScreen(nav: NavController) {
+    val ctx = LocalContext.current
+    val app = ctx.container
+    val vm = viewModel { StoresViewModel(app.shop, app.stores, app.settings) }
+    val ui = vm.state
     var edit by remember { mutableStateOf<Store?>(null) }
     var del by remember { mutableStateOf<Store?>(null) }
-    val stock = Db.stockMap()
     Scaffold(
         topBar = { BackBar(t("Manage Stores"), { nav.back() }) },
         floatingActionButton = {
@@ -195,24 +177,20 @@ fun StoresScreen(nav: NavController) {
                     modifier = Modifier.padding(16.dp),
                 )
             }
-            items(Db.stores, key = { it.id }) { s ->
-                val its = Db.items.filter { it.storeId == s.id }
+            items(ui.rows, key = { it.store.id }) { row ->
+                val s = row.store
                 ListItem(
                     headlineContent = { Text(s.name, fontWeight = FontWeight.Medium) },
                     supportingContent = {
                         Text(
-                            tn(its.size, "{0} item", "{0} items") + " • " + t(
-                                "stock {0}",
-                                its.sumOf {
-                                    stock[it.id] ?: 0.0
-                                }.q(),
-                            ) + (if (s.address.isNotBlank()) " • ${s.address}" else ""),
+                            tn(row.items, "{0} item", "{0} items") + " • " + t("stock {0}", row.stock.q()) +
+                                (if (s.address.isNotBlank()) " • ${s.address}" else ""),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     },
                     leadingContent = {
-                        if (s.id == Db.storeId) {
+                        if (row.current) {
                             Icon(Icons.Default.CheckCircle, "Current", tint = InGreen)
                         } else {
                             Icon(Icons.Default.Store, null)
@@ -221,13 +199,13 @@ fun StoresScreen(nav: NavController) {
                     trailingContent = {
                         Row {
                             IconButton(onClick = { edit = s }) { Icon(Icons.Default.Edit, "Rename") }
-                            if (Db.stores.size > 1) {
+                            if (ui.canDelete) {
                                 IconButton(onClick = { del = s }) { Icon(Icons.Default.Delete, "Delete") }
                             }
                         }
                     },
                     modifier = Modifier.clickable {
-                        Db.selectStore(s.id)
+                        vm.onEvent(StoresEvent.Select(s.id))
                         nav.back()
                     },
                 )
@@ -249,12 +227,7 @@ fun StoresScreen(nav: NavController) {
             },
             confirmButton = {
                 TextButton(enabled = name.isNotBlank(), onClick = {
-                    Db.saveStore(
-                        s.copy(
-                            name = name.trim(),
-                            address = address.trim(),
-                        ),
-                    )
+                    vm.onEvent(StoresEvent.Save(s.copy(name = name.trim(), address = address.trim())))
                     edit = null
                 }) { Text(t("Save")) }
             },
@@ -284,7 +257,7 @@ fun StoresScreen(nav: NavController) {
             },
             confirmButton = {
                 TextButton(enabled = agree, onClick = {
-                    Db.deleteStore(s.id)
+                    vm.onEvent(StoresEvent.Delete(s.id))
                     del = null
                 }) { Text(t("Delete"), color = OutRed) }
             },

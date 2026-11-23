@@ -28,8 +28,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 
@@ -38,23 +40,26 @@ import com.stockbook.app.util.*
 @Composable
 fun EntryViewScreen(nav: NavController, id: String) {
     val ctx = LocalContext.current
-    val e = Db.entry(id) ?: run {
+    val app = ctx.container
+    val vm = viewModel(key = "entry-$id") { EntryViewModel(app.shop, app.entries, app.policy, id) }
+    val ui = vm.state ?: run {
         LaunchedEffect(Unit) { nav.back() }
         return
     }
-    val party = Db.party(e.partyId)
-    val s = Db.settings
+    val e = ui.entry
+    val party = ui.party
+    val s = ui.settings
     var confirmDelete by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             BackBar(e.type.label + " " + e.numberStr, { nav.back() }) {
-                if (!e.type.isTransfer && Session.canEdit(e)) {
+                if (ui.canEdit) {
                     IconButton(onClick = {
                         nav.navigate(Routes.entryEdit(id = e.id))
                     }) { Icon(Icons.Default.Edit, "Edit") }
                 }
-                if (Session.canDelete) {
+                if (ui.canDelete) {
                     IconButton(onClick = {
                         confirmDelete = true
                     }) { Icon(Icons.Default.Delete, "Delete") }
@@ -66,11 +71,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                 Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (e.type.isOrder &&
-                    Session.canCreate(
-                        if (e.type == EntryType.PURCHASE_ORDER) EntryType.PURCHASE else EntryType.SALE,
-                    )
-                ) {
+                if (ui.convertTo != null) {
                     Button(
                         onClick = {
                             val target = if (e.type == EntryType.PURCHASE_ORDER) EntryType.PURCHASE else EntryType.SALE
@@ -90,11 +91,11 @@ fun EntryViewScreen(nav: NavController, id: String) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(onClick = {
-                        if (Db.settings.printerAddress.isBlank()) {
+                        if (!ui.printerSet) {
                             toast(ctx, t("Set up your printer in Settings → Thermal Printer"))
                         } else {
                             toast(ctx, t("Printing…"))
-                            ThermalPrinter.send(Db.queries, ctx, ThermalPrinter.receipt(Db.queries, e)) { err ->
+                            ThermalPrinter.send(vm.shop, ctx, ThermalPrinter.receipt(vm.shop, e)) { err ->
                                 toast(
                                     ctx,
                                     err ?: "Printed",
@@ -111,7 +112,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         )
                     }
                     OutlinedButton(
-                        onClick = { openFile(ctx, "application/pdf") { billPdf(Db.queries, ctx, e) } },
+                        onClick = { openFile(ctx, "application/pdf") { billPdf(vm.shop, ctx, e) } },
                         Modifier.weight(1f).height(52.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp),
                     ) {
@@ -124,7 +125,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         Text(t("PDF"), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Button(
-                        onClick = { shareFile(ctx, "application/pdf", "Share bill") { billPdf(Db.queries, ctx, e) } },
+                        onClick = { shareFile(ctx, "application/pdf", "Share bill") { billPdf(vm.shop, ctx, e) } },
                         Modifier.weight(1f).height(52.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp),
                     ) {
@@ -150,7 +151,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                     if (s.gstin.isNotBlank()) Text("GSTIN: ${s.gstin}", fontSize = 12.sp, color = TextMuted)
                     HorizontalDivider(Modifier.padding(vertical = 10.dp))
                     Text(
-                        t(billTitle(Db.queries, e)),
+                        t(billTitle(vm.shop, e)),
                         fontWeight = FontWeight.Bold,
                         color = typeColor(e.type),
                         modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -160,16 +161,16 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         Text(t("No: {0}", e.numberStr), Modifier.weight(1f))
                         Text(e.date.dateStr())
                     }
-                    Text(t("Store: {0}", Db.store(e.storeId)?.name ?: ""), fontSize = 13.sp, color = TextMuted)
+                    Text(t("Store: {0}", ui.storeName), fontSize = 13.sp, color = TextMuted)
                     e.otherStoreId?.let {
                         Text(
                             (if (e.type == EntryType.TRANSFER_OUT) "Transferred to: " else "Received from: ") +
-                                (Db.store(it)?.name ?: ""),
+                                (ui.otherStoreName ?: ""),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
                         )
                     }
-                    e.linkId?.let { Db.entry(it) }?.takeIf { !e.type.isTransfer }?.let {
+                    ui.linked?.let {
                         Text(
                             t(
                                 "Against {0}",
@@ -226,11 +227,11 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         if (e.type == EntryType.CONTRA) {
                             Row {
                                 Text(t("From"), Modifier.weight(1f), color = TextMuted)
-                                Text(Db.account(e.accountId)?.name ?: "")
+                                Text(vm.accountName(e.accountId) ?: "")
                             }
                             Row {
                                 Text(t("To"), Modifier.weight(1f), color = TextMuted)
-                                Text(Db.account(e.toAccountId)?.name ?: "")
+                                Text(vm.accountName(e.toAccountId) ?: "")
                             }
                         } else {
                             Row {
@@ -240,7 +241,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                                     color = TextMuted,
                                 )
                                 Text(
-                                    (Db.account(e.accountId)?.name ?: "") + if (e.mode != "Cash") {
+                                    (vm.accountName(e.accountId) ?: "") + if (e.mode != "Cash") {
                                         " · ${e.mode}"
                                     } else {
                                         ""
@@ -303,7 +304,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                             Row {
                                 Text(
                                     t(if (e.type.partySign > 0) "Received" else "Paid") +
-                                        " (${Db.account(e.accountId)?.name ?: e.mode})",
+                                        " (${vm.accountName(e.accountId) ?: e.mode})",
                                     Modifier.weight(1f),
                                     color = TextMuted,
                                 )
@@ -330,7 +331,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                     party?.let {
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            t("Party balance now: ") + balanceLabel(Db.partyBalance(it)),
+                            t("Party balance now: ") + balanceLabel(ui.partyBalance ?: 0.0),
                             fontSize = 12.sp,
                             color = TextMuted,
                         )
@@ -341,7 +342,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         else -> 0.0
                     }
                     if (s.showQrOnBill && payable > 0.004) {
-                        upiLink(Db.queries, payable, e.numberStr)?.let { link ->
+                        upiLink(vm.shop, payable, e.numberStr)?.let { link ->
                             val qr = remember(link) { qrBitmap(link, 400).asImageBitmap() }
                             Column(
                                 Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -357,11 +358,11 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         }
                     }
                     Spacer(Modifier.height(4.dp))
-                    Db.bankLines.firstOrNull { it.entryId == e.id }?.let { bl ->
+                    ui.bankLine?.let { bl ->
                         Text(
                             "✓ " + t(
                                 "Matched with {0} statement ({1})",
-                                Db.account(bl.accountId)?.name ?: t("bank"),
+                                ui.bankAccountName ?: t("bank"),
                                 bl.date.dateStr(),
                             ),
                             fontSize = 12.sp,
@@ -388,7 +389,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                 "Stock and party balance will be updated. This can't be undone."
             },
             onDismiss = { confirmDelete = false },
-        ) { if (Db.deleteEntry(e.id).ok) nav.back() }
+        ) { if (vm.delete()) nav.back() }
     }
 }
 

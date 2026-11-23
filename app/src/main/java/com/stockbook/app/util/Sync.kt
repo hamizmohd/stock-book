@@ -76,7 +76,9 @@ object Sync {
     /** For showing: two groups of five, "K7M2Q 9XW4R". */
     fun groupCode(c: String): String = c.chunked(5).joinToString(" ")
     private var server: ServerSocket? = null
-    private val main = Handler(Looper.getMainLooper())
+
+    // Made on first use, so the pure helpers above (codes) work without Android, e.g. in plain JUnit tests.
+    private val main by lazy { Handler(Looper.getMainLooper()) }
 
     /** Runs [f] on the main thread (where the data lives) and waits for its result. */
     private fun <T> onMain(f: () -> T): T {
