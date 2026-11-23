@@ -19,6 +19,8 @@ val KANNADA: Map<String, String> = mapOf(
     "Fewer details" to "ಕಡಿಮೆ ವಿವರಗಳು",
     "What you typed will be lost." to "ಬರೆದದ್ದು ಹೋಗುತ್ತದೆ.",
     "Scan barcode" to "ಬಾರ್‌ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ",
+    "Search settings" to "ಸೆಟ್ಟಿಂಗ್ ಹುಡುಕಿ",
+    "Making the file…" to "ಫೈಲ್ ತಯಾರಾಗುತ್ತಿದೆ…",
     "Stock Out" to "ಸ್ಟಾಕ್ ಹೋಯಿತು",
     "Sale, return, remove" to "ಮಾರಾಟ, ಹಿಂತಿರುಗಿಸು, ತೆಗೆ",
     "Cash in Hand" to "ಕೈಯಲ್ಲಿರುವ ನಗದು",

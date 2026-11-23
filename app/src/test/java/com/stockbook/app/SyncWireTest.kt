@@ -3,6 +3,7 @@ package com.stockbook.app
 import android.os.Looper
 import com.stockbook.app.data.*
 import com.stockbook.app.util.Sync
+import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -49,11 +50,11 @@ class SyncWireTest {
         repeat(5) {
             assertTrue(
                 background {
-                    Sync.syncWith(Db, "127.0.0.1", "ZZZZZ99999")
+                    runBlocking { Sync.syncWith(Db, "127.0.0.1", "ZZZZZ99999") }
                 }.exceptionOrNull()!!.message!!.contains("wrong code"),
             )
         }
-        val locked = background { Sync.syncWith(Db, "127.0.0.1", "ABCDE23456") }.exceptionOrNull()
+        val locked = background { runBlocking { Sync.syncWith(Db, "127.0.0.1", "ABCDE23456") } }.exceptionOrNull()
         assertTrue(
             "even the right code waits after 5 wrong ones: $locked",
             locked?.message?.contains("too many") == true,
@@ -63,7 +64,7 @@ class SyncWireTest {
     @Test fun rightCodeSyncs() {
         startMain("HJKMN65432")
         Db.updateSettings { it.copy(lastSync = 1, peerClock = 0) } // not a fresh phone: two-way merge
-        val r = background { Sync.syncWith(Db, "127.0.0.1", "HJKMN65432") }
+        val r = background { runBlocking { Sync.syncWith(Db, "127.0.0.1", "HJKMN65432") } }
         assertTrue("sync failed: ${r.exceptionOrNull()}", r.isSuccess)
         assertEquals("Rice", Db.items.single().name)
         // Both ends are this computer, so the measured clock difference is tiny and no warning is due.
@@ -100,7 +101,7 @@ class SyncWireTest {
             }
         }
         // The main phone is still alive and still syncs.
-        val r = background { Sync.syncWith(Db, "127.0.0.1", "PQRST77777") }
+        val r = background { runBlocking { Sync.syncWith(Db, "127.0.0.1", "PQRST77777") } }
         assertTrue(
             "server died after the bomb: ${r.exceptionOrNull()}",
             r.isSuccess || r.exceptionOrNull()?.message?.contains("code") == true,

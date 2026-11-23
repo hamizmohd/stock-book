@@ -6,14 +6,22 @@ import com.stockbook.app.ui.SyncEvent
 import com.stockbook.app.ui.SyncNetwork
 import com.stockbook.app.ui.SyncViewModel
 import com.stockbook.app.util.Sync
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.json.JSONObject
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 /** SyncViewModel with a fake shop and a fake network: no phone, no Wi-Fi, no threads. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class SyncViewModelTest {
     private class FakeShop : SyncHost {
         override var settings = Settings()
@@ -42,7 +50,7 @@ class SyncViewModelTest {
         var autoStarted = false
         var skew: Long? = null
 
-        override fun syncWith(host: String, code: String): Sync.Outcome {
+        override suspend fun syncWith(host: String, code: String): Sync.Outcome {
             fail?.let { throw java.io.IOException(it) }
             return Sync.Outcome(sent = 2, received = 5)
         }
@@ -68,7 +76,15 @@ class SyncViewModelTest {
 
     private val shop = FakeShop()
     private val net = FakeNet()
-    private val vm = SyncViewModel(shop, net, background = { it() }, onMain = { it() })
+    private lateinit var vm: SyncViewModel
+
+    // viewModelScope runs on the main dispatcher; here it runs each step at once on the test thread.
+    @Before fun mainDispatcher() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        vm = SyncViewModel(shop, net)
+    }
+
+    @After fun resetMainDispatcher() = Dispatchers.resetMain()
 
     @Test fun makingThisTheMainPhoneShowsAddressAndCodeAndStartsTheServer() {
         vm.onEvent(SyncEvent.MakeMain)

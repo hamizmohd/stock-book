@@ -1,11 +1,18 @@
 package com.stockbook.app.util
 
-import android.os.Handler
-import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.stockbook.app.data.sync.SyncHost
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -24,8 +31,6 @@ import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
 import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import javax.crypto.Cipher
@@ -77,21 +82,11 @@ object Sync {
     fun groupCode(c: String): String = c.chunked(5).joinToString(" ")
     private var server: ServerSocket? = null
 
-    // Made on first use, so the pure helpers above (codes) work without Android, e.g. in plain JUnit tests.
-    private val main by lazy { Handler(Looper.getMainLooper()) }
+    /** Sockets: the server, each connection and auto-sync run here, off the main thread. */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    /** Runs [f] on the main thread (where the data lives) and waits for its result. */
-    private fun <T> onMain(f: () -> T): T {
-        if (Looper.myLooper() == Looper.getMainLooper()) return f()
-        var r: Result<T>? = null
-        val latch = CountDownLatch(1)
-        main.post {
-            r = runCatching(f)
-            latch.countDown()
-        }
-        if (!latch.await(60, TimeUnit.SECONDS)) error("timed out")
-        return checkNotNull(r) { "no result" }.getOrThrow()
-    }
+    /** Runs [f] on the main thread (where the data lives) and returns its result. */
+    private suspend fun <T> onMain(f: () -> T): T = withTimeout(60_000) { withContext(Dispatchers.Main) { f() } }
 
     /** This phone's Wi-Fi address, e.g. 192.168.1.23. */
     fun localIp(): String? = runCatching {
@@ -130,7 +125,7 @@ object Sync {
         // A main phone set up by an older version still has a 6-digit code: it gets a new, longer one.
         if (!isValidCode(host.settings.syncCode)) host.updateSettings { it.copy(syncCode = newPairingCode()) }
         // Opening a network port is not allowed on the screen thread.
-        Thread({
+        scope.launch {
             val ss = runCatching {
                 ServerSocket().apply {
                     reuseAddress = true
@@ -138,16 +133,16 @@ object Sync {
                 }
             }.getOrNull()
             starting = false
-            if (ss == null) return@Thread
+            if (ss == null) return@launch
             server = ss
             while (!ss.isClosed) {
                 val s = runCatching { ss.accept() }.getOrNull() ?: break
-                Thread({
+                launch {
                     runCatching { serve(host, s) }
                     runCatching { s.close() }
-                }, "sync-client").start()
+                }
             }
-        }, "sync-server").apply { isDaemon = true }.start()
+        }
     }
 
     @Volatile private var starting = false
@@ -155,10 +150,10 @@ object Sync {
     fun stopServer() {
         val s = server
         server = null
-        Thread { runCatching { s?.close() } }.start()
+        scope.launch { runCatching { s?.close() } }
     }
 
-    private fun serve(host: SyncHost, s: Socket) {
+    private suspend fun serve(host: SyncHost, s: Socket) {
         s.soTimeout = 60_000
         val inp = DataInputStream(s.getInputStream())
         val out = DataOutputStream(s.getOutputStream())
@@ -181,7 +176,7 @@ object Sync {
         val code = onMain { host.settings.syncCode }
         val proof = JSONObject(ch.read()).optString("proof")
         if (code.isBlank() || !ch.proves("client", code, proof)) {
-            Thread.sleep(1_000) // slow down guessing
+            delay(1_000) // slow down guessing
             if (failures.incrementAndGet() >= 5) {
                 lockedUntil = System.currentTimeMillis() + 10 * 60_000L
                 failures.set(0)
@@ -207,11 +202,11 @@ object Sync {
     /** [skipped]: records from the other phone ignored because they were dated too far ahead ([com.stockbook.app.data.sync.HybridClock.MAX_AHEAD_MS]). */
     data class Outcome(val sent: Int, val received: Int, val skewMs: Long? = null, val skipped: Int = 0)
 
-    /** Two-way sync with the main phone at [host]. Call off the main thread. */
-    fun syncWith(shop: SyncHost, host: String, code: String): Outcome = syncVia(shop, host, PORT, code)
+    /** Two-way sync with the main phone at [host]. The network part runs on [Dispatchers.IO]. */
+    suspend fun syncWith(shop: SyncHost, host: String, code: String): Outcome = syncVia(shop, host, PORT, code)
 
     /** [syncWith] on another port (tests put a listener between the two phones). */
-    fun syncVia(shop: SyncHost, host: String, port: Int, code: String): Outcome {
+    suspend fun syncVia(shop: SyncHost, host: String, port: Int, code: String): Outcome = withContext(Dispatchers.IO) {
         val pin = code.trim()
         val fresh = onMain { shop.settings.lastSync == 0L && shop.isEmptyShop() }
         val (mine, since, myNow) = onMain {
@@ -266,7 +261,7 @@ object Sync {
                 shop.updateSettings { it.copy(lastSync = myNow, peerClock = theirs.optLong("now")) }
                 n
             }
-            return Outcome(
+            Outcome(
                 mine.getJSONArray("puts").length() + mine.getJSONArray("dels").length(),
                 got,
                 skewMs,
@@ -422,20 +417,17 @@ object Sync {
     }
 
     /** Background auto-sync every minute while the app is open (other phones only). */
-    private var auto: Thread? = null
+    private var auto: Job? = null
     fun startAuto(shop: SyncHost) {
-        if (auto?.isAlive == true) return
-        auto = Thread({
-            while (true) {
+        if (auto?.isActive == true) return
+        auto = scope.launch {
+            while (isActive) {
                 runCatching {
                     val s = onMain { shop.settings }
                     if (s.syncPeer.isNotBlank() && isValidCode(s.syncCode)) syncWith(shop, s.syncPeer, s.syncCode)
                 }
-                Thread.sleep(60_000)
+                delay(60_000)
             }
-        }, "sync-auto").apply {
-            isDaemon = true
-            start()
         }
     }
 }

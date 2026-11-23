@@ -9,11 +9,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
 import androidx.core.net.toUri
 import com.stockbook.app.container
 import com.stockbook.app.data.Db
@@ -169,6 +172,29 @@ fun RefusalNotice() {
         if (refusal != null && refusal.seq > shown) {
             shown = refusal.seq
             com.stockbook.app.util.toast(ctx, refusal.reason)
+        }
+    }
+}
+
+/** While a PDF, Excel or backup file is being made in the background: a small note at the bottom; taps go through. */
+@Composable
+fun MakingFileNotice() {
+    if (LocalContext.current.container.filesInProgress <= 0) return
+    Popup(alignment = Alignment.BottomCenter) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = Color(0xFF263238),
+            shadowElevation = 6.dp,
+            modifier = Modifier.padding(bottom = 96.dp),
+        ) {
+            Row(
+                Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                Spacer(Modifier.width(12.dp))
+                Text(t("Making the file…"), color = Color.White, fontSize = 14.sp)
+            }
         }
     }
 }

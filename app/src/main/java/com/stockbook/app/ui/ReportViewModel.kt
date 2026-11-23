@@ -1,17 +1,23 @@
 package com.stockbook.app.ui
 
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.util.Period
 import com.stockbook.app.util.REPORT_KINDS
 import com.stockbook.app.util.Report
 import com.stockbook.app.util.ReportKind
 import com.stockbook.app.util.buildReport
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The list of reports: only the store's name to show in the bar. */
 data class ReportsUiState(val storeName: String)
@@ -20,26 +26,62 @@ class ReportsViewModel(private val shop: ShopQueries) : ViewModel() {
     val state: ReportsUiState get() = ReportsUiState(shop.currentStore.name)
 }
 
-/** One report on screen: which report, the period chosen, and the report itself, already built. */
-data class ReportUiState(val kind: ReportKind, val period: Period, val from: Long, val to: Long, val report: Report)
+/**
+ * One report on screen: which report, the period chosen, and the report itself once built ([report] is null and
+ * [loading] true the first time, while it is being added up).
+ */
+data class ReportUiState(
+    val kind: ReportKind,
+    val period: Period,
+    val from: Long,
+    val to: Long,
+    val report: Report?,
+    val loading: Boolean,
+)
 
 sealed interface ReportEvent {
     data class ChangePeriod(val period: Period, val from: Long, val to: Long) : ReportEvent
 }
 
-/** Builds report [key] for the chosen period; built again only when the shop's data or the period changes. */
-class ReportViewModel(private val shop: ShopQueries, key: String) : ViewModel() {
+/**
+ * Builds report [key] for the chosen period on [worker] (a year of bills takes a while on a cheap phone, so not on
+ * the main thread); built again only when the shop's data or the period changes. The last report stays on screen
+ * while the next one is built.
+ */
+class ReportViewModel(
+    private val shop: ShopQueries,
+    key: String,
+    private val worker: CoroutineDispatcher = Dispatchers.Default,
+) : ViewModel() {
     private val kind = REPORT_KINDS.firstOrNull { it.key == key } ?: REPORT_KINDS.first()
     private var period by mutableStateOf(Period.MONTH)
     private var from by mutableLongStateOf(shop.now())
     private var to by mutableLongStateOf(shop.now())
 
-    private val report by derivedStateOf {
-        val range = if (kind.usesPeriod) period.range(from, to) else Period.ALL.range()
-        buildReport(shop, kind.key, range, if (kind.usesPeriod) period.describe(from, to) else "")
+    private var report by mutableStateOf<Report?>(null)
+    private var loading by mutableStateOf(true)
+
+    init {
+        viewModelScope.launch {
+            // Any change to the data (revision), the settings or the period builds the report again.
+            snapshotFlow {
+                Triple(period.range(from, to), period.describe(from, to), shop.dataRevision to shop.settings)
+            }
+                .collectLatest { (range, label) ->
+                    loading = true
+                    report = withContext(worker) {
+                        if (kind.usesPeriod) {
+                            buildReport(shop, kind.key, range, label)
+                        } else {
+                            buildReport(shop, kind.key, Period.ALL.range(), "")
+                        }
+                    }
+                    loading = false
+                }
+        }
     }
 
-    val state: ReportUiState get() = ReportUiState(kind, period, from, to, report)
+    val state: ReportUiState get() = ReportUiState(kind, period, from, to, report, loading)
 
     fun onEvent(e: ReportEvent) {
         when (e) {

@@ -85,6 +85,8 @@ dependencies {
     // ViewModels for the screens (A7); the same version navigation-compose already brings in.
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
     implementation("androidx.core:core-ktx:1.19.1")
+    // Reports, exports, sync and loading run in coroutines (A14); the version the AndroidX libraries already use.
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.fragment:fragment-ktx:1.9.1")
@@ -98,6 +100,7 @@ dependencies {
     testImplementation("org.json:json:20260814")
     testImplementation("org.robolectric:robolectric:4.18")
     testImplementation("androidx.test:core-ktx:1.7.0")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     testImplementation(bom)
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

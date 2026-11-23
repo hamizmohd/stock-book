@@ -19,6 +19,8 @@ val MARATHI: Map<String, String> = mapOf(
     "Fewer details" to "कमी माहिती",
     "What you typed will be lost." to "लिहिलेले सर्व हरवेल.",
     "Scan barcode" to "बारकोड स्कॅन करा",
+    "Search settings" to "सेटिंग शोधा",
+    "Making the file…" to "फाइल तयार होत आहे…",
     "Stock Out" to "स्टॉक गेला",
     "Sale, return, remove" to "विक्री, परतावा, काढा",
     "Cash in Hand" to "हातातील रोख",

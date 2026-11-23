@@ -1,8 +1,9 @@
 package com.stockbook.app.data
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.repo.AccountRepository
 import com.stockbook.app.data.repo.AuditRepository
@@ -23,6 +24,12 @@ import com.stockbook.app.util.AutoBackup
 import com.stockbook.app.util.DeviceKey
 import com.stockbook.app.util.KeystoreDeviceKey
 import com.stockbook.app.util.Sync
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -91,7 +98,7 @@ class AppContainer(
             File(dir, name).takeIf { it.exists() }?.renameTo(File(dir, "$name.locked-$tag"))
         }
         lockedDir = null
-        Thread { load(FileShopStorage(dir)) }.start()
+        load(FileShopStorage(dir))
     }
 
     /** Someone entered a right PIN (the lock screen logged them in). */
@@ -114,7 +121,20 @@ class AppContainer(
     /** The last refused save or delete, shown as a short message whichever screen asked. */
     val lastRefusal: Db.Refusal? get() = Db.lastRefusal
 
-    private val main = Handler(Looper.getMainLooper())
+    /**
+     * Lives as long as the app: loading, warm-up and other work that must not stop when a screen closes. Runs on the
+     * main thread unless a block moves itself to a background dispatcher.
+     */
+    val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /**
+     * Where heavy reads run (reports, PDF and Excel files, exports): off the main thread so the screen never freezes.
+     * Screen tests on a simulated phone run it on the main thread so every tap's result is there before the next.
+     */
+    var worker: CoroutineDispatcher = Dispatchers.Default
+
+    /** Files being made in the background right now; the app shows "Making the file…" while it is above 0. */
+    var filesInProgress by mutableIntStateOf(0)
 
     @Volatile private var loading = false
 
@@ -123,47 +143,45 @@ class AppContainer(
         Db.deviceKey = deviceKey
         if (Db.ready || loading) return
         loading = true
-        Thread {
+        appScope.launch {
             // Encrypted data restored from another phone needs the backup password once (DataUnlockScreen).
-            val storage = runCatching { Db.storageFor(dir) }.getOrNull()
-            if (storage == null) main.post { Db.lockedDir = dir } else load(storage)
-        }.start()
+            val storage = withContext(Dispatchers.IO) { runCatching { Db.storageFor(dir) }.getOrNull() }
+            if (storage == null) Db.lockedDir = dir else loadNow(storage)
+        }
+    }
+
+    /** Reads the shop's data and shows it (any thread may call this; the work runs in [appScope]). */
+    fun load(storage: ShopStorage) {
+        appScope.launch { loadNow(storage) }
     }
 
     /**
-     * Reads the shop's data and shows it. A year of a busy shop's data takes a few seconds to read: it is read off
-     * the main thread behind a loading screen. Call on a background thread.
+     * A year of a busy shop's data takes a few seconds to read: it is read off the main thread behind a loading
+     * screen, put in memory on the main thread, and the first screen's totals are added up in the background.
      */
-    fun load(storage: ShopStorage) {
+    private suspend fun loadNow(storage: ShopStorage) {
         val t0 = System.currentTimeMillis()
-        val data = Db.read(storage)
+        val data = withContext(Dispatchers.IO) { Db.read(storage) }
         val t1 = System.currentTimeMillis()
-        main.post {
-            Db.apply(storage, data, showNow = false)
-            val t2 = System.currentTimeMillis()
-            // Totals for the first screen are added up off the screen thread too, so the spinner keeps turning.
-            Thread {
-                runCatching { Db.warmUp() }
-                main.post {
-                    Db.show()
-                    runCatching {
-                        android.util.Log.i(
-                            "StockBook",
-                            "Data read in ${t1 - t0} ms, put in memory in ${t2 - t1} ms, " +
-                                "totals in ${System.currentTimeMillis() - t2} ms (${Db.entries.size} bills)",
-                        )
-                    }
-                    afterLoad()
-                }
-            }.start()
+        Db.apply(storage, data, showNow = false)
+        val t2 = System.currentTimeMillis()
+        withContext(Dispatchers.Default) { runCatching { Db.warmUp() } }
+        Db.show()
+        runCatching {
+            android.util.Log.i(
+                "StockBook",
+                "Data read in ${t1 - t0} ms, put in memory in ${t2 - t1} ms, " +
+                    "totals in ${System.currentTimeMillis() - t2} ms (${Db.entries.size} bills)",
+            )
         }
+        afterLoad()
     }
 
     /** Once the data is in memory: open without a PIN if none is set, back up if due, start sync. */
     private fun afterLoad() {
         // No PIN and no staff: open straight away. Setting a PIN later takes effect on the next start or "Lock app now".
         if (!Session.lockEnabled) Session.unlocked = true
-        AutoBackup.runIfDue(backup, app)
+        AutoBackup.runIfDue(backup, app, appScope)
         val st = settings.current
         if (st.syncCode.isNotBlank() && st.syncPeer.isBlank()) Sync.startServer(sync)
         if (st.syncPeer.isNotBlank()) Sync.startAuto(sync)

@@ -2,15 +2,29 @@ package com.stockbook.app
 
 import android.app.Application
 import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.os.StrictMode
 import com.stockbook.app.data.AppContainer
 
 /** The app process: builds the [AppContainer] once; screens get their dependencies from it. */
-class StockBookApp : Application() {
+open class StockBookApp : Application() {
     lateinit var container: AppContainer
         private set
 
     override fun onCreate() {
         super.onCreate()
+        // Debug builds log disk and network use on the main thread, so slow work there is noticed early.
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            StrictMode.setThreadPolicy(
+                StrictMode.ThreadPolicy.Builder()
+                    .detectDiskReads()
+                    .detectDiskWrites()
+                    .detectNetwork()
+                    .penaltyLog()
+                    .build(),
+            )
+            StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().detectLeakedClosableObjects().penaltyLog().build())
+        }
         container = AppContainer(this)
     }
 }

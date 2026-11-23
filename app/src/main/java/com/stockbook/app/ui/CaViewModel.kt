@@ -73,18 +73,24 @@ class CaViewModel(private val shop: ShopQueries) : ViewModel() {
         return TallyExport.mastersXml(TallyExport.ledgers(shop, vs)) to TallyExport.vouchersXml(vs)
     }
 
-    /** The e-invoice JSON and how many bills went in; bills that need details are listed in the state. */
-    fun einvoice(): Pair<String, Int> {
+    /** A JSON file for the GST portal, how many bills went in, and the bills that need more details. */
+    data class PortalFile(val json: String, val count: Int, val missing: List<String>)
+
+    /** The e-invoice JSON. Safe off the main thread; [showMissing] then lists the bills that need details. */
+    fun einvoice(): PortalFile {
         val (arr, bad) = EInvoice.build(shop, range)
-        missing = describe(bad)
-        return arr.toString(2) to arr.length()
+        return PortalFile(arr.toString(2), arr.length(), describe(bad))
     }
 
-    /** The e-way bill JSON and how many bills went in; bills that need details are listed in the state. */
-    fun eway(): Pair<String, Int> {
+    /** The e-way bill JSON. Safe off the main thread; [showMissing] then lists the bills that need details. */
+    fun eway(): PortalFile {
         val (obj, bad) = EWayBill.build(shop, range)
-        missing = describe(bad)
-        return obj.toString(2) to obj.getJSONArray("billLists").length()
+        return PortalFile(obj.toString(2), obj.getJSONArray("billLists").length(), describe(bad))
+    }
+
+    /** Lists the bills that need details under the buttons. */
+    fun showMissing(m: List<String>) {
+        missing = m
     }
 
     /** The Excel (CSV) reports for the accountant. */

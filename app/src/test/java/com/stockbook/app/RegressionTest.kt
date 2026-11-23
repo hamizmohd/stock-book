@@ -3,6 +3,7 @@ package com.stockbook.app
 import android.os.Looper
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
+import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -569,7 +570,7 @@ class RegressionTest {
             start()
         }
 
-        val r = background { Sync.syncVia(Db, "127.0.0.1", tap.localPort, "WXYZA35792") }
+        val r = background { runBlocking { Sync.syncVia(Db, "127.0.0.1", tap.localPort, "WXYZA35792") } }
         assertTrue("sync through the listener failed: ${r.exceptionOrNull()}", r.isSuccess)
         relay.join(5_000)
         tap.close()
@@ -635,7 +636,7 @@ class RegressionTest {
             start()
         }
         val before = Db.entries.size
-        val r = background { Sync.syncVia(Db, "127.0.0.1", tap.localPort, "KLMNP22334") }
+        val r = background { runBlocking { Sync.syncVia(Db, "127.0.0.1", tap.localPort, "KLMNP22334") } }
         tap.close()
         assertTrue("a tampered sync must fail, not be merged", r.isFailure)
         assertEquals(before, Db.entries.size)
@@ -648,7 +649,7 @@ class RegressionTest {
         val until = System.currentTimeMillis() + 5_000
         while (!Sync.serverRunning && System.currentTimeMillis() < until) Thread.sleep(20)
         assertTrue("server started", Sync.serverRunning)
-        val r = background { Sync.syncWith(Db, "127.0.0.1", "RSTUV24682") }
+        val r = background { runBlocking { Sync.syncWith(Db, "127.0.0.1", "RSTUV24682") } }
         assertTrue("sync failed: ${r.exceptionOrNull()}", r.isSuccess)
         // Both ends share one clock in this test. The main phone answered after the changes were packed, so a mark
         // later than its answer would skip anything saved in between.

@@ -407,6 +407,8 @@ val HINDI: Map<String, String> = mapOf(
     "Fewer details" to "कम जानकारी",
     "What you typed will be lost." to "जो लिखा है वह मिट जाएगा।",
     "Scan barcode" to "बारकोड स्कैन करें",
+    "Search settings" to "सेटिंग खोजें",
+    "Making the file…" to "फ़ाइल बन रही है…",
     "Stock Out" to "स्टॉक गया",
     "Stock Summary" to "स्टॉक सारांश",
     "Stock Summary (at present)" to "स्टॉक सारांश (अभी)",

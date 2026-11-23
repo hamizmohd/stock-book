@@ -78,7 +78,7 @@ class MainActivity : FragmentActivity() {
     }
 }
 
-/** Reads the shop's data from [storage] and shows it ([AppContainer.load]). Call on a background thread. */
+/** Reads the shop's data from [storage] and shows it ([AppContainer.load]); any thread may call it. */
 fun loadShop(app: Context, storage: ShopStorage) = app.container.load(storage)
 
 @Composable
@@ -102,6 +102,7 @@ fun App() {
     CrashReportDialog()
     SaveErrorDialog()
     RefusalNotice()
+    MakingFileNotice()
     val nav = rememberNavController()
     fun strArgs(vararg names: String) = names.map { n ->
         navArgument(n) {

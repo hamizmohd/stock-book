@@ -19,6 +19,8 @@ val GUJARATI: Map<String, String> = mapOf(
     "Fewer details" to "ઓછી વિગતો",
     "What you typed will be lost." to "લખેલું બધું જતું રહેશે.",
     "Scan barcode" to "બારકોડ સ્કેન કરો",
+    "Search settings" to "સેટિંગ શોધો",
+    "Making the file…" to "ફાઇલ બની રહી છે…",
     "Stock Out" to "સ્ટોક ગયો",
     "Sale, return, remove" to "વેચાણ, પરત, કાઢો",
     "Cash in Hand" to "હાથ પર રોકડ",

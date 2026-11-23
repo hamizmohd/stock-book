@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import java.io.File
@@ -214,7 +215,7 @@ internal fun LockedRestoreDialog(bytes: ByteArray, onDismiss: () -> Unit) {
         },
         confirmButton = {
             TextButton(enabled = pw.isNotEmpty(), onClick = {
-                runCatching { AutoBackup.restoreAny(Db, bytes, pw) }
+                runCatching { AutoBackup.restoreAny(ctx.container.backup, bytes, pw) }
                     .onSuccess {
                         toast(ctx, t("Data restored"))
                         onDismiss()

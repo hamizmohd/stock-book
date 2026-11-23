@@ -7,13 +7,16 @@ import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import androidx.core.content.ContextCompat
+import com.stockbook.app.container
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Paise
 import com.stockbook.app.data.ledger.ShopQueries
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.util.Locale
 import java.util.UUID
@@ -49,7 +52,6 @@ object ThermalPrinter {
     @SuppressLint("MissingPermission")
     fun send(shop: ShopQueries, ctx: Context, bytes: ByteArray, done: (String?) -> Unit) {
         val s = shop.settings
-        val main = Handler(Looper.getMainLooper())
         if (s.printerAddress.isBlank()) {
             done("Choose a printer in Settings → Thermal Printer")
             return
@@ -63,19 +65,21 @@ object ThermalPrinter {
             done("Turn on Bluetooth")
             return
         }
-        Thread {
-            val err = runCatching {
-                val device: BluetoothDevice = adapter.getRemoteDevice(s.printerAddress)
-                adapter.cancelDiscovery()
-                device.createRfcommSocketToServiceRecord(SPP).use { socket ->
-                    socket.connect()
-                    socket.outputStream.write(bytes)
-                    socket.outputStream.flush()
-                    Thread.sleep(600) // let the printer finish receiving before closing
-                }
-            }.exceptionOrNull()
-            main.post { done(err?.let { "Printer not reachable. Is it on and paired? (${it.message ?: "error"})" }) }
-        }.start()
+        ctx.container.appScope.launch {
+            val err = withContext(Dispatchers.IO) {
+                runCatching {
+                    val device: BluetoothDevice = adapter.getRemoteDevice(s.printerAddress)
+                    adapter.cancelDiscovery()
+                    device.createRfcommSocketToServiceRecord(SPP).use { socket ->
+                        socket.connect()
+                        socket.outputStream.write(bytes)
+                        socket.outputStream.flush()
+                        delay(600) // let the printer finish receiving before closing
+                    }
+                }.exceptionOrNull()
+            }
+            done(err?.let { "Printer not reachable. Is it on and paired? (${it.message ?: "error"})" })
+        }
     }
 
     // ---------------- receipt layout ----------------

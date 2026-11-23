@@ -9,11 +9,14 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import com.stockbook.app.container
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Paise
 import com.stockbook.app.data.PriceKind
 import com.stockbook.app.data.ledger.ShopQueries
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /** Minimal A4 PDF writer with automatic page breaks and simple tables. */
@@ -258,14 +261,35 @@ private fun handOver(ctx: Context, block: () -> Unit) = try {
     toast(ctx, t("Couldn't share the file: {0}", e.message ?: e.javaClass.simpleName))
 }
 
-/** Makes a file safely, then opens it. */
-fun openFile(ctx: Context, mime: String, make: () -> File) {
-    runSafely(ctx, make)?.let { f -> handOver(ctx) { openFile(ctx, f, mime) } }
+/**
+ * Runs [make] (a PDF, Excel or backup file: seconds for a year of bills on a cheap phone) on the container's worker,
+ * off the main thread, then [then] with its result on the main thread. A failure in either shows a short message
+ * instead of closing the app.
+ */
+fun <T> makeInBackground(ctx: Context, make: () -> T, then: (T) -> Unit) {
+    val app = ctx.container
+    app.appScope.launch {
+        app.filesInProgress++
+        try {
+            val r = withContext(app.worker) { runCatching(make) }
+            r.exceptionOrNull()?.let { if (it is VirtualMachineError && it !is OutOfMemoryError) throw it }
+            r.onSuccess { handOver(ctx) { then(it) } }.onFailure {
+                toast(ctx, t("Couldn't make the file: {0}", it.message ?: it.javaClass.simpleName))
+            }
+        } finally {
+            app.filesInProgress--
+        }
+    }
 }
 
-/** Makes a file safely, then shows the share sheet. */
+/** Makes a file in the background, then opens it. */
+fun openFile(ctx: Context, mime: String, make: () -> File) {
+    makeInBackground(ctx, make) { f -> openFile(ctx, f, mime) }
+}
+
+/** Makes a file in the background, then shows the share sheet. */
 fun shareFile(ctx: Context, mime: String, title: String = "Share", make: () -> File) {
-    runSafely(ctx, make)?.let { f -> handOver(ctx) { shareFile(ctx, f, mime, title) } }
+    makeInBackground(ctx, make) { f -> shareFile(ctx, f, mime, title) }
 }
 
 fun billTitle(shop: ShopQueries, e: Entry): String = when (e.type) {

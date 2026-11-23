@@ -6,6 +6,9 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import com.stockbook.app.data.storage.BackupHost
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.text.SimpleDateFormat
@@ -25,7 +28,7 @@ object AutoBackup {
 
     fun dir(ctx: Context): File = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "backups")
 
-    fun runIfDue(shop: BackupHost, ctx: Context) {
+    fun runIfDue(shop: BackupHost, ctx: Context, scope: CoroutineScope) {
         val s = shop.settings
         if (!s.autoBackup) return
         if (System.currentTimeMillis() - s.lastAutoBackup < 20L * 3600 * 1000) return
@@ -33,7 +36,7 @@ object AutoBackup {
         val make = shop.snapshotMaker()
         val app = ctx.applicationContext
         shop.updateSettings { it.copy(lastAutoBackup = System.currentTimeMillis()) }
-        Thread { runCatching { write(shop, app, make()) } }.start()
+        scope.launch(Dispatchers.IO) { runCatching { write(shop, app, make()) } }
     }
 
     /** The backup as it goes into a file: locked with the backup password if the owner set one. */

@@ -74,6 +74,19 @@ class ArchitectureTest {
         assertEquals(emptyList<String>(), offenders(screens, Regex("import com\\.stockbook\\.app\\.data\\.storage\\.")))
     }
 
+    /**
+     * Background work runs in coroutines (A14): AppContainer's appScope, viewModelScope or Sync's IO scope. The only
+     * threads made by hand are the journal writer (one, so writes stay in order) and the file reader's parse pool.
+     */
+    @Test fun noRawThreadsOutsideStorage() {
+        val files = kotlinFiles(src).filterNot { rel(it).startsWith("data/storage/") }
+        assertEquals(
+            "start work with a coroutine (appScope, viewModelScope) instead of a Thread",
+            emptyList<String>(),
+            offenders(files, Regex("(?<![\\w.])Thread\\s*[({]|\\.sleep\\(|CountDownLatch")),
+        )
+    }
+
     @Test fun repositoriesNeverCallDbOrSession() {
         val files = kotlinFiles(File(src, "data/repo"))
         assertEquals(emptyList<String>(), offenders(files, Regex("(?<![\\w.])(Db|Session)\\.")))

@@ -198,6 +198,14 @@ class UiFlowTest {
         assertFalse(Db.items.any { it.name == "Sugar" })
     }
 
+    @Test fun settingsSearchShowsOnlyMatchingRows() {
+        tab("Settings")
+        see("Cash & Bank")
+        type("Search settings", "staff")
+        assertTrue("matching row stays", exists("Staff & Roles"))
+        assertFalse("other rows hide", exists("Cash & Bank"))
+    }
+
     @Test fun everyEntryTypeEditorOpens() {
         val types =
             listOf(

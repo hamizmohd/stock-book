@@ -17,6 +17,9 @@ import androidx.compose.ui.unit.sp
 import com.stockbook.app.container
 import com.stockbook.app.loadShop
 import com.stockbook.app.util.t
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -26,7 +29,7 @@ import java.io.File
 @Composable
 fun DataUnlockScreen(dir: File) {
     val app = LocalContext.current.applicationContext
-    val main = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+    val scope = rememberCoroutineScope()
     var pw by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var wrong by remember { mutableStateOf(false) }
@@ -56,19 +59,17 @@ fun DataUnlockScreen(dir: File) {
                 enabled = pw.isNotEmpty() && !busy,
                 onClick = {
                     busy = true
-                    Thread {
+                    scope.launch {
                         // Stretching the password takes about a second: not on the screen thread.
-                        val storage = app.container.unlockData(dir, pw)
+                        val storage = withContext(Dispatchers.Default) { app.container.unlockData(dir, pw) }
                         if (storage == null) {
-                            main.post {
-                                busy = false
-                                wrong = true
-                            }
+                            busy = false
+                            wrong = true
                         } else {
-                            main.post { app.container.lockedDir = null }
+                            app.container.lockedDir = null
                             loadShop(app, storage)
                         }
-                    }.start()
+                    }
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(if (busy) t("Opening…") else t("Open")) }

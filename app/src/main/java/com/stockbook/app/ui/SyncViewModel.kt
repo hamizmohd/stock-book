@@ -1,15 +1,15 @@
 package com.stockbook.app.ui
 
-import android.os.Handler
-import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.stockbook.app.data.sync.SyncHost
 import com.stockbook.app.util.Sync
 import com.stockbook.app.util.dateTimeStr
 import com.stockbook.app.util.t
+import kotlinx.coroutines.launch
 
 /** What the sync screen shows. */
 data class SyncUiState(
@@ -50,7 +50,7 @@ sealed interface SyncEvent {
 
 /** The network side of sync, so tests can stand in for it. */
 interface SyncNetwork {
-    fun syncWith(host: String, code: String): Sync.Outcome
+    suspend fun syncWith(host: String, code: String): Sync.Outcome
 
     fun startServer()
 
@@ -68,7 +68,7 @@ interface SyncNetwork {
     companion object {
         /** The real sync over the shop Wi-Fi. */
         fun real(shop: SyncHost) = object : SyncNetwork {
-            override fun syncWith(host: String, code: String) = Sync.syncWith(shop, host, code)
+            override suspend fun syncWith(host: String, code: String) = Sync.syncWith(shop, host, code)
 
             override fun startServer() = Sync.startServer(shop)
 
@@ -87,14 +87,10 @@ interface SyncNetwork {
 
 /**
  * Setting up same-Wi-Fi sync: make this phone the main phone, or connect to one and sync. The network work runs off
- * the main thread ([background]) and its result comes back on it ([onMain]).
+ * the main thread (the real [SyncNetwork] moves it to Dispatchers.IO) and its result comes back on the main thread
+ * in [viewModelScope].
  */
-class SyncViewModel(
-    private val shop: SyncHost,
-    private val net: SyncNetwork = SyncNetwork.real(shop),
-    private val background: (() -> Unit) -> Unit = { Thread(it).start() },
-    private val onMain: (() -> Unit) -> Unit = { Handler(Looper.getMainLooper()).post(it) },
-) : ViewModel() {
+class SyncViewModel(private val shop: SyncHost, private val net: SyncNetwork = SyncNetwork.real(shop)) : ViewModel() {
     private val start = shop.settings
     private var host by mutableStateOf(start.syncPeer)
     private var code by mutableStateOf(
@@ -154,9 +150,9 @@ class SyncViewModel(
     private fun syncNow(h: String, c: String) {
         busy = true
         message = t("Syncing…")
-        background {
+        viewModelScope.launch {
             val r = runCatching { net.syncWith(h, c) }
-            onMain {
+            run {
                 busy = false
                 r.onSuccess {
                     if (shop.settings.syncPeer != h || shop.settings.syncCode != c) {

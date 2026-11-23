@@ -33,20 +33,29 @@ fun CaExportScreen(nav: NavController) {
     val ui = vm.state
     val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
 
-    fun tallyNow() {
-        val (masters, vouchers) = vm.tally() ?: run {
-            toast(ctx, t("No sales, purchases or payments in this period"))
-            return
+    // Each file is made off the main thread (a year of bills takes a while), then shared; a failure shows a message.
+    fun tally() = makeInBackground(ctx, {
+        vm.tally()?.let { (masters, vouchers) ->
+            listOf(
+                File(dir, "1_Tally_Masters_${vm.stamp}.xml").apply { writeText(masters) },
+                File(dir, "2_Tally_Vouchers_${vm.stamp}.xml").apply { writeText(vouchers) },
+            )
         }
-        val m = File(dir, "1_Tally_Masters_${vm.stamp}.xml").apply { writeText(masters) }
-        val v = File(dir, "2_Tally_Vouchers_${vm.stamp}.xml").apply { writeText(vouchers) }
-        shareFiles(ctx, listOf(m, v), "text/xml", "Send Tally files")
+    }) { files ->
+        if (files == null) {
+            toast(ctx, t("No sales, purchases or payments in this period"))
+        } else {
+            shareFiles(ctx, files, "text/xml", "Send Tally files")
+        }
     }
 
-    fun einvoiceNow() {
-        val (json, n) = vm.einvoice()
-        val bad = vm.state.missing.size
-        if (n == 0) {
+    fun einvoice() = makeInBackground(ctx, {
+        val out = vm.einvoice()
+        out to out.takeIf { it.count > 0 }?.let { File(dir, "eInvoice_${vm.stamp}.json").apply { writeText(it.json) } }
+    }) { (out, f) ->
+        vm.showMissing(out.missing)
+        val bad = out.missing.size
+        if (f == null) {
             toast(
                 ctx,
                 if (bad == 0) {
@@ -55,40 +64,34 @@ fun CaExportScreen(nav: NavController) {
                     "Fill in the missing details shown below"
                 },
             )
-            return
+        } else {
+            shareFile(ctx, f, "application/json", "Send e-invoice file")
+            if (bad > 0) toast(ctx, t("{0} invoices exported, {1} need details", out.count, bad))
         }
-        val f = File(dir, "eInvoice_${vm.stamp}.json").apply { writeText(json) }
-        shareFile(ctx, f, "application/json", "Send e-invoice file")
-        if (bad > 0) toast(ctx, t("{0} invoices exported, {1} need details", n, bad))
     }
 
-    fun ewayNow() {
-        val (json, n) = vm.eway()
-        if (n == 0) {
+    fun eway() = makeInBackground(ctx, {
+        val out = vm.eway()
+        out to out.takeIf { it.count > 0 }?.let { File(dir, "eWayBill_${vm.stamp}.json").apply { writeText(it.json) } }
+    }) { (out, f) ->
+        vm.showMissing(out.missing)
+        if (f == null) {
             toast(
                 ctx,
-                if (vm.state.missing.isEmpty()) {
+                if (out.missing.isEmpty()) {
                     t("No sales above ₹50,000 in this period")
                 } else {
                     t("Fill in the missing details shown below")
                 },
             )
-            return
+        } else {
+            shareFile(ctx, f, "application/json", "Send e-way bill file")
         }
-        val f = File(dir, "eWayBill_${vm.stamp}.json").apply { writeText(json) }
-        shareFile(ctx, f, "application/json", "Send e-way bill file")
     }
 
-    fun excelNow() {
-        val files = vm.excelReports().map { reportCsv(ctx, it) }
+    fun excel() = makeInBackground(ctx, { vm.excelReports().map { reportCsv(ctx, it) } }) { files ->
         shareFiles(ctx, files, "text/csv", "Send Excel files")
     }
-
-    // Any failure while making the files shows a message instead of closing the app.
-    fun tally() = runSafely(ctx) { tallyNow() }
-    fun einvoice() = runSafely(ctx) { einvoiceNow() }
-    fun eway() = runSafely(ctx) { ewayNow() }
-    fun excel() = runSafely(ctx) { excelNow() }
 
     Scaffold(topBar = {
         BackBar(t("Send to CA / Tally"), { nav.back() }, subtitle = ui.businessName)

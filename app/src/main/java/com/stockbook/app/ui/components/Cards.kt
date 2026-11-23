@@ -77,6 +77,7 @@ fun Modifier.listCard(onClick: () -> Unit): Modifier = this
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
+    if (LocalSettingsSearch.current.isNotBlank()) return // headings would only split up the search results
     Row(
         modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 20.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

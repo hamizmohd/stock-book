@@ -19,6 +19,8 @@ val TELUGU: Map<String, String> = mapOf(
     "Fewer details" to "తక్కువ వివరాలు",
     "What you typed will be lost." to "రాసినది పోతుంది.",
     "Scan barcode" to "బార్‌కోడ్ స్కాన్ చేయండి",
+    "Search settings" to "సెట్టింగ్‌లు వెతకండి",
+    "Making the file…" to "ఫైల్ తయారవుతోంది…",
     "Stock Out" to "స్టాక్ పోయింది",
     "Sale, return, remove" to "అమ్మకం, వాపసు, తీసివేయి",
     "Cash in Hand" to "చేతిలో నగదు",

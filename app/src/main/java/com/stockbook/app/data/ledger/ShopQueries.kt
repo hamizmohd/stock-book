@@ -41,6 +41,9 @@ class ShopQueries(
     val audits: List<Audit> get() = state.audits
     val settings: Settings get() = state.settings
 
+    /** Moves on every change to the data: work that depends on the data is redone when it moves. */
+    val dataRevision: Int get() = revision()
+
     /** The store the app is showing. */
     val currentStore: Store get() = state.stores.firstOrNull { it.id == state.settings.currentStoreId }
         ?: state.stores.first()
@@ -60,7 +63,9 @@ class ShopQueries(
         private var at = -1
         private var value: Any? = null
 
+        // Reports are built off the main thread while screens read the same totals on it.
         @Suppress("UNCHECKED_CAST")
+        @Synchronized
         fun get(rev: Int): T {
             if (at != rev) {
                 value = f()

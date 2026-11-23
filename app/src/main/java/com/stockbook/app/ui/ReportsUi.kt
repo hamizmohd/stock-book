@@ -95,14 +95,16 @@ fun ReportsScreen(nav: NavController) {
 @Composable
 fun ReportScreen(nav: NavController, key: String) {
     val ctx = LocalContext.current
-    val vm = viewModel(key = "report-$key") { ReportViewModel(ctx.container.shop, key) }
+    val vm = viewModel(key = "report-$key") { ReportViewModel(ctx.container.shop, key, ctx.container.worker) }
     val ui = vm.state
     val kind = ui.kind
     val r = ui.report
 
     Scaffold(
         topBar = {
-            BackBar(t(r.title), { nav.back() }, subtitle = r.subtitle) {
+            BackBar(t(r?.title ?: kind.title), { nav.back() }, subtitle = r?.subtitle) {
+                // The file buttons wait until the report is built.
+                if (r == null) return@BackBar
                 IconButton(onClick = {
                     openFile(ctx, "application/pdf") { reportPdf(ctx.container.shop, ctx, r) }
                 }) { Icon(Icons.Default.PictureAsPdf, "PDF") }
@@ -134,6 +136,14 @@ fun ReportScreen(nav: NavController, key: String) {
                 PeriodBar(ui.period, ui.from, ui.to, { p, f, t -> vm.onEvent(ReportEvent.ChangePeriod(p, f, t)) })
                 Spacer(Modifier.height(8.dp))
             }
+            if (r == null) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = Brand)
+                }
+                return@Column
+            }
+            // A new period is being added up: the last report stays until the new one is ready.
+            if (ui.loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Brand)
             ReportTable(r, Modifier.weight(1f)) {
                 if (r.rows.isEmpty()) {
                     EmptyState(

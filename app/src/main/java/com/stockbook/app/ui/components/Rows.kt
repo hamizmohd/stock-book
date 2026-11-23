@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -114,6 +115,9 @@ fun SettingRow(
     onClick: () -> Unit,
     trailing: @Composable () -> Unit = {},
 ) {
+    // While the Settings search has text, rows that don't match it stay out of the way.
+    val q = LocalSettingsSearch.current
+    if (q.isNotBlank() && !title.contains(q, true) && !sub.contains(q, true)) return
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -182,3 +186,6 @@ fun StoreSwitcher(onManage: () -> Unit) {
         }
     }
 }
+
+/** What is typed in the Settings search; empty everywhere else. */
+val LocalSettingsSearch = compositionLocalOf { "" }
