@@ -1,0 +1,137 @@
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+
+package com.stockbook.app.ui
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.provider.ContactsContract
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import com.stockbook.app.Routes
+import com.stockbook.app.container
+import com.stockbook.app.data.*
+import com.stockbook.app.util.*
+import kotlin.math.abs
+
+// The Parties tab: customers and suppliers with what each owes, search and filters.
+
+@Composable
+fun PartiesTab(nav: NavController) {
+    val ctx = LocalContext.current
+    val vm = viewModel { PartiesViewModel(ctx.container.shop) }
+    val ui = vm.state
+
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatBox(t("Total To Receive"), money(ui.toReceive), Modifier.weight(1f), InGreen)
+            StatBox(t("Total To Pay"), money(ui.toPay), Modifier.weight(1f), OutRed)
+        }
+        Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            SearchBox(ui.query, {
+                vm.onEvent(PartiesEvent.Search(it))
+            }, t("Search party name / phone"), Modifier.weight(1f))
+            MenuButton { close ->
+                DropdownMenuItem(text = {
+                    Text(t("Party balances PDF"))
+                }, leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) }, onClick = {
+                    close()
+                    openFile(ctx, "application/pdf") {
+                        reportPdf(ctx.container.shop, ctx, vm.balancesReport())
+                    }
+                })
+                DropdownMenuItem(text = {
+                    Text(t("Party-wise report"))
+                }, leadingIcon = { Icon(Icons.Default.Assessment, null) }, onClick = {
+                    close()
+                    nav.navigate(Routes.report("partywise"))
+                })
+            }
+        }
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf("All", "Customers", "Suppliers", "To Receive", "To Pay").map { t(it) }.forEachIndexed { i, s ->
+                FilterChip(selected = ui.filter == i, onClick = {
+                    vm.onEvent(PartiesEvent.Filter(i))
+                }, label = { Text(s) })
+            }
+        }
+        if (ui.rows.isEmpty()) {
+            EmptyState(
+                Icons.Default.People,
+                if (ui.noParties) "No party added yet" else "Results not found",
+                if (ui.noParties) "Add customers and suppliers to track dues" else "",
+            )
+        }
+        LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
+            items(ui.rows, key = {
+                it.first.id
+            }) { (p, b) -> PartyRow(p, b) { nav.navigate(Routes.partyDetail(p.id)) } }
+        }
+    }
+}
+
+@Composable
+fun PartyRow(p: Party, balance: Double, onClick: () -> Unit) {
+    val balColor = when {
+        balance > 0.004 -> InGreen
+        balance < -0.004 -> OutRed
+        else -> TextMuted
+    }
+    Row(Modifier.listCard(onClick), verticalAlignment = Alignment.CenterVertically) {
+        LetterChip(p.name, if (p.type == PartyType.SUPPLIER) Amber else Brand, CircleShape)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(p.name, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                listOf(p.type.label, p.phone).filter {
+                    it.isNotBlank()
+                }.joinToString(" • "),
+                fontSize = 12.sp,
+                color = TextMuted,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(horizontalAlignment = Alignment.End) {
+            Text(moneyAbs(balance), fontWeight = FontWeight.Bold, color = balColor)
+            TagBadge(
+                t(
+                    when {
+                        balance > 0.004 -> "To Receive"
+                        balance < -0.004 -> "To Pay"
+                        else -> "Settled"
+                    },
+                ),
+                balColor,
+            )
+        }
+    }
+}
