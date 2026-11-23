@@ -23,8 +23,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 
@@ -34,50 +36,40 @@ import com.stockbook.app.util.*
 @Composable
 fun LabelsScreen(nav: NavController) {
     val ctx = LocalContext.current
-    val copies = remember { mutableStateMapOf<String, Int>() }
-    var q by remember { mutableStateOf("") }
-    var showPrice by remember { mutableStateOf(true) }
-    val stock = Db.stockMap()
-    val list = Db.storeItems().filter {
-        q.isBlank() || it.name.contains(q, true) || it.barcode.contains(q)
-    }.sortedBy { it.name.lowercase() }
+    val app = ctx.container
+    val vm = viewModel { LabelsViewModel(app.shop, app.items) }
+    val ui = vm.state
     Scaffold(
         topBar = {
-            BackBar(t("Barcode labels"), { nav.back() }, subtitle = tn(copies.values.sum(), "{0} label", "{0} labels"))
+            BackBar(t("Barcode labels"), { nav.back() }, subtitle = tn(ui.total, "{0} label", "{0} labels"))
         },
         bottomBar = {
             Column(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().padding(12.dp)) {
-                CheckRow(showPrice, { showPrice = it }, t("Show sale price / MRP on labels"))
+                CheckRow(ui.showPrice, { vm.onEvent(LabelsEvent.ShowPrice(it)) }, t("Show sale price / MRP on labels"))
                 Button(onClick = {
-                    val chosen = copies.filterValues { it > 0 }.mapNotNull { (id, n) -> Db.item(id)?.let { it to n } }
-                    if (chosen.isEmpty()) {
-                        toast(ctx, t("Choose items first"))
-                        return@Button
-                    }
-                    val withCodes = chosen.map { (i, n) ->
-                        Labels.ensureBarcode(Db.itemsRepo, i) to n
-                    }.filter { it.first.barcode.isNotBlank() }
+                    val withCodes = vm.labelsToPrint()
                     if (withCodes.isEmpty()) {
                         toast(ctx, t("Choose items first"))
                         return@Button
                     }
-                    openFile(ctx, "application/pdf") { Labels.pdf(ctx, withCodes, showPrice) }
+                    openFile(ctx, "application/pdf") { Labels.pdf(ctx, withCodes, ui.showPrice) }
                 }, Modifier.fillMaxWidth().height(52.dp)) { Text(t("Make labels PDF")) }
             }
         },
     ) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item {
-                SearchBox(q, { q = it }, t("Search items"))
+                SearchBox(ui.query, { vm.onEvent(LabelsEvent.Search(it)) }, t("Search items"))
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    AssistChip(onClick = {
-                        list.forEach { copies[it.id] = maxOf(1, (stock[it.id] ?: 0.0).toInt()) }
-                    }, label = { Text(t("One per piece in stock")) })
-                    AssistChip(onClick = { list.forEach { copies[it.id] = 1 } }, label = { Text(t("1 each")) })
-                    AssistChip(onClick = { copies.clear() }, label = { Text(t("Clear")) })
+                    AssistChip(
+                        onClick = { vm.onEvent(LabelsEvent.OnePerPiece) },
+                        label = { Text(t("One per piece in stock")) },
+                    )
+                    AssistChip(onClick = { vm.onEvent(LabelsEvent.OneEach) }, label = { Text(t("1 each")) })
+                    AssistChip(onClick = { vm.onEvent(LabelsEvent.Clear) }, label = { Text(t("Clear")) })
                 }
                 Text(
                     t("Items without a barcode get a new code automatically."),
@@ -86,8 +78,9 @@ fun LabelsScreen(nav: NavController) {
                     modifier = Modifier.padding(16.dp, 6.dp),
                 )
             }
-            items(list, key = { it.id }) { i ->
-                val n = copies[i.id] ?: 0
+            items(ui.rows, key = { it.item.id }) { row ->
+                val i = row.item
+                val n = row.copies
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -103,10 +96,12 @@ fun LabelsScreen(nav: NavController) {
                         )
                     }
                     IconButton(onClick = {
-                        copies[i.id] = (n - 1).coerceAtLeast(0)
+                        vm.onEvent(LabelsEvent.SetCopies(i.id, n - 1))
                     }) { Icon(Icons.Default.RemoveCircleOutline, "Less") }
                     Text(n.toString(), Modifier.width(32.dp), fontWeight = FontWeight.Bold)
-                    IconButton(onClick = { copies[i.id] = n + 1 }) { Icon(Icons.Default.AddCircleOutline, "More") }
+                    IconButton(onClick = {
+                        vm.onEvent(LabelsEvent.SetCopies(i.id, n + 1))
+                    }) { Icon(Icons.Default.AddCircleOutline, "More") }
                 }
             }
         }
@@ -117,6 +112,9 @@ fun LabelsScreen(nav: NavController) {
 
 @Composable
 fun PriceListsScreen(nav: NavController) {
+    val app = LocalContext.current.container
+    val vm = viewModel { PriceListsViewModel(app.shop, app.parties) }
+    val rows = vm.rows
     var edit by remember { mutableStateOf<PriceList?>(null) }
     var newName by remember { mutableStateOf(false) }
     Scaffold(
@@ -141,9 +139,10 @@ fun PriceListsScreen(nav: NavController) {
                     modifier = Modifier.padding(16.dp),
                 )
             }
-            if (Db.priceLists.isEmpty()) item { EmptyState(Icons.Default.Sell, t("No price lists yet")) }
-            items(Db.priceLists, key = { it.id }) { pl ->
-                val users = Db.parties.count { it.priceListId == pl.id }
+            if (rows.isEmpty()) item { EmptyState(Icons.Default.Sell, t("No price lists yet")) }
+            items(rows, key = { it.list.id }) { row ->
+                val pl = row.list
+                val users = row.parties
                 ListItem(
                     headlineContent = { Text(pl.name, fontWeight = FontWeight.Medium) },
                     supportingContent = { Text(t("{0} items · {1} parties", pl.prices.size, users)) },
@@ -155,21 +154,19 @@ fun PriceListsScreen(nav: NavController) {
     }
     if (newName) {
         NameDialog(t("New price list"), label = t("Name (e.g. Retailers)"), onDismiss = { newName = false }) { n ->
-            val pl = PriceList(name = n)
-            Db.savePriceList(pl)
-            edit = pl
+            edit = vm.create(n)
         }
     }
-    edit?.let { pl -> PriceListEditor(pl, onClose = { edit = null }) }
+    edit?.let { pl -> PriceListEditor(vm, pl, onClose = { edit = null }) }
 }
 
 @Composable
-private fun PriceListEditor(pl: PriceList, onClose: () -> Unit) {
+private fun PriceListEditor(vm: PriceListsViewModel, pl: PriceList, onClose: () -> Unit) {
     val prices =
         remember { mutableStateMapOf<String, String>().apply { pl.prices.forEach { (k, v) -> put(k, v.field()) } } }
     var q by remember { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf(false) }
-    val items = Db.storeItems().filter { q.isBlank() || it.name.contains(q, true) }.sortedBy { it.name.lowercase() }
+    val items = vm.editorItems(q)
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = Color.White) {
             Scaffold(
@@ -180,7 +177,7 @@ private fun PriceListEditor(pl: PriceList, onClose: () -> Unit) {
                 },
                 bottomBar = {
                     Button(onClick = {
-                        Db.savePriceList(pl.copy(prices = prices.mapValues { num(it.value) }.filterValues { it > 0 }))
+                        vm.save(pl, prices.mapValues { num(it.value) })
                         onClose()
                     }, Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(12.dp).height(52.dp)) {
                         Text(t("Save"))
@@ -205,7 +202,7 @@ private fun PriceListEditor(pl: PriceList, onClose: () -> Unit) {
                             }
                             Field(prices[i.id] ?: "", {
                                 prices[i.id] = it
-                            }, t("Price"), Modifier.width(120.dp), number = true, prefix = Db.settings.currency)
+                            }, t("Price"), Modifier.width(120.dp), number = true, prefix = vm.currency)
                         }
                     }
                 }
@@ -216,7 +213,7 @@ private fun PriceListEditor(pl: PriceList, onClose: () -> Unit) {
         ConfirmDialog(t("Delete price list?"), t("Parties using it go back to normal prices."), onDismiss = {
             confirmDelete = false
         }) {
-            Db.deletePriceList(pl.id)
+            vm.delete(pl.id)
             onClose()
         }
     }
@@ -229,19 +226,21 @@ private val ACTION_LABELS = mapOf("add" to "Added", "edit" to "Changed", "delete
 @Composable
 fun ActivityScreen(nav: NavController) {
     val ctx = LocalContext.current
-    var tab by remember { mutableIntStateOf(0) }
-    var q by remember { mutableStateOf("") }
+    val app = ctx.container
+    val vm = viewModel { ActivityViewModel(app.shop, app.audit, app.policy) }
+    val ui = vm.state
+    val tab = ui.tab
     Scaffold(topBar = { BackBar(t("Activity log & recycle bin"), { nav.back() }) }) { pad ->
         Column(Modifier.padding(pad)) {
             PrimaryTabRow(tab) {
-                Tab(tab == 0, { tab = 0 }, text = { Text(t("Activity")) })
-                Tab(tab == 1, { tab = 1 }, text = { Text(t("Recycle bin ({0})", Db.recycleBin().size)) })
+                Tab(tab == 0, { vm.onEvent(ActivityEvent.SelectTab(0)) }, text = { Text(t("Activity")) })
+                Tab(tab == 1, {
+                    vm.onEvent(ActivityEvent.SelectTab(1))
+                }, text = { Text(t("Recycle bin ({0})", ui.bin.size)) })
             }
             if (tab == 0) {
-                SearchBox(q, { q = it }, t("Search bill no., staff or item"))
-                val list = Db.audits.filter {
-                    q.isBlank() || it.summary.contains(q, true) || it.by.contains(q, true)
-                }.take(500)
+                SearchBox(ui.query, { vm.onEvent(ActivityEvent.Search(it)) }, t("Search bill no., staff or item"))
+                val list = ui.activity
                 LazyColumn {
                     if (list.isEmpty()) item { EmptyState(Icons.Default.History, t("No activity yet")) }
                     items(list, key = { it.id }) { a ->
@@ -255,14 +254,14 @@ fun ActivityScreen(nav: NavController) {
                             headlineContent = { Text(a.summary, maxLines = 3) },
                             supportingContent = { Text("${a.at.dateTimeStr()} · ${a.by}") },
                             leadingContent = { TagBadge(t(ACTION_LABELS[a.action] ?: a.action), color) },
-                            modifier = Modifier.clickable(enabled = Db.entry(a.entryId) != null) {
+                            modifier = Modifier.clickable(enabled = vm.billExists(a.entryId)) {
                                 nav.navigate(Routes.entryView(a.entryId))
                             },
                         )
                     }
                 }
             } else {
-                val bin = Db.recycleBin()
+                val bin = ui.bin
                 LazyColumn {
                     item {
                         Text(
@@ -278,14 +277,11 @@ fun ActivityScreen(nav: NavController) {
                             headlineContent = { Text(a.summary) },
                             supportingContent = { Text("${a.at.dateTimeStr()} · ${a.by}") },
                             trailingContent = {
-                                if (Session.canDelete) {
+                                if (ui.canRestore) {
                                     TextButton(onClick = {
                                         toast(
                                             ctx,
-                                            if (Db.restoreDeleted(
-                                                    a,
-                                                )
-                                            ) {
+                                            if (vm.restore(a)) {
                                                 t("Restored")
                                             } else {
                                                 t("Can't restore: its party or items were deleted")
