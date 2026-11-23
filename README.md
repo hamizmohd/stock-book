@@ -94,12 +94,12 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 | `ui/components/` | Shared widgets by kind: `Theme.kt` (colours, theme), `Bars.kt`, `Cards.kt`, `Fields.kt`, `Dialogs.kt` (dialogs, date picker), `Scanner.kt`, `Rows.kt` |
 | `ui/home/` | Bottom tabs, Stock dashboard, entry type picker, item/entry rows |
 | `ui/items/` | Items list, add/edit item (photo, units, batches, IMEI, sizes/colours, raw materials) |
-| `ui/ItemDetail.kt` | Item page (stock, batches, serials, variants, production), categories, copy items between stores |
-| `ui/Parties.kt` | Parties list, add/edit party, party details, statement, reminders |
+| `ui/ItemDetail.kt` | Item page (stock, bills); its serials, variants, production and batches cards are in `ui/items/ItemDetailCards.kt`, and categories and copying items between stores in `ui/items/` |
+| `ui/parties/` | Parties list, add/edit party, party page (statement, reminders), one file each |
 | `ui/Entries.kt` | Entries list tab |
-| `ui/entry/` | Entry editor (sale, purchase, returns, transfer, orders, payments) and the item picker |
+| `ui/entry/` | Entry editor (sale, purchase, returns, transfer, orders, payments), its totals and party pieces (`BillTotals.kt`) and the item picker |
 | `ui/EntryView.kt` | Bill screen: print, PDF, share, convert order → bill |
-| `ui/settings/` | Settings tab, printer, PIN lock, backup/restore, help |
+| `ui/settings/` | Settings tab (with search; its groups of rows in `SettingsSections.kt`), printer, PIN lock, backup/restore, help |
 | `ui/BusinessSettings.kt` | Business & bill settings (logo, signature, design, GST scheme, loyalty) and stores |
 | `ui/ReportsUi.kt` | Reports list, one report, and the table that scrolls sideways when wide |
 | `util/Pdf.kt` | PDF bill and PDF writer, share/open helpers |
@@ -119,7 +119,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 | `util/Books.kt`, `ui/Accounts.kt` | Double-entry books: ledgers, trial balance, P&L, balance sheet |
 | `util/Labels.kt` | Barcode label sheets (Code 128, A4 3×8) |
 | `util/Sync.kt`, `ui/SyncScreen.kt` | Phone-to-phone sync on the shop Wi-Fi (pairing code, encrypted connection, newer edit wins, deletes carry over, clashing bill numbers renumbered). All phones must run the same app version |
-| `ui/Tools.kt` | Barcode labels, price lists, activity log & recycle bin screens |
+| `ui/tools/` | Barcode labels, price lists, activity log & recycle bin screens, one file each |
 | `util/Marathi.kt`, `Gujarati.kt`, `Tamil.kt`, `Telugu.kt`, `Kannada.kt`, `Malayalam.kt` | Regional languages for the main screens (rest falls back to English) |
 | `publish/store/` | Play Store icon, feature graphic and screenshots (made by `StoreAssetsTest`) |
 | `ui/Ca.kt` | "Send to CA" screen: Tally, e-invoice JSON, Excel exports for a period |
