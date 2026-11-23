@@ -27,9 +27,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
+import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.util.*
 
 // The bill / entry editor: items, prices, GST, payments, and the item picker.
@@ -114,14 +117,16 @@ fun EntryEditScreen(
     bankLineId: String = "",
 ) {
     val ctx = LocalContext.current
-    val editing = remember { Db.entry(editId) }
-    val source = remember { Db.entry(fromId) }
+    val app = ctx.container
+    val vm = viewModel { EntryEditViewModel(app.shop, app.entries, app.bank, app.policy) }
+    val editing = remember { vm.shop.entry(editId) }
+    val source = remember { vm.shop.entry(fromId) }
     val type = editing?.type ?: runCatching { EntryType.valueOf(typeName) }.getOrDefault(EntryType.SALE)
-    val storeId = editing?.storeId ?: Db.storeId
-    val settings = Db.settings
+    val storeId = editing?.storeId ?: vm.shop.storeId
+    val settings = vm.shop.settings
 
     // Creating an entry for an unmatched bank statement line: date, amount, account and narration come from the line.
-    val bankLine = remember { Db.bankLine(bankLineId) }
+    val bankLine = remember { vm.shop.bankLines.firstOrNull { it.id == bankLineId } }
     // One id per editor: a double tap on Save updates the same bill instead of making two.
     val newEntryId = remember { newId() }
     var saving by remember { mutableStateOf(false) }
@@ -179,33 +184,33 @@ fun EntryEditScreen(
     var remark by remember {
         mutableStateOf(editing?.remark ?: source?.let { "Against ${it.numberStr}" } ?: bankLine?.desc?.take(120) ?: "")
     }
-    var toStore by remember { mutableStateOf(Db.stores.firstOrNull { it.id != storeId }?.id) }
+    var toStore by remember { mutableStateOf(vm.shop.stores.firstOrNull { it.id != storeId }?.id) }
     val lines = remember {
         mutableStateListOf<LineState>().apply {
             val init = editing?.lines ?: source?.lines
-            init?.forEach { l -> Db.item(l.itemId)?.let { add(savedLine(it, l)) } }
-            if (init == null) Db.item(itemId)?.let { add(newLine(it, 1.0, type, Db.party(party))) }
+            init?.forEach { l -> vm.shop.item(l.itemId)?.let { add(savedLine(it, l)) } }
+            if (init == null) vm.shop.item(itemId)?.let { add(newLine(vm.shop, it, 1.0, type, vm.shop.party(party))) }
         }
     }
-    val isCashAccount = Db.account(account)?.type != AccountType.BANK
+    val isCashAccount = vm.shop.account(account)?.type != AccountType.BANK
     var pickParty by remember { mutableStateOf(false) }
     var pickItems by remember { mutableStateOf(false) }
     var pickDate by remember { mutableStateOf(false) }
     var pickStore by remember { mutableStateOf(false) }
     var confirmNeg by remember { mutableStateOf<List<String>?>(null) }
-    val stock = Db.stockMap()
+    val stock = vm.shop.stockMap()
 
     fun lineQtyPrimary(ls: LineState): Double {
-        val it = Db.item(ls.itemId) ?: return 0.0
+        val it = vm.shop.item(ls.itemId) ?: return 0.0
         return if (ls.useSec && it.hasSecUnit) num(ls.qty) / it.conversion else num(ls.qty)
     }
     fun linePricePrimary(ls: LineState): Double {
-        val it = Db.item(ls.itemId) ?: return 0.0
+        val it = vm.shop.item(ls.itemId) ?: return 0.0
         val p = if (ls.useSec && it.hasSecUnit) num(ls.price) * it.conversion else num(ls.price)
         return if (ls.incl && ls.gst + ls.cess > 0) p / (1 + (ls.gst + ls.cess) / 100) else p
     }
     val built = lines.mapNotNull { ls ->
-        val it = Db.item(ls.itemId) ?: return@mapNotNull null
+        val it = vm.shop.item(ls.itemId) ?: return@mapNotNull null
         EntryLine(
             it.id, it.name,
             lineQtyPrimary(
@@ -223,7 +228,7 @@ fun EntryEditScreen(
             },
         )
     }
-    val partyObj = Db.party(party)
+    val partyObj = vm.shop.party(party)
     val pv = settings.pointValue.takeIf { it > 0 } ?: 1.0
     var pointsTxt by remember { mutableStateOf((editing?.pointsUsed ?: 0.0).field()) }
     var vehicleNo by remember { mutableStateOf(editing?.vehicleNo ?: "") }
@@ -232,7 +237,7 @@ fun EntryEditScreen(
     // The owner has agreed to go over the credit limit; "Save & View" is remembered while a question is on screen.
     var creditOk by remember { mutableStateOf(false) }
     var viewAfterSave by remember { mutableStateOf(false) }
-    val pointsAvail = if (type == EntryType.SALE) Db.points(partyObj, editing) else 0.0
+    val pointsAvail = if (type == EntryType.SALE) vm.shop.points(partyObj, editing) else 0.0
     val pointsUsed = num(pointsTxt).coerceIn(0.0, pointsAvail)
     val dueDate = when {
         editing != null && editing.dueDate > 0 && editing.date == date -> editing.dueDate
@@ -256,8 +261,8 @@ fun EntryEditScreen(
         createdAt = editing?.createdAt ?: System.currentTimeMillis(),
         accountId = account, toAccountId = if (type == EntryType.CONTRA) toAccount else null,
         category = if (type.usesCategory) category.trim().ifBlank { "Other" } else "",
-        igst = Db.isInterState(partyObj), dueDate = dueDate,
-        createdBy = editing?.createdBy ?: Session.name,
+        igst = vm.shop.isInterState(partyObj), dueDate = dueDate,
+        createdBy = editing?.createdBy ?: vm.userName,
         pointsUsed = pointsUsed, vehicleNo = vehicleNo.trim().uppercase(), distanceKm = distance.toIntOrNull() ?: 0,
     )
     // Round the grand total to the nearest rupee (bills, not stock vouchers).
@@ -281,16 +286,16 @@ fun EntryEditScreen(
     fun doSave(view: Boolean) {
         if (saving) return
         saving = true
-        val before = Db.stockMap()
+        val before = vm.shop.stockMap()
         val transfer = type == EntryType.TRANSFER_OUT && editing == null
         // Refused (the reason is shown on screen): stay on the bill so nothing typed is lost.
-        if (!(if (transfer) Db.saveTransfer(draft) else Db.saveEntry(draft)).ok) {
+        if (!vm.save(draft, transfer)) {
             saving = false
             return
         }
         val saved = if (transfer) null else draft.id
-        notifyLowStock(Db.queries, ctx, before)
-        if (bankLine != null && saved != null) Db.matchBankLine(bankLine.id, saved)
+        notifyLowStock(vm.shop, ctx, before)
+        if (bankLine != null && saved != null) vm.matchBankLine(bankLine.id, saved)
         toast(ctx, t("Saved successfully"))
         nav.back()
         if (view && saved != null) nav.navigate(Routes.entryView(saved))
@@ -300,8 +305,8 @@ fun EntryEditScreen(
         viewAfterSave = view
         when (
             val r = BillRules.check(
-                Db.queries,
-                Db.settings,
+                vm.shop,
+                vm.shop.settings,
                 draft,
                 editing,
                 source,
@@ -325,8 +330,8 @@ fun EntryEditScreen(
                 ),
                 { nav.back() },
                 subtitle =
-                (editing?.numberStr ?: (type.prefix + Db.nextNumber(type))) + "  •  " +
-                    (Db.store(storeId)?.name ?: ""),
+                (editing?.numberStr ?: (type.prefix + vm.nextNumber(type))) + "  •  " +
+                    (vm.shop.store(storeId)?.name ?: ""),
             )
         },
         bottomBar = {
@@ -374,22 +379,22 @@ fun EntryEditScreen(
                         if (type.usesParty) {
                             PickField(
                                 t(if (type.isPayment) "Party *" else "Party"),
-                                Db.party(party)?.name ?: t(
+                                vm.shop.party(party)?.name ?: t(
                                     if (type == EntryType.SALE) "Cash Sale" else "Select party",
                                 ),
                             ) { pickParty = true }
                         }
                         if (type == EntryType.TRANSFER_OUT) {
-                            PickField(t("To store *"), Db.store(toStore)?.name ?: t("Select")) {
+                            PickField(t("To store *"), vm.shop.store(toStore)?.name ?: t("Select")) {
                                 pickStore = true
                             }
                         }
                         PickField(t("Date"), date.dateStr()) { pickDate = true }
                     }
-                    Db.party(party)?.let { p ->
+                    vm.shop.party(party)?.let { p ->
                         Text(
                             t("Current balance: ") +
-                                balanceLabel(Db.partyBalance(p) - (editing?.partyDelta?.rupees() ?: 0.0)),
+                                balanceLabel(vm.shop.partyBalance(p) - (editing?.partyDelta?.rupees() ?: 0.0)),
                             fontSize = 12.sp,
                             color = TextMuted,
                             modifier = Modifier.padding(top = 6.dp),
@@ -416,7 +421,7 @@ fun EntryEditScreen(
                             )
                         }
                         if (p.creditLimit.v > 0 && type == EntryType.SALE) {
-                            val over = Db.overCreditLimit(p, (draft.due - (editing?.due ?: Paise.ZERO)).rupees())
+                            val over = vm.shop.overCreditLimit(p, (draft.due - (editing?.due ?: Paise.ZERO)).rupees())
                             Text(
                                 t("Credit limit: {0}", money(p.creditLimit.rupees())) +
                                     if (over > 0.004) " · " + t("crossed by {0}", money(over)) else "",
@@ -428,7 +433,7 @@ fun EntryEditScreen(
                             Text(
                                 t(
                                     "Price list: {0}",
-                                    Db.priceLists.firstOrNull {
+                                    vm.shop.priceLists.firstOrNull {
                                         it.id == p.priceListId
                                     }?.name ?: "",
                                 ),
@@ -446,7 +451,7 @@ fun EntryEditScreen(
                             Text(t("Category"), fontSize = 13.sp, color = TextMuted)
                             val cats = (
                                 (if (type == EntryType.EXPENSE) EXPENSE_CATEGORIES else INCOME_CATEGORIES) +
-                                    Db.entries.filter {
+                                    vm.shop.entries.filter {
                                         it.type == type
                                     }.map { it.category }
                                 ).filter { it.isNotBlank() }.distinct()
@@ -515,7 +520,7 @@ fun EntryEditScreen(
                     }
                 }
                 itemsIndexed(lines, key = { _, l -> l.uid }) { idx, ls ->
-                    val item = Db.item(ls.itemId) ?: return@itemsIndexed
+                    val item = vm.shop.item(ls.itemId) ?: return@itemsIndexed
                     LineCard(item, ls, stock[item.id] ?: 0.0, type, onRemove = { lines.removeAt(idx) })
                 }
                 item {
@@ -662,7 +667,7 @@ fun EntryEditScreen(
         PickerDialog(
             t("Select Party"),
             (if (type == EntryType.SALE) listOf(Party(id = "", name = "Cash Sale (no party)")) else emptyList()) +
-                Db.parties.sortedWith(compareBy<Party> { it.type != preferred }.thenBy { it.name.lowercase() }),
+                vm.shop.parties.sortedWith(compareBy<Party> { it.type != preferred }.thenBy { it.name.lowercase() }),
             {
                 it.name
             },
@@ -683,7 +688,7 @@ fun EntryEditScreen(
         ) { party = it.id.ifEmpty { null } }
     }
     if (pickStore) {
-        PickerDialog(t("Transfer to store"), Db.stores.filter { it.id != storeId }, { it.name }, onDismiss = {
+        PickerDialog(t("Transfer to store"), vm.shop.stores.filter { it.id != storeId }, { it.name }, onDismiss = {
             pickStore = false
         }) { toStore = it.id }
     }
@@ -705,7 +710,7 @@ fun EntryEditScreen(
                 if (existing != null && !it.trackBatch) {
                     existing.qty = (num(existing.qty) + q).q()
                 } else {
-                    lines.add(newLine(it, q, type, partyObj))
+                    lines.add(newLine(vm.shop, it, q, type, partyObj))
                 }
             }
         }
@@ -757,17 +762,17 @@ fun EntryEditScreen(
 }
 
 /** New bill line with default price, GST and (for batch items going out) the earliest-expiring batch. */
-private fun newLine(i: Item, qty: Double, type: EntryType, party: Party?): LineState {
+private fun newLine(shop: ShopQueries, i: Item, qty: Double, type: EntryType, party: Party?): LineState {
     // Composition dealers can't charge GST on sales.
     val noTax = type.isTransfer || type == EntryType.STOCK_IN || type == EntryType.STOCK_OUT ||
-        (Db.settings.composition && type.priceKind == PriceKind.SALE)
-    val fefo = if (i.trackBatch && type.stockSign < 0) Db.batches(i).firstOrNull { it.qty > 0.0001 } else null
+        (shop.settings.composition && type.priceKind == PriceKind.SALE)
+    val fefo = if (i.trackBatch && type.stockSign < 0) shop.batches(i).firstOrNull { it.qty > 0.0001 } else null
     return LineState(
-        i, qty, defaultPrice(i, type, party), if (noTax) 0.0 else i.gst, false, 0.0, fefo?.name ?: "",
+        i, qty, defaultPrice(shop, i, type, party), if (noTax) 0.0 else i.gst, false, 0.0, fefo?.name ?: "",
         fefo?.expiry ?: 0L,
         if (noTax) 0.0 else i.cess,
     )
 }
 
-fun defaultPrice(i: Item, t: EntryType, p: Party? = null): Double =
-    if (t.priceKind != PriceKind.SALE) i.purchasePrice else Db.salePriceFor(i, p)
+fun defaultPrice(shop: ShopQueries, i: Item, t: EntryType, p: Party? = null): Double =
+    if (t.priceKind != PriceKind.SALE) i.purchasePrice else shop.salePriceFor(i, p)

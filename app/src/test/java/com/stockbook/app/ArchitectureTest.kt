@@ -8,9 +8,9 @@ import java.io.File
 /**
  * Keeps the layering rules of docs/ARCHITECTURE.md from slipping back. Plain file reading, no library.
  *
- * Today: nothing in util/ or BillRules calls Db (A5), and only the repositories, the sync code and the start-up code
- * hold the ShopState.Writer (A11). Screens still call Db and Session until they move to ViewModels (A7, A8); the
- * rules for ui/ are added then.
+ * Screens (ui/) read their data from ViewModels and the app container, never from Db or Session (A7); helpers
+ * (util/) and BillRules take what they need as parameters (A5); only the repositories, the sync code and the start-up
+ * code hold the ShopState.Writer (A11); screens don't use the storage classes (A8).
  */
 class ArchitectureTest {
     private val src = File("src/main/java/com/stockbook/app")
@@ -58,54 +58,20 @@ class ArchitectureTest {
         )
     }
 
-    /** Screens that already read one UiState from a ViewModel (A7); add each screen here as it moves. */
-    private val screensOnViewModels = listOf(
-        "ui/Accounts.kt",
-        "ui/AccountsViewModel.kt",
-        "ui/ReportsUi.kt",
-        "ui/ReportViewModel.kt",
-        "ui/Ca.kt",
-        "ui/CaViewModel.kt",
-        "ui/Entries.kt",
-        "ui/EntriesViewModel.kt",
-        "ui/SyncScreen.kt",
-        "ui/SyncViewModel.kt",
-        "ui/Feedback.kt",
-        "ui/BusinessSettings.kt",
-        "ui/BusinessViewModel.kt",
-        "ui/Tools.kt",
-        "ui/ToolsViewModels.kt",
-        "ui/EntryView.kt",
-        "ui/EntryViewModel.kt",
-        "ui/Parties.kt",
-        "ui/PartyViewModels.kt",
-        "ui/items/ItemsTab.kt",
-        "ui/items/ItemEditScreen.kt",
-        "ui/ItemViewModels.kt",
-        "ui/bank/BankRecoScreen.kt",
-        "ui/bank/BankLineCards.kt",
-        "ui/bank/MappingDialog.kt",
-        "ui/BankRecoViewModel.kt",
-        "ui/home/HomeScreen.kt",
-        "ui/home/StockTab.kt",
-        "ui/home/Dashboard.kt",
-        "ui/home/GettingStarted.kt",
-        "ui/HomeViewModel.kt",
-        "ui/ItemDetail.kt",
-        "ui/ItemDetailViewModels.kt",
-        "ui/money/CashBankScreen.kt",
-        "ui/money/StaffScreen.kt",
-        "ui/money/LockScreen.kt",
-        "ui/MoneyViewModels.kt",
-        "ui/settings/SettingsTab.kt",
-        "ui/settings/SettingsDialogs.kt",
-        "ui/SettingsViewModel.kt",
-    )
+    private val callsDbOrSession = Regex("(?<!\\w)(Db|Session)\\.")
 
-    @Test fun screensOnViewModelsNeverCallDbOrSession() {
-        val files = screensOnViewModels.map { File(src, it) }
-        files.forEach { assertTrue("missing: $it", it.isFile) }
-        assertEquals(emptyList<String>(), offenders(files, Regex("(?<!\\w)(Db|Session)\\.")))
+    @Test fun noScreenOrHelperCallsDbOrSession() {
+        val files = kotlinFiles(File(src, "ui")) + kotlinFiles(File(src, "util")) + File(src, "MainActivity.kt")
+        assertEquals(
+            "screens take their data from a ViewModel or the app container; helpers take parameters",
+            emptyList<String>(),
+            offenders(files, callsDbOrSession),
+        )
+    }
+
+    @Test fun screensDontUseTheStorageClasses() {
+        val screens = kotlinFiles(File(src, "ui")).filterNot { it.name.contains("ViewModel") }
+        assertEquals(emptyList<String>(), offenders(screens, Regex("import com\\.stockbook\\.app\\.data\\.storage\\.")))
     }
 
     @Test fun repositoriesNeverCallDbOrSession() {

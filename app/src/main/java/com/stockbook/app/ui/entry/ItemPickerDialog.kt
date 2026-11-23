@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 
@@ -46,7 +47,8 @@ internal fun ItemPickerDialog(
     val ctx = LocalContext.current
     var q by remember { mutableStateOf("") }
     val chosen = remember { mutableStateMapOf<String, Double>() }
-    val all = Db.items.filter { it.storeId == storeId }.sortedBy { it.name.lowercase() }
+    val shop = LocalContext.current.container.shop
+    val all = shop.items.filter { it.storeId == storeId }.sortedBy { it.name.lowercase() }
     val scan = rememberScanner { code ->
         val m = all.firstOrNull { it.barcode == code }
         if (m != null) {
@@ -93,7 +95,7 @@ internal fun ItemPickerDialog(
                                         "Stock {0}",
                                         "${(stock[i.id] ?: 0.0).q()} ${i.unit}",
                                     ) +
-                                        " • ${money(defaultPrice(i, type, party))}",
+                                        " • ${money(defaultPrice(shop, i, type, party))}",
                                     fontSize = 12.sp,
                                     color = TextMuted,
                                 )

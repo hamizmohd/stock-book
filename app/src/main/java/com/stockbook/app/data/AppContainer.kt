@@ -14,6 +14,9 @@ import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.data.repo.StaffRepository
 import com.stockbook.app.data.rules.AccessPolicy
 import com.stockbook.app.data.storage.BackupHost
+import com.stockbook.app.data.storage.DataKeyFile
+import com.stockbook.app.data.storage.EncryptedShopStorage
+import com.stockbook.app.data.storage.FileShopStorage
 import com.stockbook.app.data.storage.ShopStorage
 import com.stockbook.app.data.sync.SyncHost
 import com.stockbook.app.util.AutoBackup
@@ -56,6 +59,45 @@ class AppContainer(
 
     /** Locks the app (back to the PIN screen). */
     fun lock() = Session.lock()
+
+    // ---------- the app's own state while it starts ----------
+
+    /** True once the shop's data is in memory (until then the app shows a spinner). */
+    val ready: Boolean get() = Db.ready
+
+    /**
+     * Set when the data on this phone is encrypted with a key locked to another phone: the backup password is needed
+     * once ([unlockData]). Null otherwise.
+     */
+    var lockedDir: File?
+        get() = Db.lockedDir
+        set(v) {
+            Db.lockedDir = v
+        }
+
+    /** Opens encrypted data with the backup password; null if the password is wrong. */
+    fun unlockData(dir: File, password: String): ShopStorage? = Db.unlockData(dir, password)
+
+    /** A PIN or staff are set and nobody has entered a PIN yet since the app opened (or was locked). */
+    val needsPin: Boolean get() = Session.lockEnabled && !Session.unlocked
+
+    /**
+     * The backup password for the locked data is forgotten: the locked files are renamed (kept, not deleted) and the
+     * app starts with an empty shop, which a backup file can then be restored into.
+     */
+    fun startWithoutLockedData(dir: File) {
+        val tag = System.currentTimeMillis()
+        listOf(EncryptedShopStorage.SNAPSHOT, EncryptedShopStorage.JOURNAL, DataKeyFile.NAME).forEach { name ->
+            File(dir, name).takeIf { it.exists() }?.renameTo(File(dir, "$name.locked-$tag"))
+        }
+        lockedDir = null
+        Thread { load(FileShopStorage(dir)) }.start()
+    }
+
+    /** Someone entered a right PIN (the lock screen logged them in). */
+    fun unlocked() {
+        Session.unlocked = true
+    }
 
     val sync: SyncHost get() = Db
     val backup: BackupHost get() = Db

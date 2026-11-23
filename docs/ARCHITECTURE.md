@@ -26,7 +26,7 @@ flowchart TD
 
 | Layer | Package | Today |
 |---|---|---|
-| Screens | `ui/` | Moving to one ViewModel per screen (A7): Accounts, Reports, Send to CA, Entries, Sync, Bill settings, Stores, Labels, Price lists, Activity, the bill view, Parties, Items, Bank reconciliation, Home, the item page, Categories, Copy Items, Cash & Bank, Staff, the lock screen and Settings read their state from a ViewModel (`ui/*ViewModel*.kt`); still on Db: the bill editor and MainActivity, which take `ShopQueries` from the container. The others still call `Db` and `Session` |
+| Screens | `ui/` | Every screen reads its data from a ViewModel (`ui/*ViewModel*.kt`) that takes `ShopQueries`, repositories and the role check from the app container; small shared pieces (bill and item rows, line card, store switcher) look things up through the container. Nothing in `ui/` calls `Db` or `Session` (`ArchitectureTest`) |
 | App container | `StockBookApp.kt`, `data/AppContainer.kt` | Built once at start-up; hands out `ShopQueries`, the repositories, the role check, sync and backups, and loads the data. New screens and ViewModels (A7) take what they need from `context.container` instead of `Db` |
 | Db facade | `data/Db.kt` | Start-up, opening/locking the data, and one-line delegates to the pieces below; implements `SyncHost` and `BackupHost` for sync and backups. Still has the role-check refusals and the store add/delete (moves out with A6) |
 | Repositories | `data/repo/` | Settings, Item, Account, Staff, Party, Bank, Audit, Entry (also renumbers bills that clash after a sync) |
@@ -50,7 +50,7 @@ Calls go down the diagram, never up:
   Compose, no `Db`. They are what moves to a `:core` module later (A9).
 - Only `data/storage/` reads or writes the data files.
 
-`ArchitectureTest` fails the build if `util/` or `BillRules` calls `Db`, if anything outside the repositories,
+`ArchitectureTest` fails the build if anything in `ui/`, `util/` or `BillRules` calls `Db` or `Session`, if a screen imports the storage classes, if anything outside the repositories,
 `data/sync/` and the start-up code takes the `ShopState.Writer`, or if a repository calls `Db` or `Session`.
 
 The repositories and pure classes have tests that run without `Db` (`*RepositoryTest`, `TotalsTest`,

@@ -29,11 +29,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 
 @Composable
 internal fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType, onRemove: () -> Unit) {
+    val shop = LocalContext.current.container.shop
     val unit = if (ls.useSec && item.hasSecUnit) item.secUnit else item.unit
     InfoCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -126,7 +128,7 @@ internal fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType,
             }
         }
         if (item.trackBatch && type.stockSign < 0) {
-            val bs = Db.batches(item).filter { it.qty > 0.0001 || it.name == ls.batch }
+            val bs = shop.batches(item).filter { it.qty > 0.0001 || it.name == ls.batch }
             Text(t("Batch (earliest expiry first)"), fontSize = 12.sp, color = TextMuted)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 bs.forEach { b ->
@@ -163,7 +165,7 @@ internal fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType,
             Field(ls.serials, { ls.serials = it }, t("Serial no. / IMEI (comma or new line)"), singleLine = false)
             val entered = ls.serials.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
             if (type.stockSign < 0) {
-                val free = Db.serialsInStock(item.id).filter { it !in entered }
+                val free = shop.serialsInStock(item.id).filter { it !in entered }
                 if (free.isNotEmpty()) {
                     Row(
                         Modifier.horizontalScroll(rememberScrollState()),

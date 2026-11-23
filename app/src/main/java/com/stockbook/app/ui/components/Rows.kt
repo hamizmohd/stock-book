@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import com.stockbook.app.container
 import com.stockbook.app.data.Db
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.util.Period
@@ -128,6 +130,8 @@ fun SettingRow(
 
 @Composable
 fun StoreSwitcher(onManage: () -> Unit) {
+    val app = LocalContext.current.container
+    val shop = app.shop
     var open by remember { mutableStateOf(false) }
     Box {
         Row(
@@ -138,7 +142,7 @@ fun StoreSwitcher(onManage: () -> Unit) {
             Icon(Icons.Default.Store, null, Modifier.size(15.dp), tint = Brand)
             Spacer(Modifier.width(5.dp))
             Text(
-                Db.currentStore.name,
+                shop.currentStore.name,
                 fontSize = 13.sp,
                 color = BrandDark,
                 fontWeight = FontWeight.SemiBold,
@@ -149,17 +153,17 @@ fun StoreSwitcher(onManage: () -> Unit) {
         DropdownMenu(expanded = open, onDismissRequest = {
             open = false
         }, containerColor = Color.White, shape = RoundedCornerShape(12.dp)) {
-            Db.stores.forEach { s ->
+            shop.stores.forEach { s ->
                 DropdownMenuItem(
                     text = {
                         Text(
                             s.name,
-                            fontWeight = if (s.id == Db.storeId) FontWeight.Bold else FontWeight.Normal,
+                            fontWeight = if (s.id == shop.storeId) FontWeight.Bold else FontWeight.Normal,
                         )
                     },
-                    leadingIcon = { if (s.id == Db.storeId) Icon(Icons.Default.Check, null, tint = Brand) },
+                    leadingIcon = { if (s.id == shop.storeId) Icon(Icons.Default.Check, null, tint = Brand) },
                     onClick = {
-                        Db.selectStore(s.id)
+                        app.settings.selectStore(s.id)
                         open = false
                     },
                 )
