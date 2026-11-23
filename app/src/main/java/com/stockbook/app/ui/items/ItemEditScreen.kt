@@ -39,60 +39,6 @@ import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import java.io.File
 
-/** Photo box with Camera / Gallery / Remove for the item form. */
-@Composable
-private fun PhotoPicker(itemId: String) {
-    val ctx = LocalContext.current
-    val v = Photos.version.intValue
-    val bmp = remember(itemId, v) { Photos.load(itemId, 600)?.asImageBitmap() }
-    var camUri by remember { mutableStateOf<android.net.Uri?>(null) }
-    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null && !Photos.save(ctx, itemId, uri)) toast(ctx, t("Could not use this photo"))
-    }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        val u = camUri
-        if (ok && u != null && !Photos.save(ctx, itemId, u)) toast(ctx, t("Could not save the photo"))
-    }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(96.dp).clip(RoundedCornerShape(16.dp)).background(CardGray),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (bmp != null) {
-                Image(bmp, "Item photo", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            } else {
-                Icon(Icons.Default.AddAPhoto, null, tint = TextMuted, modifier = Modifier.size(32.dp))
-            }
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            run {
-                OutlinedButton(onClick = {
-                    runCatching {
-                        val f = File(ctx.cacheDir, "camera_tmp.jpg")
-                        FileProvider.getUriForFile(ctx, ctx.packageName + ".provider", f)
-                    }.onSuccess {
-                        camUri = it
-                        camera.launch(it)
-                    }.onFailure { toast(ctx, t("Camera not available, use Gallery")) }
-                }, Modifier.widthIn(min = 150.dp)) {
-                    Icon(Icons.Default.PhotoCamera, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(t("Camera"), maxLines = 1)
-                }
-                OutlinedButton(onClick = {
-                    gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                }, Modifier.widthIn(min = 150.dp)) {
-                    Icon(Icons.Default.Image, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(t("Gallery"), maxLines = 1)
-                }
-            }
-            if (bmp != null) TextButton(onClick = { Photos.delete(itemId) }) { Text(t("Remove photo"), color = OutRed) }
-        }
-    }
-}
-
 @Composable
 fun ItemEditScreen(nav: NavController, id: String) {
     val ctx = LocalContext.current
@@ -318,22 +264,9 @@ fun ItemEditScreen(nav: NavController, id: String) {
                 // One per row: side by side these two labels wrapped onto two lines on a normal phone.
                 Field(low, { low = it }, t("Low stock alert qty"), number = true)
                 Field(location, { location = it }, t("Item location / rack"))
-                Row(
-                    Modifier.fillMaxWidth().clickable {
-                        trackBatch = !trackBatch
-                    },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(trackBatch, { trackBatch = it })
-                    Column {
-                        Text(t("Track batch & expiry"), fontWeight = FontWeight.Medium)
-                        Text(
-                            t("For medicines, food, cosmetics. Stock is kept per batch."),
-                            fontSize = 12.sp,
-                            color = TextMuted,
-                        )
-                    }
-                }
+                CheckRow(trackBatch, {
+                    trackBatch = it
+                }, t("Track batch & expiry"), t("For medicines, food, cosmetics. Stock is kept per batch."))
                 if (trackBatch && num(opening) > 0) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Field(openingBatch, { openingBatch = it }, t("Opening stock batch"), Modifier.weight(1f))
@@ -350,43 +283,31 @@ fun ItemEditScreen(nav: NavController, id: String) {
                         { pickOpenExp = false },
                     ) { openingExpiry = it }
                 }
-                Row(
-                    Modifier.fillMaxWidth().clickable {
-                        trackSerial = !trackSerial
+                CheckRow(
+                    trackSerial,
+                    {
+                        trackSerial = it
                     },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(trackSerial, { trackSerial = it })
-                    Column {
-                        Text(t("Track serial no. / IMEI"), fontWeight = FontWeight.Medium)
-                        Text(
-                            t("For mobiles and electronics. Each piece has its own number on bills."),
-                            fontSize = 12.sp,
-                            color = TextMuted,
-                        )
-                    }
-                }
+                    t(
+                        "Track serial no. / IMEI",
+                    ),
+                    t("For mobiles and electronics. Each piece has its own number on bills."),
+                )
                 if (trackSerial && existing == null && num(opening) > 0) {
                     Field(openingSerials, {
                         openingSerials = it
                     }, t("Serial no. / IMEI of opening stock (comma or new line)"), singleLine = false)
                 }
-                Row(
-                    Modifier.fillMaxWidth().clickable {
-                        showVariants = !showVariants
+                CheckRow(
+                    showVariants,
+                    {
+                        showVariants = it
                     },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(showVariants, { showVariants = it })
-                    Column {
-                        Text(t("Sizes / colours (variants)"), fontWeight = FontWeight.Medium)
-                        Text(
-                            t("For clothes, shoes, paint. Each size and colour has its own stock."),
-                            fontSize = 12.sp,
-                            color = TextMuted,
-                        )
-                    }
-                }
+                    t(
+                        "Sizes / colours (variants)",
+                    ),
+                    t("For clothes, shoes, paint. Each size and colour has its own stock."),
+                )
                 if (showVariants) {
                     if (existing == null) {
                         Field(sizes, { sizes = it }, t("Sizes, comma separated (e.g. S, M, L, XL)"))
@@ -408,22 +329,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
                         }
                     }
                 }
-                Row(
-                    Modifier.fillMaxWidth().clickable {
-                        showBom = !showBom
-                    },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(showBom, { showBom = it })
-                    Column {
-                        Text(t("Made from raw materials"), fontWeight = FontWeight.Medium)
-                        Text(
-                            bomHint,
-                            fontSize = 12.sp,
-                            color = TextMuted,
-                        )
-                    }
-                }
+                CheckRow(showBom, { showBom = it }, t("Made from raw materials"), bomHint)
                 if (showBom) {
                     bom.forEachIndexed { idx, b ->
                         val r = vm.item(b.itemId)
