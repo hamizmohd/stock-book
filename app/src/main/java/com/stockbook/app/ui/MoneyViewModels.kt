@@ -1,0 +1,175 @@
+package com.stockbook.app.ui
+
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import com.stockbook.app.data.Account
+import com.stockbook.app.data.AccountType
+import com.stockbook.app.data.Entry
+import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.Role
+import com.stockbook.app.data.SaveResult
+import com.stockbook.app.data.Staff
+import com.stockbook.app.data.ledger.ShopQueries
+import com.stockbook.app.data.repo.AccountRepository
+import com.stockbook.app.data.repo.SettingsRepository
+import com.stockbook.app.data.repo.StaffRepository
+import com.stockbook.app.util.Period
+import com.stockbook.app.util.Pins
+
+// ======================= Cash & Bank =======================
+
+sealed interface CashBankEvent {
+    /** Show one account (its id), or all of them (null). */
+    data class Select(val accountId: String?) : CashBankEvent
+
+    data class ChangePeriod(val period: Period, val from: Long, val to: Long) : CashBankEvent
+}
+
+/** Cash in hand and bank accounts: balances, the money that moved in a period, and editing accounts. */
+class CashBankViewModel(val shop: ShopQueries, private val accounts: AccountRepository) : ViewModel() {
+    var selected by mutableStateOf<String?>(null)
+        private set
+    var period by mutableStateOf(Period.MONTH)
+        private set
+    var from by mutableLongStateOf(shop.now())
+        private set
+    var to by mutableLongStateOf(shop.now())
+        private set
+
+    /** The entries that moved money in the period (for the chosen account, or any), newest first, with the amount. */
+    val moves: List<Pair<Entry, Double>> by derivedStateOf {
+        val range = period.range(from, to)
+        val sel = selected
+        shop.entries.filter { it.date in range }
+            .mapNotNull { e ->
+                val d = sel?.let { shop.accountDelta(e, it) } ?: shop.accounts.sumOf { shop.accountDelta(e, it.id) }
+                val moved = e.type == EntryType.CONTRA && sel == null
+                if (d != 0.0 || moved) e to d else null
+            }
+            .sortedByDescending { it.first.date }
+    }
+
+    val accountsList: List<Account> get() = shop.accounts
+
+    fun balance(a: Account): Double = shop.accountBalance(a)
+
+    val total: Double get() = shop.accounts.sumOf { shop.accountBalance(it) }
+
+    /** Bank accounts to reconcile (the chosen one, or all), each with its statement lines still to check. */
+    fun banksToReconcile(): List<Pair<Account, Int>> =
+        shop.accounts.filter { it.type == AccountType.BANK && (selected == null || it.id == selected) }
+            .map { b -> b to shop.bankLines.count { it.accountId == b.id && !it.matched && !it.ignored } }
+
+    fun isNew(a: Account): Boolean = shop.account(a.id) == null
+
+    val currency: String get() = shop.settings.currency
+
+    fun onEvent(e: CashBankEvent) {
+        when (e) {
+            is CashBankEvent.Select -> selected = e.accountId
+
+            is CashBankEvent.ChangePeriod -> {
+                period = e.period
+                from = e.from
+                to = e.to
+            }
+        }
+    }
+
+    fun save(a: Account): SaveResult = accounts.save(a)
+
+    fun delete(a: Account): SaveResult = accounts.delete(a.id)
+}
+
+// ======================= Staff & roles =======================
+
+class StaffViewModel(private val shop: ShopQueries, private val staff: StaffRepository) : ViewModel() {
+    /** Staff can be added only after the owner has a PIN of their own. */
+    val hasOwnerPin: Boolean get() = shop.settings.pin.isNotEmpty()
+    val list: List<Staff> get() = shop.staff
+
+    /** Is this 4-digit PIN already the owner's or another staff member's? */
+    fun pinTaken(pin: String, staffId: String): Boolean = pin.length == 4 &&
+        (Pins.matches(pin, shop.settings.pin) || shop.staff.any { it.id != staffId && Pins.matches(pin, it.pin) })
+
+    /**
+     * Saves [s] with [name], [role] and the typed [pin]. A stored PIN is a hash: an empty [pin] keeps the old one;
+     * a new one is stored hashed.
+     */
+    fun save(s: Staff, name: String, pin: String, role: Role): SaveResult = staff.save(
+        s.copy(
+            name = name.trim(),
+            pin = if (pin.isEmpty() ||
+                pin == s.pin
+            ) {
+                s.pin.ifEmpty { pin }
+            } else {
+                Pins.hash(pin)
+            },
+            role = role,
+        ),
+    )
+
+    fun delete(s: Staff): SaveResult = staff.delete(s.id)
+}
+
+// ======================= Lock screen =======================
+
+/** What a typed PIN came to. */
+enum class Unlock { OWNER, STAFF, WRONG }
+
+/**
+ * The lock screen: checking a PIN (the owner's or a staff member's), slowing down guessing, and logging in. [logIn]
+ * sets who is using the app (null = the owner).
+ */
+class LockViewModel(
+    private val shop: ShopQueries,
+    private val settings: SettingsRepository,
+    private val staff: StaffRepository,
+    private val logIn: (Staff?) -> Unit,
+) : ViewModel() {
+    val businessName: String get() = shop.settings.businessName.ifBlank { "Stock Book" }
+    val hasStaff: Boolean get() = shop.staff.isNotEmpty()
+
+    /** Fingerprint unlock is on and the owner has a PIN to fall back on. */
+    val fingerprintOn: Boolean get() = shop.settings.bioUnlock && shop.settings.pin.isNotEmpty()
+
+    /** Changes when a wrong PIN starts a wait (the countdown restarts). */
+    val lockedUntil: Long get() = shop.settings.pinLockUntil
+
+    /** Seconds to wait before the keypad works again (0 = none). */
+    fun waitSeconds(): Int = ((Pins.waitMs(settings) + 999) / 1000).toInt()
+
+    /** The owner got in another way (fingerprint). */
+    fun ownerIn() = logIn(null)
+
+    /** Checks a 4-digit PIN and logs in on a match; a wrong PIN counts towards the wait. */
+    fun check(typed: String): Unlock {
+        val match = shop.staff.firstOrNull { Pins.matches(typed, it.pin) }
+        return when {
+            Pins.matches(typed, shop.settings.pin) -> {
+                Pins.recordSuccess(settings)
+                // An older, weaker hash is replaced now that the PIN is known to be right.
+                Pins.strengthened(typed, shop.settings.pin)?.let { h -> settings.update { it.copy(pin = h) } }
+                logIn(null)
+                Unlock.OWNER
+            }
+
+            match != null -> {
+                Pins.recordSuccess(settings)
+                Pins.strengthened(typed, match.pin)?.let { h -> staff.save(match.copy(pin = h)) }
+                logIn(shop.staff.firstOrNull { it.id == match.id } ?: match)
+                Unlock.STAFF
+            }
+
+            else -> {
+                Pins.recordFailure(settings)
+                Unlock.WRONG
+            }
+        }
+    }
+}

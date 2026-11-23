@@ -35,8 +35,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import kotlinx.coroutines.delay
@@ -45,21 +47,11 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun CashBankScreen(nav: NavController) {
-    var selected by remember { mutableStateOf<String?>(null) }
+    val app = LocalContext.current.container
+    val vm = viewModel { CashBankViewModel(app.shop, app.accounts) }
+    val selected = vm.selected
     var edit by remember { mutableStateOf<Account?>(null) }
-    var period by remember { mutableStateOf(Period.MONTH) }
-    var from by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var to by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    val range = period.range(from, to)
-    val list = remember(Db.revision, range.first, range.last, selected) {
-        Db.entries.filter { it.date in range }
-            .mapNotNull { e ->
-                val d = selected?.let { Db.accountDelta(e, it) } ?: Db.accounts.sumOf { Db.accountDelta(e, it.id) }
-                val moved = e.type == EntryType.CONTRA && selected == null
-                if (d != 0.0 || moved) e to d else null
-            }
-            .sortedByDescending { it.first.date }
-    }
+    val list = vm.moves
     val totalIn = list.sumOf { if (it.second > 0) it.second else 0.0 }
     val totalOut = list.sumOf { if (it.second < 0) -it.second else 0.0 }
 
@@ -79,7 +71,7 @@ fun CashBankScreen(nav: NavController) {
                     Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    val total = Db.accounts.sumOf { Db.accountBalance(it) }
+                    val total = vm.total
                     AccountCard(
                         t("All Accounts"),
                         t("Cash + Bank"),
@@ -88,17 +80,17 @@ fun CashBankScreen(nav: NavController) {
                         Icons.Default.AccountBalanceWallet,
                         onEdit = null,
                     ) {
-                        selected = null
+                        vm.onEvent(CashBankEvent.Select(null))
                     }
-                    Db.accounts.forEach { a ->
+                    vm.accountsList.forEach { a ->
                         AccountCard(
                             t(a.name),
                             t(a.type.label),
-                            Db.accountBalance(a),
+                            vm.balance(a),
                             selected == a.id,
                             if (a.type == AccountType.CASH) Icons.Default.Payments else Icons.Default.AccountBalance,
                             onEdit = { edit = a },
-                        ) { selected = a.id }
+                        ) { vm.onEvent(CashBankEvent.Select(a.id)) }
                     }
                 }
             }
@@ -123,9 +115,7 @@ fun CashBankScreen(nav: NavController) {
                 }
             }
             item {
-                val banks = Db.accounts.filter {
-                    it.type == AccountType.BANK && (selected == null || it.id == selected)
-                }
+                val banks = vm.banksToReconcile()
                 if (banks.isNotEmpty()) {
                     Column(
                         Modifier.padding(
@@ -143,8 +133,7 @@ fun CashBankScreen(nav: NavController) {
                             Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            banks.forEach { b ->
-                                val open = Db.bankLines.count { it.accountId == b.id && !it.matched && !it.ignored }
+                            banks.forEach { (b, open) ->
                                 Button(onClick = {
                                     nav.navigate(Routes.bankReco(b.id))
                                 }, shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = Brand)) {
@@ -159,11 +148,7 @@ fun CashBankScreen(nav: NavController) {
             }
             item {
                 Spacer(Modifier.height(8.dp))
-                PeriodBar(period, from, to, { p, f, t ->
-                    period = p
-                    from = f
-                    to = t
-                })
+                PeriodBar(vm.period, vm.from, vm.to, { p, f, t -> vm.onEvent(CashBankEvent.ChangePeriod(p, f, t)) })
                 Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     StatBox(t("Money In"), money(totalIn), Modifier.weight(1f), InGreen)
                     StatBox(t("Money Out"), money(totalOut), Modifier.weight(1f), OutRed)
@@ -189,9 +174,9 @@ fun CashBankScreen(nav: NavController) {
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            Db.party(e.partyId)?.name ?: e.category.ifBlank { null }
+                            vm.shop.party(e.partyId)?.name ?: e.category.ifBlank { null }
                                 ?: if (e.type == EntryType.CONTRA) {
-                                    "${Db.account(e.accountId)?.name} → ${Db.account(e.toAccountId)?.name}"
+                                    "${vm.shop.account(e.accountId)?.name} → ${vm.shop.account(e.toAccountId)?.name}"
                                 } else {
                                     e.type.label
                                 },
@@ -233,7 +218,7 @@ fun CashBankScreen(nav: NavController) {
             }
         }
     }
-    edit?.let { a -> AccountDialog(a) { edit = null } }
+    edit?.let { a -> AccountDialog(a, vm) { edit = null } }
 }
 
 @Composable
@@ -298,8 +283,8 @@ private fun AccountCard(
 }
 
 @Composable
-private fun AccountDialog(a: Account, onDismiss: () -> Unit) {
-    val isNew = Db.account(a.id) == null
+private fun AccountDialog(a: Account, vm: CashBankViewModel, onDismiss: () -> Unit) {
+    val isNew = vm.isNew(a)
     var name by remember { mutableStateOf(a.name) }
     var opening by remember { mutableStateOf(a.openingBalance.rupees().field()) }
     var details by remember { mutableStateOf(a.details) }
@@ -314,7 +299,7 @@ private fun AccountDialog(a: Account, onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field(name, { name = it }, t("Account name *"))
-                Field(opening, { opening = it }, t("Opening balance"), number = true, prefix = Db.settings.currency)
+                Field(opening, { opening = it }, t("Opening balance"), number = true, prefix = vm.currency)
                 if (a.type == AccountType.BANK) {
                     Field(details, { details = it }, t("Bank, A/c no., IFSC (optional)"), singleLine = false)
                 }
@@ -322,7 +307,7 @@ private fun AccountDialog(a: Account, onDismiss: () -> Unit) {
         },
         confirmButton = {
             TextButton(enabled = name.isNotBlank(), onClick = {
-                Db.saveAccount(
+                vm.save(
                     a.copy(
                         name = name.trim(),
                         openingBalance = Paise.of(num(opening)),
@@ -345,7 +330,7 @@ private fun AccountDialog(a: Account, onDismiss: () -> Unit) {
         ConfirmDialog("Delete ${a.name}?", "Its entries will move to Cash in Hand.", onDismiss = {
             confirmDelete = false
         }) {
-            Db.deleteAccount(a.id)
+            vm.delete(a)
             onDismiss()
         }
     }

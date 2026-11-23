@@ -49,6 +49,11 @@ class AppContainer(
     /** What the logged-in person may do. */
     val policy: () -> AccessPolicy = { Session.policy }
 
+    /** Sets who is using the app after the lock screen: a staff member, or null for the owner. */
+    fun logIn(staff: Staff?) {
+        Session.user = staff
+    }
+
     val sync: SyncHost get() = Db
     val backup: BackupHost get() = Db
 
