@@ -22,6 +22,8 @@ import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,12 +44,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import com.stockbook.app.util.Period
 
 @Composable
 fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () -> Unit, showItems: () -> Unit) {
+    val vm = homeViewModel()
     var period by rememberSaveable { mutableStateOf(Period.TODAY) }
     var from by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
     var to by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
@@ -55,7 +59,7 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
     val range = period.range(from, to)
     // Worked out again only when data, store or period changes: with a year of bills, redoing these sums on
     // every redraw froze the phone.
-    val d = remember(Db.revision, Db.storeId, range.first, range.last) { dashboard(range) }
+    val d by remember(range.first, range.last) { derivedStateOf { vm.dashboard(range) } }
     val items = d.items
     val es = d.entries
     val stockValue = d.stockValue
@@ -70,18 +74,18 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
 
     LazyColumn(contentPadding = PaddingValues(bottom = 32.dp)) {
         // ----- first-run checklist (owner only, hides itself when done) -----
-        if (Session.isOwner && !Db.settings.hideGettingStarted) {
-            val steps = gettingStartedSteps(nav, openSheet)
-            if (steps.any { !it.done }) item { GettingStartedCard(steps) }
+        if (vm.isOwner && !vm.hideGettingStarted) {
+            val steps = gettingStartedSteps(vm.setup(), nav, openSheet)
+            if (steps.any { !it.done }) item { GettingStartedCard(steps, onHide = vm::hideGettingStarted) }
         }
         // ----- today -----
         item { TodayCard(nav) }
         // ----- one-tap actions -----
-        if (Session.role != Role.VIEWER) item { QuickActions(nav, openSheet, showItems) }
+        if (vm.canCreateAny) item { QuickActions(nav, openSheet, showItems) }
         // ----- what needs the owner's attention -----
         item { AttentionCard(nav, low.size) }
         // ----- stock value -----
-        if (Session.canSeeCost) {
+        if (vm.access.canSeeCost) {
             item {
                 Row(
                     Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().softCard()
@@ -124,7 +128,7 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
             })
             Spacer(Modifier.height(12.dp))
         }
-        if (Session.canSeeCost) {
+        if (vm.access.canSeeCost) {
             item {
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -189,7 +193,7 @@ fun ItemRow(i: Item, stock: Double, trailingExtra: String? = null, onClick: () -
                 overflow = TextOverflow.Ellipsis,
             )
             val sub = listOfNotNull(
-                Db.category(i.categoryId)?.name,
+                LocalContext.current.container.shop.category(i.categoryId)?.name,
                 i.location.ifBlank { null },
                 if (i.salePrice > 0) t("Sale {0}", money(i.salePrice)) else null,
             ).joinToString(" · ")

@@ -1,0 +1,105 @@
+package com.stockbook.app
+
+import com.stockbook.app.data.Account
+import com.stockbook.app.data.AccountType
+import com.stockbook.app.data.CASH_ACCOUNT
+import com.stockbook.app.data.Entry
+import com.stockbook.app.data.EntryLine
+import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.Item
+import com.stockbook.app.data.Paise
+import com.stockbook.app.data.Party
+import com.stockbook.app.data.Role
+import com.stockbook.app.data.ShopState
+import com.stockbook.app.data.Store
+import com.stockbook.app.data.ledger.ShopQueries
+import com.stockbook.app.data.repo.SettingsRepository
+import com.stockbook.app.data.rules.AccessPolicy
+import com.stockbook.app.ui.HomeViewModel
+import com.stockbook.app.util.Period
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** HomeViewModel with a plain ShopState: the home screen's figures without a phone. */
+class HomeViewModelTest {
+    private val now = System.currentTimeMillis()
+    private val day = 86_400_000L
+    private val shop = ShopState()
+    private var rev = 0
+    private var role = Role.OWNER
+    private val w = shop.writer().apply {
+        stores += Store(id = "s1", name = "Main")
+        settings = settings.copy(currentStoreId = "s1", ownerName = "Ravi Kumar")
+        accounts += Account(id = CASH_ACCOUNT, name = "Cash in Hand", type = AccountType.CASH)
+        items +=
+            Item(
+                id = "a",
+                storeId = "s1",
+                name = "Soap",
+                openingStock = 10.0,
+                lowStock = 12.0,
+                purchasePrice = 20.0,
+                salePrice = 30.0,
+            )
+        parties += Party(id = "p1", name = "Hotel")
+        // A sale today, paid in cash, and an older unpaid sale past its due date.
+        entries += Entry(
+            id = "s1",
+            type = EntryType.SALE,
+            number = 1,
+            date = now,
+            storeId = "s1",
+            accountId = CASH_ACCOUNT,
+            paid = Paise.of(60.0),
+            lines = listOf(EntryLine("a", "Soap", 2.0, 30.0, 0.0, "PCS")),
+        )
+        entries += Entry(
+            id = "s2",
+            type = EntryType.SALE,
+            number = 2,
+            date = now - 20 * day,
+            dueDate = now - 5 * day,
+            storeId = "s1",
+            partyId = "p1",
+            lines = listOf(EntryLine("a", "Soap", 1.0, 30.0, 0.0, "PCS")),
+        )
+    }
+    private val settings = SettingsRepository(w) { rev++ }
+    private val vm = HomeViewModel(ShopQueries(shop, revision = { rev }), settings) { AccessPolicy(role) }
+
+    @Test fun todaysCardAddsUpTodaysSalesAndCash() {
+        val f = vm.today()
+        assertEquals(60.0, f.sales, 1e-9)
+        assertEquals(1, f.bills)
+        assertEquals(60.0, f.moneyIn, 1e-9)
+        assertEquals(60.0, f.cashInHand, 1e-9)
+    }
+
+    @Test fun theDashboardShowsStockValueLowItemsAndRecentBills() {
+        val d = vm.dashboard(Period.ALL.range())
+        assertEquals("7 left at cost 20", 140.0, d.stockValue, 1e-9)
+        assertEquals(listOf("Soap"), d.low.map { it.name })
+        assertEquals(listOf("s1", "s2"), d.recent.map { it.id })
+        assertEquals(90.0, d.sales, 1e-9)
+    }
+
+    @Test fun overdueBillsOnlyForPeopleWhoMaySeeMoney() {
+        assertEquals(listOf("s2"), vm.overdue().map { it.first.id })
+        role = Role.SALES_PURCHASE
+        assertTrue(vm.overdue().isEmpty())
+    }
+
+    @Test fun gettingStartedAndGreeting() {
+        val p = vm.setup()
+        assertFalse("no business name yet", p.shopDetails)
+        assertTrue(p.item && p.party && p.sale)
+        assertEquals("Ravi", vm.ownerFirstName)
+        assertTrue(vm.isOwner)
+        vm.hideGettingStarted()
+        assertTrue(vm.hideGettingStarted)
+        role = Role.VIEWER
+        assertFalse(vm.canCreateAny)
+    }
+}

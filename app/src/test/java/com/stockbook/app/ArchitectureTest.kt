@@ -86,6 +86,13 @@ class ArchitectureTest {
         "ui/bank/BankLineCards.kt",
         "ui/bank/MappingDialog.kt",
         "ui/BankRecoViewModel.kt",
+        "ui/home/HomeScreen.kt",
+        "ui/home/StockTab.kt",
+        "ui/home/Dashboard.kt",
+        "ui/home/GettingStarted.kt",
+        "ui/HomeViewModel.kt",
+        "ui/ItemDetail.kt",
+        "ui/ItemDetailViewModels.kt",
     )
 
     @Test fun screensOnViewModelsNeverCallDbOrSession() {

@@ -48,32 +48,30 @@ import com.stockbook.app.util.Period
 
 internal class SetupStep(val title: String, val hint: String, val done: Boolean, val open: () -> Unit)
 
-internal fun gettingStartedSteps(nav: NavController, openSheet: (String) -> Unit) = listOf(
+internal fun gettingStartedSteps(progress: SetupProgress, nav: NavController, openSheet: (String) -> Unit) = listOf(
     SetupStep(
         t("Add your shop details"),
         t("Name, address, GSTIN and UPI for your bills"),
-        Db.settings.businessName.isNotBlank(),
+        progress.shopDetails,
     ) {
         nav.navigate(Routes.BUSINESS)
     },
-    SetupStep(t("Add your first item"), t("Or import your item list from Excel"), Db.items.isNotEmpty()) {
+    SetupStep(t("Add your first item"), t("Or import your item list from Excel"), progress.item) {
         nav.navigate(Routes.itemEdit())
     },
-    SetupStep(t("Add a customer or supplier"), t("To track who owes you and whom you owe"), Db.parties.isNotEmpty()) {
+    SetupStep(t("Add a customer or supplier"), t("To track who owes you and whom you owe"), progress.party) {
         nav.navigate(Routes.partyEdit())
     },
     SetupStep(
         t("Make your first bill"),
         t("Stock Out → Sale"),
-        Db.entries.any {
-            it.type == EntryType.SALE
-        },
+        progress.sale,
     ) { openSheet("out") },
 )
 
 /** Short checklist for a new shop. Disappears once every step is done, or when the owner hides it. */
 @Composable
-internal fun GettingStartedCard(steps: List<SetupStep>) {
+internal fun GettingStartedCard(steps: List<SetupStep>, onHide: () -> Unit) {
     val done = steps.count { it.done }
     Column(
         Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
@@ -84,7 +82,7 @@ internal fun GettingStartedCard(steps: List<SetupStep>) {
                 Text(t("Get started"), fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Ink)
                 Text(t("{0} of {1} done", done, steps.size), fontSize = 13.sp, color = TextMuted)
             }
-            TextButton(onClick = { Db.updateSettings { it.copy(hideGettingStarted = true) } }) { Text(t("Hide")) }
+            TextButton(onClick = onHide) { Text(t("Hide")) }
         }
         LinearProgressIndicator(
             progress = { done / steps.size.toFloat() },

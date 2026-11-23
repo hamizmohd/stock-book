@@ -55,6 +55,10 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Architecture (A7, group 4): the home screen (Stock tab, today's card, attention card, getting started) reads
+  `HomeViewModel`; the item page, Categories and Copy Items read their own ViewModels (making an item from raw
+  materials goes through EntryRepository). The bill and item rows used on many screens look names up through the app
+  container.
 - Architecture (A7, group 3): the parties tab, party page and party editor, the items tab and item editor, and bank
   reconciliation read their data from ViewModels, each with plain JUnit tests. The bank cards and the column-mapping
   dialog take values and callbacks instead of calling Db. The add / edit forms keep the typed text on the screen until
