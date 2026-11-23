@@ -1,6 +1,8 @@
 # Architecture
 
-Stock Book is one Android app module (`:app`). Everything runs on the phone; there is no server.
+Stock Book has two modules: `:app` (the Android app) and `:core` (plain Kotlin, no Android: the records, `Paise` and
+`Qty`, `AccessPolicy`, `Totals`, `HybridClock` and the sync merge rules; A9). Everything runs on the phone; there is
+no server.
 
 This page describes the layers, the rule about which layer may call which, and where new code goes. The app is
 moved from one big global `Db` object to separate layers (work brief 2, tasks A1 to A14; `Db` was removed in A8);
@@ -49,7 +51,7 @@ Calls go down the diagram, never up:
 - Only code given the `ShopState.Writer` (repositories, `data/sync/`, ShopData's start-up and restore) can add, replace or
   remove a record; everyone else sees read-only lists.
 - `data/rules/`, `data/ledger/`, `data/sync/HybridClock.kt` and `data/Paise.kt` are pure Kotlin: no Android, no
-  Compose, no `Db`. They are what moves to a `:core` module later (A9).
+  Compose, no `Db`. They live in the `:core` module (A9), which `ArchitectureTest` keeps free of Android, Compose and app imports; `BillRules` stays in `:app` because it reads `ShopQueries`.
 - Only `data/storage/` reads or writes the data files.
 
 `ArchitectureTest` fails the build if anything in `ui/`, `util/` or `BillRules` calls `Db` or `Session`, if a screen imports the storage classes, if anything outside the repositories,

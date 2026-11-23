@@ -10,9 +10,11 @@ the code with the owner's permission.
 - Run the tests before every merge. All of them pass on `main`, so a failure means the change broke something.
 
 ```
-gradlew.bat testDebugUnitTest        (Windows)
-./gradlew testDebugUnitTest          (macOS / Linux)
+gradlew.bat :core:test testDebugUnitTest        (Windows)
+./gradlew :core:test testDebugUnitTest          (macOS / Linux)
 ```
+
+`:core:test` runs the business rules' plain JUnit tests (records, money, roles, totals, sync rules) in seconds.
 
 The full suite takes about 10 minutes (each test class runs in its own JVM). While working, run one class:
 
@@ -45,8 +47,8 @@ freed enough on the owner's PC to take "opening a year of data" from 5.3 s to 0.
 
 ## Test coverage
 
-Kover measures which lines the unit tests run. `gradlew koverHtmlReportDebug` writes the report to
-`app/build/reports/kover/htmlDebug/index.html`; `gradlew koverVerifyDebug` fails if line coverage drops below 81%
+Kover measures which lines the unit tests run. `gradlew koverHtmlReportAll` (app and :core together) writes the report to
+`app/build/reports/kover/htmlAll/index.html`; `gradlew koverVerifyAll` fails if line coverage drops below 81%
 (it was 82.2% when the gate was set). CI runs the gate and keeps the report. Raise the gate when coverage goes up.
 
 ## Before opening a pull request
@@ -75,7 +77,7 @@ The README has a file-by-file table. Rules of thumb:
 
 ## How to release
 
-1. Start on `main` with every check passing (`gradlew.bat ktlintCheck testDebugUnitTest lintDebug assembleRelease`).
+1. Start on `main` with every check passing (`gradlew.bat ktlintCheck :core:test testDebugUnitTest lintDebug assembleRelease`).
 2. Raise `versionCode` by 1 and set `versionName` in `app/build.gradle.kts` (for example 3.1).
 3. In `CHANGELOG.md`, rename "Unreleased" to the new version and start a new empty "Unreleased" section above it.
 4. Commit: `Release 3.1`.
