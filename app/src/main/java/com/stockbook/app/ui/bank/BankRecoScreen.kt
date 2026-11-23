@@ -28,8 +28,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import kotlinx.coroutines.Dispatchers
@@ -41,10 +43,15 @@ import kotlin.math.abs
 @Composable
 fun BankRecoScreen(nav: NavController, accountId: String) {
     val ctx = LocalContext.current
-    val account = Db.account(accountId) ?: run {
+    val app = ctx.container
+    val vm = viewModel(key = "bank-$accountId") {
+        BankRecoViewModel(app.shop, app.bank, app.accounts, app.policy, accountId)
+    }
+    val ui = vm.state ?: run {
         LaunchedEffect(Unit) { nav.back() }
         return
     }
+    val account = ui.account
     var filter by remember { mutableIntStateOf(0) }
     var parsed by remember { mutableStateOf<BankImport.Parsed?>(null) }
     var createFor by remember { mutableStateOf<BankLine?>(null) }
@@ -94,67 +101,19 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
         if (bytes == null) toast(ctx, t("Couldn't open the file")) else handle(bytes, null)
     }
 
-    val lines = Db.bankLines.filter { it.accountId == accountId }.sortedByDescending { it.date }
-    val toCheck = lines.filter { !it.matched && !it.ignored }
-    val matched = lines.filter { it.matched }
-    val ignored = lines.filter { it.ignored }
-    val from = lines.minOfOrNull { it.date } ?: 0L
-    val to = lines.maxOfOrNull { it.date } ?: 0L
-    val reconciled = Db.reconciledIds()
-    val booksOnly = if (lines.isEmpty()) {
-        emptyList()
-    } else {
-        Db.entries.filter { e ->
-            e.id !in reconciled && e.date in (startOfDay(from)..endOfDay(to)) && Db.accountDelta(e, accountId) != 0.0
-        }.sortedByDescending { it.date }
-    }
-    val bankBalance = lines.filter { it.balance != null }.maxByOrNull { it.date }?.balance?.rupees()
-    val bookBalance = Db.accountBalance(account)
+    val lines = ui.lines
+    val toCheck = ui.toCheck
+    val matched = ui.matched
+    val ignored = ui.ignored
+    val from = ui.from
+    val to = ui.to
+    val booksOnly = ui.booksOnly
+    val bankBalance = ui.bankBalance
+    val bookBalance = ui.bookBalance
 
     fun share() {
-        val rows = mutableListOf<List<String>>()
-        rows += listOf("", "", "Balance as per books", "", inr(bookBalance))
-        toCheck.forEach {
-            rows +=
-                listOf(
-                    it.date.dateStr(),
-                    it.ref,
-                    "In bank, not in books: ${it.desc}",
-                    if (it.amount.isPositive) "+" else "-",
-                    inr(it.amount.abs().rupees()),
-                )
-        }
-        booksOnly.forEach {
-            rows += listOf(
-                it.date.dateStr(),
-                it.numberStr,
-                "In books, not in bank: ${it.type.label} ${Db.party(it.partyId)?.name ?: it.category}",
-                if (Db.accountDelta(it, accountId) > 0) "+" else "-",
-                inr(abs(Db.accountDelta(it, accountId))),
-            )
-        }
-        val adjusted =
-            bookBalance + toCheck.sumOf { it.amount.rupees() } - booksOnly.sumOf { Db.accountDelta(it, accountId) }
-        val r = Report(
-            "Bank Reconciliation – ${account.name}",
-            "Statement ${from.dateStr()} to ${to.dateStr()}  •  ${matched.size} matched",
-            listOf("Date", "Ref / No.", "Particulars", "+/-", "Amount"),
-            listOf(1.3f, 1.2f, 4f, 0.5f, 1.4f),
-            3,
-            rows,
-            listOf(
-                "",
-                "",
-                "Expected bank balance" + (
-                    bankBalance?.let {
-                        "  (statement shows ${inr(it)})"
-                    } ?: ""
-                    ),
-                "",
-                inr(adjusted),
-            ),
-        )
-        openFile(ctx, "application/pdf") { reportPdf(Db.queries, ctx, r) }
+        val r = vm.report() ?: return
+        openFile(ctx, "application/pdf") { reportPdf(app.shop, ctx, r) }
     }
 
     Scaffold(
@@ -174,7 +133,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                             toast(
                                 ctx,
                                 tn(
-                                    BankImport.autoMatch(Db.queries, Db.bankRepo, accountId),
+                                    vm.autoMatch(),
                                     "{0} more line matched",
                                     "{0} more lines matched",
                                 ),
@@ -294,7 +253,16 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                                 )
                             }
                         }
-                        items(toCheck, key = { it.id }) { l -> UnmatchedCard(l, nav, onCreate = { createFor = l }) }
+                        items(toCheck, key = { it.id }) { l ->
+                            UnmatchedCard(
+                                l,
+                                cands = vm.candidates(l),
+                                partyName = vm::partyName,
+                                onMatch = { e -> vm.match(l.id, e.id) },
+                                onIgnore = { vm.update(l.copy(ignored = true)) },
+                                onCreate = { createFor = l },
+                            )
+                        }
                     }
 
                     1 -> {
@@ -318,11 +286,19 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                         }) { e -> EntryRow(e) { nav.navigate(Routes.entryView(e.id)) } }
                     }
 
-                    2 -> items(matched, key = { it.id }) { l -> MatchedCard(l, nav) }
+                    2 -> items(matched, key = { it.id }) { l ->
+                        MatchedCard(
+                            l,
+                            vm.entry(l.entryId),
+                            vm::partyName,
+                            onUnmatch = { vm.update(l.copy(entryId = null, auto = false)) },
+                            nav,
+                        )
+                    }
 
                     else -> items(ignored, key = { it.id }) { l ->
                         LineHeader(l, Modifier.listCard {}) {
-                            TextButton(onClick = { Db.updateBankLine(l.copy(ignored = false)) }) { Text(t("Undo")) }
+                            TextButton(onClick = { vm.update(l.copy(ignored = false)) }) { Text(t("Undo")) }
                         }
                     }
                 }
@@ -330,7 +306,12 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
         }
     }
 
-    parsed?.let { p -> MappingDialog(p, account, onDismiss = { parsed = null }) }
+    parsed?.let { p ->
+        MappingDialog(p, account, onImport = { json, ls -> vm.import(json, ls) }, onDismiss = {
+            parsed =
+                null
+        })
+    }
     lockedPdf?.let { bytes ->
         var pw by remember { mutableStateOf("") }
         AlertDialog(
@@ -381,7 +362,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                     )
                     Text(l.desc, fontSize = 13.sp, color = TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(8.dp))
-                    BankImport.typesFor(l).filter { Session.canCreate(it) }.forEach { t ->
+                    vm.typesFor(l).forEach { t ->
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable {
                                 createFor = null
@@ -389,10 +370,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                                     Routes.entryEdit(
                                         type = t.name,
                                         party = if (t.usesParty) {
-                                            BankImport.guessParty(
-                                                Db.queries,
-                                                l.desc,
-                                            ).orEmpty()
+                                            vm.guessParty(l.desc).orEmpty()
                                         } else {
                                             ""
                                         },
@@ -446,6 +424,6 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
             "All imported lines and matches for ${account.name} are removed. Your entries are not touched.",
             "Remove",
             onDismiss = { confirmClear = false },
-        ) { Db.clearBankLines(accountId) }
+        ) { vm.clear() }
     }
 }

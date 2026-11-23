@@ -31,8 +31,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import java.io.File
@@ -40,16 +42,15 @@ import java.io.File
 @Composable
 fun ItemsTab(nav: NavController) {
     val ctx = LocalContext.current
-    var q by rememberSaveable { mutableStateOf("") }
-    var cat by rememberSaveable { mutableStateOf("") }
-    var lowOnly by rememberSaveable { mutableStateOf(false) }
-    var sort by rememberSaveable { mutableIntStateOf(0) }
+    val app = ctx.container
+    val vm = viewModel { ItemsViewModel(app.shop, app.items, app.policy) }
+    val ui = vm.state
     val scan = rememberScanner { code ->
-        val m = Db.storeItems().firstOrNull { it.barcode == code }
+        val m = vm.findByBarcode(code)
         if (m != null) {
             nav.navigate(Routes.itemDetail(m.id))
         } else {
-            q = code
+            vm.onEvent(ItemsEvent.Search(code))
             toast(ctx, t("No item with barcode {0}", code))
         }
     }
@@ -59,27 +60,13 @@ fun ItemsTab(nav: NavController) {
         runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } }
             .onSuccess { importText = it }.onFailure { toast(ctx, t("Could not read the file")) }
     }
-    val stock = Db.stockMap()
-    val avg = Db.avgCostMap()
-    val list = remember(Db.revision, Db.storeId, q, cat, lowOnly, sort) {
-        Db.storeItems()
-            .filter { q.isBlank() || it.name.contains(q, true) || it.barcode.contains(q) || it.hsn.contains(q) }
-            .filter { cat.isEmpty() || it.categoryId == cat }
-            .filter { !lowOnly || isLow(it, stock[it.id] ?: 0.0) }
-            .let { l ->
-                when (sort) {
-                    1 -> l.sortedBy { stock[it.id] ?: 0.0 }
-                    2 -> l.sortedByDescending { stock[it.id] ?: 0.0 }
-                    3 -> l.sortedByDescending { it.createdAt }
-                    else -> l.sortedBy { it.name.lowercase() }
-                }
-            }
-    }
-    val listValue = remember(list) { list.sumOf { (stock[it.id] ?: 0.0) * (avg[it.id] ?: 0.0) } }
+    val list = ui.rows
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(start = 12.dp, top = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            SearchBox(q, { q = it }, t("Search item name, barcode"), Modifier.weight(1f), onScan = scan)
+            SearchBox(ui.query, {
+                vm.onEvent(ItemsEvent.Search(it))
+            }, t("Search item name, barcode"), Modifier.weight(1f), onScan = scan)
             MenuButton { close ->
                 listOf(
                     "Sort: Name (A-Z)",
@@ -91,16 +78,16 @@ fun ItemsTab(nav: NavController) {
                         s,
                     ->
                     DropdownMenuItem(text = { Text(s) }, leadingIcon = {
-                        if (sort == i) {
+                        if (ui.sort == i) {
                             Icon(Icons.Default.Check, null)
                         }
                     }, onClick = {
-                        sort = i
+                        vm.onEvent(ItemsEvent.Sort(i))
                         close()
                     })
                 }
                 HorizontalDivider()
-                if (Session.canManageItems) {
+                if (ui.canManage) {
                     DropdownMenuItem(text = { Text(t("Manage Categories")) }, leadingIcon = {
                         Icon(
                             Icons.Default.Category,
@@ -141,7 +128,7 @@ fun ItemsTab(nav: NavController) {
                         nav.navigate(Routes.LABELS)
                     },
                 )
-                if (Session.canManageItems) {
+                if (ui.canManage) {
                     DropdownMenuItem(
                         text = { Text(t("Price lists")) },
                         leadingIcon = { Icon(Icons.Default.Sell, null) },
@@ -151,7 +138,7 @@ fun ItemsTab(nav: NavController) {
                         },
                     )
                 }
-                if (Db.stores.size > 1 && Session.canManageItems) {
+                if (ui.canCopy) {
                     DropdownMenuItem(
                         text = { Text(t("Copy items from another store")) },
                         leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
@@ -161,28 +148,28 @@ fun ItemsTab(nav: NavController) {
                         },
                     )
                 }
-                if (Session.canSeeCost) {
+                if (ui.canSeeCost) {
                     DropdownMenuItem(text = {
                         Text(t("Stock Summary PDF"))
                     }, leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) }, onClick = {
                         close()
                         openFile(ctx, "application/pdf") {
                             reportPdf(
-                                Db.queries,
+                                app.shop,
                                 ctx,
-                                buildReport(Db.queries, "stock", Period.ALL.range(), "As of today"),
+                                vm.stockReport(),
                             )
                         }
                     })
                 }
-                if (Session.canSeeCost) {
+                if (ui.canSeeCost) {
                     DropdownMenuItem(
                         text = { Text(t("Export items (CSV / Excel)")) },
                         leadingIcon = { Icon(Icons.Default.TableChart, null) },
                         onClick = {
                             close()
                             shareFile(ctx, "text/csv") {
-                                reportCsv(ctx, buildReport(Db.queries, "stock", Period.ALL.range(), "As of today"))
+                                reportCsv(ctx, vm.stockReport())
                             }
                         },
                     )
@@ -193,19 +180,18 @@ fun ItemsTab(nav: NavController) {
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FilterChip(selected = cat.isEmpty() && !lowOnly, onClick = {
-                cat = ""
-                lowOnly = false
+            FilterChip(selected = ui.category.isEmpty() && !ui.lowOnly, onClick = {
+                vm.onEvent(ItemsEvent.ShowAll)
             }, label = { Text(t("All")) })
             FilterChip(
-                selected = lowOnly,
-                onClick = { lowOnly = !lowOnly },
+                selected = ui.lowOnly,
+                onClick = { vm.onEvent(ItemsEvent.ToggleLow) },
                 label = { Text(t("Low Stock")) },
                 leadingIcon = { Icon(Icons.Default.Warning, null, Modifier.size(16.dp)) },
             )
-            Db.categories.sortedBy { it.name.lowercase() }.forEach { c ->
-                FilterChip(selected = cat == c.id, onClick = {
-                    cat = if (cat == c.id) "" else c.id
+            ui.categories.forEach { c ->
+                FilterChip(selected = ui.category == c.id, onClick = {
+                    vm.onEvent(ItemsEvent.Category(c.id))
                 }, label = { Text(c.name) })
             }
             AssistChip(
@@ -215,7 +201,7 @@ fun ItemsTab(nav: NavController) {
             )
         }
         Text(
-            tn(list.size, "{0} item", "{0} items") + "  •  " + t("Stock value {0}", money(listValue)),
+            tn(list.size, "{0} item", "{0} items") + "  •  " + t("Stock value {0}", money(ui.listValue)),
             fontSize = 12.sp,
             color = TextMuted,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -223,26 +209,24 @@ fun ItemsTab(nav: NavController) {
         if (list.isEmpty()) {
             EmptyState(
                 Icons.Default.Inventory2,
-                if (Db.storeItems().isEmpty()) "No items in this store" else "No item found",
-                if (Db.storeItems().isEmpty()) "Tap Add Item to add your first item" else "",
+                if (ui.storeEmpty) "No items in this store" else "No item found",
+                if (ui.storeEmpty) "Tap Add Item to add your first item" else "",
             )
         }
         LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
-            items(list, key = {
-                it.id
-            }) { i -> ItemRow(i, stock[i.id] ?: 0.0) { nav.navigate(Routes.itemDetail(i.id)) } }
+            items(list, key = { it.first.id }) { (i, st) -> ItemRow(i, st) { nav.navigate(Routes.itemDetail(i.id)) } }
         }
     }
     importText?.let { text ->
         ConfirmDialog(
             t("Import items?"),
-            "Items will be added to ${Db.currentStore.name}. Items with the same name get their prices and details " +
+            "Items will be added to ${ui.storeName}. Items with the same name get their prices and details " +
                 "updated; their stock is not changed. " +
                 "In Excel, use File → Save As → CSV. Columns: " + ITEM_CSV_HEADERS.joinToString(", "),
             "Import",
             onDismiss = { importText = null },
         ) {
-            val r = importItemsCsv(Db.queries, Db.itemsRepo, text)
+            val r = vm.importCsv(text)
             toast(
                 ctx,
                 t("{0} added, {1} updated", r.added, r.updated) +
@@ -277,7 +261,8 @@ fun UnitField(value: String, onChange: (String) -> Unit, label: String, modifier
             modifier = Modifier.fillMaxWidth(),
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 320.dp)) {
-            val used = Db.items.map { it.unit } + Db.items.map { it.secUnit }
+            val shopItems = LocalContext.current.container.shop.items
+            val used = shopItems.map { it.unit } + shopItems.map { it.secUnit }
             (DEFAULT_UNITS + used).filter { it.isNotBlank() }.distinct().forEach { u ->
                 DropdownMenuItem(text = { Text(u) }, onClick = {
                     onChange(u)

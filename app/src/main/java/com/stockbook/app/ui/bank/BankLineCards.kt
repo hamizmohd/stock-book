@@ -74,8 +74,14 @@ internal fun LineHeader(l: BankLine, modifier: Modifier, trailing: @Composable (
 }
 
 @Composable
-internal fun UnmatchedCard(l: BankLine, nav: NavController, onCreate: () -> Unit) {
-    val cands = remember(l, Db.entries.size, Db.bankLines.size) { BankImport.candidates(Db.queries, l).take(3) }
+internal fun UnmatchedCard(
+    l: BankLine,
+    cands: List<Entry>,
+    partyName: (Entry) -> String?,
+    onMatch: (Entry) -> Unit,
+    onIgnore: () -> Unit,
+    onCreate: () -> Unit,
+) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).softCard(16).padding(14.dp)) {
         LineHeader(l, Modifier.fillMaxWidth())
         if (cands.isNotEmpty()) {
@@ -84,12 +90,12 @@ internal fun UnmatchedCard(l: BankLine, nav: NavController, onCreate: () -> Unit
             cands.forEach { e ->
                 Row(
                     Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(10.dp)).background(Color.White)
-                        .clickable { Db.matchBankLine(l.id, e.id) }.padding(10.dp),
+                        .clickable { onMatch(e) }.padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "${e.type.label} ${e.numberStr} · ${Db.party(e.partyId)?.name ?: e.category.ifBlank {
+                            "${e.type.label} ${e.numberStr} · ${partyName(e) ?: e.category.ifBlank {
                                 e.remark
                             }}",
                             fontWeight = FontWeight.Medium,
@@ -112,16 +118,19 @@ internal fun UnmatchedCard(l: BankLine, nav: NavController, onCreate: () -> Unit
                 Spacer(Modifier.width(4.dp))
                 Text(t("Add to books"))
             }
-            OutlinedButton(onClick = {
-                Db.updateBankLine(l.copy(ignored = true))
-            }, shape = RoundedCornerShape(50)) { Text(t("Ignore")) }
+            OutlinedButton(onClick = onIgnore, shape = RoundedCornerShape(50)) { Text(t("Ignore")) }
         }
     }
 }
 
 @Composable
-internal fun MatchedCard(l: BankLine, nav: NavController) {
-    val e = Db.entry(l.entryId)
+internal fun MatchedCard(
+    l: BankLine,
+    e: Entry?,
+    partyName: (Entry) -> String?,
+    onUnmatch: () -> Unit,
+    nav: NavController,
+) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).softCard(16).padding(14.dp)) {
         LineHeader(l, Modifier.fillMaxWidth())
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -131,7 +140,7 @@ internal fun MatchedCard(l: BankLine, nav: NavController) {
                 if (e == null) {
                     t("Entry deleted")
                 } else {
-                    "${e.type.label} ${e.numberStr} · ${Db.party(e.partyId)?.name ?: e.category}" +
+                    "${e.type.label} ${e.numberStr} · ${partyName(e) ?: e.category}" +
                         if (l.auto) " (auto)" else ""
                 },
                 fontSize = 13.sp,
@@ -141,7 +150,7 @@ internal fun MatchedCard(l: BankLine, nav: NavController) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            TextButton(onClick = { Db.updateBankLine(l.copy(entryId = null, auto = false)) }) { Text(t("Unmatch")) }
+            TextButton(onClick = onUnmatch) { Text(t("Unmatch")) }
         }
     }
 }

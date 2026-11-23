@@ -39,7 +39,12 @@ import kotlin.math.abs
 
 /** Shows how the statement columns were read; lets the user fix them before importing. */
 @Composable
-internal fun MappingDialog(p: BankImport.Parsed, account: Account, onDismiss: () -> Unit) {
+internal fun MappingDialog(
+    p: BankImport.Parsed,
+    account: Account,
+    onImport: (mapJson: String, lines: List<BankLine>) -> Pair<Int, Int>,
+    onDismiss: () -> Unit,
+) {
     val ctx = LocalContext.current
     val initial = remember { BankImport.Mapping.fromJson(account.stmtMap, p.headers) ?: BankImport.guess(p.headers) }
     var m by remember { mutableStateOf(initial) }
@@ -119,10 +124,8 @@ internal fun MappingDialog(p: BankImport.Parsed, account: Account, onDismiss: ()
             TextButton(enabled = m.valid && preview.first.isNotEmpty(), onClick = {
                 val fmt = BankImport.detectDateFormat(p.rows, m.date)
                 val final = m.copy(dateFormat = fmt)
-                Db.saveAccount(account.copy(stmtMap = final.toJson(p.headers)))
                 val (lines, skipped) = BankImport.toLines(p, final, account.id)
-                val added = Db.addBankLines(lines)
-                val auto = BankImport.autoMatch(Db.queries, Db.bankRepo, account.id)
+                val (added, auto) = onImport(final.toJson(p.headers), lines)
                 toast(
                     ctx,
                     t("{0} new lines", added) + (

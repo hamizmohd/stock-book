@@ -32,8 +32,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import kotlin.math.abs
@@ -41,38 +43,25 @@ import kotlin.math.abs
 @Composable
 fun PartiesTab(nav: NavController) {
     val ctx = LocalContext.current
-    var q by rememberSaveable { mutableStateOf("") }
-    var filter by rememberSaveable { mutableIntStateOf(0) }
-    val bal = Db.partyBalances()
-    val receive = bal.values.filter { it > 0 }.sum()
-    val pay = -bal.values.filter { it < 0 }.sum()
-    val list = Db.parties
-        .filter { q.isBlank() || it.name.contains(q, true) || it.phone.contains(q) }
-        .filter {
-            when (filter) {
-                1 -> it.type == PartyType.CUSTOMER
-                2 -> it.type == PartyType.SUPPLIER
-                3 -> (bal[it.id] ?: 0.0) > 0.004
-                4 -> (bal[it.id] ?: 0.0) < -0.004
-                else -> true
-            }
-        }
-        .sortedBy { it.name.lowercase() }
+    val vm = viewModel { PartiesViewModel(ctx.container.shop) }
+    val ui = vm.state
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatBox(t("Total To Receive"), money(receive), Modifier.weight(1f), InGreen)
-            StatBox(t("Total To Pay"), money(pay), Modifier.weight(1f), OutRed)
+            StatBox(t("Total To Receive"), money(ui.toReceive), Modifier.weight(1f), InGreen)
+            StatBox(t("Total To Pay"), money(ui.toPay), Modifier.weight(1f), OutRed)
         }
         Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            SearchBox(q, { q = it }, t("Search party name / phone"), Modifier.weight(1f))
+            SearchBox(ui.query, {
+                vm.onEvent(PartiesEvent.Search(it))
+            }, t("Search party name / phone"), Modifier.weight(1f))
             MenuButton { close ->
                 DropdownMenuItem(text = {
                     Text(t("Party balances PDF"))
                 }, leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) }, onClick = {
                     close()
                     openFile(ctx, "application/pdf") {
-                        reportPdf(Db.queries, ctx, buildReport(Db.queries, "balances", Period.ALL.range(), ""))
+                        reportPdf(ctx.container.shop, ctx, vm.balancesReport())
                     }
                 })
                 DropdownMenuItem(text = {
@@ -88,20 +77,22 @@ fun PartiesTab(nav: NavController) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             listOf("All", "Customers", "Suppliers", "To Receive", "To Pay").map { t(it) }.forEachIndexed { i, s ->
-                FilterChip(selected = filter == i, onClick = { filter = i }, label = { Text(s) })
+                FilterChip(selected = ui.filter == i, onClick = {
+                    vm.onEvent(PartiesEvent.Filter(i))
+                }, label = { Text(s) })
             }
         }
-        if (list.isEmpty()) {
+        if (ui.rows.isEmpty()) {
             EmptyState(
                 Icons.Default.People,
-                if (Db.parties.isEmpty()) "No party added yet" else "Results not found",
-                if (Db.parties.isEmpty()) "Add customers and suppliers to track dues" else "",
+                if (ui.noParties) "No party added yet" else "Results not found",
+                if (ui.noParties) "Add customers and suppliers to track dues" else "",
             )
         }
         LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
-            items(list, key = {
-                it.id
-            }) { p -> PartyRow(p, bal[p.id] ?: 0.0) { nav.navigate(Routes.partyDetail(p.id)) } }
+            items(ui.rows, key = {
+                it.first.id
+            }) { (p, b) -> PartyRow(p, b) { nav.navigate(Routes.partyDetail(p.id)) } }
         }
     }
 }
@@ -146,7 +137,9 @@ fun PartyRow(p: Party, balance: Double, onClick: () -> Unit) {
 @Composable
 fun PartyEditScreen(nav: NavController, id: String) {
     val ctx = LocalContext.current
-    val existing = remember { Db.party(id) }
+    val app = ctx.container
+    val vm = viewModel(key = "party-edit-$id") { PartyEditViewModel(app.shop, app.parties, app.policy, id) }
+    val existing = vm.existing
     val base = existing ?: Party()
     var name by rememberSaveable { mutableStateOf(base.name) }
     var phone by rememberSaveable { mutableStateOf(base.phone) }
@@ -195,13 +188,8 @@ fun PartyEditScreen(nav: NavController, id: String) {
             err = "Please enter party name"
             return
         }
-        val dup = Db.parties.any { it.id != base.id && it.name.equals(name.trim(), true) && it.phone == phone.trim() }
-        if (dup) {
-            err = "This party already exists"
-            return
-        }
         val ob = num(opening).let { if (openingReceive) it else -it }
-        val result = Db.saveParty(
+        val result = vm.save(
             base.copy(
                 name = name.trim(), phone = phone.trim(), type = type,
                 openingBalance = Paise.of(
@@ -219,7 +207,17 @@ fun PartyEditScreen(nav: NavController, id: String) {
                 creditLimit = Paise.of(num(creditLimit).coerceAtLeast(0.0)), priceListId = priceList.ifBlank { null },
             ),
         )
-        if (!result.ok) return // refused: the reason is on screen, the form stays open
+        when (result) {
+            PartySave.NO_NAME -> err = "Please enter party name"
+
+            PartySave.DUPLICATE -> err = "This party already exists"
+
+            PartySave.REFUSED -> Unit
+
+            // the reason is on screen, the form stays open
+            PartySave.SAVED -> Unit
+        }
+        if (result != PartySave.SAVED) return
         toast(ctx, t("Saved"))
         nav.back()
     }
@@ -228,7 +226,7 @@ fun PartyEditScreen(nav: NavController, id: String) {
         topBar = {
             BackBar(if (existing == null) "Add Party" else "Edit Party", { nav.back() }) {
                 // Deleting a party deletes all its bills: owner / admin only, like deleting a bill.
-                if (existing != null && Session.canDelete) {
+                if (vm.canDelete) {
                     IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, "Delete") }
                 }
             }
@@ -267,7 +265,7 @@ fun PartyEditScreen(nav: NavController, id: String) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field(opening, {
                     opening = it
-                }, t("Amount"), Modifier.weight(1f), number = true, prefix = Db.settings.currency)
+                }, t("Amount"), Modifier.weight(1f), number = true, prefix = vm.currency)
                 FilterChip(selected = openingReceive, onClick = {
                     openingReceive = true
                 }, label = { Text(t("To Receive")) })
@@ -294,17 +292,17 @@ fun PartyEditScreen(nav: NavController, id: String) {
             }, t("Credit days (payment due after bill date)"), number = true)
             Field(creditLimit, {
                 creditLimit = it
-            }, t("Credit limit (0 = no limit)"), number = true, prefix = Db.settings.currency)
-            if (Db.priceLists.isNotEmpty()) {
+            }, t("Credit limit (0 = no limit)"), number = true, prefix = vm.currency)
+            if (vm.priceLists.isNotEmpty()) {
                 PickField(
                     t("Price list"),
-                    Db.priceLists.firstOrNull { it.id == priceList }?.name ?: t("Normal prices"),
+                    vm.priceLists.firstOrNull { it.id == priceList }?.name ?: t("Normal prices"),
                 ) { pickList = true }
             }
             if (pickList) {
                 PickerDialog(
                     t("Price list"),
-                    listOf(PriceList(id = "", name = t("Normal prices"))) + Db.priceLists,
+                    listOf(PriceList(id = "", name = t("Normal prices"))) + vm.priceLists,
                     { it.name },
                     onDismiss = { pickList = false },
                 ) { priceList = it.id }
@@ -335,66 +333,34 @@ fun PartyEditScreen(nav: NavController, id: String) {
                 "You will lose all the data of this party, including all of its entries, and will not be able to get it back.",
             ),
             onDismiss = { confirmDelete = false },
-        ) { if (Db.deleteParty(base.id).ok) nav.popBackStack("home", false) }
+        ) { if (vm.delete()) nav.popBackStack("home", false) }
     }
 }
 
 @Composable
 fun PartyDetailScreen(nav: NavController, id: String) {
     val ctx = LocalContext.current
-    val p = Db.party(id) ?: run {
+    val vm = viewModel(key = "party-$id") { PartyDetailViewModel(ctx.container.shop, ctx.container.policy, id) }
+    val ui = vm.state ?: run {
         LaunchedEffect(Unit) { nav.back() }
         return
     }
-    val balance = Db.partyBalance(p)
-    val list = remember(Db.revision, p.id) { Db.partyEntries(p.id).sortedByDescending { it.date } }
+    val p = ui.party
+    val balance = ui.balance
+    val list = ui.entries
 
     fun statement() {
-        var run = p.openingBalance.rupees()
-        val rows = mutableListOf(listOf("", "", "Opening Balance", "", "", inr(run)))
-        Db.partyEntries(p.id).filter { !it.partyDelta.isZero }.sortedBy { it.date }.forEach { e ->
-            run += e.partyDelta.rupees()
-            rows += listOf(
-                e.date.dateStr(),
-                e.numberStr,
-                e.type.label + (
-                    if (e.paid > Paise.ZERO &&
-                        !e.type.isPayment
-                    ) {
-                        " (paid ${inr(e.paid.rupees())})"
-                    } else {
-                        ""
-                    }
-                    ),
-                if (e.partyDelta > Paise.ZERO) inr(e.partyDelta.rupees()) else "",
-                if (e.partyDelta < Paise.ZERO) inr((-e.partyDelta).rupees()) else "",
-                inr(run),
-            )
-        }
-        val r =
-            Report(
-                "${p.name} – Statement",
-                listOf(p.phone, balanceLabel(balance)).filter {
-                    it.isNotBlank()
-                }.joinToString("  •  "),
-                listOf("Date", "No.", "Particulars", "Debit (+)", "Credit (-)", "Balance"),
-                listOf(1.4f, 1f, 2.8f, 1.3f, 1.3f, 1.4f),
-                3,
-                rows,
-                listOf("", "", "Closing Balance", "", "", balanceLabel(balance)),
-            )
-        openFile(ctx, "application/pdf") { reportPdf(Db.queries, ctx, r) }
+        val r = vm.statement() ?: return
+        openFile(ctx, "application/pdf") { reportPdf(ctx.container.shop, ctx, r) }
     }
 
-    fun reminderText() = "Hi ${p.name}, this is a gentle reminder that ${moneyAbs(balance)} is pending " +
-        (if (balance > 0) "from you" else "to you") +
-        " at ${Db.settings.businessName.ifBlank { "our shop" }}. Thank you!"
+    fun reminderText() = vm.reminderText()
 
     Scaffold(
         topBar = {
             BackBar(p.name, { nav.back() }, subtitle = p.phone.ifBlank { p.type.label }) {
                 IconButton(onClick = { statement() }) { Icon(Icons.Default.PictureAsPdf, "Statement PDF") }
-                if (Session.canManageParties) {
+                if (ui.canManage) {
                     IconButton(onClick = {
                         nav.navigate(Routes.partyEdit(p.id))
                     }) { Icon(Icons.Default.Edit, "Edit") }
@@ -491,12 +457,7 @@ fun PartyDetailScreen(nav: NavController, id: String) {
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val acts = if (p.type == PartyType.CUSTOMER) {
-                        listOf(EntryType.SALE, EntryType.PAYMENT_IN, EntryType.SALES_RETURN)
-                    } else {
-                        listOf(EntryType.PURCHASE, EntryType.PAYMENT_OUT, EntryType.PURCHASE_RETURN)
-                    }
-                    acts.filter { Session.canCreate(it) }.forEach { t ->
+                    ui.actions.forEach { t ->
                         OutlinedButton(
                             onClick = { nav.navigate(Routes.entryEdit(type = t.name, party = p.id)) },
                             Modifier.weight(1f),
@@ -507,7 +468,7 @@ fun PartyDetailScreen(nav: NavController, id: String) {
                     }
                 }
             }
-            val overdue = Db.outstandingBills(p).filter { (b, _) -> b.dueDate in 1 until System.currentTimeMillis() }
+            val overdue = ui.overdue
             if (overdue.isNotEmpty()) {
                 item {
                     InfoCard(Modifier.fillMaxWidth()) {
@@ -540,7 +501,7 @@ fun PartyDetailScreen(nav: NavController, id: String) {
             if (list.isEmpty()) item { EmptyState(Icons.Default.Receipt, t("No transaction added")) }
             items(list, key = {
                 it.id
-            }) { e -> EntryRow(e, showStore = Db.stores.size > 1) { nav.navigate(Routes.entryView(e.id)) } }
+            }) { e -> EntryRow(e, showStore = ui.showStore) { nav.navigate(Routes.entryView(e.id)) } }
         }
     }
 }

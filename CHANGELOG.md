@@ -55,6 +55,10 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Architecture (A7, group 3): the parties tab, party page and party editor, the items tab and item editor, and bank
+  reconciliation read their data from ViewModels, each with plain JUnit tests. The bank cards and the column-mapping
+  dialog take values and callbacks instead of calling Db. The add / edit forms keep the typed text on the screen until
+  Save; the checks and saving moved to the ViewModels.
 - Architecture (A7, group 2): the sync screen, bill settings, stores, barcode labels, price lists, activity log /
   recycle bin and the bill view read their state from ViewModels, each with plain JUnit tests (the sync screen's network
   sits behind `SyncNetwork`, so it is tested without Wi-Fi). Adding, renaming and deleting stores moved into a
