@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import com.stockbook.app.util.Period
@@ -69,6 +70,7 @@ val TYPE_HINTS = mapOf(
 
 @Composable
 fun HomeScreen(nav: NavController) {
+    val vm = homeViewModel()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var sheet by remember { mutableStateOf<String?>(null) }
     val tabs = listOf(
@@ -84,11 +86,11 @@ fun HomeScreen(nav: NavController) {
                 title = {
                     Column(Modifier.padding(start = 4.dp)) {
                         // One store: a friendly greeting. Several: the store switcher takes that line (the bar has room for two).
-                        if (Db.stores.size > 1) {
+                        if (vm.multiStore) {
                             StoreSwitcher { nav.navigate(Routes.STORES) }
                         } else {
                             Text(
-                                greeting(),
+                                greeting(vm.isOwner, vm.ownerFirstName),
                                 fontSize = 13.sp,
                                 color = TextMuted,
                                 fontWeight = FontWeight.Medium,
@@ -97,7 +99,7 @@ fun HomeScreen(nav: NavController) {
                             )
                         }
                         Text(
-                            Db.settings.businessName.ifBlank {
+                            vm.businessName.ifBlank {
                                 "Stock Book"
                             },
                             fontWeight = FontWeight.ExtraBold,
@@ -109,7 +111,7 @@ fun HomeScreen(nav: NavController) {
                     }
                 },
                 actions = {
-                    if (Session.canSeeReports) {
+                    if (vm.access.canSeeReports) {
                         IconButton(
                             onClick = { nav.navigate(Routes.REPORTS) },
                             modifier = Modifier.padding(end = 12.dp).size(46.dp).background(BrandSoft, CircleShape),
@@ -168,15 +170,15 @@ fun HomeScreen(nav: NavController) {
                 )
             }
             when {
-                tab == 1 && Session.canManageItems -> fab(t("Add Item"), Icons.Default.Add) {
+                tab == 1 && vm.access.canManageItems -> fab(t("Add Item"), Icons.Default.Add) {
                     nav.navigate(Routes.itemEdit())
                 }
 
-                tab == 2 && Session.canManageParties -> fab(t("Add Party"), Icons.Default.PersonAdd) {
+                tab == 2 && vm.access.canManageParties -> fab(t("Add Party"), Icons.Default.PersonAdd) {
                     nav.navigate(Routes.partyEdit())
                 }
 
-                tab == 3 && Session.role != Role.VIEWER -> fab(t("New Entry"), Icons.Default.Add) { sheet = "all" }
+                tab == 3 && vm.canCreateAny -> fab(t("New Entry"), Icons.Default.Add) { sheet = "all" }
 
                 else -> {}
             }
@@ -203,6 +205,7 @@ fun HomeScreen(nav: NavController) {
 
 @Composable
 fun EntryTypeSheet(mode: String, onDismiss: () -> Unit, onPick: (EntryType) -> Unit) {
+    val vm = homeViewModel()
     val groups = listOf(
         "Stock In" to listOf(EntryType.PURCHASE, EntryType.SALES_RETURN, EntryType.STOCK_IN),
         "Stock Out" to
@@ -226,7 +229,7 @@ fun EntryTypeSheet(mode: String, onDismiss: () -> Unit, onPick: (EntryType) -> U
         mode == "all" || (mode == "in" && g == "Stock In") || (mode == "out" && g == "Stock Out") ||
             (mode == "money" && g == "Money")
     }
-        .map { (g, ts) -> g to ts.filter { Session.canCreate(it) } }.filter { it.second.isNotEmpty() }
+        .map { (g, ts) -> g to ts.filter { vm.access.canCreate(it) } }.filter { it.second.isNotEmpty() }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = Color.White,
@@ -253,7 +256,7 @@ fun EntryTypeSheet(mode: String, onDismiss: () -> Unit, onPick: (EntryType) -> U
                     modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp),
                 )
                 types.forEach { t ->
-                    if (t == EntryType.TRANSFER_OUT && Db.stores.size < 2) return@forEach
+                    if (t == EntryType.TRANSFER_OUT && !vm.multiStore) return@forEach
                     Row(
                         Modifier.fillMaxWidth().clickable { onPick(t) }.padding(horizontal = 20.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -279,10 +282,11 @@ fun EntryTypeSheet(mode: String, onDismiss: () -> Unit, onPick: (EntryType) -> U
 
 @Composable
 fun EntryRow(e: Entry, showStore: Boolean = false, onClick: () -> Unit) {
-    val who = Db.party(e.partyId)?.name
+    val shop = LocalContext.current.container.shop
+    val who = shop.party(e.partyId)?.name
         ?: (
             if (e.type == EntryType.CONTRA) {
-                "${Db.account(e.accountId)?.name ?: ""} → ${Db.account(e.toAccountId)?.name ?: ""}"
+                "${shop.account(e.accountId)?.name ?: ""} → ${shop.account(e.toAccountId)?.name ?: ""}"
             } else {
                 null
             }
@@ -290,7 +294,7 @@ fun EntryRow(e: Entry, showStore: Boolean = false, onClick: () -> Unit) {
         ?: e.category.ifBlank { null }
         ?: e.otherStoreId?.let {
             (if (e.type == EntryType.TRANSFER_OUT) "To " else "From ") +
-                (Db.store(it)?.name ?: "store")
+                (shop.store(it)?.name ?: "store")
         }
         ?: if (e.type == EntryType.SALE) t("Cash Sale") else e.remark.ifBlank { e.type.label }
     Row(Modifier.listCard(onClick), verticalAlignment = Alignment.CenterVertically) {
@@ -310,7 +314,7 @@ fun EntryRow(e: Entry, showStore: Boolean = false, onClick: () -> Unit) {
             Text(
                 e.numberStr + " · " + e.date.dateStr() +
                     (if (!e.type.noItems) " · " + tn(e.lines.size, "{0} item", "{0} items") else "") +
-                    (if (showStore) " · ${Db.store(e.storeId)?.name ?: ""}" else ""),
+                    (if (showStore) " · ${shop.store(e.storeId)?.name ?: ""}" else ""),
                 fontSize = 12.sp,
                 color = TextMuted,
                 maxLines = 1,
@@ -341,7 +345,7 @@ fun EntryRow(e: Entry, showStore: Boolean = false, onClick: () -> Unit) {
 }
 
 /** "Good morning, Ravi" for the header; the owner's first name only, and just the greeting when none is set. */
-private fun greeting(): String {
+private fun greeting(isOwner: Boolean, ownerFirstName: String): String {
     val h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
     val g = t(
         when {
@@ -350,6 +354,5 @@ private fun greeting(): String {
             else -> "Good evening"
         },
     )
-    val first = Db.settings.ownerName.trim().substringBefore(' ')
-    return if (Session.isOwner && first.isNotEmpty()) "$g, $first" else g
+    return if (isOwner && ownerFirstName.isNotEmpty()) "$g, $ownerFirstName" else g
 }

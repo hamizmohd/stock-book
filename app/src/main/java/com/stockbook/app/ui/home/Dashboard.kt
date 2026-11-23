@@ -22,6 +22,8 @@ import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,7 +44,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
+import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.util.*
 import com.stockbook.app.util.Period
 
@@ -61,11 +65,11 @@ internal class Dashboard(
     val recent: List<Entry>,
 )
 
-internal fun dashboard(range: LongRange): Dashboard {
-    val items = Db.storeItems()
-    val stock = Db.stockMap()
-    val avg = Db.avgCostMap()
-    val all = Db.storeEntries()
+internal fun dashboard(shop: ShopQueries, range: LongRange): Dashboard {
+    val items = shop.storeItems()
+    val stock = shop.stockMap()
+    val avg = shop.avgCostMap()
+    val all = shop.storeEntries()
     val es = all.filter { it.date in range }
     var inQty = 0.0
     var outQty = 0.0
@@ -105,7 +109,7 @@ internal fun dashboard(range: LongRange): Dashboard {
                 ) *
                 it.salePrice
         },
-        inQty = inQty, outQty = outQty, sales = sales, purchase = purchase, profit = Db.profit(es, avg),
+        inQty = inQty, outQty = outQty, sales = sales, purchase = purchase, profit = shop.profit(es, avg),
         low = items.filter { isLow(it, stock[it.id] ?: 0.0) }, recent = recent,
     )
 }
@@ -116,24 +120,15 @@ internal fun dashboard(range: LongRange): Dashboard {
  */
 @Composable
 internal fun TodayCard(nav: NavController) {
+    val vm = homeViewModel()
     val today = Period.TODAY.range()
-    val figures = remember(Db.revision, Db.storeId, today.first) {
-        val todays = Db.entries.filter { it.date in today }
-        val storeToday = todays.filter { it.storeId == Db.storeId }
-        doubleArrayOf(
-            storeToday.filter { it.type == EntryType.SALE }.sumOf { it.billTotal.rupees() } -
-                storeToday.filter { it.type == EntryType.SALES_RETURN }.sumOf { it.billTotal.rupees() },
-            storeToday.count { it.type == EntryType.SALE }.toDouble(),
-            todays.filter { it.type != EntryType.CONTRA && it.cashDelta > Paise.ZERO }.sumOf { it.cashDelta.rupees() },
-            -todays.filter { it.type != EntryType.CONTRA && it.cashDelta < Paise.ZERO }.sumOf { it.cashDelta.rupees() },
-            Db.accounts.filter { it.type == AccountType.CASH }.sumOf { Db.accountBalance(it) },
-        )
-    }
-    val sales = figures[0]
-    val bills = figures[1].toInt()
-    val moneyIn = figures[2]
-    val moneyOut = figures[3]
-    val cash = figures[4]
+    // Added up again only when the data changes (or the day does), not on every redraw.
+    val f by remember(today.first) { derivedStateOf { vm.today() } }
+    val sales = f.sales
+    val bills = f.bills
+    val moneyIn = f.moneyIn
+    val moneyOut = f.moneyOut
+    val cash = f.cashInHand
     Column(
         Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
             .background(Brush.linearGradient(listOf(Brand, BrandDark)))
@@ -148,7 +143,7 @@ internal fun TodayCard(nav: NavController) {
                 val margin = 14.dp.toPx()
                 drawLine(Marigold.copy(alpha = .55f), Offset(margin, 0f), Offset(margin, size.height), 2.dp.toPx())
             }
-            .clickable(enabled = Session.canSeeReports) { nav.navigate(Routes.report("daybook")) }
+            .clickable(enabled = vm.access.canSeeReports) { nav.navigate(Routes.report("daybook")) }
             .padding(start = 28.dp, end = 20.dp, top = 18.dp, bottom = 20.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -160,7 +155,7 @@ internal fun TodayCard(nav: NavController) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (Session.canSeeReports) {
+            if (vm.access.canSeeReports) {
                 Row(
                     Modifier.background(
                         Color.White.copy(alpha = .14f),
@@ -182,7 +177,7 @@ internal fun TodayCard(nav: NavController) {
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
         )
-        if (Session.canSeeMoney) {
+        if (vm.access.canSeeMoney) {
             Spacer(Modifier.height(16.dp))
             Row(
                 Modifier.fillMaxWidth().background(
@@ -218,19 +213,20 @@ internal class QuickAction(
 @Composable
 internal fun QuickActions(nav: NavController, openSheet: (String) -> Unit, showItems: () -> Unit) {
     val ctx = LocalContext.current
+    val vm = homeViewModel()
     val scan = rememberScanner { code ->
-        val m = Db.storeItems().firstOrNull { it.barcode == code }
+        val m = vm.findByBarcode(code)
         if (m != null) nav.navigate(Routes.itemDetail(m.id)) else toast(ctx, t("No item with barcode {0}", code))
     }
     fun bill(type: EntryType) = { nav.navigate(Routes.entryEdit(type.name)) }
     val actions = buildList {
-        if (Session.canCreate(
+        if (vm.access.canCreate(
                 EntryType.SALE,
             )
         ) {
             add(QuickAction(t("Sale"), Icons.Default.PointOfSale, Brand, BrandSoft, bill(EntryType.SALE)))
         }
-        if (Session.canCreate(
+        if (vm.access.canCreate(
                 EntryType.PURCHASE,
             )
         ) {
@@ -238,19 +234,19 @@ internal fun QuickActions(nav: NavController, openSheet: (String) -> Unit, showI
                 QuickAction(t("Purchase"), Icons.Default.LocalShipping, InGreen, InGreenSoft, bill(EntryType.PURCHASE)),
             )
         }
-        if (Session.canCreate(
+        if (vm.access.canCreate(
                 EntryType.PAYMENT_IN,
             )
         ) {
             add(QuickAction(t("Payment In"), Icons.Default.Payments, Teal, TealSoft, bill(EntryType.PAYMENT_IN)))
         }
-        if (Session.canCreate(
+        if (vm.access.canCreate(
                 EntryType.EXPENSE,
             )
         ) {
             add(QuickAction(t("Expense"), Icons.Default.MoneyOff, OutRed, OutRedSoft, bill(EntryType.EXPENSE)))
         }
-        if (Session.canManageItems) {
+        if (vm.access.canManageItems) {
             add(
                 QuickAction(t("Add Item"), Icons.Default.AddBox, Brand, BrandSoft) {
                     nav.navigate(Routes.itemEdit())
@@ -301,18 +297,9 @@ internal class Attention(val text: String, val color: Color, val icon: ImageVect
 /** Low stock, overdue dues and expiring batches in one place; says "All clear" when nothing needs doing. */
 @Composable
 internal fun AttentionCard(nav: NavController, lowCount: Int) {
-    val canSeeMoney = Session.canSeeMoney
-    val overdue = remember(Db.revision, canSeeMoney) {
-        val now = System.currentTimeMillis()
-        if (canSeeMoney) {
-            Db.parties.flatMap { p ->
-                Db.outstandingBills(p).filter { (b, _) -> b.dueDate in 1 until now }
-            }
-        } else {
-            emptyList()
-        }
-    }
-    val expiring = remember(Db.revision, Db.storeId) { Db.expiringBatches(30) }
+    val vm = homeViewModel()
+    val overdue by remember { derivedStateOf { vm.overdue() } }
+    val expiring by remember { derivedStateOf { vm.expiring(30) } }
     val rows = buildList {
         if (lowCount > 0) {
             add(
