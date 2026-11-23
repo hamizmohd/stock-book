@@ -64,6 +64,8 @@ class ArchitectureTest {
         "ui/AccountsViewModel.kt",
         "ui/ReportsUi.kt",
         "ui/ReportViewModel.kt",
+        "ui/Ca.kt",
+        "ui/CaViewModel.kt",
     )
 
     @Test fun screensOnViewModelsNeverCallDbOrSession() {

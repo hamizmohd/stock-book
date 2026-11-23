@@ -17,8 +17,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.Db
 import com.stockbook.app.util.*
 import java.io.File
@@ -27,36 +29,27 @@ import java.io.File
 @Composable
 fun CaExportScreen(nav: NavController) {
     val ctx = LocalContext.current
-    var period by remember { mutableStateOf(Period.MONTH) }
-    var from by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var to by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var missing by remember { mutableStateOf<List<String>>(emptyList()) }
-    val range = period.range(from, to)
-    val label = period.describe(from, to)
+    val vm = viewModel { CaViewModel(ctx.container.shop) }
+    val ui = vm.state
     val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
-    val stamp = label.replace(Regex("[^A-Za-z0-9]+"), "_")
 
     fun tallyNow() {
-        val list = Db.entries.filter { it.date in range }
-        val vs = TallyExport.vouchers(Db.queries, list)
-        if (vs.isEmpty()) {
+        val (masters, vouchers) = vm.tally() ?: run {
             toast(ctx, t("No sales, purchases or payments in this period"))
             return
         }
-        val m = File(dir, "1_Tally_Masters_$stamp.xml").apply {
-            writeText(TallyExport.mastersXml(TallyExport.ledgers(Db.queries, vs)))
-        }
-        val v = File(dir, "2_Tally_Vouchers_$stamp.xml").apply { writeText(TallyExport.vouchersXml(vs)) }
+        val m = File(dir, "1_Tally_Masters_${vm.stamp}.xml").apply { writeText(masters) }
+        val v = File(dir, "2_Tally_Vouchers_${vm.stamp}.xml").apply { writeText(vouchers) }
         shareFiles(ctx, listOf(m, v), "text/xml", "Send Tally files")
     }
 
     fun einvoiceNow() {
-        val (arr, bad) = EInvoice.build(Db.queries, range)
-        missing = bad.map { (e, p) -> "${e.numberStr}: add ${p.joinToString(", ")}" }
-        if (arr.length() == 0) {
+        val (json, n) = vm.einvoice()
+        val bad = vm.state.missing.size
+        if (n == 0) {
             toast(
                 ctx,
-                if (bad.isEmpty()) {
+                if (bad == 0) {
                     "No B2B invoices (parties with GSTIN) in this period"
                 } else {
                     "Fill in the missing details shown below"
@@ -64,36 +57,30 @@ fun CaExportScreen(nav: NavController) {
             )
             return
         }
-        val f = File(dir, "eInvoice_$stamp.json").apply { writeText(arr.toString(2)) }
+        val f = File(dir, "eInvoice_${vm.stamp}.json").apply { writeText(json) }
         shareFile(ctx, f, "application/json", "Send e-invoice file")
-        if (bad.isNotEmpty()) toast(ctx, t("{0} invoices exported, {1} need details", arr.length(), bad.size))
+        if (bad > 0) toast(ctx, t("{0} invoices exported, {1} need details", n, bad))
     }
 
     fun ewayNow() {
-        val (obj, bad) = EWayBill.build(Db.queries, range)
-        val n = obj.getJSONArray("billLists").length()
-        missing = bad.map { (e, p) -> "${e.numberStr}: add ${p.joinToString(", ")}" }
+        val (json, n) = vm.eway()
         if (n == 0) {
             toast(
                 ctx,
-                if (bad.isEmpty()) {
-                    t(
-                        "No sales above ₹50,000 in this period",
-                    )
+                if (vm.state.missing.isEmpty()) {
+                    t("No sales above ₹50,000 in this period")
                 } else {
                     t("Fill in the missing details shown below")
                 },
             )
             return
         }
-        val f = File(dir, "eWayBill_$stamp.json").apply { writeText(obj.toString(2)) }
+        val f = File(dir, "eWayBill_${vm.stamp}.json").apply { writeText(json) }
         shareFile(ctx, f, "application/json", "Send e-way bill file")
     }
 
     fun excelNow() {
-        val files = listOf("daybook", "gstr1", "gstpurchase", "hsn", "pnl", "balances").map { k ->
-            reportCsv(ctx, buildReport(Db.queries, k, range, label))
-        }
+        val files = vm.excelReports().map { reportCsv(ctx, it) }
         shareFiles(ctx, files, "text/csv", "Send Excel files")
     }
 
@@ -104,18 +91,14 @@ fun CaExportScreen(nav: NavController) {
     fun excel() = runSafely(ctx) { excelNow() }
 
     Scaffold(topBar = {
-        BackBar(t("Send to CA / Tally"), { nav.back() }, subtitle = Db.settings.businessName)
+        BackBar(t("Send to CA / Tally"), { nav.back() }, subtitle = ui.businessName)
     }, containerColor = Color.White) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 32.dp)) {
             item {
                 Spacer(Modifier.height(8.dp))
-                PeriodBar(period, from, to, { p, f, t ->
-                    period = p
-                    from = f
-                    to = t
-                })
+                PeriodBar(ui.period, ui.from, ui.to, { p, f, t -> vm.onEvent(CaEvent.ChangePeriod(p, f, t)) })
                 Text(
-                    label,
+                    ui.label,
                     fontSize = 13.sp,
                     color = TextMuted,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
@@ -143,11 +126,11 @@ fun CaExportScreen(nav: NavController) {
                     "Export e-Invoice file",
                 ) { einvoice() }
             }
-            if (missing.isNotEmpty()) {
+            if (ui.missing.isNotEmpty()) {
                 item {
                     InfoCard(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()) {
                         Text(t("These invoices need details first"), fontWeight = FontWeight.Bold, color = OutRed)
-                        missing.take(20).forEach { Text(it, fontSize = 13.sp, color = TextMuted) }
+                        ui.missing.take(20).forEach { Text(it, fontSize = 13.sp, color = TextMuted) }
                         TextButton(onClick = { nav.navigate(Routes.BUSINESS) }) { Text(t("Open Bill Settings")) }
                     }
                 }
@@ -162,9 +145,8 @@ fun CaExportScreen(nav: NavController) {
                     t("Export e-Way Bill file"),
                 ) { eway() }
             }
-            if (Db.settings.composition) {
+            ui.composition?.let { c ->
                 item {
-                    val c = Composition.summary(Db.queries, range)
                     InfoCard(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth()) {
                         Text(t("Composition scheme – CMP-08"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Text(t("Pay this by the 18th after each quarter"), fontSize = 13.sp, color = TextMuted)
