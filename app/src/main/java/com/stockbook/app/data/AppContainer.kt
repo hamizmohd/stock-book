@@ -51,6 +51,18 @@ class AppContainer(
     val sync: SyncHost get() = Db
     val backup: BackupHost get() = Db
 
+    /** Why the last write to storage failed, or null while saving works (the app-wide warning shows it). */
+    val saveError: String? get() = Db.saveError
+
+    /** Counts failed writes, so a closed warning comes back when saving fails again. */
+    val saveFailures: Int get() = Db.saveFailures
+
+    /** Writes everything again (the warning's "Try again"). */
+    fun retrySave() = Db.retrySave()
+
+    /** The last refused save or delete, shown as a short message whichever screen asked. */
+    val lastRefusal: Db.Refusal? get() = Db.lastRefusal
+
     private val main = Handler(Looper.getMainLooper())
 
     @Volatile private var loading = false

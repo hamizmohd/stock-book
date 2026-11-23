@@ -10,45 +10,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.stockbook.app.data.Db
+import com.stockbook.app.container
 import com.stockbook.app.util.*
 
 /** Set up same-Wi-Fi sync: this phone is the main phone, or it connects to the main phone. */
 @Composable
 fun SyncScreen(nav: NavController) {
     val ctx = LocalContext.current
-    val s = Db.settings
-    val isMain = s.syncCode.isNotBlank() && s.syncPeer.isBlank()
-    val isOther = s.syncPeer.isNotBlank()
-    var host by remember { mutableStateOf(s.syncPeer) }
-    var code by remember { mutableStateOf(if (isOther && Sync.isValidCode(s.syncCode)) s.syncCode else "") }
-    var busy by remember { mutableStateOf(false) }
-    var msg by remember { mutableStateOf("") }
-
-    fun syncNow(h: String, c: String) {
-        busy = true
-        msg = t("Syncing…")
-        Thread {
-            val r = runCatching { Sync.syncWith(Db, h, c) }
-            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                busy = false
-                r.onSuccess {
-                    if (Db.settings.syncPeer != h || Db.settings.syncCode != c) {
-                        Db.updateSettings { st -> st.copy(syncPeer = h, syncCode = c) }
-                    }
-                    Sync.startAuto(Db)
-                    msg = t("Synced: sent {0}, received {1} changes", it.sent, it.received)
-                }.onFailure {
-                    msg =
-                        t(
-                            "Couldn't connect: {0}. Both phones must be on the same Wi-Fi and the main phone must have Stock Book open.",
-                            it.message ?: "",
-                        )
-                }
-            }
-        }.start()
-    }
+    val vm = viewModel { SyncViewModel(ctx.container.sync) }
+    val ui = vm.state
 
     Scaffold(topBar = { BackBar(t("Sync shop phones"), { nav.back() }) }) { pad ->
         Column(
@@ -63,15 +35,15 @@ fun SyncScreen(nav: NavController) {
                 color = TextMuted,
             )
             InfoCard(Modifier.fillMaxWidth()) {
-                Text(t(if (isMain) "This is the main phone" else "Main phone"), fontWeight = FontWeight.Bold)
-                if (isMain) {
+                Text(t(if (ui.isMain) "This is the main phone" else "Main phone"), fontWeight = FontWeight.Bold)
+                if (ui.isMain) {
                     Text(
-                        t("Address: {0}", Sync.localIp() ?: t("connect to Wi-Fi")),
+                        t("Address: {0}", ui.address ?: t("connect to Wi-Fi")),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        t("Pairing code: {0}", Sync.groupCode(s.syncCode)),
+                        t("Pairing code: {0}", ui.pairingCode),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -80,60 +52,44 @@ fun SyncScreen(nav: NavController) {
                         fontSize = 12.sp,
                         color = TextMuted,
                     )
-                    TextButton(onClick = {
-                        Sync.stopServer()
-                        Db.updateSettings { it.copy(syncCode = "", syncPeer = "") }
-                    }) { Text(t("Stop syncing")) }
+                    TextButton(onClick = { vm.onEvent(SyncEvent.StopMain) }) { Text(t("Stop syncing")) }
                 } else {
-                    Button(onClick = {
-                        val c = Sync.newPairingCode()
-                        Db.updateSettings { it.copy(syncCode = c, syncPeer = "", lastSync = 0, peerClock = 0) }
-                        Sync.startServer(Db)
-                    }, enabled = !isOther) { Text(t("Make this the main phone")) }
+                    Button(
+                        onClick = { vm.onEvent(SyncEvent.MakeMain) },
+                        enabled = !ui.isOther,
+                    ) { Text(t("Make this the main phone")) }
                 }
             }
             InfoCard(Modifier.fillMaxWidth()) {
                 Text(t("Connect to the main phone"), fontWeight = FontWeight.Bold)
-                Field(host, { host = it.trim() }, t("Main phone address (e.g. 192.168.1.23)"))
-                // Letters and digits; spaces, dashes and small letters are fine (they are tidied away).
-                Field(code, { code = Sync.normaliseCode(it) }, t("Pairing code"))
+                Field(ui.host, { vm.onEvent(SyncEvent.HostChanged(it)) }, t("Main phone address (e.g. 192.168.1.23)"))
+                Field(ui.code, { vm.onEvent(SyncEvent.CodeChanged(it)) }, t("Pairing code"))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(
-                        onClick = { syncNow(host, code) },
-                        enabled =
-                        !busy && !isMain && host.isNotBlank() && Sync.isValidCode(code),
-                    ) { Text(t("Sync now")) }
-                    if (isOther) {
-                        TextButton(onClick = {
-                            Db.updateSettings { it.copy(syncCode = "", syncPeer = "") }
-                            host = ""
-                            code = ""
-                        }) { Text(t("Disconnect")) }
+                    Button(onClick = { vm.onEvent(SyncEvent.SyncNow) }, enabled = ui.canSync) { Text(t("Sync now")) }
+                    if (ui.isOther) {
+                        TextButton(onClick = { vm.onEvent(SyncEvent.Disconnect) }) { Text(t("Disconnect")) }
                     }
                 }
-                if (isOther) {
+                if (ui.isOther) {
                     Text(
-                        t(
-                            "Syncs every minute while the app is open. Last sync: {0}",
-                            if (s.lastSync > 0) s.lastSync.dateTimeStr() else "-",
-                        ),
+                        t("Syncs every minute while the app is open. Last sync: {0}", ui.lastSync),
                         fontSize = 12.sp,
                         color = TextMuted,
                     )
                 }
             }
-            Sync.clockSkewMs?.takeIf { kotlin.math.abs(it) > Sync.SKEW_WARN_MS }?.let { skew ->
+            ui.clockOffMinutes?.let { minutes ->
                 Text(
                     t(
                         "The two phones' clocks differ by about {0} minutes. Turn on automatic date and time on both phones; otherwise an older change can replace a newer one.",
-                        (kotlin.math.abs(skew) + 30_000) / 60_000,
+                        minutes,
                     ),
                     fontSize = 13.sp,
                     color = OutRed,
                     fontWeight = FontWeight.Medium,
                 )
             }
-            Db.skippedFuture.takeIf { it > 0 }?.let { n ->
+            ui.skipped.takeIf { it > 0 }?.let { n ->
                 Text(
                     tn(
                         n,
@@ -145,8 +101,8 @@ fun SyncScreen(nav: NavController) {
                     fontWeight = FontWeight.Medium,
                 )
             }
-            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if (msg.isNotBlank()) Text(msg, fontSize = 13.sp)
+            if (ui.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (ui.message.isNotBlank()) Text(ui.message, fontSize = 13.sp)
             Text(
                 t(
                     "Works only inside the shop's Wi-Fi. To check the shop from home you still need a cloud service; this app keeps data on your phones only.",
