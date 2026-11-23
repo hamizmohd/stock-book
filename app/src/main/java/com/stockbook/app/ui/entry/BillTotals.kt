@@ -9,7 +9,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Paise
+import com.stockbook.app.data.Party
+import com.stockbook.app.data.PriceKind
+import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.util.*
 
 // Pieces of the bill editor's totals card (EntryEditScreen): each shows what it is given and reports changes.
@@ -92,3 +96,44 @@ internal fun PaymentFields(
         )
     }
 }
+
+/**
+ * Under the party on a bill: its balance before this bill, IGST for another state, wholesale prices, the due date,
+ * the credit limit (red once this bill crosses it by [extraDue]) and its price list.
+ */
+@Composable
+internal fun PartyNotes(
+    shop: ShopQueries,
+    p: Party,
+    type: EntryType,
+    igst: Boolean,
+    balance: Double,
+    dueDate: Long,
+    extraDue: Double,
+) {
+    val sale = type.priceKind == PriceKind.SALE
+    Text(
+        t("Current balance: ") + balanceLabel(balance),
+        fontSize = 12.sp,
+        color = TextMuted,
+        modifier = Modifier.padding(top = 6.dp),
+    )
+    if (igst) Note(t("Inter-state party ({0}): GST will be shown as IGST", p.state))
+    if (p.wholesale && sale) Note(t("Wholesale party: wholesale prices are used"))
+    if (dueDate > 0) Note(t("Payment due by {0} ({1} days credit)", dueDate.dateStr(), p.creditDays))
+    if (p.creditLimit.v > 0 && type == EntryType.SALE) {
+        val over = shop.overCreditLimit(p, extraDue)
+        Text(
+            t("Credit limit: {0}", money(p.creditLimit.rupees())) +
+                if (over > 0.004) " · " + t("crossed by {0}", money(over)) else "",
+            fontSize = 12.sp,
+            color = if (over > 0.004) OutRed else TextMuted,
+        )
+    }
+    if (p.priceListId != null && sale) {
+        Note(t("Price list: {0}", shop.priceLists.firstOrNull { it.id == p.priceListId }?.name ?: ""))
+    }
+}
+
+@Composable
+private fun Note(text: String) = Text(text, fontSize = 12.sp, color = TextMuted)

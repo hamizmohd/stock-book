@@ -436,55 +436,15 @@ fun EntryEditScreen(
                         PickField(t("Date"), date.dateStr()) { pickDate = true }
                     }
                     vm.shop.party(party)?.let { p ->
-                        Text(
-                            t("Current balance: ") +
-                                balanceLabel(vm.shop.partyBalance(p) - (editing?.partyDelta?.rupees() ?: 0.0)),
-                            fontSize = 12.sp,
-                            color = TextMuted,
-                            modifier = Modifier.padding(top = 6.dp),
+                        PartyNotes(
+                            shop = vm.shop,
+                            p = p,
+                            type = type,
+                            igst = draft.igst,
+                            balance = vm.shop.partyBalance(p) - (editing?.partyDelta?.rupees() ?: 0.0),
+                            dueDate = dueDate,
+                            extraDue = (draft.due - (editing?.due ?: Paise.ZERO)).rupees(),
                         )
-                        if (draft.igst) {
-                            Text(
-                                t("Inter-state party ({0}): GST will be shown as IGST", p.state),
-                                fontSize = 12.sp,
-                                color = TextMuted,
-                            )
-                        }
-                        if (p.wholesale && type.priceKind == PriceKind.SALE) {
-                            Text(
-                                t("Wholesale party: wholesale prices are used"),
-                                fontSize = 12.sp,
-                                color = TextMuted,
-                            )
-                        }
-                        if (dueDate > 0) {
-                            Text(
-                                t("Payment due by {0} ({1} days credit)", dueDate.dateStr(), p.creditDays),
-                                fontSize = 12.sp,
-                                color = TextMuted,
-                            )
-                        }
-                        if (p.creditLimit.v > 0 && type == EntryType.SALE) {
-                            val over = vm.shop.overCreditLimit(p, (draft.due - (editing?.due ?: Paise.ZERO)).rupees())
-                            Text(
-                                t("Credit limit: {0}", money(p.creditLimit.rupees())) +
-                                    if (over > 0.004) " · " + t("crossed by {0}", money(over)) else "",
-                                fontSize = 12.sp,
-                                color = if (over > 0.004) OutRed else TextMuted,
-                            )
-                        }
-                        if (p.priceListId != null && type.priceKind == PriceKind.SALE) {
-                            Text(
-                                t(
-                                    "Price list: {0}",
-                                    vm.shop.priceLists.firstOrNull {
-                                        it.id == p.priceListId
-                                    }?.name ?: "",
-                                ),
-                                fontSize = 12.sp,
-                                color = TextMuted,
-                            )
-                        }
                     }
                 }
             }
