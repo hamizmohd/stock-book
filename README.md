@@ -138,7 +138,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 
 ## Tests
 
-`gradlew testDebugUnitTest` runs 300 tests in `app/src/test` (no phone needed):
+`gradlew testDebugUnitTest` runs 304 tests in `app/src/test` (no phone needed):
 
 - `AppLogicTest` – stock, transfers, challans, GST/IGST, party balances, overdue, cash & bank, profit, batches, every report, CSV import, backup, staff permissions, bank matching, Tally XML balances, e-invoice JSON, Hindi coverage
 - `StatementFormatsTest`, `BankImportTest`, `PdfReadTest` – statement files in every format (samples in `src/test/resources/statements`)
@@ -155,7 +155,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 - `SyncWireTest` – sync over a real socket: wrong code refused and locked out, right code syncs, zip bomb rejected
 - `RegressionTest` – one test per bug fixed in the code review: bank lines of deleted bills, restoring transfers and challan bills, statement amounts, long names on receipts, bills saved during a sync, duplicate bill numbers across phones, storage-full warning and recovery, sync traffic unreadable and tamper-proof on the Wi-Fi
 - `*RepositoryTest`, `SyncMergerTest`, `ShopJournalTest`, `ShopQueriesTest`, `TotalsTest` – each data class on its own, without the rest of the app (plain JUnit, a few seconds)
-- `ArchitectureTest` – the layering rules: nothing in `util/` or `BillRules` calls `Db`, only repositories / sync / start-up hold the `ShopState.Writer`, repositories never call `Db` or `Session`
+- `ArchitectureTest` – the layering rules: no screen (`ui/`), helper (`util/`) or `BillRules` calls `Db` or `Session`; screens don't use the storage classes; only repositories / sync / start-up hold the `ShopState.Writer`
 - `StoreAssetsTest` – makes the Play Store screenshots/icon (only with `STORE_ASSETS=1`)
 
 UI conventions: every colour is a named token in `ui/components/Theme.kt`; money on cards uses `AmountText` (shrinks instead of wrapping); counted phrases use `tn()` for correct singular/plural; screens are capped at 720 dp wide on tablets (`ReadableWidth`).

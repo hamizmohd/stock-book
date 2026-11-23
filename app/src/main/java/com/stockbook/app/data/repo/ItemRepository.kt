@@ -26,6 +26,9 @@ class ItemRepository(
 ) {
     val all: List<Item> get() = state.items
 
+    /** May the person using the app add or change items? */
+    val canManage: Boolean get() = policy().canManageItems
+
     fun save(i: Item): SaveResult {
         refuse(policy().canManageItems, "save item")?.let { return it }
         state.items.upsert(i) { it.id }

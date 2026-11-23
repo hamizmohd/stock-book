@@ -14,10 +14,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.stockbook.app.data.Db
-import com.stockbook.app.data.storage.DataKeyFile
-import com.stockbook.app.data.storage.EncryptedShopStorage
-import com.stockbook.app.data.storage.FileShopStorage
+import com.stockbook.app.container
 import com.stockbook.app.loadShop
 import com.stockbook.app.util.t
 import java.io.File
@@ -61,14 +58,14 @@ fun DataUnlockScreen(dir: File) {
                     busy = true
                     Thread {
                         // Stretching the password takes about a second: not on the screen thread.
-                        val storage = Db.unlockData(dir, pw)
+                        val storage = app.container.unlockData(dir, pw)
                         if (storage == null) {
                             main.post {
                                 busy = false
                                 wrong = true
                             }
                         } else {
-                            main.post { Db.lockedDir = null }
+                            main.post { app.container.lockedDir = null }
                             loadShop(app, storage)
                         }
                     }.start()
@@ -87,17 +84,7 @@ fun DataUnlockScreen(dir: File) {
             t("Start empty"),
             onDismiss = { giveUp = false },
         ) {
-            setAside(dir)
-            Db.lockedDir = null
-            Thread { loadShop(app, FileShopStorage(dir)) }.start()
+            app.container.startWithoutLockedData(dir)
         }
-    }
-}
-
-/** Renames the locked files so the app can start empty; nothing is deleted. */
-private fun setAside(dir: File) {
-    val tag = System.currentTimeMillis()
-    listOf(EncryptedShopStorage.SNAPSHOT, EncryptedShopStorage.JOURNAL, DataKeyFile.NAME).forEach { name ->
-        File(dir, name).takeIf { it.exists() }?.renameTo(File(dir, "$name.locked-$tag"))
     }
 }

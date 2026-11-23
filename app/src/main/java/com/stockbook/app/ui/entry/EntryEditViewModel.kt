@@ -1,0 +1,33 @@
+package com.stockbook.app.ui
+
+import androidx.lifecycle.ViewModel
+import com.stockbook.app.data.Entry
+import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.ledger.ShopQueries
+import com.stockbook.app.data.repo.BankRepository
+import com.stockbook.app.data.repo.EntryRepository
+import com.stockbook.app.data.rules.AccessPolicy
+
+/**
+ * The bill editor's data: lookups through [shop] (read-only), saving the bill or a stock transfer, matching it to a
+ * bank statement line, the next bill number, and who is making it. The bill being typed stays on the screen; the
+ * rules a bill must pass are in BillRules.
+ */
+class EntryEditViewModel(
+    val shop: ShopQueries,
+    private val entries: EntryRepository,
+    private val bank: BankRepository,
+    private val policy: () -> AccessPolicy,
+) : ViewModel() {
+    /** The name stored as "made by" on a new bill ("" for the owner). */
+    val userName: String get() = policy().userName
+
+    fun nextNumber(type: EntryType): Int = entries.nextNumber(type)
+
+    /** Saves the bill, or both halves of a new stock transfer. False if refused (the reason is shown on screen). */
+    fun save(draft: Entry, transfer: Boolean): Boolean =
+        (if (transfer) entries.saveTransfer(draft) else entries.save(draft)).ok
+
+    /** Ticks off the bank statement line this bill was made for. */
+    fun matchBankLine(lineId: String, entryId: String) = bank.match(lineId, entryId)
+}

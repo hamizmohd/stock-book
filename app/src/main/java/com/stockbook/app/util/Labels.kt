@@ -21,7 +21,7 @@ object Labels {
     fun ensureBarcode(items: ItemRepository, i: Item): Item {
         if (i.barcode.isNotBlank()) return i
         // Giving an item a barcode changes the item: only for staff who may edit items.
-        if (!com.stockbook.app.data.Session.canManageItems) return i
+        if (!items.canManage) return i
         val used = items.all.map { it.barcode }.toHashSet()
         var n = (System.currentTimeMillis() / 1000 % 100_000_000).toInt()
         var code: String

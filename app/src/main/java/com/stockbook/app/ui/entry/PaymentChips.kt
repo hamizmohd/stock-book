@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 
@@ -49,7 +50,7 @@ fun AccountChips(selected: String, onChange: (String) -> Unit) {
         Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Db.accounts.forEach { a ->
+        LocalContext.current.container.shop.accounts.forEach { a ->
             FilterChip(
                 selected = selected == a.id,
                 onClick = { onChange(a.id) },

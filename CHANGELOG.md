@@ -57,6 +57,11 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Architecture (A7, group 6 – done): the bill editor reads `EntryEditViewModel` (saving bills and stock transfers,
+  matching a bank line, numbering); its line card, item picker and payment chips, the store switcher, the data-unlock
+  screen and MainActivity read the app container. No screen, helper or MainActivity calls `Db` or `Session` any more,
+  and `ArchitectureTest` now checks all of `ui/` and `util/`. Starting with an empty shop when the locked data's
+  password is forgotten moved into the app container.
 - Architecture (A7, group 5): Cash & Bank, Staff & roles, the lock screen and the Settings tab with its dialogs
   read their ViewModels. The PIN check moved into `LockViewModel` step for step (owner or staff PIN, slowing down
   guessing, upgrading an old hash); logging in and locking go through the app container.

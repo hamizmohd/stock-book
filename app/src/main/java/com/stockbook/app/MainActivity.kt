@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.navigation.NavType
@@ -82,19 +83,20 @@ fun loadShop(app: Context, storage: ShopStorage) = app.container.load(storage)
 
 @Composable
 fun App() {
-    Db.lockedDir?.let { dir ->
+    val app = LocalContext.current.container
+    app.lockedDir?.let { dir ->
         DataUnlockScreen(dir)
         return
     }
-    if (!Db.ready) {
+    if (!app.ready) {
         Box(
             Modifier.fillMaxSize().background(Color.White),
             contentAlignment = Alignment.Center,
         ) { CircularProgressIndicator(color = Brand) }
         return
     }
-    if (Session.lockEnabled && !Session.unlocked) {
-        LockScreen { Session.unlocked = true }
+    if (app.needsPin) {
+        LockScreen { app.unlocked() }
         return
     }
     CrashReportDialog()
