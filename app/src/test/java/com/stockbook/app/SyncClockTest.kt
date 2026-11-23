@@ -23,7 +23,7 @@ class SyncClockTest {
     private var tick = 0L // real time passing between steps
 
     @Before fun setUp() {
-        Session.user = null
+        testShop.session.user = null
         a = Files.createTempDirectory("phoneA").toFile()
         b = Files.createTempDirectory("phoneB").toFile()
         tick = 0

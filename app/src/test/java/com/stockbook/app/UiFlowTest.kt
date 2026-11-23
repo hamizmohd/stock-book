@@ -36,8 +36,8 @@ class UiFlowTest {
             testShop.updateSettings {
                 it.copy(businessName = "Test Shop", state = "Madhya Pradesh", upi = "shop@upi", pin = "")
             }
-            Session.user = null
-            Session.unlocked = true
+            testShop.session.user = null
+            testShop.session.unlocked = true
             rice =
                 Item(
                     storeId = testShop.storeId,
@@ -327,7 +327,7 @@ class UiFlowTest {
         rule.runOnUiThread {
             testShop.updateSettings { it.copy(pin = "1234") }
             testShop.saveStaff(Staff(name = "Ramesh", pin = "1111", role = Role.SALES))
-            Session.lock()
+            testShop.session.lock()
         }
         rule.waitForIdle()
         see("Owner or staff: enter your PIN")

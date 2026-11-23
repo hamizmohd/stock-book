@@ -32,8 +32,8 @@ class HindiScanTest {
         rule.runOnUiThread {
             testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
             testShop.updateSettings { it.copy(businessName = "Test Shop", language = "hi") }
-            Session.user = null
-            Session.unlocked = true
+            testShop.session.user = null
+            testShop.session.unlocked = true
             val rice =
                 Item(
                     storeId = testShop.storeId,

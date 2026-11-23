@@ -25,7 +25,7 @@ class AppLogicTest {
                 currentStoreId = testShop.storeId,
             )
         }
-        Session.user = null
+        testShop.session.user = null
     }
 
     private fun item(
@@ -310,25 +310,25 @@ class AppLogicTest {
     }
 
     @Test fun staffPermissions() {
-        Session.user = Staff(name = "Ramesh", role = Role.SALES)
-        assertTrue(Session.canCreate(EntryType.SALE))
-        assertTrue(Session.canCreate(EntryType.DELIVERY_CHALLAN))
-        assertFalse(Session.canCreate(EntryType.PURCHASE))
-        assertFalse(Session.canCreate(EntryType.EXPENSE))
-        assertFalse(Session.canSeeCost)
-        assertFalse(Session.canDelete)
-        assertFalse(Session.canSettings)
-        assertTrue(Session.canEdit(Entry(type = EntryType.SALE, createdBy = "Ramesh")))
-        assertFalse("can't edit owner's bill", Session.canEdit(Entry(type = EntryType.SALE, createdBy = "")))
-        Session.user = Staff(name = "Sunita", role = Role.SALES_PURCHASE)
-        assertTrue(Session.canCreate(EntryType.PURCHASE))
-        assertFalse(Session.canCreate(EntryType.CONTRA))
-        assertTrue(Session.canSeeCost)
-        Session.user = Staff(name = "V", role = Role.VIEWER)
-        assertFalse(Session.canCreate(EntryType.SALE))
-        assertFalse(Session.canManageParties)
-        Session.user = null
-        assertTrue(Session.canSettings)
+        testShop.session.user = Staff(name = "Ramesh", role = Role.SALES)
+        assertTrue(testShop.session.canCreate(EntryType.SALE))
+        assertTrue(testShop.session.canCreate(EntryType.DELIVERY_CHALLAN))
+        assertFalse(testShop.session.canCreate(EntryType.PURCHASE))
+        assertFalse(testShop.session.canCreate(EntryType.EXPENSE))
+        assertFalse(testShop.session.canSeeCost)
+        assertFalse(testShop.session.canDelete)
+        assertFalse(testShop.session.canSettings)
+        assertTrue(testShop.session.canEdit(Entry(type = EntryType.SALE, createdBy = "Ramesh")))
+        assertFalse("can't edit owner's bill", testShop.session.canEdit(Entry(type = EntryType.SALE, createdBy = "")))
+        testShop.session.user = Staff(name = "Sunita", role = Role.SALES_PURCHASE)
+        assertTrue(testShop.session.canCreate(EntryType.PURCHASE))
+        assertFalse(testShop.session.canCreate(EntryType.CONTRA))
+        assertTrue(testShop.session.canSeeCost)
+        testShop.session.user = Staff(name = "V", role = Role.VIEWER)
+        assertFalse(testShop.session.canCreate(EntryType.SALE))
+        assertFalse(testShop.session.canManageParties)
+        testShop.session.user = null
+        assertTrue(testShop.session.canSettings)
     }
 
     @Test fun bankMatchingAndDuplicates() {

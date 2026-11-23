@@ -33,6 +33,7 @@ object BillRules {
      * @param source the order / challan this bill is made from, if any
      * @param typedDiscount the discount as typed (the draft's discount also holds redeemed loyalty points)
      * @param creditAgreed the owner has already agreed to go over the credit limit
+     * @param isOwner the owner is using the app (only the owner may go over a credit limit)
      */
     fun check(
         shop: ShopQueries,
@@ -42,6 +43,7 @@ object BillRules {
         source: Entry?,
         typedDiscount: Double = draft.discount.rupees(),
         creditAgreed: Boolean = false,
+        isOwner: Boolean = true,
     ): Result {
         val type = draft.type
         val party = shop.party(draft.partyId)
@@ -103,7 +105,7 @@ object BillRules {
         if (type == EntryType.SALE && !creditAgreed) {
             val over = shop.overCreditLimit(party, (draft.due - (editing?.due ?: Paise.ZERO)).rupees())
             if (over > 0.004) {
-                if (!Session.isOwner) return Result.Stop(t("Credit limit crossed by {0}. Ask the owner.", money(over)))
+                if (!isOwner) return Result.Stop(t("Credit limit crossed by {0}. Ask the owner.", money(over)))
                 return Result.AskCredit(over)
             }
         }

@@ -31,8 +31,8 @@ class AccessibilityTest {
         rule.runOnUiThread {
             testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
             testShop.updateSettings { it.copy(businessName = "Test Shop", pin = "") }
-            Session.user = null
-            Session.unlocked = true
+            testShop.session.user = null
+            testShop.session.unlocked = true
             testShop.saveItem(
                 Item(storeId = testShop.storeId, name = "Rice Bag", openingStock = 20.0, salePrice = 150.0),
             )

@@ -105,7 +105,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 | `util/Pdf.kt` | PDF bill and PDF writer, share/open helpers |
 | `util/Reports.kt` | All reports, PDF and CSV export |
 | `util/Format.kt` | Number, money and date formatting, date ranges |
-| `data/Session.kt` | Who is logged in (owner or staff) and what each role may do |
+| `data/Session.kt` | Who is logged in (owner or staff), one per shop (`ShopData.session`); the role rules are `AccessPolicy` in `:core` |
 | `ui/money/` | Cash & Bank screen, Staff & Roles screen, lock screen with staff PINs and fingerprint |
 | `util/Extras.kt` | Low stock notifications, UPI QR code, Excel/CSV item import |
 | `util/Photos.kt` | Item photos (saved in app storage, resized) |
@@ -158,7 +158,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 - `SyncWireTest` – sync over a real socket: wrong code refused and locked out, right code syncs, zip bomb rejected
 - `RegressionTest` – one test per bug fixed in the code review: bank lines of deleted bills, restoring transfers and challan bills, statement amounts, long names on receipts, bills saved during a sync, duplicate bill numbers across phones, storage-full warning and recovery, sync traffic unreadable and tamper-proof on the Wi-Fi
 - `*RepositoryTest`, `SyncMergerTest`, `ShopJournalTest`, `ShopQueriesTest`, `TotalsTest` – each data class on its own, without the rest of the app (plain JUnit, a few seconds)
-- `ArchitectureTest` – the layering rules: no screen (`ui/`), helper (`util/`) or `BillRules` calls `Session`, `Db` is gone (A8) and no screen holds `ShopData`; screens don't use the storage classes; only repositories / sync / start-up hold the `ShopState.Writer`
+- `ArchitectureTest` – the layering rules: no global `Db` or `Session` object (A8), no screen (`ui/`) or helper (`util/`) calls them and no screen holds `ShopData`; screens don't use the storage classes; only repositories / sync / start-up hold the `ShopState.Writer`
 - `StoreAssetsTest` – makes the Play Store screenshots/icon (only with `STORE_ASSETS=1`)
 
 UI conventions: every colour is a named token in `ui/components/Theme.kt`; money on cards uses `AmountText` (shrinks instead of wrapping); counted phrases use `tn()` for correct singular/plural; screens are capped at 720 dp wide on tablets (`ReadableWidth`).

@@ -18,7 +18,7 @@ class RulesAndRolesTest {
     private lateinit var ravi: Party
 
     @Before fun reset() {
-        Session.user = null
+        testShop.session.user = null
         testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
         testShop.updateSettings { Settings(businessName = "Test Shop", currentStoreId = testShop.storeId) }
         rice =
@@ -35,7 +35,7 @@ class RulesAndRolesTest {
     }
 
     @After fun owner() {
-        Session.user = null
+        testShop.session.user = null
     }
 
     private fun line(i: Item, q: Double, price: Double = i.salePrice, serials: String = "", batch: String = "") =
@@ -47,11 +47,11 @@ class RulesAndRolesTest {
         partyId = party?.id,
         lines = listOf(line(rice, q)),
         paid = Paise.of(paid),
-        createdBy = Session.name,
+        createdBy = testShop.session.name,
     )
 
     private fun login(role: Role, name: String = "Staff") {
-        Session.user = Staff(name = name, role = role)
+        testShop.session.user = Staff(name = name, role = role)
     }
 
     // ---------- roles are enforced where the data changes ----------
@@ -113,7 +113,7 @@ class RulesAndRolesTest {
         assertNull(testShop.produce(rice.copy(bom = listOf(BomLine(rice.id, 1.0))), 1.0))
         assertEquals(0, testShop.copyItems(listOf(rice.id), "elsewhere"))
 
-        Session.user = null
+        testShop.session.user = null
         assertEquals("nothing changed", before, testShop.toJson().toString())
     }
 
@@ -155,7 +155,7 @@ class RulesAndRolesTest {
         assertEquals(0, testShop.copyItems(listOf(rice.id), "elsewhere"))
         assertEquals(before + 6, testShop.lastRefusal!!.seq)
 
-        Session.user = null
+        testShop.session.user = null
         // Refusals that are not about roles also say why.
         assertTrue((testShop.deleteStore(testShop.storeId) as SaveResult.Denied).reason.contains("last store"))
         assertTrue((testShop.deleteAccount(CASH_ACCOUNT) as SaveResult.Denied).reason.contains("Cash"))
@@ -266,9 +266,18 @@ class RulesAndRolesTest {
         login(Role.SALES)
         assertTrue(
             "staff can't wave a credit limit through",
-            stop(BillRules.check(testShop.queries, testShop.settings, big, null, null)).contains("owner"),
+            stop(
+                BillRules.check(
+                    testShop.queries,
+                    testShop.settings,
+                    big,
+                    null,
+                    null,
+                    isOwner = testShop.session.isOwner,
+                ),
+            ).contains("owner"),
         )
-        Session.user = null
+        testShop.session.user = null
         // Editing a bill only counts the extra it adds, not what it already added.
         testShop.saveEntry(sale(q = 6.0, party = ravi, paid = 0.0)) // 90 due
         val saved = testShop.entries.single()

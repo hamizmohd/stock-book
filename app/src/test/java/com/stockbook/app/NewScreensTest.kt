@@ -44,8 +44,8 @@ class NewScreensTest {
                     composition = true,
                 )
             }
-            Session.user = null
-            Session.unlocked = true
+            testShop.session.user = null
+            testShop.session.unlocked = true
             rice =
                 Item(
                     storeId = testShop.storeId,

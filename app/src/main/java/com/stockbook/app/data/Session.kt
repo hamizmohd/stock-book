@@ -8,8 +8,9 @@ import com.stockbook.app.data.rules.AccessPolicy
 /**
  * Who is using the app right now. With no PIN and no staff, everyone is the owner.
  * Staff log in with their own PIN on the lock screen; permissions follow their role.
+ * One per shop ([ShopData.session]); the app container hands it out. It was a global object until A8.
  */
-object Session {
+class Session {
     var user by mutableStateOf<Staff?>(null)
 
     /** Kept here (not in saved UI state) so a restarted app always asks for the PIN again. */

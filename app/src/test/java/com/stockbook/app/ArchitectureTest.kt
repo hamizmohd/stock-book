@@ -87,13 +87,13 @@ class ArchitectureTest {
         )
     }
 
-    /** A8: the global Db object is gone; the shop's data is an object the app container owns. */
+    /** A8: the global Db and Session objects are gone; the app container owns the shop's data and who is logged in. */
     @Test fun theDbFacadeIsGone() {
         assertTrue("data/Db.kt is back", !File(src, "data/Db.kt").exists())
         assertEquals(
-            "no global Db object",
+            "no global Db or Session object",
             emptyList<String>(),
-            offenders(kotlinFiles(src), Regex("\\bobject\\s+Db\\b")),
+            offenders(kotlinFiles(src), Regex("\\bobject\\s+(Db|Session)\\b")),
         )
     }
 

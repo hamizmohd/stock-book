@@ -34,8 +34,8 @@ class MoreFlowsTest {
             testShop.updateSettings {
                 it.copy(businessName = "Test Shop", state = "Madhya Pradesh", upi = "shop@upi", pin = "")
             }
-            Session.user = null
-            Session.unlocked = true
+            testShop.session.user = null
+            testShop.session.unlocked = true
             rice =
                 Item(
                     storeId = testShop.storeId,

@@ -331,6 +331,7 @@ fun EntryEditScreen(
                 source,
                 typedDiscount = num(discount),
                 creditAgreed = creditOk,
+                isOwner = vm.isOwner,
             )
         ) {
             is BillRules.Result.Stop -> toast(ctx, r.message)

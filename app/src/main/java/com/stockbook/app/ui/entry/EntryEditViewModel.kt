@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Item
+import com.stockbook.app.data.Role
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.repo.BankRepository
 import com.stockbook.app.data.repo.EntryRepository
@@ -22,6 +23,9 @@ class EntryEditViewModel(
 ) : ViewModel() {
     /** The name stored as "made by" on a new bill ("" for the owner). */
     val userName: String get() = policy().userName
+
+    /** The owner is using the app (only the owner may go over a party's credit limit). */
+    val isOwner: Boolean get() = policy().role == Role.OWNER
 
     fun nextNumber(type: EntryType): Int = entries.nextNumber(type)
 

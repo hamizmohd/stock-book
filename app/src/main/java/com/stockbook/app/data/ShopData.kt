@@ -55,8 +55,10 @@ import java.io.File
  * One per app, made and owned by the app container ([AppContainer.data]); it was the global object Db until A8.
  * Screens never hold it: they get ShopQueries, repositories and the sync / backup hosts from the container.
  */
-class ShopData :
-    SyncHost,
+class ShopData(
+    /** Who is logged in (the owner when nobody is). */
+    val session: Session = Session(),
+) : SyncHost,
     BackupHost {
     /** Where the data is kept (files on the phone; memory in some tests). Set when the data is opened. */
     private var storage: ShopStorage? = null
@@ -166,7 +168,7 @@ class ShopData :
     val entriesRepo by lazy {
         EntryRepository(
             w,
-            policy = { Session.policy },
+            policy = { session.policy },
             refuse = ::refuse,
             deny = { denied(it) },
             audit = auditRepo,
@@ -186,9 +188,9 @@ class ShopData :
     val auditRepo by lazy {
         AuditRepository(
             w,
-            policy = { Session.policy },
+            policy = { session.policy },
             refuse = ::refuse,
-            userName = { Session.user?.name ?: "Owner" },
+            userName = { session.user?.name ?: "Owner" },
             nextNumber = ::nextNumber,
             save = ::save,
         )
@@ -198,7 +200,7 @@ class ShopData :
     val storesRepo by lazy {
         StoreRepository(
             w,
-            policy = { Session.policy },
+            policy = { session.policy },
             refuse = ::refuse,
             deny = { denied(it) },
             afterDelete = {
@@ -210,13 +212,13 @@ class ShopData :
     }
 
     /** Bank statement lines and matching them to bills. */
-    val bankRepo by lazy { BankRepository(w, policy = { Session.policy }, refuse = ::refuse, save = ::save) }
+    val bankRepo by lazy { BankRepository(w, policy = { session.policy }, refuse = ::refuse, save = ::save) }
 
     /** Customers, suppliers and their price lists. */
     val partiesRepo by lazy {
         PartyRepository(
             w,
-            policy = { Session.policy },
+            policy = { session.policy },
             refuse = ::refuse,
             logDeleted = { e, summary -> logAudit("delete", e, summary, e) },
             afterEntriesRemoved = ::unlinkOrphanBankLines,
@@ -228,7 +230,7 @@ class ShopData :
     val accountsRepo by lazy {
         AccountRepository(
             w,
-            policy = { Session.policy },
+            policy = { session.policy },
             refuse = ::refuse,
             deny = { denied(it) },
             save = ::save,
@@ -236,13 +238,13 @@ class ShopData :
     }
 
     /** Staff members and their PINs (owner only). */
-    val staffRepo by lazy { StaffRepository(w, policy = { Session.policy }, refuse = ::refuse, save = ::save) }
+    val staffRepo by lazy { StaffRepository(w, policy = { session.policy }, refuse = ::refuse, save = ::save) }
 
     /** Saving and deleting items. */
     val itemsRepo by lazy {
         ItemRepository(
             w,
-            policy = { Session.policy },
+            policy = { session.policy },
             refuse = ::refuse,
             photo = { File(imagesDir, "$it.jpg") },
             afterLinesRemoved = ::unlinkOrphanBankLines,
@@ -578,8 +580,8 @@ class ShopData :
      */
     private fun refuse(allowed: Boolean, action: String): SaveResult.Denied? {
         if (allowed) return null
-        runCatching { Log.w("StockBook", "Refused for role ${Session.role}: $action") }
-        return denied(t("Your role ({0}) is not allowed to do this. Ask the owner.", Session.role.label))
+        runCatching { Log.w("StockBook", "Refused for role ${session.role}: $action") }
+        return denied(t("Your role ({0}) is not allowed to do this. Ask the owner.", session.role.label))
     }
 
     /** A refusal, kept so the app can show it on screen wherever it happened. [seq] tells two equal refusals apart. */
