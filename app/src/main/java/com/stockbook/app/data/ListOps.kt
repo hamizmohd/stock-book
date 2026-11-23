@@ -2,7 +2,7 @@ package com.stockbook.app.data
 
 import androidx.compose.runtime.snapshots.SnapshotStateList
 
-// Small edits on the shop's snapshot lists, shared by Db and the repositories.
+// Small edits on the shop's snapshot lists, shared by ShopData and the repositories.
 
 /** Replaces the whole list in one go. */
 internal fun <T> SnapshotStateList<T>.replace(v: List<T>) {

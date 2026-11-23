@@ -17,7 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** SettingsViewModel with a plain ShopState and a fake backup host: no Db, no Robolectric. */
+/** SettingsViewModel with a plain ShopState and a fake backup host: no testShop, no Robolectric. */
 class SettingsViewModelTest {
     private val shop = ShopState()
     private var rev = 0

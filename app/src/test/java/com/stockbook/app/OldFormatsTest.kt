@@ -30,21 +30,21 @@ class OldFormatsTest {
 
         val dir = Files.createTempDirectory("v3").toFile()
         listOf("stockbook.json", "stockbook.log").forEach { File(fixtures, it).copyTo(File(dir, it)) }
-        Db.reopen(dir)
+        testShop.reopen(dir)
         assertEquals("data file + journal", expected, summary())
 
-        Db.reopen(Files.createTempDirectory("restore").toFile())
-        Db.restore(File(fixtures, "backup.json").readText())
+        testShop.reopen(Files.createTempDirectory("restore").toFile())
+        testShop.restore(File(fixtures, "backup.json").readText())
         assertEquals("backup", expected, summary())
     }
 
     private fun record() {
         val dir = Files.createTempDirectory("rec").toFile()
-        Db.reopen(dir)
-        Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-        Db.updateSettings { it.copy(businessName = "Old Format Shop", state = "Madhya Pradesh", roundOff = true) }
-        Db.saveAccount(Db.account(BANK_ACCOUNT)!!.copy(openingBalance = Paise.of(10_000.10)))
-        val st = Db.storeId
+        testShop.reopen(dir)
+        testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
+        testShop.updateSettings { it.copy(businessName = "Old Format Shop", state = "Madhya Pradesh", roundOff = true) }
+        testShop.saveAccount(testShop.account(BANK_ACCOUNT)!!.copy(openingBalance = Paise.of(10_000.10)))
+        val st = testShop.storeId
         val items = listOf(
             Item(
                 id = "i1",
@@ -74,7 +74,7 @@ class OldFormatsTest {
                 gst = 12.0,
             ),
         )
-        items.forEach { Db.saveItem(it) }
+        items.forEach { testShop.saveItem(it) }
         val ravi =
             Party(
                 id = "p1",
@@ -91,8 +91,8 @@ class OldFormatsTest {
                 openingBalance = Paise.of(-2500.55),
                 state = "Gujarat",
             )
-        Db.saveParty(ravi)
-        Db.saveParty(asha.copy(createdAt = start))
+        testShop.saveParty(ravi)
+        testShop.saveParty(asha.copy(createdAt = start))
         fun line(i: Item, q: Double, p: Double, disc: Double = 0.0) =
             EntryLine(i.id, i.name, q, p, i.gst, i.unit, discPct = disc, cess = i.cess)
         val bills = listOf(
@@ -144,16 +144,16 @@ class OldFormatsTest {
         )
         bills.forEach { e ->
             val rounds = !e.type.noItems
-            Db.saveEntry(
+            testShop.saveEntry(
                 if (rounds) e.copy(roundOff = Paise.of(Math.round(e.rawTotal.rupees()) - e.rawTotal.rupees())) else e,
             )
         }
-        Db.flush()
+        testShop.flush()
         // The snapshot was written after the restore; the bills above are in the journal.
         check(File(dir, "stockbook.log").readLines().size > 5) { "the journal should hold the later changes" }
         fixtures.mkdirs()
         listOf("stockbook.json", "stockbook.log").forEach { File(dir, it).copyTo(File(fixtures, it), overwrite = true) }
-        File(fixtures, "backup.json").writeText(Db.snapshotMaker()())
+        File(fixtures, "backup.json").writeText(testShop.snapshotMaker()())
         File(fixtures, "expected.txt").writeText(summary())
         println("fixtures recorded in ${fixtures.absolutePath}")
     }
@@ -167,14 +167,16 @@ class OldFormatsTest {
      * so a change in how amounts are stored doesn't count as a difference unless a shown amount moves.
      */
     private fun summary(): String = buildString {
-        val avg = Db.avgCostMap()
-        Db.items.sortedBy { it.id }.forEach {
+        val avg = testShop.avgCostMap()
+        testShop.items.sortedBy { it.id }.forEach {
             val cost = "%.4f".format(java.util.Locale.US, avg[it.id])
-            append("stock ${it.name} ${q(Db.stockOf(it.id))} avg $cost\n")
+            append("stock ${it.name} ${q(testShop.stockOf(it.id))} avg $cost\n")
         }
-        Db.parties.sortedBy { it.id }.forEach { append("party ${it.name} ${m(Db.partyBalance(it))}\n") }
-        Db.accounts.sortedBy { it.id }.forEach { append("account ${it.name} ${m(Db.accountBalance(it))}\n") }
-        Db.entries.sortedBy { it.id }.forEach { e ->
+        testShop.parties.sortedBy { it.id }.forEach { append("party ${it.name} ${m(testShop.partyBalance(it))}\n") }
+        testShop.accounts.sortedBy {
+            it.id
+        }.forEach { append("account ${it.name} ${m(testShop.accountBalance(it))}\n") }
+        testShop.entries.sortedBy { it.id }.forEach { e ->
             append(
                 "${e.id} ${e.type} sub ${m(
                     e.subtotal.rupees(),
@@ -182,6 +184,6 @@ class OldFormatsTest {
             )
             append("total ${m(e.billTotal.rupees())} paid ${m(e.paid.rupees())} due ${m(e.due.rupees())}\n")
         }
-        Books.trialBalance(Db.queries).forEach { append("tb ${it.ledger} (${it.group}) ${m(it.amount)}\n") }
+        Books.trialBalance(testShop.queries).forEach { append("tb ${it.ledger} (${it.group}) ${m(it.amount)}\n") }
     }
 }

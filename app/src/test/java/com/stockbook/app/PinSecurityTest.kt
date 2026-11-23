@@ -11,7 +11,7 @@ import org.junit.Test
 /** PINs are hashed (never in backups as typed) and the lock screen slows down guessing. */
 class PinSecurityTest {
     @Before fun reset() {
-        Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
+        testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
     }
 
     @Test fun pinsAreHashedAndStillWork() {
@@ -65,36 +65,36 @@ class PinSecurityTest {
                     JSONObject().put("id", "s1").put("name", "Ramesh").put("pin", "1111").put("role", "SALES"),
                 ),
             )
-        Db.restore(old.toString())
-        assertTrue(Pins.isHashed(Db.settings.pin))
-        assertTrue(Pins.isHashed(Db.staff.single().pin))
-        assertTrue(Pins.matches("1234", Db.settings.pin))
-        assertTrue(Pins.matches("1111", Db.staff.single().pin))
-        val backup = Db.toJson().toString()
+        testShop.restore(old.toString())
+        assertTrue(Pins.isHashed(testShop.settings.pin))
+        assertTrue(Pins.isHashed(testShop.staff.single().pin))
+        assertTrue(Pins.matches("1234", testShop.settings.pin))
+        assertTrue(Pins.matches("1111", testShop.staff.single().pin))
+        val backup = testShop.toJson().toString()
         assertFalse("owner PIN in backup", backup.contains("\"1234\""))
         assertFalse("staff PIN in backup", backup.contains("\"1111\""))
     }
 
     @Test fun wrongGuessesAreSlowedDown() {
         val t0 = 1_000_000L
-        repeat(4) { Pins.recordFailure(Db.settingsRepo, t0) }
-        assertEquals(0L, Pins.waitMs(Db.settingsRepo, t0)) // 4 wrong: no wait yet
-        Pins.recordFailure(Db.settingsRepo, t0)
-        assertEquals(30_000L, Pins.waitMs(Db.settingsRepo, t0)) // 5th wrong: 30 s
-        repeat(5) { Pins.recordFailure(Db.settingsRepo, t0 + 31_000) }
-        assertEquals(60_000L, Pins.waitMs(Db.settingsRepo, t0 + 31_000)) // 10th wrong: 60 s
-        repeat(40) { Pins.recordFailure(Db.settingsRepo, t0) }
-        assertTrue(Pins.waitMs(Db.settingsRepo, t0) <= 15 * 60_000L) // never more than 15 min
-        Pins.recordSuccess(Db.settingsRepo)
-        assertEquals(0L, Pins.waitMs(Db.settingsRepo, t0))
-        assertEquals(0, Db.settings.pinFails)
+        repeat(4) { Pins.recordFailure(testShop.settingsRepo, t0) }
+        assertEquals(0L, Pins.waitMs(testShop.settingsRepo, t0)) // 4 wrong: no wait yet
+        Pins.recordFailure(testShop.settingsRepo, t0)
+        assertEquals(30_000L, Pins.waitMs(testShop.settingsRepo, t0)) // 5th wrong: 30 s
+        repeat(5) { Pins.recordFailure(testShop.settingsRepo, t0 + 31_000) }
+        assertEquals(60_000L, Pins.waitMs(testShop.settingsRepo, t0 + 31_000)) // 10th wrong: 60 s
+        repeat(40) { Pins.recordFailure(testShop.settingsRepo, t0) }
+        assertTrue(Pins.waitMs(testShop.settingsRepo, t0) <= 15 * 60_000L) // never more than 15 min
+        Pins.recordSuccess(testShop.settingsRepo)
+        assertEquals(0L, Pins.waitMs(testShop.settingsRepo, t0))
+        assertEquals(0, testShop.settings.pinFails)
         // trying all 10,000 PINs now takes days instead of minutes
         var t = 0L
         var fails = 0
-        Db.updateSettings { it.copy(pinFails = 0, pinLockUntil = 0) }
+        testShop.updateSettings { it.copy(pinFails = 0, pinLockUntil = 0) }
         repeat(10_000) {
-            t += Pins.waitMs(Db.settingsRepo, t) + 1_000
-            Pins.recordFailure(Db.settingsRepo, t)
+            t += Pins.waitMs(testShop.settingsRepo, t) + 1_000
+            Pins.recordFailure(testShop.settingsRepo, t)
             fails++
         }
         assertTrue("all PINs in ${t / 3_600_000} h", t > 7 * 24 * 3_600_000L)

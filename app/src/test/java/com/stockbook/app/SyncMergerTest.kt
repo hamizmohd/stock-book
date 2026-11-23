@@ -11,7 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** SyncMerger on its own: a plain ShopState, a fake clock and an in-memory journal. No Db, no Robolectric. */
+/** SyncMerger on its own: a plain ShopState, a fake clock and an in-memory journal. No testShop, no Robolectric. */
 class SyncMergerTest {
     private var wall = 1_000_000L
     private val shop = ShopState()

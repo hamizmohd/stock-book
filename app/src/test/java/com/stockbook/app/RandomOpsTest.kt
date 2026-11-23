@@ -22,8 +22,8 @@ class RandomOpsTest {
         val ctx = "after step $step"
         // stock: opening + every stock movement
         val stock = HashMap<String, Double>()
-        Db.items.forEach { stock[it.id] = it.openingStock }
-        Db.entries.forEach { e ->
+        testShop.items.forEach { stock[it.id] = it.openingStock }
+        testShop.entries.forEach { e ->
             e.lines.forEach { l ->
                 if (l.itemId in
                     stock
@@ -32,21 +32,21 @@ class RandomOpsTest {
                 }
             }
         }
-        Db.items.forEach { near(Db.stockOf(it.id), stock[it.id]!!, "$ctx stock ${it.name}") }
+        testShop.items.forEach { near(testShop.stockOf(it.id), stock[it.id]!!, "$ctx stock ${it.name}") }
         // party balances
-        Db.parties.forEach { p ->
+        testShop.parties.forEach { p ->
             val b =
                 p.openingBalance.rupees() +
-                    Db.entries.filter { it.partyId == p.id }.sumOf {
+                    testShop.entries.filter { it.partyId == p.id }.sumOf {
                         it.type.partySign *
                             (it.billTotal - it.paid).rupees()
                     }
-            near(Db.partyBalance(p), b, "$ctx balance ${p.name}")
+            near(testShop.partyBalance(p), b, "$ctx balance ${p.name}")
         }
         // cash / bank
-        Db.accounts.forEach { a ->
+        testShop.accounts.forEach { a ->
             var b = a.openingBalance.rupees()
-            Db.entries.forEach { e ->
+            testShop.entries.forEach { e ->
                 if (e.type == EntryType.CONTRA) {
                     if (e.accountId == a.id) b -= e.paid.rupees()
                     if (e.toAccountId == a.id) b += e.paid.rupees()
@@ -54,41 +54,47 @@ class RandomOpsTest {
                     b += e.type.cashSign * e.paid.rupees()
                 }
             }
-            near(Db.accountBalance(a), b, "$ctx account ${a.name}")
+            near(testShop.accountBalance(a), b, "$ctx account ${a.name}")
         }
         // nothing is NaN / infinite
-        Db.entries.forEach { e ->
+        testShop.entries.forEach { e ->
             assertTrue("$ctx NaN in ${e.numberStr}", e.billTotal.rupees().isFinite() && e.paid.rupees().isFinite())
         }
         // books: every voucher balances, trial balance is zero, balance sheet tallies, ledgers agree with the app
-        TallyExport.vouchers(Db.queries, Db.entries.toList()).forEach { v ->
+        TallyExport.vouchers(testShop.queries, testShop.entries.toList()).forEach { v ->
             near(v.lines.sumOf { it.amount }, 0.0, "$ctx voucher ${v.number}")
         }
-        val tb = Books.trialBalance(Db.queries)
+        val tb = Books.trialBalance(testShop.queries)
         near(tb.sumOf { it.amount }, 0.0, "$ctx trial balance")
-        val bs = Books.balanceSheet(Db.queries)
+        val bs = Books.balanceSheet(testShop.queries)
         near(bs.totalAssets, bs.totalLiabilities, "$ctx balance sheet")
-        Db.parties.forEach { p ->
-            near(tb.firstOrNull { it.ledger == p.name }?.amount ?: 0.0, Db.partyBalance(p), "$ctx ledger ${p.name}")
+        testShop.parties.forEach { p ->
+            near(
+                tb.firstOrNull {
+                    it.ledger == p.name
+                }?.amount ?: 0.0,
+                testShop.partyBalance(p),
+                "$ctx ledger ${p.name}",
+            )
         }
-        val cash = Db.accounts.filter { it.type == AccountType.CASH }.sumOf { Db.accountBalance(it) }
+        val cash = testShop.accounts.filter { it.type == AccountType.CASH }.sumOf { testShop.accountBalance(it) }
         near(tb.firstOrNull { it.ledger == Books.CASH }?.amount ?: 0.0, cash, "$ctx cash ledger")
-        Db.accounts.filter {
+        testShop.accounts.filter {
             it.type == AccountType.BANK
         }.forEach { a ->
             near(
                 tb.firstOrNull {
                     it.ledger == a.name
                 }?.amount ?: 0.0,
-                Db.accountBalance(a),
+                testShop.accountBalance(a),
                 "$ctx bank ledger ${a.name}",
             )
         }
         // serial numbers in stock never go below zero pieces
-        Db.items.filter { it.trackSerial }.forEach { i ->
+        testShop.items.filter { it.trackSerial }.forEach { i ->
             assertTrue(
                 "$ctx serial count ${i.name}",
-                Db.serialsInStock(i.id).size >= 0,
+                testShop.serialsInStock(i.id).size >= 0,
             )
         }
     }
@@ -96,17 +102,17 @@ class RandomOpsTest {
     private fun canonical(): String {
         fun arr(l: List<JSONObject>) = l.map { it.toString() }.sorted().joinToString("\n")
         return listOf(
-            arr(Db.items.map { it.toJson() }),
-            arr(Db.parties.map { it.toJson() }),
-            arr(Db.entries.map { it.toJson() }),
+            arr(testShop.items.map { it.toJson() }),
+            arr(testShop.parties.map { it.toJson() }),
+            arr(testShop.entries.map { it.toJson() }),
             arr(
-                Db.accounts.map {
+                testShop.accounts.map {
                     it.toJson()
                 },
             ),
-            arr(Db.priceLists.map { it.toJson() }),
-            arr(Db.audits.map { it.toJson() }),
-            Db.settings.toJson().toString(),
+            arr(testShop.priceLists.map { it.toJson() }),
+            arr(testShop.audits.map { it.toJson() }),
+            testShop.settings.toJson().toString(),
         ).joinToString("\n---\n")
     }
 
@@ -117,23 +123,25 @@ class RandomOpsTest {
     private fun runSeed(seed: Int) {
         val r = Random(seed)
         val dir = Files.createTempDirectory("rnd$seed").toFile()
-        Db.reopen(dir)
-        Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-        Db.updateSettings { it.copy(state = "Madhya Pradesh", roundOff = true, loyalty = true) }
-        val godown = Store(name = "Godown").also { Db.saveStore(it) }
-        Db.saveAccount(Db.account(BANK_ACCOUNT)!!.copy(name = "HDFC Bank", openingBalance = Paise.of(50_000.0)))
+        testShop.reopen(dir)
+        testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
+        testShop.updateSettings { it.copy(state = "Madhya Pradesh", roundOff = true, loyalty = true) }
+        val godown = Store(name = "Godown").also { testShop.saveStore(it) }
+        testShop.saveAccount(
+            testShop.account(BANK_ACCOUNT)!!.copy(name = "HDFC Bank", openingBalance = Paise.of(50_000.0)),
+        )
         fun money(max: Int) = (r.nextInt(max * 100) / 100.0)
         val items = (1..12).map { k ->
             Item(
-                storeId = Db.storeId, name = "Item $k", openingStock = r.nextInt(0, 50).toDouble(),
+                storeId = testShop.storeId, name = "Item $k", openingStock = r.nextInt(0, 50).toDouble(),
                 purchasePrice =
                 money(500) + 1,
                 salePrice = money(700) + 2,
                 gst = listOf(0.0, 5.0, 12.0, 18.0, 28.0).random(r), cess = if (k == 3) 12.0 else 0.0, hsn = "1006",
                 trackBatch = k == 4, trackSerial = k == 5,
-            ).also { Db.saveItem(it) }
+            ).also { testShop.saveItem(it) }
         }
-        Db.saveItem(items[11].copy(bom = listOf(BomLine(items[0].id, 2.0), BomLine(items[1].id, 0.5))))
+        testShop.saveItem(items[11].copy(bom = listOf(BomLine(items[0].id, 2.0), BomLine(items[1].id, 0.5))))
         val parties = (1..6).map { k ->
             Party(
                 name = "Party $k",
@@ -141,9 +149,9 @@ class RandomOpsTest {
                 openingBalance = Paise.of(money(5000) - 2500),
                 state = if (k == 3) "Gujarat" else "Madhya Pradesh",
                 creditLimit = Paise.of(if (k == 1) 3000.0 else 0.0),
-            ).also { Db.saveParty(it) }
+            ).also { testShop.saveParty(it) }
         }
-        Db.savePriceList(PriceList(name = "Hotels", prices = mapOf(items[0].id to 99.5)))
+        testShop.savePriceList(PriceList(name = "Hotels", prices = mapOf(items[0].id to 99.5)))
         val types = EntryType.entries.filter { it != EntryType.CHALLAN_BILLED && it != EntryType.TRANSFER_IN }
         var serial = 0
         repeat(1200) { step ->
@@ -155,12 +163,12 @@ class RandomOpsTest {
                         emptyList()
                     } else {
                         (1..r.nextInt(1, 4)).map {
-                            val i = Db.item(items.random(r).id)!!
+                            val i = testShop.item(items.random(r).id)!!
                             val q = if (i.trackSerial) 1.0 else (r.nextInt(1, 400) / 10.0)
                             val sn = if (i.trackSerial && t.stockSign > 0) {
                                 "SN$seed-${++serial}"
                             } else if (i.trackSerial && t.stockSign < 0) {
-                                Db.serialsInStock(i.id).firstOrNull() ?: ""
+                                testShop.serialsInStock(i.id).firstOrNull() ?: ""
                             } else {
                                 ""
                             }
@@ -176,14 +184,17 @@ class RandomOpsTest {
                                 },
                                 cess = i.cess, serials = sn,
                             )
-                        }.filter { !(Db.item(it.itemId)!!.trackSerial && it.serials.isBlank()) }
+                        }.filter { !(testShop.item(it.itemId)!!.trackSerial && it.serials.isBlank()) }
                     }
                     if (!t.noItems && lines.isEmpty()) return@repeat
                     var e = Entry(
-                        type = t, storeId = Db.storeId, partyId = p?.id, lines = lines,
+                        type = t, storeId = testShop.storeId, partyId = p?.id, lines = lines,
                         discount = Paise.of(if (r.nextInt(6) == 0) money(50) else 0.0),
                         charges = Paise.of(if (r.nextInt(6) == 0) money(80) else 0.0),
-                        accountId = if (r.nextBoolean()) CASH_ACCOUNT else BANK_ACCOUNT, igst = Db.isInterState(p),
+                        accountId = if (r.nextBoolean()) CASH_ACCOUNT else BANK_ACCOUNT,
+                        igst = testShop.isInterState(
+                            p,
+                        ),
                         category = if (t.usesCategory) listOf("Rent", "Tea & Food", "Commission").random(r) else "",
                         date = System.currentTimeMillis() - r.nextInt(0, 60) * 86_400_000L,
                         otherStoreId = if (t == EntryType.TRANSFER_OUT) godown.id else null,
@@ -218,14 +229,14 @@ class RandomOpsTest {
                         else -> 0.0
                     }
                     e = e.copy(paid = Paise.of(Math.round(paid * 100) / 100.0))
-                    if (t == EntryType.TRANSFER_OUT) Db.saveTransfer(e) else Db.saveEntry(e)
+                    if (t == EntryType.TRANSFER_OUT) testShop.saveTransfer(e) else testShop.saveEntry(e)
                 }
 
-                11, 12 -> Db.entries.filter { !it.type.isTransfer }.randomOrNull(r)?.let { old ->
+                11, 12 -> testShop.entries.filter { !it.type.isTransfer }.randomOrNull(r)?.let { old ->
                     // edit
                     val ls = old.lines.map {
                         it.copy(
-                            qty = if (Db.item(it.itemId)?.trackSerial == true) it.qty else it.qty + 1,
+                            qty = if (testShop.item(it.itemId)?.trackSerial == true) it.qty else it.qty + 1,
                             price = it.price + 1,
                         )
                     }
@@ -236,18 +247,18 @@ class RandomOpsTest {
                                 x.copy(roundOff = Paise.of(Math.round(x.rawTotal.rupees()) - x.rawTotal.rupees()))
                             }
                     }
-                    Db.saveEntry(e)
+                    testShop.saveEntry(e)
                 }
 
-                13 -> Db.entries.randomOrNull(r)?.let { Db.deleteEntry(it.id) }
+                13 -> testShop.entries.randomOrNull(r)?.let { testShop.deleteEntry(it.id) }
 
-                14 -> Db.recycleBin().randomOrNull(r)?.let { Db.restoreDeleted(it) }
+                14 -> testShop.recycleBin().randomOrNull(r)?.let { testShop.restoreDeleted(it) }
 
-                15 -> Db.produce(Db.item(items[11].id)!!, r.nextInt(1, 5).toDouble())
+                15 -> testShop.produce(testShop.item(items[11].id)!!, r.nextInt(1, 5).toDouble())
 
-                16 -> Db.entries.filter { it.type == EntryType.DELIVERY_CHALLAN }.randomOrNull(r)?.let { ch ->
+                16 -> testShop.entries.filter { it.type == EntryType.DELIVERY_CHALLAN }.randomOrNull(r)?.let { ch ->
                     // bill a challan
-                    Db.saveEntry(
+                    testShop.saveEntry(
                         Entry(
                             type = EntryType.SALE,
                             storeId = ch.storeId,
@@ -260,8 +271,8 @@ class RandomOpsTest {
                 }
 
                 17 -> parties.random(r).let { p ->
-                    Db.party(p.id)?.let {
-                        Db.saveParty(
+                    testShop.party(p.id)?.let {
+                        testShop.saveParty(
                             it.copy(
                                 phone =
                                 "9" + r.nextInt(100000000, 999999999),
@@ -271,22 +282,22 @@ class RandomOpsTest {
                 }
 
                 18 -> {
-                    Db.flush()
+                    testShop.flush()
                     val before = canonical()
-                    Db.reopen(dir)
+                    testShop.reopen(dir)
                     assertEquals("seed $seed step $step: data after restart", before, canonical())
                 }
 
                 else -> items.random(r).let { i ->
-                    Db.item(i.id)?.let { Db.saveItem(it.copy(salePrice = it.salePrice + 1)) }
+                    testShop.item(i.id)?.let { testShop.saveItem(it.copy(salePrice = it.salePrice + 1)) }
                 }
             }
             if (step % 100 == 99) checkInvariants(step)
         }
         checkInvariants(1200)
-        Db.flush()
+        testShop.flush()
         val before = canonical()
-        Db.reopen(dir)
+        testShop.reopen(dir)
         assertEquals("seed $seed: final restart", before, canonical())
     }
 }

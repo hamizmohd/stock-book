@@ -4,7 +4,7 @@ import com.stockbook.app.data.sync.HybridClock
 import org.junit.Assert.*
 import org.junit.Test
 
-/** The hybrid clock on its own, with a fake wall clock: no Db, no files. */
+/** The hybrid clock on its own, with a fake wall clock: no testShop, no files. */
 class HybridClockTest {
     private var wall = 1_000_000L
     private val clock = HybridClock { wall }

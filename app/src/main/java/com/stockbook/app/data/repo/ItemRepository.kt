@@ -13,8 +13,8 @@ import java.io.File
 /**
  * Items and their categories: saving, deleting and copying them between stores, with what that changes in bills.
  *
- * [refuse] turns a check that failed into the on-screen refusal (Db.refuse); [photo] is the item's photo file;
- * [afterLinesRemoved] tidies bank lines whose bill disappeared; [save] writes what changed (Db's save for now).
+ * [refuse] turns a check that failed into the on-screen refusal (ShopData.refuse); [photo] is the item's photo file;
+ * [afterLinesRemoved] tidies bank lines whose bill disappeared; [save] writes what changed (ShopData's save).
  */
 class ItemRepository(
     private val state: ShopState.Writer,

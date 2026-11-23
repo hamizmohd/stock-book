@@ -30,7 +30,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Cash & Bank, Staff and lock screen ViewModels with a plain ShopState: no Db, no Robolectric. */
+/** Cash & Bank, Staff and lock screen ViewModels with a plain ShopState: no testShop, no Robolectric. */
 class MoneyViewModelsTest {
     private val now = System.currentTimeMillis()
     private val shop = ShopState()

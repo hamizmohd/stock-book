@@ -2,7 +2,6 @@ package com.stockbook.app
 
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
-import com.stockbook.app.data.Db
 import com.stockbook.app.data.Item
 import com.stockbook.app.data.storage.MemoryShopStorage
 import org.junit.Assert.assertEquals
@@ -21,30 +20,30 @@ class AppContainerTest {
     @Test fun theAppHasOneContainerWithTheShopsObjects() {
         val c = app.container
         assertSame("same container from any context", c, app.applicationContext.container)
-        assertSame(Db.queries, c.shop)
-        assertSame(Db.itemsRepo, c.items)
-        assertSame(Db.entriesRepo, c.entries)
-        assertSame(Db, c.sync)
-        assertSame(Db, c.backup)
+        assertSame(testShop.queries, c.shop)
+        assertSame(testShop.itemsRepo, c.items)
+        assertSame(testShop.entriesRepo, c.entries)
+        assertSame(testShop, c.sync)
+        assertSame(testShop, c.backup)
     }
 
     @Test fun startingToLoadAgainKeepsTheDataInMemory() {
         // A shop saved earlier and opened again, as after an app restart.
         val storage = MemoryShopStorage()
-        Db.init(storage)
-        Db.saveItem(Item(storeId = Db.storeId, name = "Soap"))
-        Db.flush()
-        Db.reopen(
+        testShop.init(storage)
+        testShop.saveItem(Item(storeId = testShop.storeId, name = "Soap"))
+        testShop.flush()
+        testShop.reopen(
             MemoryShopStorage().apply {
                 snapshot = storage.snapshot
                 journal.append(storage.journal)
             },
         )
-        assertTrue(Db.ready)
-        assertEquals(listOf("Soap"), Db.items.map { it.name })
+        assertTrue(testShop.ready)
+        assertEquals(listOf("Soap"), testShop.items.map { it.name })
         // Starting to load again once the data is in memory changes nothing.
         app.container.startLoading()
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(listOf("Soap"), Db.items.map { it.name })
+        assertEquals(listOf("Soap"), testShop.items.map { it.name })
     }
 }

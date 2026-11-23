@@ -23,7 +23,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** The Tools screens' ViewModels (labels, price lists, activity) with a plain ShopState: no Db, no Robolectric. */
+/** The Tools screens' ViewModels (labels, price lists, activity) with a plain ShopState: no testShop, no Robolectric. */
 class ToolsViewModelsTest {
     private val shop = ShopState()
     private val w = shop.writer().apply {

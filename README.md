@@ -49,11 +49,13 @@ The first build downloads Gradle and libraries, so it needs internet and takes a
 
 ```mermaid
 flowchart TD
-    UI["Screens (ui/)<br/>Jetpack Compose"] -->|"read lists, totals"| DB
-    UI -->|"save / delete → SaveResult"| DB
+    UI["Screens (ui/)<br/>Jetpack Compose + ViewModels"] -->|"read: ShopQueries"| APP
+    UI -->|"save / delete → SaveResult"| APP
     UI --> RULES["BillRules<br/>may this bill be saved?"]
-    DB["Db facade (data/Db.kt)<br/>bills, activity log, sync merge, cached totals"]
-    DB --> REPO["Repositories (data/repo/)<br/>settings, items, parties, accounts, staff"]
+    APP["AppContainer (data/AppContainer.kt)<br/>hands out queries, repositories, sync, backups"] --> DB
+    APP --> REPO
+    DB["ShopData (data/ShopData.kt)<br/>start-up, journal, sync merge, cached totals"]
+    DB --> REPO["Repositories (data/repo/)<br/>bills, items, parties, accounts, staff, settings"]
     REPO --> STATE["ShopState<br/>records in snapshot state"]
     REPO --> POLICY["AccessPolicy<br/>who may do what"]
     DB --> TOTALS["Totals (data/ledger/)<br/>stock, balances, points"]
@@ -65,7 +67,7 @@ flowchart TD
 ```
 
 - **One source of truth.** Immutable records in observable lists (`ShopState`), so screens redraw when data changes.
-  Screens still reach them through `Db`, which hands saves and deletes to repositories; they return `SaveResult`
+  Screens get them from the app container through their ViewModels; saves and deletes go to repositories and return `SaveResult`
   (`Ok` or `Denied(reason)`). The layers, the dependency rule and where new code goes:
   [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); why: [docs/adr/](docs/adr/).
 - **Storage.** A snapshot plus an append-only journal; a save writes only what changed. See
@@ -84,7 +86,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 | `app/src/main/AndroidManifest.xml` | Permissions, activities, file sharing |
 | `data/Models.kt` | Store, Category, Item, Party, Entry, Settings. `EntryType` holds the rules: which entries add or remove stock and how they change party balance |
 | `data/BillRules.kt` | The checks a bill must pass before it is saved (amounts, party, serials, credit limit, batches, stock), separate from the bill screen |
-| `data/Db.kt` | The facade everything still calls: bills, activity log & recycle bin, loyalty, serial numbers, production, reorder, sync merge, cached totals, and the journal writer (what changed since the last save) |
+| `data/ShopData.kt` | The shop's data, one per app (the app container owns it): start-up, the journal writer (what changed since the last save), sync merge and backups; tests share one (`testShop`) |
 | `data/ShopState.kt`, `data/repo/` | The record lists and settings; repositories that save and delete settings, items, categories, parties, price lists, accounts, staff and bank statement lines |
 | `data/rules/AccessPolicy.kt`, `data/ledger/Totals.kt`, `data/sync/HybridClock.kt`, `data/Paise.kt` | Pure Kotlin: role rules, running totals, the sync clock, exact money |
 | `data/storage/` | Reading and writing the data files: plain, encrypted (while a backup password is set), or in memory for tests |
@@ -155,7 +157,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 - `SyncWireTest` – sync over a real socket: wrong code refused and locked out, right code syncs, zip bomb rejected
 - `RegressionTest` – one test per bug fixed in the code review: bank lines of deleted bills, restoring transfers and challan bills, statement amounts, long names on receipts, bills saved during a sync, duplicate bill numbers across phones, storage-full warning and recovery, sync traffic unreadable and tamper-proof on the Wi-Fi
 - `*RepositoryTest`, `SyncMergerTest`, `ShopJournalTest`, `ShopQueriesTest`, `TotalsTest` – each data class on its own, without the rest of the app (plain JUnit, a few seconds)
-- `ArchitectureTest` – the layering rules: no screen (`ui/`), helper (`util/`) or `BillRules` calls `Db` or `Session`; screens don't use the storage classes; only repositories / sync / start-up hold the `ShopState.Writer`
+- `ArchitectureTest` – the layering rules: no screen (`ui/`), helper (`util/`) or `BillRules` calls `Session`, `Db` is gone (A8) and no screen holds `ShopData`; screens don't use the storage classes; only repositories / sync / start-up hold the `ShopState.Writer`
 - `StoreAssetsTest` – makes the Play Store screenshots/icon (only with `STORE_ASSETS=1`)
 
 UI conventions: every colour is a named token in `ui/components/Theme.kt`; money on cards uses `AmountText` (shrinks instead of wrapping); counted phrases use `tn()` for correct singular/plural; screens are capped at 720 dp wide on tablets (`ReadableWidth`).

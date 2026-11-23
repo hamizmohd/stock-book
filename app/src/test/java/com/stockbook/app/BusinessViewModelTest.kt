@@ -19,7 +19,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** BusinessViewModel and StoresViewModel with a plain ShopState: no Db, no Robolectric. */
+/** BusinessViewModel and StoresViewModel with a plain ShopState: no testShop, no Robolectric. */
 class BusinessViewModelTest {
     private val shop = ShopState()
     private val w = shop.writer().apply {

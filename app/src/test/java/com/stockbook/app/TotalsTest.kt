@@ -5,7 +5,7 @@ import com.stockbook.app.data.ledger.Totals
 import org.junit.Assert.*
 import org.junit.Test
 
-/** The running totals as pure functions over small hand-made lists: no Db, no files. */
+/** The running totals as pure functions over small hand-made lists: no testShop, no files. */
 class TotalsTest {
     private val rice = Item(id = "rice", name = "Rice", openingStock = 10.0, purchasePrice = 40.0, unit = "KG")
     private val phone = Item(id = "phone", name = "Phone", trackSerial = true)

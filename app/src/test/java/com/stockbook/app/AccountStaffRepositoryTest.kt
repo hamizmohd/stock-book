@@ -9,7 +9,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
 
-/** Account, staff and category rules on their own: a plain ShopState and a fixed role, no Db and no files. */
+/** Account, staff and category rules on their own: a plain ShopState and a fixed role, no testShop and no files. */
 class AccountStaffRepositoryTest {
     private val shop = ShopState()
     private val state = shop.writer()

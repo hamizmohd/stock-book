@@ -39,7 +39,4 @@ object Session {
     val canSeeCost: Boolean get() = policy.canSeeCost
     val canSeeMoney: Boolean get() = policy.canSeeMoney
     val canSettings: Boolean get() = policy.canSettings
-
-    /** The app needs the lock screen when the owner set a PIN or any staff exist. */
-    val lockEnabled: Boolean get() = Db.settings.pin.isNotEmpty() || Db.staff.isNotEmpty()
 }

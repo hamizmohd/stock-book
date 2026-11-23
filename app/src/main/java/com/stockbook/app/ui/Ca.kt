@@ -21,7 +21,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.container
-import com.stockbook.app.data.Db
 import com.stockbook.app.util.*
 import java.io.File
 

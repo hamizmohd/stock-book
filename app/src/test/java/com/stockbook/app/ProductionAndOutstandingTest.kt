@@ -10,7 +10,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
 
-/** Production, outstanding bills and copying items, each on plain lists without Db. */
+/** Production, outstanding bills and copying items, each on plain lists without testShop. */
 class ProductionAndOutstandingTest {
     private val shop = ShopState()
     private val state = shop.writer()

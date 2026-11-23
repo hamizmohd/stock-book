@@ -13,7 +13,7 @@ data class Batch(val name: String, val expiry: Long, val qty: Double)
 
 /**
  * The shop's running totals worked out from plain lists: stock, batches, serial numbers, average cost, party and
- * account balances, loyalty points. No state and no Android: Db caches each result until the data changes.
+ * account balances, loyalty points. No state and no Android: ShopData caches each result until the data changes.
  */
 object Totals {
     /** Current stock for every item (primary units): opening stock plus every stock movement. */

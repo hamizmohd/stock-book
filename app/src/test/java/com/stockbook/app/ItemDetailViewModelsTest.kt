@@ -25,7 +25,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** The item page, Categories and Copy Items ViewModels with a plain ShopState: no Db, no Robolectric. */
+/** The item page, Categories and Copy Items ViewModels with a plain ShopState: no testShop, no Robolectric. */
 class ItemDetailViewModelsTest {
     private val shop = ShopState()
     private var rev = 0

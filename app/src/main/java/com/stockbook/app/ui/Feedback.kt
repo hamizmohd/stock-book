@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.core.net.toUri
 import com.stockbook.app.container
-import com.stockbook.app.data.Db
 import com.stockbook.app.util.t
 import java.io.File
 import java.io.PrintWriter

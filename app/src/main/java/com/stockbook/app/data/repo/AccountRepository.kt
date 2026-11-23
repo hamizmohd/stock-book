@@ -12,7 +12,7 @@ import com.stockbook.app.util.t
 
 /**
  * Cash and bank accounts. [refuse] turns a failed role check into the on-screen refusal; [deny] shows any other
- * refusal; [save] writes what changed (Db's for now).
+ * refusal; [save] writes what changed (ShopData's).
  */
 class AccountRepository(
     private val state: ShopState.Writer,

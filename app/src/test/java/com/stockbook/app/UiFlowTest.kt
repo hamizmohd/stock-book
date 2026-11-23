@@ -32,15 +32,15 @@ class UiFlowTest {
 
     @Before fun seed() {
         rule.runOnUiThread {
-            Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-            Db.updateSettings {
+            testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
+            testShop.updateSettings {
                 it.copy(businessName = "Test Shop", state = "Madhya Pradesh", upi = "shop@upi", pin = "")
             }
             Session.user = null
             Session.unlocked = true
             rice =
                 Item(
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     name = "Rice Bag",
                     openingStock = 20.0,
                     purchasePrice = 100.0,
@@ -50,7 +50,7 @@ class UiFlowTest {
                 )
             med =
                 Item(
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     name = "Paracetamol",
                     openingStock = 10.0,
                     purchasePrice = 1.0,
@@ -59,8 +59,8 @@ class UiFlowTest {
                     openingBatch = "A1",
                     openingExpiry = now + 10 * 86_400_000L,
                 )
-            Db.saveItem(rice)
-            Db.saveItem(med)
+            testShop.saveItem(rice)
+            testShop.saveItem(med)
             ravi =
                 Party(
                     name = "Ravi Kirana",
@@ -69,18 +69,18 @@ class UiFlowTest {
                     creditDays = 15,
                     wholesale = true,
                 )
-            Db.saveParty(ravi)
-            Db.saveEntry(
+            testShop.saveParty(ravi)
+            testShop.saveEntry(
                 Entry(
                     type = EntryType.SALE,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     partyId = ravi.id,
                     lines = listOf(EntryLine(rice.id, rice.name, 2.0, 140.0, 5.0, "PCS")),
                     paid = Paise.of(100.0),
                     dueDate = now + 15 * 86_400_000L,
                 ),
             )
-            Db.saveStore(Store(name = "Godown 2"))
+            testShop.saveStore(Store(name = "Godown 2"))
         }
         rule.waitForIdle()
     }
@@ -166,11 +166,11 @@ class UiFlowTest {
         click("Save & View Bill")
         see("BILL OF SUPPLY")
         see("Batch A1", substring = true)
-        assertEquals(9.0, Db.stockOf(med.id), 1e-9)
+        assertEquals(9.0, testShop.stockOf(med.id), 1e-9)
     }
 
     @Test fun quickSaleAndBackAsksBeforeLosingTheBill() {
-        val salesBefore = Db.entries.count { it.type == EntryType.SALE }
+        val salesBefore = testShop.entries.count { it.type == EntryType.SALE }
         tab("Entries")
         click("New Entry")
         click("Sale", last = true)
@@ -182,7 +182,7 @@ class UiFlowTest {
         click("Cancel")
         assertTrue("still on the bill", exists("Save"))
         click("Save")
-        assertEquals("one new sale", salesBefore + 1, Db.entries.count { it.type == EntryType.SALE })
+        assertEquals("one new sale", salesBefore + 1, testShop.entries.count { it.type == EntryType.SALE })
     }
 
     @Test fun newItemFormIsShortAndAsksBeforeLosingTypedText() {
@@ -195,7 +195,7 @@ class UiFlowTest {
         back()
         assertTrue("Back asks first", exists("Discard changes?"))
         click("Discard")
-        assertFalse(Db.items.any { it.name == "Sugar" })
+        assertFalse(testShop.items.any { it.name == "Sugar" })
     }
 
     @Test fun settingsSearchShowsOnlyMatchingRows() {
@@ -231,7 +231,7 @@ class UiFlowTest {
         click("Save")
         assertEquals(
             1,
-            Db.entries.count {
+            testShop.entries.count {
                 it.type == EntryType.EXPENSE && it.category == "Rent" &&
                     it.paid == Paise.of(250.0)
             },
@@ -240,12 +240,12 @@ class UiFlowTest {
     }
 
     @Test fun billViewForExistingSaleAndConvertChallan() {
-        val sale = Db.entries.first()
+        val sale = testShop.entries.first()
         rule.runOnUiThread {
-            Db.saveEntry(
+            testShop.saveEntry(
                 Entry(
                     type = EntryType.DELIVERY_CHALLAN,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     partyId = ravi.id,
                     lines = listOf(EntryLine(rice.id, rice.name, 3.0, 140.0, 5.0, "PCS")),
                 ),
@@ -260,8 +260,13 @@ class UiFlowTest {
         click("DC-1 · ", substring = true)
         click("Make Sale Bill from Challan")
         click("Save")
-        assertEquals(EntryType.CHALLAN_BILLED, Db.entries.first { it.number == 1 && it.type.prefix == "DC-" }.type)
-        assertEquals(20.0 - 2 - 3, Db.stockOf(rice.id), 1e-9)
+        assertEquals(
+            EntryType.CHALLAN_BILLED,
+            testShop.entries.first {
+                it.number == 1 && it.type.prefix == "DC-"
+            }.type,
+        )
+        assertEquals(20.0 - 2 - 3, testShop.stockOf(rice.id), 1e-9)
     }
 
     @Test fun settingsScreensAndReportsOpen() {
@@ -309,8 +314,8 @@ class UiFlowTest {
 
     @Test fun staffLoginRestrictsScreens() {
         rule.runOnUiThread {
-            Db.updateSettings { it.copy(pin = "1234") }
-            Db.saveStaff(Staff(name = "Ramesh", pin = "1111", role = Role.SALES))
+            testShop.updateSettings { it.copy(pin = "1234") }
+            testShop.saveStaff(Staff(name = "Ramesh", pin = "1111", role = Role.SALES))
             Session.lock()
         }
         rule.waitForIdle()

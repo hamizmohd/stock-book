@@ -30,15 +30,15 @@ class MoreFlowsTest {
 
     @Before fun seed() {
         rule.runOnUiThread {
-            Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-            Db.updateSettings {
+            testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
+            testShop.updateSettings {
                 it.copy(businessName = "Test Shop", state = "Madhya Pradesh", upi = "shop@upi", pin = "")
             }
             Session.user = null
             Session.unlocked = true
             rice =
                 Item(
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     name = "Rice Bag",
                     openingStock = 20.0,
                     purchasePrice = 100.0,
@@ -46,7 +46,7 @@ class MoreFlowsTest {
                     gst = 5.0,
                     hsn = "1006",
                 )
-            Db.saveItem(rice)
+            testShop.saveItem(rice)
             ravi =
                 Party(
                     name = "Ravi Kirana",
@@ -55,8 +55,8 @@ class MoreFlowsTest {
                     gstin = "24ABCDE1234F1Z5",
                     creditDays = 10,
                 )
-            Db.saveParty(ravi)
-            Db.saveStore(Store(name = "Godown 2"))
+            testShop.saveParty(ravi)
+            testShop.saveStore(Store(name = "Godown 2"))
         }
         rule.waitForIdle()
     }
@@ -101,10 +101,10 @@ class MoreFlowsTest {
 
     @Test fun paymentInFromPartyPageReducesBalance() {
         rule.runOnUiThread {
-            Db.saveEntry(
+            testShop.saveEntry(
                 Entry(
                     type = EntryType.SALE,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     partyId = ravi.id,
                     lines = listOf(EntryLine(rice.id, rice.name, 2.0, 150.0, 5.0, "PCS")),
                     igst = true,
@@ -117,7 +117,7 @@ class MoreFlowsTest {
         click("Payment In", last = true)
         type("Amount received *", "100")
         click("Save")
-        assertEquals(315.0 - 100.0, Db.partyBalance(Db.party(ravi.id)!!), 1e-9)
+        assertEquals(315.0 - 100.0, testShop.partyBalance(testShop.party(ravi.id)!!), 1e-9)
     }
 
     @Test fun doubleTapOnSaveMakesOneEntry() {
@@ -137,7 +137,7 @@ class MoreFlowsTest {
             save.config[SemanticsActions.OnClick].action!!.invoke()
         }
         rule.waitForIdle()
-        assertEquals(1, Db.entries.count { it.type == EntryType.EXPENSE })
+        assertEquals(1, testShop.entries.count { it.type == EntryType.EXPENSE })
     }
 
     @Test fun cashToBankTransfer() {
@@ -146,8 +146,8 @@ class MoreFlowsTest {
         click("Cash / Bank Transfer", last = true)
         type("Amount to move *", "500")
         click("Save")
-        assertEquals(-500.0, Db.accountBalance(Db.account(CASH_ACCOUNT)!!), 1e-9)
-        assertEquals(500.0, Db.accountBalance(Db.account(BANK_ACCOUNT)!!), 1e-9)
+        assertEquals(-500.0, testShop.accountBalance(testShop.account(CASH_ACCOUNT)!!), 1e-9)
+        assertEquals(500.0, testShop.accountBalance(testShop.account(BANK_ACCOUNT)!!), 1e-9)
     }
 
     @Test fun stockTransferToGodown() {
@@ -157,17 +157,17 @@ class MoreFlowsTest {
         click("Transfer to Store", last = true)
         type("Qty", "4")
         click("Save")
-        assertEquals(16.0, Db.stockOf(rice.id), 1e-9)
-        val g = Db.stores.first { it.name == "Godown 2" }
-        assertEquals(4.0, Db.stockOf(Db.items.first { it.storeId == g.id }.id), 1e-9)
+        assertEquals(16.0, testShop.stockOf(rice.id), 1e-9)
+        val g = testShop.stores.first { it.name == "Godown 2" }
+        assertEquals(4.0, testShop.stockOf(testShop.items.first { it.storeId == g.id }.id), 1e-9)
     }
 
     @Test fun bankReconciliationEndToEnd() {
         rule.runOnUiThread {
-            Db.saveEntry(
+            testShop.saveEntry(
                 Entry(
                     type = EntryType.PAYMENT_IN,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     partyId = ravi.id,
                     paid = Paise.of(5000.0),
                     accountId = BANK_ACCOUNT,
@@ -175,7 +175,7 @@ class MoreFlowsTest {
                     now - day,
                 ),
             )
-            Db.addBankLines(
+            testShop.addBankLines(
                 listOf(
                     BankLine(
                         accountId = BANK_ACCOUNT,
@@ -191,7 +191,7 @@ class MoreFlowsTest {
                     ),
                 ),
             )
-            BankImport.autoMatch(Db.queries, Db.bankRepo, BANK_ACCOUNT)
+            BankImport.autoMatch(testShop.queries, testShop.bankRepo, BANK_ACCOUNT)
         }
         tab("Settings")
         click("Cash & Bank")
@@ -204,9 +204,9 @@ class MoreFlowsTest {
         see("New Expense")
         click("Bank Charges")
         click("Save")
-        assertEquals(2, Db.bankLines.count { it.matched })
-        assertEquals(17.70, Db.entries.first { it.type == EntryType.EXPENSE }.paid.rupees(), 1e-9)
-        assertEquals(BANK_ACCOUNT, Db.entries.first { it.type == EntryType.EXPENSE }.accountId)
+        assertEquals(2, testShop.bankLines.count { it.matched })
+        assertEquals(17.70, testShop.entries.first { it.type == EntryType.EXPENSE }.paid.rupees(), 1e-9)
+        assertEquals(BANK_ACCOUNT, testShop.entries.first { it.type == EntryType.EXPENSE }.accountId)
         see("Everything is matched ✓")
     }
 
@@ -219,7 +219,7 @@ class MoreFlowsTest {
         type("Credit days", "7")
         click("Wholesale party")
         click("Save")
-        val m = Db.parties.first { it.name == "Meena Stores" }
+        val m = testShop.parties.first { it.name == "Meena Stores" }
         assertEquals(7, m.creditDays)
         assertTrue(m.wholesale)
         assertEquals("9876500033", m.phone)
@@ -229,7 +229,7 @@ class MoreFlowsTest {
         type("Wholesale price", "140")
         click("Track batch & expiry")
         click("Save")
-        val r = Db.item(rice.id)!!
+        val r = testShop.item(rice.id)!!
         assertEquals(140.0, r.wholesalePrice, 1e-9)
         assertTrue(r.trackBatch)
     }
@@ -240,8 +240,8 @@ class MoreFlowsTest {
         type("Business name", "Gupta Mart")
         type("UPI ID", "gupta@upi")
         click("Save")
-        assertEquals("Gupta Mart", Db.settings.businessName)
-        assertEquals("gupta@upi", Db.settings.upi)
+        assertEquals("Gupta Mart", testShop.settings.businessName)
+        assertEquals("gupta@upi", testShop.settings.upi)
     }
 
     @org.junit.Ignore("Robolectric has no PdfDocument; bill PDFs are checked on a phone")
@@ -252,14 +252,14 @@ class MoreFlowsTest {
         for (t in EntryType.entries) {
             val e =
                 Entry(
-                    type = t, storeId = Db.storeId, partyId = if (t.usesParty) ravi.id else null,
+                    type = t, storeId = testShop.storeId, partyId = if (t.usesParty) ravi.id else null,
                     lines = if (t.noItems) emptyList() else lines,
                     paid = Paise.of(100.0), accountId = BANK_ACCOUNT,
                     toAccountId = if (t == EntryType.CONTRA) CASH_ACCOUNT else null,
                     category = if (t.usesCategory) "Rent" else "",
                     igst = true, dueDate = now + day, remark = "Test remark", number = 1,
                 )
-            val f = billPdf(Db.queries, ctx, e)
+            val f = billPdf(testShop.queries, ctx, e)
             assertTrue("$t pdf", f.exists() && f.length() > 500)
         }
     }
@@ -267,48 +267,48 @@ class MoreFlowsTest {
     @Test fun everyReportCsvAndThermalReceipt() {
         val ctx = rule.activity
         rule.runOnUiThread {
-            Db.saveEntry(
+            testShop.saveEntry(
                 Entry(
                     type = EntryType.SALE,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     partyId = ravi.id,
                     lines = listOf(EntryLine(rice.id, rice.name, 2.0, 150.0, 5.0, "PCS")),
                 ),
             )
         }
         for (k in REPORT_KINDS) {
-            val r = buildReport(Db.queries, k.key, Period.ALL.range(), "All time")
+            val r = buildReport(testShop.queries, k.key, Period.ALL.range(), "All time")
             assertTrue("${k.key} csv", reportCsv(ctx, r).readText().lines().first().isNotBlank())
         }
         // thermal receipt bytes for a sale with QR
-        val e = Db.entries.first()
-        assertTrue(ThermalPrinter.receipt(Db.queries, e).size > 100)
+        val e = testShop.entries.first()
+        assertTrue(ThermalPrinter.receipt(testShop.queries, e).size > 100)
     }
 
     @Test fun fullZipBackupRestoresDataAndPhotos() {
         val photo = File(
-            Db.imagesDir.apply {
+            testShop.imagesDir.apply {
                 mkdirs()
             },
             "${rice.id}.jpg",
         ).apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
-        val zip = AutoBackup.fullZip(Db)
-        rule.runOnUiThread { Db.deleteItem(rice.id) }
-        assertTrue(!photo.exists() && Db.items.isEmpty())
-        rule.runOnUiThread { AutoBackup.restoreAny(Db, zip) }
-        assertEquals("Rice Bag", Db.items.single().name)
+        val zip = AutoBackup.fullZip(testShop)
+        rule.runOnUiThread { testShop.deleteItem(rice.id) }
+        assertTrue(!photo.exists() && testShop.items.isEmpty())
+        rule.runOnUiThread { AutoBackup.restoreAny(testShop, zip) }
+        assertEquals("Rice Bag", testShop.items.single().name)
         assertTrue(photo.exists())
         assertEquals(4, photo.readBytes().size)
         // a plain .json backup still restores
-        rule.runOnUiThread { AutoBackup.restoreAny(Db, Db.toJson().toString().toByteArray()) }
-        assertEquals(1, Db.items.size)
+        rule.runOnUiThread { AutoBackup.restoreAny(testShop, testShop.toJson().toString().toByteArray()) }
+        assertEquals(1, testShop.items.size)
     }
 
     @Test fun autoBackupWritesAFile() {
         val ctx = rule.activity
-        rule.runOnUiThread { assertNull(AutoBackup.runNow(Db, ctx)) }
+        rule.runOnUiThread { assertNull(AutoBackup.runNow(testShop, ctx)) }
         assertTrue(AutoBackup.list(ctx).isNotEmpty())
-        Db.restore(AutoBackup.list(ctx).first().readText())
-        assertEquals("Rice Bag", Db.items.first().name)
+        testShop.restore(AutoBackup.list(ctx).first().readText())
+        assertEquals("Rice Bag", testShop.items.first().name)
     }
 }

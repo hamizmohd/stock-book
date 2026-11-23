@@ -5,8 +5,8 @@ import java.io.File
 /**
  * Where the shop's data lives: a snapshot (the whole shop) and a journal (the changes since, one per line).
  *
- * Db decides what to write and how to read it back; a storage only keeps text. So tests can keep the data in memory
- * ([MemoryShopStorage]), and an encrypted storage can wrap [FileShopStorage] without touching Db.
+ * ShopData decides what to write and how to read it back; a storage only keeps text. So tests can keep the data in memory
+ * ([MemoryShopStorage]), and an encrypted storage can wrap [FileShopStorage] without touching ShopData.
  */
 interface ShopStorage {
     /** Folder for files kept next to the data (item photos). */

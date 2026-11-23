@@ -14,7 +14,7 @@ import org.json.JSONObject
  * its last version in the log, so it can be put back.
  *
  * [userName] is who is logged in ("Owner" when nobody is); [nextNumber] gives the next free bill number of a type,
- * for a restored bill whose number was taken meanwhile; [save] writes what changed (Db's for now).
+ * for a restored bill whose number was taken meanwhile; [save] writes what changed (ShopData's).
  */
 class AuditRepository(
     private val state: ShopState.Writer,

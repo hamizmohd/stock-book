@@ -3,7 +3,7 @@ package com.stockbook.app.data.sync
 import com.stockbook.app.data.Settings
 import org.json.JSONObject
 
-/** What sync between phones needs from the shop (Db provides it; tests can provide their own). */
+/** What sync between phones needs from the shop (ShopData provides it; tests can provide their own). */
 interface SyncHost {
     val settings: Settings
 

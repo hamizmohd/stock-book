@@ -16,13 +16,13 @@ class AppLogicTest {
     private val now = System.currentTimeMillis()
 
     @Before fun reset() {
-        Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-        Db.updateSettings {
+        testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
+        testShop.updateSettings {
             Settings(
                 state = "Madhya Pradesh",
                 upi = "shop@upi",
                 businessName = "Test Shop",
-                currentStoreId = Db.storeId,
+                currentStoreId = testShop.storeId,
             )
         }
         Session.user = null
@@ -38,9 +38,16 @@ class AppLogicTest {
             it
         },
     ) = extra(
-        Item(storeId = Db.storeId, name = name, openingStock = open, purchasePrice = pp, salePrice = sp, gst = gst),
+        Item(
+            storeId = testShop.storeId,
+            name = name,
+            openingStock = open,
+            purchasePrice = pp,
+            salePrice = sp,
+            gst = gst,
+        ),
     ).also {
-        Db.saveItem(it)
+        testShop.saveItem(it)
     }
 
     private fun party(
@@ -51,7 +58,7 @@ class AppLogicTest {
             it
         },
     ) = extra(Party(name = name, openingBalance = Paise.of(ob), type = type, state = "Madhya Pradesh")).also {
-        Db.saveParty(it)
+        testShop.saveParty(it)
     }
 
     private fun line(
@@ -74,17 +81,17 @@ class AppLogicTest {
     ): Entry = extra(
         Entry(
             type = t,
-            storeId = Db.storeId,
+            storeId = testShop.storeId,
             partyId = p?.id,
             date = date,
             lines = lines.toList(),
             paid = Paise.of(paid),
             accountId = acc,
-            igst = Db.isInterState(p),
+            igst = testShop.isInterState(p),
         ),
-    ).also { Db.saveEntry(it) }.let { e -> Db.entry(e.id)!! }
+    ).also { testShop.saveEntry(it) }.let { e -> testShop.entry(e.id)!! }
 
-    private fun stock(i: Item) = Db.stockOf(i.id)
+    private fun stock(i: Item) = testShop.stockOf(i.id)
 
     @Test fun stockMovesForEveryEntryType() {
         val rice = item("Rice", open = 10.0)
@@ -102,9 +109,9 @@ class AppLogicTest {
 
     @Test fun transferMovesStockBetweenStoresAndDeletesBothSides() {
         val rice = item("Rice", open = 10.0)
-        val main = Db.storeId
-        val godown = Store(name = "Godown").also { Db.saveStore(it) }
-        Db.saveTransfer(
+        val main = testShop.storeId
+        val godown = Store(name = "Godown").also { testShop.saveStore(it) }
+        testShop.saveTransfer(
             Entry(
                 type = EntryType.TRANSFER_OUT,
                 storeId = main,
@@ -112,14 +119,14 @@ class AppLogicTest {
                 otherStoreId = godown.id,
             ),
         )
-        val copy = Db.items.first { it.storeId == godown.id && it.name == "Rice" }
+        val copy = testShop.items.first { it.storeId == godown.id && it.name == "Rice" }
         assertEquals(6.0, stock(rice), 1e-9)
-        assertEquals(4.0, Db.stockOf(copy.id), 1e-9)
-        val out = Db.entries.first { it.type == EntryType.TRANSFER_OUT }
-        Db.deleteEntry(out.id)
+        assertEquals(4.0, testShop.stockOf(copy.id), 1e-9)
+        val out = testShop.entries.first { it.type == EntryType.TRANSFER_OUT }
+        testShop.deleteEntry(out.id)
         assertEquals(10.0, stock(rice), 1e-9)
-        assertEquals(0.0, Db.stockOf(copy.id), 1e-9)
-        assertTrue(Db.entries.none { it.type.isTransfer })
+        assertEquals(0.0, testShop.stockOf(copy.id), 1e-9)
+        assertTrue(testShop.entries.none { it.type.isTransfer })
     }
 
     @Test fun challanBilledOnceAndRestoredWhenBillDeleted() {
@@ -128,11 +135,11 @@ class AppLogicTest {
         val ch = entry(EntryType.DELIVERY_CHALLAN, line(tea, 6.0), p = c)
         assertEquals(14.0, stock(tea), 1e-9)
         val sale = entry(EntryType.SALE, line(tea, 6.0), p = c) { it.copy(linkId = ch.id) }
-        assertEquals(EntryType.CHALLAN_BILLED, Db.entry(ch.id)!!.type)
+        assertEquals(EntryType.CHALLAN_BILLED, testShop.entry(ch.id)!!.type)
         assertEquals("stock taken once", 14.0, stock(tea), 1e-9)
-        assertEquals("DC numbers continue", 2, Db.nextNumber(EntryType.DELIVERY_CHALLAN))
-        Db.deleteEntry(sale.id)
-        assertEquals(EntryType.DELIVERY_CHALLAN, Db.entry(ch.id)!!.type)
+        assertEquals("DC numbers continue", 2, testShop.nextNumber(EntryType.DELIVERY_CHALLAN))
+        testShop.deleteEntry(sale.id)
+        assertEquals(EntryType.DELIVERY_CHALLAN, testShop.entry(ch.id)!!.type)
         assertEquals(14.0, stock(tea), 1e-9)
     }
 
@@ -170,8 +177,8 @@ class AppLogicTest {
         entry(EntryType.PAYMENT_IN, p = ravi, paid = 300.0)
         entry(EntryType.SALES_RETURN, line(rice, 1.0), p = ravi)
         // 500 + (1000-200) + 500 - 300 - 100
-        assertEquals(1400.0, Db.partyBalance(ravi), 1e-9)
-        val out = Db.outstandingBills(ravi)
+        assertEquals(1400.0, testShop.partyBalance(ravi), 1e-9)
+        val out = testShop.outstandingBills(ravi)
         assertEquals(2, out.size)
         val overdue = out.filter { (b, _) -> b.dueDate in 1 until now }
         assertEquals(s1.id, overdue.single().first.id)
@@ -180,22 +187,22 @@ class AppLogicTest {
         val sup = party("Supplier", ob = -1000.0, type = PartyType.SUPPLIER)
         entry(EntryType.PURCHASE, line(rice, 10.0, price = 50.0), p = sup, paid = 100.0)
         entry(EntryType.PAYMENT_OUT, p = sup, paid = 400.0)
-        assertEquals(-1000.0 - 400 + 400, Db.partyBalance(sup), 1e-9)
+        assertEquals(-1000.0 - 400 + 400, testShop.partyBalance(sup), 1e-9)
     }
 
     @Test fun cashAndBankBalances() {
         val rice = item("Rice", open = 100.0, sp = 100.0)
-        Db.saveAccount(Db.account(BANK_ACCOUNT)!!.copy(openingBalance = Paise.of(10_000.0)))
+        testShop.saveAccount(testShop.account(BANK_ACCOUNT)!!.copy(openingBalance = Paise.of(10_000.0)))
         entry(EntryType.SALE, line(rice, 3.0), paid = 300.0) // +300 cash
         entry(EntryType.PURCHASE, line(rice, 10.0, price = 50.0), paid = 500.0, acc = BANK_ACCOUNT) // -500 bank
         entry(EntryType.EXPENSE, paid = 120.0) { it.copy(category = "Tea") } // -120 cash
         entry(EntryType.INCOME, paid = 50.0, acc = BANK_ACCOUNT) { it.copy(category = "Interest") } // +50 bank
         entry(EntryType.CONTRA, paid = 100.0) { it.copy(toAccountId = BANK_ACCOUNT) } // cash -> bank 100
-        assertEquals(300 - 120 - 100.0, Db.accountBalance(Db.account(CASH_ACCOUNT)!!), 1e-9)
-        assertEquals(10_000 - 500 + 50 + 100.0, Db.accountBalance(Db.account(BANK_ACCOUNT)!!), 1e-9)
+        assertEquals(300 - 120 - 100.0, testShop.accountBalance(testShop.account(CASH_ACCOUNT)!!), 1e-9)
+        assertEquals(10_000 - 500 + 50 + 100.0, testShop.accountBalance(testShop.account(BANK_ACCOUNT)!!), 1e-9)
         // expense must survive deleting an item (it has no lines)
-        Db.deleteItem(rice.id)
-        assertEquals(1, Db.entries.count { it.type == EntryType.EXPENSE })
+        testShop.deleteItem(rice.id)
+        assertEquals(1, testShop.entries.count { it.type == EntryType.EXPENSE })
     }
 
     @Test fun profitAndPnlReport() {
@@ -204,10 +211,10 @@ class AppLogicTest {
         entry(EntryType.SALE, line(rice, 4.0, price = 100.0, disc = 5.0)) // 380 sales, cost 240
         entry(EntryType.EXPENSE, paid = 50.0) { it.copy(category = "Rent") }
         entry(EntryType.INCOME, paid = 10.0) { it.copy(category = "Interest") }
-        val es = Db.entries.toList()
-        assertEquals(140.0, Db.profit(es), 1e-9)
-        assertEquals(100.0, Db.netProfit(es), 1e-9)
-        val r = buildReport(Db.queries, "pnl", Period.ALL.range(), "All")
+        val es = testShop.entries.toList()
+        assertEquals(140.0, testShop.profit(es), 1e-9)
+        assertEquals(100.0, testShop.netProfit(es), 1e-9)
+        val r = buildReport(testShop.queries, "pnl", Period.ALL.range(), "All")
         assertEquals("NET PROFIT", r.footer!![0])
         assertEquals(100.0, num(r.footer!![1]), 1e-9)
     }
@@ -223,13 +230,13 @@ class AppLogicTest {
         }
         entry(EntryType.PURCHASE, line(med, 20.0, price = 5.0, batch = "B2", exp = now + 200 * day))
         entry(EntryType.SALE, line(med, 4.0, batch = "A1", exp = now + 10 * day))
-        val b = Db.batches(med)
+        val b = testShop.batches(med)
         assertEquals(listOf("A1", "B2"), b.map { it.name }) // earliest expiry first
         assertEquals(6.0, b[0].qty, 1e-9)
         assertEquals(20.0, b[1].qty, 1e-9)
         assertEquals(26.0, stock(med), 1e-9)
-        assertEquals(listOf("A1"), Db.expiringBatches(30).map { it.second.name })
-        val r = buildReport(Db.queries, "expiry", Period.ALL.range(), "")
+        assertEquals(listOf("A1"), testShop.expiringBatches(30).map { it.second.name })
+        val r = buildReport(testShop.queries, "expiry", Period.ALL.range(), "")
         assertEquals(1, r.rows.size)
     }
 
@@ -241,17 +248,17 @@ class AppLogicTest {
         entry(EntryType.EXPENSE, paid = 20.0) { it.copy(category = "Rent") }
         for (k in REPORT_KINDS) {
             for (per in Period.entries) {
-                val r = buildReport(Db.queries, k.key, per.range(now - 40 * day, now), per.label)
+                val r = buildReport(testShop.queries, k.key, per.range(now - 40 * day, now), per.label)
                 assertEquals("${k.key} column count", r.headers.size, r.weights.size)
                 r.rows.forEach { assertEquals("${k.key} row width", r.headers.size, it.size) }
                 r.footer?.let { assertEquals("${k.key} footer width", r.headers.size, it.size) }
             }
         }
-        val g = buildReport(Db.queries, "gstr3b", Period.ALL.range(), "")
+        val g = buildReport(testShop.queries, "gstr3b", Period.ALL.range(), "")
         // output tax 2*15*5% = 1.5, input tax 5*8*5% = 2.0
         assertEquals(-0.5, num(g.footer!!.last()), 1e-9)
-        val cash = buildReport(Db.queries, "cashbook", Period.ALL.range(), "")
-        assertEquals(Db.accounts.sumOf { Db.accountBalance(it) }, num(cash.footer!!.last()), 1e-9)
+        val cash = buildReport(testShop.queries, "cashbook", Period.ALL.range(), "")
+        assertEquals(testShop.accounts.sumOf { testShop.accountBalance(it) }, num(cash.footer!!.last()), 1e-9)
     }
 
     @Test fun itemCsvImportAddsAndUpdates() {
@@ -259,16 +266,16 @@ class AppLogicTest {
         val csv = ITEM_CSV_HEADERS.joinToString(",") + "\n" +
             "Salt,Grocery,PKT,15,25,22,30,0,2501,,999,3,\n" +
             "\"Sugar, 1 kg\",Grocery,KG,40,48,45,50,5,1701,890123,12,4,Rack 2\n"
-        val r = importItemsCsv(Db.queries, Db.itemsRepo, csv)
+        val r = importItemsCsv(testShop.queries, testShop.itemsRepo, csv)
         assertEquals(1, r.added)
         assertEquals(1, r.updated)
-        val salt = Db.items.first { it.name == "Salt" }
+        val salt = testShop.items.first { it.name == "Salt" }
         assertEquals(25.0, salt.salePrice, 1e-9)
         assertEquals("opening stock of existing item not changed", 5.0, salt.openingStock, 1e-9)
-        val sugar = Db.items.first { it.name == "Sugar, 1 kg" }
+        val sugar = testShop.items.first { it.name == "Sugar, 1 kg" }
         assertEquals(12.0, sugar.openingStock, 1e-9)
         assertEquals(45.0, sugar.wholesalePrice, 1e-9)
-        assertEquals("Grocery", Db.category(sugar.categoryId)?.name)
+        assertEquals("Grocery", testShop.category(sugar.categoryId)?.name)
     }
 
     @Test fun backupRoundTripKeepsEverything() {
@@ -277,23 +284,29 @@ class AppLogicTest {
         entry(EntryType.SALE, line(rice, 2.0, disc = 5.0, batch = "X"), p = p, paid = 3.0) {
             it.copy(createdBy = "Ramesh")
         }
-        Db.saveStaff(Staff(name = "Ramesh", pin = "1111", role = Role.SALES))
-        Db.addBankLines(listOf(BankLine(accountId = BANK_ACCOUNT, date = now, desc = "x", amount = Paise.of(5.0))))
-        val json = Db.toJson().toString()
-        val before = Triple(Db.stockOf(rice.id), Db.partyBalance(p), Db.entries.single().billTotal)
+        testShop.saveStaff(Staff(name = "Ramesh", pin = "1111", role = Role.SALES))
+        testShop.addBankLines(
+            listOf(BankLine(accountId = BANK_ACCOUNT, date = now, desc = "x", amount = Paise.of(5.0))),
+        )
+        val json = testShop.toJson().toString()
+        val before = Triple(testShop.stockOf(rice.id), testShop.partyBalance(p), testShop.entries.single().billTotal)
         reset()
-        assertTrue(Db.items.isEmpty())
-        Db.restore(json)
+        assertTrue(testShop.items.isEmpty())
+        testShop.restore(json)
         assertEquals(
             before,
-            Triple(Db.stockOf(rice.id), Db.partyBalance(Db.party(p.id)!!), Db.entries.single().billTotal),
+            Triple(
+                testShop.stockOf(rice.id),
+                testShop.partyBalance(testShop.party(p.id)!!),
+                testShop.entries.single().billTotal,
+            ),
         )
-        assertEquals("Ramesh", Db.entries.single().createdBy)
-        assertEquals(5.0, Db.entries.single().lines.single().discPct, 1e-9)
-        assertTrue(Db.party(p.id)!!.wholesale)
-        assertEquals(1, Db.staff.size)
-        assertEquals(1, Db.bankLines.size)
-        assertTrue(Db.items.single().trackBatch)
+        assertEquals("Ramesh", testShop.entries.single().createdBy)
+        assertEquals(5.0, testShop.entries.single().lines.single().discPct, 1e-9)
+        assertTrue(testShop.party(p.id)!!.wholesale)
+        assertEquals(1, testShop.staff.size)
+        assertEquals(1, testShop.bankLines.size)
+        assertTrue(testShop.items.single().trackBatch)
     }
 
     @Test fun staffPermissions() {
@@ -330,19 +343,19 @@ class AppLogicTest {
             BankLine(accountId = BANK_ACCOUNT, date = now - 2 * day, desc = "RENT NOV", amount = Paise.of(-12000.0)),
             BankLine(accountId = BANK_ACCOUNT, date = now, desc = "SMS CHARGES", amount = Paise.of(-17.7)),
         )
-        assertEquals(3, Db.addBankLines(lines))
-        assertEquals("re-import is skipped", 0, Db.addBankLines(lines.map { it.copy(id = newId()) }))
-        assertEquals(2, BankImport.autoMatch(Db.queries, Db.bankRepo, BANK_ACCOUNT))
-        assertEquals(setOf(pay.id, rent.id), Db.reconciledIds())
-        assertEquals(ravi.id, BankImport.guessParty(Db.queries, "UPI-RAVI KIRANA-123"))
-        Db.deleteEntry(pay.id)
-        assertEquals(setOf(rent.id), Db.reconciledIds())
+        assertEquals(3, testShop.addBankLines(lines))
+        assertEquals("re-import is skipped", 0, testShop.addBankLines(lines.map { it.copy(id = newId()) }))
+        assertEquals(2, BankImport.autoMatch(testShop.queries, testShop.bankRepo, BANK_ACCOUNT))
+        assertEquals(setOf(pay.id, rent.id), testShop.reconciledIds())
+        assertEquals(ravi.id, BankImport.guessParty(testShop.queries, "UPI-RAVI KIRANA-123"))
+        testShop.deleteEntry(pay.id)
+        assertEquals(setOf(rent.id), testShop.reconciledIds())
         // cash entries never match bank lines
         entry(EntryType.EXPENSE, paid = 17.7, acc = CASH_ACCOUNT)
         assertEquals(
             0,
-            BankImport.autoMatch(Db.queries, Db.bankRepo, BANK_ACCOUNT).let {
-                if (Db.bankLines.count { it.matched } == 1) {
+            BankImport.autoMatch(testShop.queries, testShop.bankRepo, BANK_ACCOUNT).let {
+                if (testShop.bankLines.count { it.matched } == 1) {
                     0
                 } else {
                     it
@@ -354,9 +367,9 @@ class AppLogicTest {
     @Test fun partyGuessIgnoresCommonWords() {
         val ravi = party("Ravi Kirana Store")
         val meena = party("Meena General Store")
-        assertEquals(meena.id, BankImport.guessParty(Db.queries, "UPI-MEENA GENERAL STORE-mgs@okaxis"))
-        assertEquals(ravi.id, BankImport.guessParty(Db.queries, "UPI/RAVI/ravi@okicici"))
-        assertEquals(null, BankImport.guessParty(Db.queries, "NEFT-SOME STORE TRADERS"))
+        assertEquals(meena.id, BankImport.guessParty(testShop.queries, "UPI-MEENA GENERAL STORE-mgs@okaxis"))
+        assertEquals(ravi.id, BankImport.guessParty(testShop.queries, "UPI/RAVI/ravi@okicici"))
+        assertEquals(null, BankImport.guessParty(testShop.queries, "NEFT-SOME STORE TRADERS"))
     }
 
     @Test fun tallyExportBalancesAndIsValidXml() {
@@ -374,7 +387,7 @@ class AppLogicTest {
         entry(EntryType.INCOME, paid = 9.0, acc = BANK_ACCOUNT) { it.copy(category = "Interest") }
         entry(EntryType.CONTRA, paid = 30.0) { it.copy(toAccountId = BANK_ACCOUNT) }
         entry(EntryType.STOCK_OUT, line(rice, 1.0)) // not accounting
-        val vs = TallyExport.vouchers(Db.queries, Db.entries.toList())
+        val vs = TallyExport.vouchers(testShop.queries, testShop.entries.toList())
         assertEquals(
             listOf(
                 "Sales", "Receipt", "Sales", "Purchase", "Payment", "Credit Note", "Receipt", "Payment", "Receipt",
@@ -386,7 +399,7 @@ class AppLogicTest {
         val sale = vs.first { it.type == "Sales" && it.party == "Ravi" }
         assertTrue("IGST for other-state party", sale.lines.any { it.ledger == "Output IGST" })
         val f = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
-        val m = f.parse(TallyExport.mastersXml(TallyExport.ledgers(Db.queries, vs)).byteInputStream())
+        val m = f.parse(TallyExport.mastersXml(TallyExport.ledgers(testShop.queries, vs)).byteInputStream())
         val v = f.parse(TallyExport.vouchersXml(vs).byteInputStream())
         assertEquals(vs.size, v.getElementsByTagName("VOUCHER").length)
         val names = (0 until m.getElementsByTagName("NAME").length).map {
@@ -400,7 +413,7 @@ class AppLogicTest {
     }
 
     @Test fun eInvoiceJson() {
-        Db.updateSettings {
+        testShop.updateSettings {
             it.copy(gstin = "23AAAPG1234K1Z9", pincode = "452001", city = "Indore", address = "12 Sadar Bazaar")
         }
         val rice = item("Rice", open = 50.0, sp = 100.0, gst = 5.0) { it.copy(hsn = "1006", unit = "KG") }
@@ -412,7 +425,7 @@ class AppLogicTest {
         val ok = entry(EntryType.SALE, line(rice, 2.0, disc = 10.0), p = ravi)
         val bad = entry(EntryType.SALE, line(salt, 1.0), p = ravi)
         entry(EntryType.SALE, line(rice, 1.0)) // B2C: not an e-invoice
-        val (arr, missing) = EInvoice.build(Db.queries, Period.ALL.range())
+        val (arr, missing) = EInvoice.build(testShop.queries, Period.ALL.range())
         assertEquals(1, arr.length())
         val inv = arr.getJSONObject(0)
         assertEquals(ok.numberStr, inv.getJSONObject("DocDtls").getString("No"))
@@ -455,7 +468,7 @@ class AppLogicTest {
         keys += TYPE_HINTS.values
         keys += listOf("Added", "Changed", "Deleted", "Restored")
         REPORT_KINDS.forEach { k ->
-            val r = buildReport(Db.queries, k.key, Period.ALL.range(), "")
+            val r = buildReport(testShop.queries, k.key, Period.ALL.range(), "")
             keys += r.title
             keys +=
                 r.headers
@@ -463,18 +476,18 @@ class AppLogicTest {
         keys += listOf("Home", "Stock", "Items", "Parties", "Entries", "Settings")
         val missing = keys.filter { it.isNotBlank() && it !in HINDI && !it.matches(Regex("""[\W\d_]+""")) }.sorted()
         assertTrue("Missing Hindi for: $missing", missing.isEmpty())
-        Db.updateSettings { it.copy(language = "hi") }
+        testShop.updateSettings { it.copy(language = "hi") }
         assertEquals("बिक्री", EntryType.SALE.label)
         assertEquals("कुल 3 आइटम", t("Total {0} items", 3))
-        Db.updateSettings { it.copy(language = "en") }
+        testShop.updateSettings { it.copy(language = "en") }
         assertEquals("Sale", EntryType.SALE.label)
     }
 
     @Test fun renamingItemUpdatesOldBills() {
         val rice = item("Rice", open = 10.0)
         entry(EntryType.SALE, line(rice, 1.0))
-        Db.saveItem(Db.item(rice.id)!!.copy(name = "Basmati Rice"))
-        assertEquals("Basmati Rice", Db.entries.single().lines.single().name)
+        testShop.saveItem(testShop.item(rice.id)!!.copy(name = "Basmati Rice"))
+        assertEquals("Basmati Rice", testShop.entries.single().lines.single().name)
     }
 
     @Test fun formatting() {

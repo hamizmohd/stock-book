@@ -5,7 +5,7 @@ import com.stockbook.app.data.repo.SettingsRepository
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** SettingsRepository on its own: a plain ShopState and a counter for saves, no Db and no files. */
+/** SettingsRepository on its own: a plain ShopState and a counter for saves, no testShop and no files. */
 class SettingsRepositoryTest {
     private val shop = ShopState()
     private val state = shop.writer()

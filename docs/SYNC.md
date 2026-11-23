@@ -4,7 +4,7 @@ Phones in one shop sync directly over the shop Wi-Fi. One phone is the main phon
 the others connect to it with its address and a 10-character pairing code
 (letters and digits, no 0/O or 1/I, shown as two groups of five). There is no server and no internet use.
 
-Code: `util/Sync.kt` (connection, encryption) and `Db.changesSince` / `Db.applyChanges` in `data/Db.kt` (merge).
+Code: `util/Sync.kt` (connection, encryption) and `changesSince` / `applyChanges` in `data/sync/SyncMerger.kt` (merge; `ShopData` hosts it).
 
 ## Connection
 

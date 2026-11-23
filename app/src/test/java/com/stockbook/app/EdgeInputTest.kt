@@ -12,9 +12,9 @@ import javax.xml.parsers.DocumentBuilderFactory
 /** Nasty inputs a real shop will produce: odd numbers, pasted text, formulas, reversed dates, broken files. */
 class EdgeInputTest {
     @Before fun reset() {
-        Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-        Db.updateSettings {
-            Settings(state = "Madhya Pradesh", businessName = "Edge Shop", currentStoreId = Db.storeId)
+        testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
+        testShop.updateSettings {
+            Settings(state = "Madhya Pradesh", businessName = "Edge Shop", currentStoreId = testShop.storeId)
         }
     }
 
@@ -43,12 +43,12 @@ class EdgeInputTest {
         assertEquals("-₹1,00,000.00", money(-100000.0))
         assertEquals("₹999.00", money(999.0))
         assertEquals("₹0.00", money(-0.001))
-        Db.updateSettings { it.copy(currency = "$") }
+        testShop.updateSettings { it.copy(currency = "$") }
         assertEquals("$12,345,678.90", money(12345678.9))
     }
 
     @Test fun billLinesAddUpToTheTotal() {
-        val i = Item(storeId = Db.storeId, name = "Loose dal", gst = 5.0).also { Db.saveItem(it) }
+        val i = Item(storeId = testShop.storeId, name = "Loose dal", gst = 5.0).also { testShop.saveItem(it) }
         val e =
             Entry(
                 type = EntryType.SALE,
@@ -70,21 +70,21 @@ class EdgeInputTest {
     }
 
     @Test fun tallyXmlSurvivesPastedControlCharacters() {
-        val p = Party(name = "Ravi\u0001 & Sons <Ltd>\u0007 \"Q\"").also { Db.saveParty(it) }
-        val i = Item(storeId = Db.storeId, name = "Rice\u000B 'Gold'").also { Db.saveItem(it) }
-        Db.saveEntry(
+        val p = Party(name = "Ravi\u0001 & Sons <Ltd>\u0007 \"Q\"").also { testShop.saveParty(it) }
+        val i = Item(storeId = testShop.storeId, name = "Rice\u000B 'Gold'").also { testShop.saveItem(it) }
+        testShop.saveEntry(
             Entry(
                 type = EntryType.SALE,
-                storeId = Db.storeId,
+                storeId = testShop.storeId,
                 partyId = p.id,
                 lines = listOf(EntryLine(i.id, i.name, 1.0, 10.0, 0.0, "PCS")),
                 remark = "line1\nline2\u0000",
             ),
         )
-        val vs = TallyExport.vouchers(Db.queries, Db.entries.toList())
+        val vs = TallyExport.vouchers(testShop.queries, testShop.entries.toList())
         val f = DocumentBuilderFactory.newInstance().newDocumentBuilder()
         f.parse(TallyExport.vouchersXml(vs).byteInputStream(Charsets.UTF_8))
-        f.parse(TallyExport.mastersXml(TallyExport.ledgers(Db.queries, vs)).byteInputStream(Charsets.UTF_8))
+        f.parse(TallyExport.mastersXml(TallyExport.ledgers(testShop.queries, vs)).byteInputStream(Charsets.UTF_8))
     }
 
     @Test fun csvKeepsTextCommasAndBlocksFormulas() {
@@ -106,7 +106,7 @@ class EdgeInputTest {
     }
 
     @Test fun brokenBackupsAreRefusedAndDataStays() {
-        Db.saveItem(Item(storeId = Db.storeId, name = "Keep me"))
+        testShop.saveItem(Item(storeId = testShop.storeId, name = "Keep me"))
         listOf(
             "",
             "not json",
@@ -116,21 +116,21 @@ class EdgeInputTest {
             "{\"stores\":[],\"items\":[{\"id\":\"x\",\"qty\":\"lots\"}]}".take(10),
         ).forEach { bad ->
             try {
-                Db.restore(bad)
+                testShop.restore(bad)
                 if (bad.startsWith("{\"stores\"")) Unit
             } catch (_: Exception) { }
-            assertTrue("data lost after restoring '$bad'", Db.items.any { it.name == "Keep me" })
+            assertTrue("data lost after restoring '$bad'", testShop.items.any { it.name == "Keep me" })
         }
     }
 
     @Test fun deletingThingsInUseKeepsBooksConsistent() {
-        val i = Item(storeId = Db.storeId, name = "Rice", openingStock = 10.0).also { Db.saveItem(it) }
-        val j = Item(storeId = Db.storeId, name = "Dal", openingStock = 10.0).also { Db.saveItem(it) }
-        val p = Party(name = "Ravi").also { Db.saveParty(it) }
-        Db.saveEntry(
+        val i = Item(storeId = testShop.storeId, name = "Rice", openingStock = 10.0).also { testShop.saveItem(it) }
+        val j = Item(storeId = testShop.storeId, name = "Dal", openingStock = 10.0).also { testShop.saveItem(it) }
+        val p = Party(name = "Ravi").also { testShop.saveParty(it) }
+        testShop.saveEntry(
             Entry(
                 type = EntryType.SALE,
-                storeId = Db.storeId,
+                storeId = testShop.storeId,
                 partyId = p.id,
                 lines = listOf(
                     EntryLine(i.id, "Rice", 1.0, 10.0, 0.0, "PCS"),
@@ -138,12 +138,12 @@ class EdgeInputTest {
                 ),
             ),
         )
-        Db.deleteItem(i.id)
-        assertEquals(5.0, Db.partyBalance(Db.party(p.id)!!), 1e-9) // the bill keeps only Dal
-        Db.deleteParty(p.id)
-        assertTrue(Db.entries.none { it.partyId == p.id })
-        assertTrue(Db.recycleBin().isNotEmpty()) // the bill is in the recycle bin
-        assertFalse(Db.restoreDeleted(Db.recycleBin().first())) // …but can't come back without its party
-        assertEquals(0.0, Books.trialBalance(Db.queries).sumOf { it.amount }, 0.01)
+        testShop.deleteItem(i.id)
+        assertEquals(5.0, testShop.partyBalance(testShop.party(p.id)!!), 1e-9) // the bill keeps only Dal
+        testShop.deleteParty(p.id)
+        assertTrue(testShop.entries.none { it.partyId == p.id })
+        assertTrue(testShop.recycleBin().isNotEmpty()) // the bill is in the recycle bin
+        assertFalse(testShop.restoreDeleted(testShop.recycleBin().first())) // …but can't come back without its party
+        assertEquals(0.0, Books.trialBalance(testShop.queries).sumOf { it.amount }, 0.01)
     }
 }
