@@ -27,8 +27,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 
@@ -37,45 +39,19 @@ import com.stockbook.app.util.*
 @Composable
 fun EntriesTab(nav: NavController) {
     val ctx = LocalContext.current
-    var period by rememberSaveable { mutableStateOf(Period.MONTH) }
-    var from by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
-    var to by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
-    var typeFilter by rememberSaveable { mutableStateOf("") }
-    var q by rememberSaveable { mutableStateOf("") }
+    val vm = viewModel { EntriesViewModel(ctx.container.shop) }
+    val ui = vm.state
+    val list = ui.entries
+    val typeFilter = ui.typeFilter
     var typeMenu by remember { mutableStateOf(false) }
-    val range = period.range(from, to)
-    val list = remember(Db.revision, Db.storeId, range.first, range.last, typeFilter, q) {
-        Db.storeEntries()
-            .filter { it.date in range }
-            .filter {
-                when (typeFilter) {
-                    "" -> true
-                    "IN" -> it.type.stockSign > 0
-                    "OUT" -> it.type.stockSign < 0
-                    else -> it.type.name == typeFilter
-                }
-            }
-            .filter { e ->
-                q.isBlank() || e.numberStr.contains(
-                    q,
-                    true,
-                ) || (Db.party(e.partyId)?.name?.contains(q, true) == true) ||
-                    e.lines.any { it.name.contains(q, true) } || e.remark.contains(q, true)
-            }
-            .sortedWith(compareByDescending<Entry> { it.date }.thenByDescending { it.createdAt })
-    }
-    val sales = remember(list) { list.filter { it.type == EntryType.SALE }.sumOf { it.billTotal.rupees() } }
-    val purchases = remember(list) { list.filter { it.type == EntryType.PURCHASE }.sumOf { it.billTotal.rupees() } }
 
     Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.height(10.dp))
-        PeriodBar(period, from, to, { p, f, t ->
-            period = p
-            from = f
-            to = t
-        })
+        PeriodBar(ui.period, ui.from, ui.to, { p, f, t -> vm.onEvent(EntriesEvent.ChangePeriod(p, f, t)) })
         Row(Modifier.padding(start = 12.dp, end = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            SearchBox(q, { q = it }, t("Search no., party, item"), Modifier.weight(1f))
+            SearchBox(ui.query, {
+                vm.onEvent(EntriesEvent.Search(it))
+            }, t("Search no., party, item"), Modifier.weight(1f))
             Box {
                 IconButton(onClick = {
                     typeMenu = true
@@ -95,59 +71,26 @@ fun EntriesTab(nav: NavController) {
                                 )
                             }
                         }, onClick = {
-                            typeFilter = k
+                            vm.onEvent(EntriesEvent.Filter(k))
                             typeMenu = false
                         })
                     }
                 }
             }
             IconButton(onClick = {
-                val rows = list.map { e ->
-                    listOf(
-                        e.date.dateStr(),
-                        e.numberStr,
-                        e.type.label,
-                        Db.party(e.partyId)?.name ?: e.otherStoreId?.let { Db.store(it)?.name } ?: "-",
-                        if (e.type.noItems) "-" else e.totalQty.q(),
-                        inr(e.amount.rupees()),
-                    )
-                }
-                val r = Report(
-                    "All Entries",
-                    "${Db.currentStore.name}  •  ${period.describe(from, to)}",
-                    listOf("Date", "No.", "Type", "Party / Store", "Qty", "Amount"),
-                    listOf(1.5f, 1.1f, 1.5f, 2.6f, 0.9f, 1.4f),
-                    4,
-                    rows,
-                    listOf(
-                        tn(list.size, "{0} entry", "{0} entries"),
-                        "",
-                        "",
-                        t("Sales {0} | Purchase {1}", inr(sales), inr(purchases)),
-                        "",
-                        "",
-                    ),
-                )
-                openFile(ctx, "application/pdf") { reportPdf(Db.queries, ctx, r) }
+                openFile(ctx, "application/pdf") { reportPdf(ctx.container.shop, ctx, vm.report()) }
             }) { Icon(Icons.Default.PictureAsPdf, "PDF", tint = TextMuted) }
         }
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatBox(t("Sales"), money(sales), Modifier.weight(1f), InGreen)
-            StatBox(t("Purchases"), money(purchases), Modifier.weight(1f), OutRed)
+            StatBox(t("Sales"), money(ui.sales), Modifier.weight(1f), InGreen)
+            StatBox(t("Purchases"), money(ui.purchases), Modifier.weight(1f), OutRed)
         }
-        if (typeFilter.isNotEmpty()) {
+        ui.filterLabel?.let { label ->
             Text(
-                "Filter: " +
-                    (
-                        EntryType.entries.firstOrNull { it.name == typeFilter }?.label
-                            ?: if (typeFilter == "IN") "Stock In" else "Stock Out"
-                        ) +
-                    "  ✕",
+                "Filter: $label  ✕",
                 color = Brand,
                 fontSize = 13.sp,
-                modifier = Modifier.padding(horizontal = 16.dp).clickable {
-                    typeFilter = ""
-                },
+                modifier = Modifier.padding(horizontal = 16.dp).clickable { vm.onEvent(EntriesEvent.Filter("")) },
             )
         }
         if (list.isEmpty()) {

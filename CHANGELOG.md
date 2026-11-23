@@ -52,6 +52,9 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Architecture (A7): the Entries tab reads `EntriesViewModel` (period, type filter, search, sales and purchase totals,
+  and the PDF). The period, filter and search now last while the app is open (also across rotation) but start again
+  if Android closes the app in the background, where before they were saved across that too.
 - Architecture (A7): "Send to CA / Tally" reads `CaViewModel`, which makes the Tally XML, e-invoice and e-way bill
   JSON and the Excel reports; the screen only writes and shares the files. `CaViewModelTest` checks them without a phone.
 - Architecture (A7): the report list and each report read their state from `ReportsViewModel` / `ReportViewModel`
