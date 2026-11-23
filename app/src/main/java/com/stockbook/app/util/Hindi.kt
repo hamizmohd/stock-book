@@ -409,6 +409,7 @@ val HINDI: Map<String, String> = mapOf(
     "Scan barcode" to "बारकोड स्कैन करें",
     "Search settings" to "सेटिंग खोजें",
     "Making the file…" to "फ़ाइल बन रही है…",
+    "Add your first item" to "अपना पहला आइटम जोड़ें",
     "Stock Out" to "स्टॉक गया",
     "Stock Summary" to "स्टॉक सारांश",
     "Stock Summary (at present)" to "स्टॉक सारांश (अभी)",

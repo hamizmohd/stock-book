@@ -211,6 +211,12 @@ fun ItemsTab(nav: NavController) {
                 Icons.Default.Inventory2,
                 if (ui.storeEmpty) "No items in this store" else "No item found",
                 if (ui.storeEmpty) "Tap Add Item to add your first item" else "",
+                action =
+                if (ui.storeEmpty && ui.canManage) {
+                    t("Add your first item") to { nav.navigate(Routes.itemEdit()) }
+                } else {
+                    null
+                },
             )
         }
         LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {

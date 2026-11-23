@@ -21,6 +21,7 @@ val KANNADA: Map<String, String> = mapOf(
     "Scan barcode" to "ಬಾರ್‌ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ",
     "Search settings" to "ಸೆಟ್ಟಿಂಗ್ ಹುಡುಕಿ",
     "Making the file…" to "ಫೈಲ್ ತಯಾರಾಗುತ್ತಿದೆ…",
+    "Add your first item" to "ನಿಮ್ಮ ಮೊದಲ ಐಟಂ ಸೇರಿಸಿ",
     "Stock Out" to "ಸ್ಟಾಕ್ ಹೋಯಿತು",
     "Sale, return, remove" to "ಮಾರಾಟ, ಹಿಂತಿರುಗಿಸು, ತೆಗೆ",
     "Cash in Hand" to "ಕೈಯಲ್ಲಿರುವ ನಗದು",

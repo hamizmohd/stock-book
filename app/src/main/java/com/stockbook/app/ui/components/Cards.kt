@@ -185,7 +185,7 @@ fun TagBadge(text: String, color: Color) {
 }
 
 @Composable
-fun EmptyState(icon: ImageVector, title: String, hint: String = "") {
+fun EmptyState(icon: ImageVector, title: String, hint: String = "", action: Pair<String, () -> Unit>? = null) {
     Column(Modifier.fillMaxWidth().padding(40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(80.dp).background(BrandSoft, CircleShape), contentAlignment = Alignment.Center) {
             Icon(icon, null, Modifier.size(36.dp), tint = Brand)
@@ -193,5 +193,10 @@ fun EmptyState(icon: ImageVector, title: String, hint: String = "") {
         Spacer(Modifier.height(16.dp))
         Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Ink)
         if (hint.isNotEmpty()) Text(hint, color = TextMuted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+        // An empty list says what to do first, with the button right there.
+        action?.let { (label, onClick) ->
+            Spacer(Modifier.height(16.dp))
+            Button(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(label) }
+        }
     }
 }

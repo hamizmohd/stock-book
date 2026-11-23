@@ -129,33 +129,8 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
             Spacer(Modifier.height(12.dp))
         }
         if (vm.access.canSeeCost) {
-            item {
-                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        StatBox(t("Total Sales"), money(sales), Modifier.weight(1f), icon = Icons.Default.ShoppingCart)
-                        StatBox(
-                            t("Total Purchase"),
-                            money(purchase),
-                            Modifier.weight(1f),
-                            icon = Icons.Default.LocalShipping,
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        StatBox(
-                            t("Profit"),
-                            money(profit),
-                            Modifier.weight(1f),
-                            if (profit >= 0) InGreen else OutRed,
-                            Icons.AutoMirrored.Filled.TrendingUp,
-                        )
-                        StatBox(t("Entries"), es.size.toString(), Modifier.weight(1f), icon = Icons.Default.Receipt)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        StatBox(t("Total Stock In"), inQty.q(), Modifier.weight(1f), InGreen, Icons.Default.SouthWest)
-                        StatBox(t("Total Stock Out"), outQty.q(), Modifier.weight(1f), OutRed, Icons.Default.NorthEast)
-                    }
-                }
-            }
+            // One compact card: sales, purchase and profit; the rest one tap away.
+            item { ActivitySummary(sales, purchase, profit, es.size, inQty, outQty) }
         }
         item {
             SectionTitle(t("Recent Entries")) {

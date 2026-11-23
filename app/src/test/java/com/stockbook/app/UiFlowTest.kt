@@ -151,6 +151,17 @@ class UiFlowTest {
         see("Thermal Printer", false)
     }
 
+    @Test fun homeActivityIsOneShortCardWithTheRestBehindMoreDetails() {
+        see("Total Sales")
+        see("Profit")
+        assertFalse("stock in and out wait behind More details", exists("Total Stock In"))
+        click("More details")
+        see("Total Stock In")
+        see("Total Stock Out")
+        click("Fewer details")
+        assertFalse(exists("Total Stock In"))
+    }
+
     @Test fun addItemThenSellItWithBatchAndViewBill() {
         tab("Items")
         click("Add Item")

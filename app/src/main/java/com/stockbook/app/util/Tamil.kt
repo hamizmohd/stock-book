@@ -21,6 +21,7 @@ val TAMIL: Map<String, String> = mapOf(
     "Scan barcode" to "பார்கோடு ஸ்கேன் செய்",
     "Search settings" to "அமைப்புகளைத் தேடு",
     "Making the file…" to "கோப்பு தயாராகிறது…",
+    "Add your first item" to "உங்கள் முதல் பொருளைச் சேர்க்கவும்",
     "Stock Out" to "சரக்கு செலவு",
     "Sale, return, remove" to "விற்பனை, திருப்பம், நீக்கு",
     "Cash in Hand" to "கையிருப்பு பணம்",
