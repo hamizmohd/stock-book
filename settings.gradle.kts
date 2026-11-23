@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "StockBook"
 include(":app")
+include(":core")

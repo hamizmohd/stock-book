@@ -155,6 +155,8 @@ class ShopData :
         // Formatting, translations and photos follow this shop.
         Display.settings = { state.settings }
         Photos.folder = { imagesDir }
+        // Entry type, role and unit names (in :core) are shown in the shop's language.
+        Messages.current = Messages { com.stockbook.app.util.t(it) }
     }
 
     /** Reading and changing the settings. */

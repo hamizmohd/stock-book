@@ -1,6 +1,5 @@
 package com.stockbook.app.data
 
-import com.stockbook.app.util.t
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
@@ -50,7 +49,7 @@ enum class EntryType(
     CONTRA("Cash / Bank Transfer", "CT-", 0, 0, PriceKind.PURCHASE, noItems = true),
     ;
 
-    val label: String get() = t(en)
+    val label: String get() = Messages.current.translate(en)
     val usesParty: Boolean get() = partySign != 0 || isOrder || this == CHALLAN_BILLED
     val tracksPayment: Boolean get() = partySign != 0 && !isPayment
 
@@ -73,7 +72,7 @@ enum class PartyType(val en: String) {
     SUPPLIER("Supplier"),
     ;
 
-    val label: String get() = t(en)
+    val label: String get() = Messages.current.translate(en)
 }
 
 val PAYMENT_MODES = listOf("Cash", "UPI", "Bank", "Cheque", "Card")
@@ -188,8 +187,8 @@ enum class Role(val en: String, val enDescription: String) {
     VIEWER("Stock Viewer", "Can only view stock and items"),
     ;
 
-    val label: String get() = t(en)
-    val description: String get() = t(enDescription)
+    val label: String get() = Messages.current.translate(en)
+    val description: String get() = Messages.current.translate(enDescription)
 }
 
 data class Staff(val id: String = newId(), val name: String = "", val pin: String = "", val role: Role = Role.SALES) {

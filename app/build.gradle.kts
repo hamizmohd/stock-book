@@ -75,6 +75,9 @@ android {
 }
 
 dependencies {
+    // Business rules and models without Android (A9).
+    implementation(project(":core"))
+    kover(project(":core"))
     val bom = platform("androidx.compose:compose-bom:2026.09.00")
     implementation(bom)
     implementation("androidx.compose.ui:ui")
@@ -111,12 +114,18 @@ kotlin {
 }
 
 // ---------- test coverage (Kover) ----------
-// gradlew koverHtmlReportDebug writes app/build/reports/kover/htmlDebug/index.html. koverVerifyDebug fails if line
+// gradlew koverHtmlReportAll writes app/build/reports/kover/htmlAll/index.html (app and :core). koverVerifyAll fails if line
 // coverage drops more than one point below what it was when the gate was set (82.2% on 18 Nov 2026). Raise the
 // number when coverage goes up; never lower it to make a change pass.
 kover {
+    // "all" = the app's debug unit tests plus :core's tests (core has an "all" variant too).
+    currentProject {
+        createVariant("all") {
+            add("debug")
+        }
+    }
     reports {
-        variant("debug") {
+        variant("all") {
             verify {
                 rule("Line coverage") {
                     minBound(81)
@@ -137,11 +146,13 @@ dependencies {
     }
 }
 
-val ktlintSources = listOf("src/**/*.kt", "*.kts", "../*.kts")
+// Run from the project root: on Windows ktlint does not follow patterns that start with "../".
+val ktlintSources = listOf("app/src/**/*.kt", "app/*.kts", "*.kts", "core/src/**/*.kt", "core/*.kts")
 
 tasks.register<JavaExec>("ktlintCheck") {
     group = "verification"
     description = "Checks Kotlin code style."
+    workingDir = rootDir
     classpath = ktlint
     mainClass.set("com.pinterest.ktlint.Main")
     args = ktlintSources
@@ -150,6 +161,7 @@ tasks.register<JavaExec>("ktlintCheck") {
 tasks.register<JavaExec>("ktlintFormat") {
     group = "formatting"
     description = "Fixes Kotlin code style where it can."
+    workingDir = rootDir
     classpath = ktlint
     mainClass.set("com.pinterest.ktlint.Main")
     // ktlint 1.x reads files directly; this flag is needed on Java 16+.

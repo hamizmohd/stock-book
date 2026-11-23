@@ -106,6 +106,17 @@ class ArchitectureTest {
         )
     }
 
+    /** A9: the business rules in :core compile without Android, Compose or the app. */
+    @Test fun coreHasNoAndroidComposeOrAppImports() {
+        val core = File("../core/src/main/kotlin")
+        val forbidden = listOf("android", "androidx", "com.stockbook.app.ui", "com.stockbook.app.util")
+        assertTrue("core source folder not found", core.isDirectory)
+        val bad = core.walkTopDown().filter { it.isFile && it.extension == "kt" }.filter { f ->
+            f.readLines().any { l -> forbidden.any { l.startsWith("import $it") } }
+        }.map { it.name }.toList()
+        assertEquals(emptyList<String>(), bad)
+    }
+
     @Test fun repositoriesNeverCallDbOrSession() {
         val files = kotlinFiles(File(src, "data/repo"))
         assertEquals(emptyList<String>(), offenders(files, Regex("(?<![\\w.])(Db|Session)\\.")))

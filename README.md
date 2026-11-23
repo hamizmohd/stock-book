@@ -15,7 +15,7 @@ All data is stored on the phone in one JSON file; there is no server or login.
 </p>
 
 The coverage badge is a fixed image (shields.io can't read a private repository): update the number when
-`gradlew koverVerifyDebug` reports a new figure.
+`gradlew koverVerifyAll` reports a new figure.
 
 ## Open and edit in VS Code
 
@@ -140,7 +140,8 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 
 ## Tests
 
-`gradlew testDebugUnitTest` runs 310 tests in `app/src/test` (no phone needed):
+`gradlew testDebugUnitTest` runs the app's tests in `app/src/test` and `gradlew :core:test` the business rules' tests in
+`core/src/test` (plain JUnit, a few seconds); no phone needed:
 
 - `AppLogicTest` – stock, transfers, challans, GST/IGST, party balances, overdue, cash & bank, profit, batches, every report, CSV import, backup, staff permissions, bank matching, Tally XML balances, e-invoice JSON, Hindi coverage
 - `StatementFormatsTest`, `BankImportTest`, `PdfReadTest` – statement files in every format (samples in `src/test/resources/statements`)
