@@ -1,0 +1,48 @@
+package com.stockbook.app.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.stockbook.app.container
+import com.stockbook.app.data.Settings
+import com.stockbook.app.data.ledger.ShopQueries
+import com.stockbook.app.data.repo.SettingsRepository
+import com.stockbook.app.data.rules.AccessPolicy
+import com.stockbook.app.data.storage.BackupHost
+
+/**
+ * The Settings tab and its dialogs (printer, PIN, backup password): reading and changing the settings, what this
+ * person may do, locking the app, and turning the data file's encryption on or off with the backup password.
+ */
+class SettingsViewModel(
+    val shop: ShopQueries,
+    private val settingsRepo: SettingsRepository,
+    private val policy: () -> AccessPolicy,
+    private val backup: BackupHost,
+    private val lockApp: () -> Unit,
+) : ViewModel() {
+    val settings: Settings get() = settingsRepo.current
+
+    fun update(f: (Settings) -> Settings) = settingsRepo.update(f)
+
+    val access: AccessPolicy get() = policy()
+
+    /** The logged-in staff member's name ("" for the owner). */
+    val userName: String get() = policy().userName
+
+    /** A PIN or staff members are set, so the app can be locked. */
+    val lockEnabled: Boolean get() = settings.pin.isNotEmpty() || shop.staff.isNotEmpty()
+
+    fun lock() = lockApp()
+
+    /** Encrypts the data file under the backup password (on) or puts it back in plain files (off). */
+    fun setDataEncryption(on: Boolean): Boolean = backup.setDataEncryption(on)
+}
+
+/** The Settings screen's ViewModel; the tab and its dialogs share the same one. */
+@Composable
+fun settingsViewModel(): SettingsViewModel {
+    val app = LocalContext.current.container
+    return viewModel { SettingsViewModel(app.shop, app.settings, app.policy, app.backup, app::lock) }
+}

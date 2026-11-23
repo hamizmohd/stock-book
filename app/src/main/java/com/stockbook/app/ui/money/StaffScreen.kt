@@ -35,8 +35,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import kotlinx.coroutines.delay
@@ -45,9 +47,11 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun StaffScreen(nav: NavController) {
+    val app = LocalContext.current.container
+    val vm = viewModel { StaffViewModel(app.shop, app.staff) }
     var edit by remember { mutableStateOf<Staff?>(null) }
     var del by remember { mutableStateOf<Staff?>(null) }
-    val hasOwnerPin = Db.settings.pin.isNotEmpty()
+    val hasOwnerPin = vm.hasOwnerPin
     Scaffold(
         topBar = { BackBar(t("Staff & Roles"), { nav.back() }) },
         floatingActionButton = {
@@ -96,13 +100,13 @@ fun StaffScreen(nav: NavController) {
                     Text(r.description, fontSize = 13.sp, color = TextMuted)
                 }
             }
-            item { SectionTitle("Staff (${Db.staff.size})") }
-            if (Db.staff.isEmpty()) {
+            item { SectionTitle("Staff (${vm.list.size})") }
+            if (vm.list.isEmpty()) {
                 item {
                     EmptyState(Icons.Default.Group, t("No staff added"), if (hasOwnerPin) "Tap Add Staff" else "")
                 }
             }
-            items(Db.staff, key = { it.id }) { s ->
+            items(vm.list, key = { it.id }) { s ->
                 Row(Modifier.listCard { edit = s }, verticalAlignment = Alignment.CenterVertically) {
                     LetterChip(s.name)
                     Spacer(Modifier.width(12.dp))
@@ -115,24 +119,21 @@ fun StaffScreen(nav: NavController) {
             }
         }
     }
-    edit?.let { s -> StaffDialog(s) { edit = null } }
+    edit?.let { s -> StaffDialog(s, vm) { edit = null } }
     del?.let { s ->
         ConfirmDialog("Remove ${s.name}?", "They will no longer be able to open the app.", "Remove", onDismiss = {
             del = null
-        }) { Db.deleteStaff(s.id) }
+        }) { vm.delete(s) }
     }
 }
 
 @Composable
-private fun StaffDialog(s: Staff, onDismiss: () -> Unit) {
+private fun StaffDialog(s: Staff, vm: StaffViewModel, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(s.name) }
     // A stored PIN is a hash: start empty when editing; leaving it empty keeps the old PIN.
     var pin by remember { mutableStateOf(if (Pins.isHashed(s.pin)) "" else s.pin) }
     var role by remember { mutableStateOf(s.role) }
-    val pinTaken = remember(pin) {
-        pin.length == 4 &&
-            (Pins.matches(pin, Db.settings.pin) || Db.staff.any { it.id != s.id && Pins.matches(pin, it.pin) })
-    }
+    val pinTaken = remember(pin) { vm.pinTaken(pin, s.id) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color.White,
@@ -179,13 +180,7 @@ private fun StaffDialog(s: Staff, onDismiss: () -> Unit) {
                 enabled =
                 name.isNotBlank() && (pin.length == 4 || (pin.isEmpty() && Pins.isHashed(s.pin))) && !pinTaken,
                 onClick = {
-                    Db.saveStaff(
-                        s.copy(
-                            name = name.trim(),
-                            pin = if (pin.isEmpty() || pin == s.pin) s.pin.ifEmpty { pin } else Pins.hash(pin),
-                            role = role,
-                        ),
-                    )
+                    vm.save(s, name, pin, role)
                     onDismiss()
                 },
             ) { Text(t("Save")) }

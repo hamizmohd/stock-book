@@ -5,6 +5,8 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 ## Unreleased
 
 ### Fixed
+- Hindi: the lock screen's "Owner or staff: enter your PIN" showed in English (the Hindi check missed it); it is
+  translated now.
 - CI: the timing tests (StorageTest) ran at the same time as R8 shrinking the release APK and lint, so a bill save
   took over 150 ms and the run failed. They now always run after those steps, as they were meant to; the limits are
   unchanged.
@@ -55,6 +57,9 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Architecture (A7, group 5): Cash & Bank, Staff & roles, the lock screen and the Settings tab with its dialogs
+  read their ViewModels. The PIN check moved into `LockViewModel` step for step (owner or staff PIN, slowing down
+  guessing, upgrading an old hash); logging in and locking go through the app container.
 - Architecture (A7, group 4): the home screen (Stock tab, today's card, attention card, getting started) reads
   `HomeViewModel`; the item page, Categories and Copy Items read their own ViewModels (making an item from raw
   materials goes through EntryRepository). The bill and item rows used on many screens look names up through the app

@@ -35,8 +35,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import kotlinx.coroutines.delay
@@ -47,7 +49,7 @@ fun biometricAvailable(ctx: android.content.Context): Boolean =
     BiometricManager.from(ctx).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) ==
         BiometricManager.BIOMETRIC_SUCCESS
 
-fun askFingerprint(activity: FragmentActivity, onOk: () -> Unit) {
+fun askFingerprint(activity: FragmentActivity, shopName: String, onOk: () -> Unit) {
     val prompt =
         BiometricPrompt(
             activity,
@@ -58,7 +60,7 @@ fun askFingerprint(activity: FragmentActivity, onOk: () -> Unit) {
         )
     prompt.authenticate(
         BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Unlock ${Db.settings.businessName.ifBlank { "Stock Book" }}")
+            .setTitle("Unlock $shopName")
             .setSubtitle("Owner login")
             .setNegativeButtonText("Use PIN")
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
@@ -70,23 +72,25 @@ fun askFingerprint(activity: FragmentActivity, onOk: () -> Unit) {
 fun LockScreen(onUnlock: () -> Unit) {
     val ctx = LocalContext.current
     val activity = ctx as? FragmentActivity
+    val app = ctx.container
+    val vm = viewModel { LockViewModel(app.shop, app.settings, app.staff, app::logIn) }
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
     // Too many wrong PINs: count down before the keypad works again.
-    var waitSec by remember { mutableIntStateOf(((Pins.waitMs(Db.settingsRepo) + 999) / 1000).toInt()) }
-    LaunchedEffect(Db.settings.pinLockUntil) {
+    var waitSec by remember { mutableIntStateOf(vm.waitSeconds()) }
+    LaunchedEffect(vm.lockedUntil) {
         while (true) {
-            waitSec = ((Pins.waitMs(Db.settingsRepo) + 999) / 1000).toInt()
+            waitSec = vm.waitSeconds()
             if (waitSec <= 0) break
             delay(1000)
         }
     }
-    val bio = Db.settings.bioUnlock && Db.settings.pin.isNotEmpty() && activity != null && biometricAvailable(ctx)
+    val bio = vm.fingerprintOn && activity != null && biometricAvailable(ctx)
     fun ownerIn() {
-        Session.user = null
+        vm.ownerIn()
         onUnlock()
     }
-    LaunchedEffect(Unit) { if (bio) askFingerprint(activity) { ownerIn() } }
+    LaunchedEffect(Unit) { if (bio) askFingerprint(activity, vm.businessName) { ownerIn() } }
 
     Column(
         Modifier.fillMaxSize().background(Brand).systemBarsPadding().padding(32.dp),
@@ -96,15 +100,13 @@ fun LockScreen(onUnlock: () -> Unit) {
         Icon(Icons.Default.Lock, null, tint = Color.White, modifier = Modifier.size(48.dp))
         Spacer(Modifier.height(12.dp))
         Text(
-            Db.settings.businessName.ifBlank {
-                "Stock Book"
-            },
+            vm.businessName,
             color = Color.White,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
         )
         Text(
-            t(if (Db.staff.isEmpty()) "Enter your PIN" else "Owner or staff: enter your PIN"),
+            t(if (!vm.hasStaff) "Enter your PIN" else "Owner or staff: enter your PIN"),
             color = Color.White.copy(alpha = .8f),
         )
         Spacer(Modifier.height(20.dp))
@@ -144,34 +146,15 @@ fun LockScreen(onUnlock: () -> Unit) {
                                 when {
                                     k == "⌫" -> pin = pin.dropLast(1)
 
-                                    k == "☝" -> activity?.let { askFingerprint(it) { ownerIn() } }
+                                    k == "☝" -> activity?.let { askFingerprint(it, vm.businessName) { ownerIn() } }
 
                                     pin.length < 4 -> {
                                         pin += k
                                         if (pin.length == 4) {
-                                            val typed = pin
-                                            val staff = Db.staff.firstOrNull { Pins.matches(typed, it.pin) }
-                                            when {
-                                                Pins.matches(typed, Db.settings.pin) -> {
-                                                    Pins.recordSuccess(Db.settingsRepo)
-                                                    // An older, weaker hash is replaced now that the PIN is known to be right.
-                                                    Pins.strengthened(typed, Db.settings.pin)?.let { h ->
-                                                        Db.updateSettings { it.copy(pin = h) }
-                                                    }
-                                                    ownerIn()
-                                                }
+                                            when (vm.check(pin)) {
+                                                Unlock.OWNER, Unlock.STAFF -> onUnlock()
 
-                                                staff != null -> {
-                                                    Pins.recordSuccess(Db.settingsRepo)
-                                                    Pins.strengthened(typed, staff.pin)?.let { h ->
-                                                        Db.saveStaff(staff.copy(pin = h))
-                                                    }
-                                                    Session.user = Db.staff.firstOrNull { it.id == staff.id } ?: staff
-                                                    onUnlock()
-                                                }
-
-                                                else -> {
-                                                    Pins.recordFailure(Db.settingsRepo)
+                                                Unlock.WRONG -> {
                                                     error = true
                                                     pin = ""
                                                 }

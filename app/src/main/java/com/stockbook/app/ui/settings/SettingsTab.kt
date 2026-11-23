@@ -48,14 +48,15 @@ import java.io.File
 
 @Composable
 fun SettingsTab(nav: NavController) {
-    if (!Session.canSettings) {
+    val vm = settingsViewModel()
+    if (!vm.access.canSettings) {
         StaffSettingsTab()
         return
     }
     val ctx = LocalContext.current
-    val s = Db.settings
+    val s = vm.settings
     val notifyPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        Db.updateSettings { it.copy(lowStockAlert = ok) }
+        vm.update { it.copy(lowStockAlert = ok) }
         if (!ok) toast(ctx, t("Allow notifications in phone settings to get low stock alerts"))
     }
     var currencyDlg by remember { mutableStateOf(false) }
@@ -74,7 +75,7 @@ fun SettingsTab(nav: NavController) {
                     android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
             )
         }
-        Db.updateSettings { it.copy(backupFolder = uri.toString(), autoBackup = true) }
+        vm.update { it.copy(backupFolder = uri.toString(), autoBackup = true) }
         toast(ctx, AutoBackup.runNow(Db, ctx) ?: "Backup folder set. Backed up now.")
     }
 
@@ -145,7 +146,7 @@ fun SettingsTab(nav: NavController) {
                 t(
                     "Manage Stores / Godowns",
                 ),
-                tn(Db.stores.size, "{0} store", "{0} stores"),
+                tn(vm.shop.stores.size, "{0} store", "{0} stores"),
                 {
                     nav.navigate(Routes.STORES)
                 },
@@ -157,7 +158,7 @@ fun SettingsTab(nav: NavController) {
                 t(
                     "Manage Categories",
                 ),
-                tn(Db.categories.size, "{0} category", "{0} categories"),
+                tn(vm.shop.categories.size, "{0} category", "{0} categories"),
                 {
                     nav.navigate(Routes.CATEGORIES)
                 },
@@ -172,10 +173,10 @@ fun SettingsTab(nav: NavController) {
             )
         }
         item {
-            val staffSummary = if (Db.staff.isEmpty()) {
+            val staffSummary = if (vm.shop.staff.isEmpty()) {
                 t("Give each staff member their own PIN and role")
             } else {
-                tn(Db.staff.size, "{0} staff member · own PIN and role", "{0} staff · each with own PIN and role")
+                tn(vm.shop.staff.size, "{0} staff member · own PIN and role", "{0} staff · each with own PIN and role")
             }
             SettingRow(Icons.Default.Group, t("Staff & Roles"), staffSummary, { nav.navigate(Routes.STAFF) })
         }
@@ -184,7 +185,7 @@ fun SettingsTab(nav: NavController) {
                 nav.navigate(Routes.REPORTS)
             })
         }
-        if (Session.canSeeReports) {
+        if (vm.access.canSeeReports) {
             item {
                 SettingRow(
                     Icons.AutoMirrored.Filled.MenuBook,
@@ -194,7 +195,7 @@ fun SettingsTab(nav: NavController) {
                 )
             }
         }
-        if (Session.canDelete) {
+        if (vm.access.canDelete) {
             item {
                 SettingRow(
                     Icons.Default.History,
@@ -204,14 +205,14 @@ fun SettingsTab(nav: NavController) {
                 )
             }
         }
-        if (Session.canManageItems) {
+        if (vm.access.canManageItems) {
             item {
                 SettingRow(Icons.Default.Sell, t("Price lists"), t("Special rates for some customers"), {
                     nav.navigate(Routes.PRICE_LISTS)
                 })
             }
         }
-        if (Session.canSettings) {
+        if (vm.access.canSettings) {
             item {
                 SettingRow(
                     Icons.Default.Wifi,
@@ -254,16 +255,16 @@ fun SettingsTab(nav: NavController) {
                 Icons.Default.DateRange,
                 t("Back-date entry"),
                 t("Allow entries with past dates"),
-                { Db.updateSettings { it.copy(allowBackDate = !it.allowBackDate) } },
+                { vm.update { it.copy(allowBackDate = !it.allowBackDate) } },
             ) {
-                Switch(s.allowBackDate, { v -> Db.updateSettings { it.copy(allowBackDate = v) } })
+                Switch(s.allowBackDate, { v -> vm.update { it.copy(allowBackDate = v) } })
             }
         }
         item {
             SettingRow(Icons.AutoMirrored.Filled.Notes, t("Remark field"), t("Show remark / note on entries"), {
-                Db.updateSettings { it.copy(showRemark = !it.showRemark) }
+                vm.update { it.copy(showRemark = !it.showRemark) }
             }) {
-                Switch(s.showRemark, { v -> Db.updateSettings { it.copy(showRemark = v) } })
+                Switch(s.showRemark, { v -> vm.update { it.copy(showRemark = v) } })
             }
         }
         item {
@@ -271,9 +272,9 @@ fun SettingsTab(nav: NavController) {
                 Icons.Default.Block,
                 t("Block negative stock"),
                 t("Don't allow stock out more than available"),
-                { Db.updateSettings { it.copy(blockNegativeStock = !it.blockNegativeStock) } },
+                { vm.update { it.copy(blockNegativeStock = !it.blockNegativeStock) } },
             ) {
-                Switch(s.blockNegativeStock, { v -> Db.updateSettings { it.copy(blockNegativeStock = v) } })
+                Switch(s.blockNegativeStock, { v -> vm.update { it.copy(blockNegativeStock = v) } })
             }
         }
         item {
@@ -288,7 +289,7 @@ fun SettingsTab(nav: NavController) {
                     if (!s.lowStockAlert && !canNotify(ctx)) {
                         notifyPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                     } else {
-                        Db.updateSettings { it.copy(lowStockAlert = !it.lowStockAlert) }
+                        vm.update { it.copy(lowStockAlert = !it.lowStockAlert) }
                     }
                 },
             ) {
@@ -296,7 +297,7 @@ fun SettingsTab(nav: NavController) {
                     if (v && !canNotify(ctx)) {
                         notifyPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                     } else {
-                        Db.updateSettings { it.copy(lowStockAlert = v) }
+                        vm.update { it.copy(lowStockAlert = v) }
                     }
                 })
             }
@@ -306,9 +307,9 @@ fun SettingsTab(nav: NavController) {
                 Icons.Default.QrCode2,
                 t("UPI QR code on bills"),
                 if (s.upi.isBlank()) "Add your UPI ID in Bill Settings first" else "Customers scan to pay ${s.upi}",
-                { Db.updateSettings { it.copy(showQrOnBill = !it.showQrOnBill) } },
+                { vm.update { it.copy(showQrOnBill = !it.showQrOnBill) } },
             ) {
-                Switch(s.showQrOnBill, { v -> Db.updateSettings { it.copy(showQrOnBill = v) } })
+                Switch(s.showQrOnBill, { v -> vm.update { it.copy(showQrOnBill = v) } })
             }
         }
         item {
@@ -320,16 +321,16 @@ fun SettingsTab(nav: NavController) {
                     Icons.Default.Fingerprint,
                     t("Unlock with fingerprint"),
                     t("Owner can unlock with fingerprint instead of PIN"),
-                    { Db.updateSettings { it.copy(bioUnlock = !it.bioUnlock) } },
+                    { vm.update { it.copy(bioUnlock = !it.bioUnlock) } },
                 ) {
-                    Switch(s.bioUnlock, { v -> Db.updateSettings { it.copy(bioUnlock = v) } })
+                    Switch(s.bioUnlock, { v -> vm.update { it.copy(bioUnlock = v) } })
                 }
             }
         }
-        if (Session.lockEnabled) {
+        if (vm.lockEnabled) {
             item {
                 SettingRow(Icons.AutoMirrored.Filled.Logout, t("Lock app now"), t("Ask for PIN again (switch user)"), {
-                    Session.lock()
+                    vm.lock()
                 })
             }
         }
@@ -373,9 +374,9 @@ fun SettingsTab(nav: NavController) {
                     }
                     ) +
                     if (s.backupFolder.isNotBlank()) " · also to your folder" else "",
-                { Db.updateSettings { it.copy(autoBackup = !it.autoBackup) } },
+                { vm.update { it.copy(autoBackup = !it.autoBackup) } },
             ) {
-                Switch(s.autoBackup, { v -> Db.updateSettings { it.copy(autoBackup = v) } })
+                Switch(s.autoBackup, { v -> vm.update { it.copy(autoBackup = v) } })
             }
         }
         item {
@@ -479,13 +480,13 @@ fun SettingsTab(nav: NavController) {
         PickerDialog(t("Select Currency"), options, { if (it.isEmpty()) "No symbol" else it.trim() }, onDismiss = {
             currencyDlg = false
         }) { c ->
-            Db.updateSettings { it.copy(currency = c) }
+            vm.update { it.copy(currency = c) }
         }
     }
     if (pinDlg) PinSetupDialog(onDismiss = { pinDlg = false })
     if (langDlg) {
         PickerDialog(t("Select Language"), LANGUAGES, { it.second }, onDismiss = { langDlg = false }) { l ->
-            Db.updateSettings { it.copy(language = l.first) }
+            vm.update { it.copy(language = l.first) }
         }
     }
     if (printerDlg) PrinterDialog { printerDlg = false }
@@ -529,17 +530,18 @@ fun SettingsTab(nav: NavController) {
 /** What staff see on the Settings tab: who is logged in and a way to lock the app. */
 @Composable
 private fun StaffSettingsTab() {
+    val vm = settingsViewModel()
     Column(
         Modifier.fillMaxSize().background(Color.White).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         InfoCard(Modifier.fillMaxWidth()) {
             Text(t("Logged in as"), fontSize = 13.sp, color = TextMuted)
-            Text(Session.name, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-            Text(Session.role.label, color = Brand, fontWeight = FontWeight.SemiBold)
-            Text(Session.role.description, fontSize = 13.sp, color = TextMuted)
+            Text(vm.userName, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Text(vm.access.role.label, color = Brand, fontWeight = FontWeight.SemiBold)
+            Text(vm.access.role.description, fontSize = 13.sp, color = TextMuted)
         }
-        Button(onClick = { Session.lock() }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+        Button(onClick = { vm.lock() }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
             Icon(Icons.AutoMirrored.Filled.Logout, null)
             Spacer(Modifier.width(8.dp))
             Text(t("Lock app / switch user"))

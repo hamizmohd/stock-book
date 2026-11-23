@@ -139,6 +139,7 @@ val HINDI: Map<String, String> = mapOf(
     "Enter amount" to "रकम डालें",
     "Enter secondary unit and a valid conversion rate" to "दूसरी इकाई और सही रूपांतरण दर डालें",
     "Enter your PIN" to "अपना PIN डालें",
+    "Owner or staff: enter your PIN" to "मालिक या स्टाफ: अपना PIN डालें",
     "Entries" to "एंट्री",
     "Entries in your books for this account that are not on the statement (e.g. cheques not yet cleared, or wrong account chosen)." to
         "आपके खाते की वे एंट्री जो स्टेटमेंट में नहीं हैं (जैसे चेक अभी क्लियर नहीं हुआ, या गलत खाता चुना)।",
