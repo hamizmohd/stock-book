@@ -460,7 +460,7 @@ class AppLogicTest {
             keys +=
                 r.headers
         }
-        keys += listOf("Stock", "Items", "Parties", "Entries", "Settings")
+        keys += listOf("Home", "Stock", "Items", "Parties", "Entries", "Settings")
         val missing = keys.filter { it.isNotBlank() && it !in HINDI && !it.matches(Regex("""[\W\d_]+""")) }.sorted()
         assertTrue("Missing Hindi for: $missing", missing.isEmpty())
         Db.updateSettings { it.copy(language = "hi") }

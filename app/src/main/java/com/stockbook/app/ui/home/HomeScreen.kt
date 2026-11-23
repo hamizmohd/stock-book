@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Receipt
@@ -74,7 +75,7 @@ fun HomeScreen(nav: NavController) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var sheet by remember { mutableStateOf<String?>(null) }
     val tabs = listOf(
-        Triple("Stock", Icons.Outlined.Inventory2, Icons.Default.Inventory2),
+        Triple("Home", Icons.Outlined.Home, Icons.Default.Home),
         Triple("Items", Icons.Outlined.Category, Icons.Default.Category),
         Triple("Parties", Icons.Outlined.People, Icons.Default.People),
         Triple("Entries", Icons.Outlined.Receipt, Icons.Default.Receipt),
@@ -247,6 +248,43 @@ fun EntryTypeSheet(mode: String, onDismiss: () -> Unit, onPick: (EntryType) -> U
                 color = Ink,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
             )
+            // The four a shop uses all day, big and first, so they never need scrolling to.
+            val quick = listOf(EntryType.SALE, EntryType.PURCHASE, EntryType.PAYMENT_IN, EntryType.EXPENSE)
+                .filter { mode == "all" && vm.access.canCreate(it) }
+            if (quick.isNotEmpty()) {
+                Text(
+                    t("Most used"),
+                    color = TextMuted,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 4.dp),
+                )
+                quick.chunked(2).forEach { pair ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        pair.forEach { t ->
+                            Row(
+                                Modifier.weight(1f).heightIn(min = 64.dp).clip(RoundedCornerShape(16.dp))
+                                    .background(CardGray).clickable { onPick(t) }.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                IconChip(typeIcon(t), typeColor(t), size = 40)
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    t.label,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 16.sp,
+                                    color = Ink,
+                                    maxLines = 2,
+                                )
+                            }
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
             groups.forEach { (g, types) ->
                 Text(
                     t(g),

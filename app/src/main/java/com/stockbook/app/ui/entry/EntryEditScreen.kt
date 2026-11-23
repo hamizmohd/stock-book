@@ -2,6 +2,7 @@
 
 package com.stockbook.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,6 +20,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -321,6 +323,31 @@ fun EntryEditScreen(
         }
     }
 
+    // Back on a bill that was changed asks first, so a slip of the thumb doesn't lose a half-made bill.
+    // (createdAt is "now" on a new bill, so it is left out of the comparison.)
+    // Taken a frame after opening, once the amount received has been filled in for a cash sale.
+    var baseline by remember { mutableStateOf<Entry?>(null) }
+    val currentDraft by rememberUpdatedState(draft)
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        withFrameNanos { }
+        baseline = currentDraft.copy(createdAt = 0)
+    }
+    val changed = baseline != null && draft.copy(createdAt = 0) != baseline
+    var confirmLeave by remember { mutableStateOf(false) }
+    BackHandler(enabled = changed && !saving) { confirmLeave = true }
+    if (confirmLeave) {
+        ConfirmDialog(
+            t("Discard changes?"),
+            t("What you typed on this bill will be lost."),
+            t("Discard"),
+            onDismiss = { confirmLeave = false },
+        ) {
+            confirmLeave = false
+            nav.back()
+        }
+    }
+
     Scaffold(
         topBar = {
             BackBar(
@@ -328,7 +355,7 @@ fun EntryEditScreen(
                     if (editing != null) "Edit {0}" else "New {0}",
                     if (type == EntryType.TRANSFER_OUT) t("Stock Transfer") else type.label,
                 ),
-                { nav.back() },
+                { if (changed && !saving) confirmLeave = true else nav.back() },
                 subtitle =
                 (editing?.numberStr ?: (type.prefix + vm.nextNumber(type))) + "  •  " +
                     (vm.shop.store(storeId)?.name ?: ""),
@@ -516,6 +543,46 @@ fun EntryEditScreen(
                                 fontSize = 13.sp,
                                 color = TextMuted,
                             )
+                        }
+                    }
+                }
+                // A new bill: the items used most on this kind of bill, one tap each, so a quick sale needs no list.
+                if (lines.isEmpty() && editing == null) {
+                    val quick = vm.quickItems(storeId, type)
+                    if (quick.isNotEmpty()) {
+                        item {
+                            Text(
+                                t("Most used"),
+                                color = TextMuted,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                        items(quick, key = { "q" + it.id }) { i ->
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp))
+                                    .background(CardGray)
+                                    .clickable { lines.add(newLine(vm.shop, i, 1.0, type, partyObj)) }
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        i.name,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        t("Stock {0}", "${(stock[i.id] ?: 0.0).q()} ${i.unit}") +
+                                            " • ${money(defaultPrice(vm.shop, i, type, partyObj))}",
+                                        fontSize = 12.sp,
+                                        color = TextMuted,
+                                    )
+                                }
+                                Icon(Icons.Default.AddCircleOutline, t("Add"), tint = Brand)
+                            }
                         }
                     }
                 }

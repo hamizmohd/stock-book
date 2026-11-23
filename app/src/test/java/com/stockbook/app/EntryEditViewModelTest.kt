@@ -80,6 +80,28 @@ class EntryEditViewModelTest {
         assertEquals("b1", shop.bankLines.single().entryId)
     }
 
+    @Test fun aNewBillOffersTheMostUsedItemsFirst() {
+        w.items += Item(id = "b", storeId = "s1", name = "Bread")
+        w.items += Item(id = "z", storeId = "s2", name = "Elsewhere")
+        assertEquals(
+            "nothing sold yet: by name",
+            listOf("Bread", "Soap"),
+            vm.quickItems("s1", EntryType.SALE).map {
+                it.name
+            },
+        )
+        vm.save(sale("b1").copy(date = System.currentTimeMillis()), transfer = false)
+        rev++
+        assertEquals(
+            "Soap was sold: it comes first",
+            listOf("Soap", "Bread"),
+            vm.quickItems("s1", EntryType.SALE).map {
+                it.name
+            },
+        )
+        assertEquals(1, vm.quickItems("s1", EntryType.SALE, n = 1).size)
+    }
+
     @Test fun aTransferMakesBothHalves() {
         val out = Entry(
             type = EntryType.TRANSFER_OUT,

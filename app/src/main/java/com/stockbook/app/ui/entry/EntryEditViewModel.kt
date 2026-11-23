@@ -3,6 +3,7 @@ package com.stockbook.app.ui
 import androidx.lifecycle.ViewModel
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.Item
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.repo.BankRepository
 import com.stockbook.app.data.repo.EntryRepository
@@ -27,6 +28,19 @@ class EntryEditViewModel(
     /** Saves the bill, or both halves of a new stock transfer. False if refused (the reason is shown on screen). */
     fun save(draft: Entry, transfer: Boolean): Boolean =
         (if (transfer) entries.saveTransfer(draft) else entries.save(draft)).ok
+
+    /**
+     * Up to [n] items of [storeId] to offer on a new bill: the ones used most on this kind of bill in the last 30
+     * days, then the rest by name.
+     */
+    fun quickItems(storeId: String, type: EntryType, n: Int = 6): List<Item> {
+        val since = shop.now() - 30 * 86_400_000L
+        val used = shop.storeEntries().filter { it.type == type && it.date >= since }
+            .flatMap { e -> e.lines.map { it.itemId } }.groupingBy { it }.eachCount()
+        return shop.items.filter { it.storeId == storeId }
+            .sortedWith(compareByDescending<Item> { used[it.id] ?: 0 }.thenBy { it.name.lowercase() })
+            .take(n)
+    }
 
     /** Ticks off the bank statement line this bill was made for. */
     fun matchBankLine(lineId: String, entryId: String) = bank.match(lineId, entryId)
