@@ -4,7 +4,7 @@ import com.stockbook.app.data.Settings
 import org.json.JSONObject
 import java.io.File
 
-/** What backups need from the shop (Db provides it). */
+/** What backups need from the shop (ShopData provides it). */
 interface BackupHost {
     val settings: Settings
 

@@ -30,14 +30,14 @@ class SyncClockTest {
     }
 
     @After fun tearDown() {
-        Db.hybridClock = HybridClock { System.currentTimeMillis() }
+        testShop.hybridClock = HybridClock { System.currentTimeMillis() }
     }
 
     /** Switch to a phone (as if it had just been restarted); its clock is [offset] away from the real time. */
     private fun phone(dir: File, offset: Long) {
-        Db.flush()
-        Db.hybridClock = HybridClock { real + tick + offset }
-        Db.reopen(dir)
+        testShop.flush()
+        testShop.hybridClock = HybridClock { real + tick + offset }
+        testShop.reopen(dir)
     }
 
     private fun later(ms: Long = 60_000) {
@@ -47,63 +47,63 @@ class SyncClockTest {
     @Test fun aPhoneWithAFastClockCannotOverwriteALaterEdit() {
         // Phone A's clock runs one hour fast. It has the shop's data and edits the customer's phone number.
         phone(a, offset = hour)
-        val ravi = Party(name = "Ravi", phone = "old").also { Db.saveParty(it) }
-        val fromA = Db.changesSince(0)
+        val ravi = Party(name = "Ravi", phone = "old").also { testShop.saveParty(it) }
+        val fromA = testShop.changesSince(0)
 
         // Phone B (correct clock) joins, then corrects the number five minutes LATER in real time.
         phone(b, offset = 0)
-        Db.applyChanges(fromA, force = true)
-        Db.dropEmptyLocalStores()
-        val bSince = Db.clock()
+        testShop.applyChanges(fromA, force = true)
+        testShop.dropEmptyLocalStores()
+        val bSince = testShop.clock()
         later(5 * 60_000)
-        Db.saveParty(Db.party(ravi.id)!!.copy(phone = "corrected"))
-        val fromB = Db.changesSince(bSince)
+        testShop.saveParty(testShop.party(ravi.id)!!.copy(phone = "corrected"))
+        val fromB = testShop.changesSince(bSince)
 
         // Back on A: the later correction must win although A's clock says B's edit happened "55 minutes ago".
         later()
         phone(a, offset = hour)
-        Db.applyChanges(fromB)
-        assertEquals("the later edit wins whatever the clocks say", "corrected", Db.party(ravi.id)!!.phone)
+        testShop.applyChanges(fromB)
+        assertEquals("the later edit wins whatever the clocks say", "corrected", testShop.party(ravi.id)!!.phone)
 
         // And A's old copy arriving again on B must not undo it.
         later()
         phone(b, offset = 0)
-        Db.applyChanges(fromA)
-        assertEquals("corrected", Db.party(ravi.id)!!.phone)
+        testShop.applyChanges(fromA)
+        assertEquals("corrected", testShop.party(ravi.id)!!.phone)
     }
 
     @Test fun joiningAMainPhoneThatHasNoItemsYetKeepsAStore() {
         phone(a, offset = 0)
-        Party(name = "Only a customer so far").also { Db.saveParty(it) }
-        val mainStore = Db.storeId
-        val fromA = Db.changesSince(0)
+        Party(name = "Only a customer so far").also { testShop.saveParty(it) }
+        val mainStore = testShop.storeId
+        val fromA = testShop.changesSince(0)
         phone(b, offset = 0)
-        Db.applyChanges(fromA, force = true)
-        Db.dropEmptyLocalStores()
+        testShop.applyChanges(fromA, force = true)
+        testShop.dropEmptyLocalStores()
         assertEquals(
             "this phone's blank store is replaced by the main phone's",
             listOf(mainStore),
-            Db.stores.map {
+            testShop.stores.map {
                 it.id
             },
         )
-        assertEquals(mainStore, Db.storeId)
+        assertEquals(mainStore, testShop.storeId)
     }
 
     @Test fun theClockCarriesOnAfterARestart() {
         phone(a, offset = hour)
-        val ravi = Party(name = "Ravi", phone = "old").also { Db.saveParty(it) }
-        val fromA = Db.changesSince(0)
+        val ravi = Party(name = "Ravi", phone = "old").also { testShop.saveParty(it) }
+        val fromA = testShop.changesSince(0)
         val stampFromA = fromA.getJSONArray("puts").let { p ->
             (0 until p.length()).maxOf { p.getJSONObject(it).getLong("at") }
         }
 
         phone(b, offset = 0)
-        Db.applyChanges(fromA, force = true)
+        testShop.applyChanges(fromA, force = true)
         phone(b, offset = 0) // B is restarted before it edits anything
         later()
-        Db.saveParty(Db.party(ravi.id)!!.copy(phone = "after restart"))
-        val out = Db.changesSince(1).getJSONArray("puts")
+        testShop.saveParty(testShop.party(ravi.id)!!.copy(phone = "after restart"))
+        val out = testShop.changesSince(1).getJSONArray("puts")
         val mine = (0 until out.length()).map { out.getJSONObject(it) }.first {
             it.getJSONObject("v").optString("phone") ==
                 "after restart"
@@ -117,19 +117,19 @@ class SyncClockTest {
     @Test fun aSlowClockDoesNotMakeEditsLose() {
         // The other way round: B's clock is a day behind. Its later edit must still win.
         phone(a, offset = 0)
-        val item = Item(storeId = Db.storeId, name = "Rice", salePrice = 50.0).also { Db.saveItem(it) }
-        val fromA = Db.changesSince(0)
+        val item = Item(storeId = testShop.storeId, name = "Rice", salePrice = 50.0).also { testShop.saveItem(it) }
+        val fromA = testShop.changesSince(0)
         phone(b, offset = -24 * hour)
-        Db.applyChanges(fromA, force = true)
-        Db.dropEmptyLocalStores()
-        val since = Db.clock()
+        testShop.applyChanges(fromA, force = true)
+        testShop.dropEmptyLocalStores()
+        val since = testShop.clock()
         later()
-        Db.saveItem(Db.item(item.id)!!.copy(salePrice = 55.0))
-        val fromB = Db.changesSince(since)
+        testShop.saveItem(testShop.item(item.id)!!.copy(salePrice = 55.0))
+        val fromB = testShop.changesSince(since)
         later()
         phone(a, offset = 0)
-        Db.applyChanges(fromB)
-        assertEquals(55.0, Db.item(item.id)!!.salePrice, 1e-9)
+        testShop.applyChanges(fromB)
+        assertEquals(55.0, testShop.item(item.id)!!.salePrice, 1e-9)
     }
 
     private fun put(p: Party, at: Long) = JSONObject().put("now", at).put("dels", JSONArray())
@@ -144,31 +144,31 @@ class SyncClockTest {
         val two = one.copy(phone = "222")
         // Phone A holds "111", phone B holds "222", both stamped at exactly the same millisecond.
         phone(a, offset = 0)
-        Db.applyChanges(put(one, stamp))
+        testShop.applyChanges(put(one, stamp))
         phone(b, offset = 0)
-        Db.applyChanges(put(two, stamp))
+        testShop.applyChanges(put(two, stamp))
         // They swap.
-        Db.applyChanges(put(one, stamp))
-        val onB = Db.party("p1")!!.phone
+        testShop.applyChanges(put(one, stamp))
+        val onB = testShop.party("p1")!!.phone
         phone(a, offset = 0)
-        Db.applyChanges(put(two, stamp))
-        val onA = Db.party("p1")!!.phone
+        testShop.applyChanges(put(two, stamp))
+        val onA = testShop.party("p1")!!.phone
         assertEquals("both phones keep the same copy", onA, onB)
         // Receiving an identical copy again is not a change.
-        assertEquals(0, Db.applyChanges(put(Db.party("p1")!!, stamp)))
+        assertEquals(0, testShop.applyChanges(put(testShop.party("p1")!!, stamp)))
     }
 
     @Test fun aDeleteAndAnEditWithTheSameStampEndUpTheSameOnBothPhones() {
         val stamp = real + 5_000
         val p = Party(id = "p1", name = "Ravi", createdAt = 1)
         phone(a, offset = 0)
-        Db.applyChanges(put(p, stamp))
-        Db.applyChanges(del("p1", stamp)) // A: edit, then the delete arrives
-        val onA = Db.party("p1")
+        testShop.applyChanges(put(p, stamp))
+        testShop.applyChanges(del("p1", stamp)) // A: edit, then the delete arrives
+        val onA = testShop.party("p1")
         phone(b, offset = 0)
-        Db.applyChanges(del("p1", stamp))
-        Db.applyChanges(put(p, stamp)) // B: delete, then the edit arrives
-        val onB = Db.party("p1")
+        testShop.applyChanges(del("p1", stamp))
+        testShop.applyChanges(put(p, stamp)) // B: delete, then the edit arrives
+        val onB = testShop.party("p1")
         assertNull("the delete wins on the phone that had the record", onA)
         assertNull("…and on the phone that got the delete first", onB)
     }
@@ -191,15 +191,15 @@ class SyncClockTest {
     @Test fun aBatchOfAddsEditsAndDeletesMergesExactly() {
         phone(a, offset = 0)
         val t0 = real + 1_000
-        Db.applyChanges(changes((1..50).map { Party(id = "p$it", name = "Party $it", createdAt = 1) to t0 }))
-        assertEquals(50, Db.parties.size)
+        testShop.applyChanges(changes((1..50).map { Party(id = "p$it", name = "Party $it", createdAt = 1) to t0 }))
+        assertEquals(50, testShop.parties.size)
         // One batch: edit the odd ones, delete every 5th, add ten new ones, re-add one that the same batch deletes,
         // and an out-of-date edit that must be ignored.
         val edits = (1..50 step 2).map { Party(id = "p$it", name = "Edited $it", createdAt = 1) to t0 + 10 }
         val adds = (51..60).map { Party(id = "p$it", name = "New $it", createdAt = 1) to t0 + 10 }
         val stale = listOf(Party(id = "p2", name = "Stale", createdAt = 1) to t0 - 500)
         val dels = (5..50 step 5).map { "p$it" to t0 + 20 } + ("p51" to t0 + 20)
-        val changed = Db.applyChanges(changes(edits + adds + stale, dels))
+        val changed = testShop.applyChanges(changes(edits + adds + stale, dels))
         assertEquals(25 + 10 + 11, changed)
 
         val want = HashMap<String, String>()
@@ -207,11 +207,11 @@ class SyncClockTest {
         (51..60).forEach { want["p$it"] = "New $it" }
         (5..50 step 5).forEach { want.remove("p$it") }
         want.remove("p51")
-        assertEquals(want, Db.parties.associate { it.id to it.name })
-        assertEquals("no record twice", Db.parties.size, Db.parties.map { it.id }.toSet().size)
+        assertEquals(want, testShop.parties.associate { it.id to it.name })
+        assertEquals("no record twice", testShop.parties.size, testShop.parties.map { it.id }.toSet().size)
         // After a restart the same data is there (the journal recorded the batch).
         phone(a, offset = 0)
-        assertEquals(want, Db.parties.associate { it.id to it.name })
+        assertEquals(want, testShop.parties.associate { it.id to it.name })
     }
 
     /**
@@ -221,12 +221,12 @@ class SyncClockTest {
     private fun mergeCycle(n: Int, run: Int): Long {
         val base = real + run * 1_000L
         val ids = (1..n).map { "r$run-$it" }
-        Db.applyChanges(changes(ids.map { Party(id = it, name = it, createdAt = 1) to base + 1 }), force = true)
+        testShop.applyChanges(changes(ids.map { Party(id = it, name = it, createdAt = 1) to base + 1 }), force = true)
         val t0 = System.nanoTime()
-        Db.applyChanges(changes(ids.map { Party(id = it, name = "Again $it", createdAt = 1) to base + 5 }))
-        Db.applyChanges(changes(emptyList(), ids.map { it to base + 9 }))
+        testShop.applyChanges(changes(ids.map { Party(id = it, name = "Again $it", createdAt = 1) to base + 5 }))
+        testShop.applyChanges(changes(emptyList(), ids.map { it to base + 9 }))
         val ns = System.nanoTime() - t0
-        assertTrue("run $run left records behind", Db.parties.none { it.id.startsWith("r$run-") })
+        assertTrue("run $run left records behind", testShop.parties.none { it.id.startsWith("r$run-") })
         return ns
     }
 
@@ -254,14 +254,14 @@ class SyncClockTest {
 
     /** The stamp the next local edit gets, without changing anything. */
     private fun nextStamp(): Long {
-        Db.saveCategory(Category(name = "probe ${tick++}"))
-        val o = Db.changesSince(1).getJSONArray("puts")
+        testShop.saveCategory(Category(name = "probe ${tick++}"))
+        val o = testShop.changesSince(1).getJSONArray("puts")
         return (0 until o.length()).maxOf { o.getJSONObject(it).getLong("at") }
     }
 
     @Test fun stampsFarAheadAreIgnoredAndDoNotMoveTheClock() {
         phone(a, offset = 0)
-        val ravi = Party(id = "p1", name = "Ravi", phone = "old", createdAt = 1).also { Db.saveParty(it) }
+        val ravi = Party(id = "p1", name = "Ravi", phone = "old", createdAt = 1).also { testShop.saveParty(it) }
         val oneYear = 365L * 24 * hour
         val before = nextStamp()
 
@@ -269,30 +269,30 @@ class SyncClockTest {
         val justPastLimit = real + HybridClock.MAX_AHEAD_MS + 60_000
         val tooFarAhead = listOf(real + oneYear, Long.MAX_VALUE, Long.MAX_VALUE - 1, justPastLimit)
         for (at in tooFarAhead) {
-            assertEquals(0, Db.applyChanges(put(ravi.copy(phone = "from the future"), at)))
-            assertEquals("the record is counted as skipped", 1, Db.skippedFuture)
-            assertEquals("old", Db.party("p1")!!.phone)
-            assertEquals(0, Db.applyChanges(del("p1", at)))
-            assertNotNull("a delete from the future is ignored too", Db.party("p1"))
+            assertEquals(0, testShop.applyChanges(put(ravi.copy(phone = "from the future"), at)))
+            assertEquals("the record is counted as skipped", 1, testShop.skippedFuture)
+            assertEquals("old", testShop.party("p1")!!.phone)
+            assertEquals(0, testShop.applyChanges(del("p1", at)))
+            assertNotNull("a delete from the future is ignored too", testShop.party("p1"))
         }
         val after = nextStamp()
         assertTrue("the local clock was not dragged forward: $before -> $after", after - before < hour)
 
         // A normal later edit from the other phone still wins, and the count resets.
         later()
-        assertEquals(1, Db.applyChanges(put(ravi.copy(phone = "new"), real + tick)))
-        assertEquals(0, Db.skippedFuture)
-        assertEquals("new", Db.party("p1")!!.phone)
+        assertEquals(1, testShop.applyChanges(put(ravi.copy(phone = "new"), real + tick)))
+        assertEquals(0, testShop.skippedFuture)
+        assertEquals("new", testShop.party("p1")!!.phone)
         // Something a little ahead (clocks a few hours apart) is still accepted.
-        assertEquals(1, Db.applyChanges(put(ravi.copy(phone = "ahead"), real + tick + 3 * hour)))
-        assertEquals("ahead", Db.party("p1")!!.phone)
+        assertEquals(1, testShop.applyChanges(put(ravi.copy(phone = "ahead"), real + tick + 3 * hour)))
+        assertEquals("ahead", testShop.party("p1")!!.phone)
     }
 
     @Test fun aFarFutureStampAlreadyOnDiskIsRepairedOnLoad() {
         // An older version accepted a stamp near Long.MAX_VALUE and saved it: the record could never be edited.
         phone(a, offset = 0)
-        Party(id = "p1", name = "Ravi", phone = "stuck", createdAt = 1).also { Db.saveParty(it) }
-        Db.flush()
+        Party(id = "p1", name = "Ravi", phone = "stuck", createdAt = 1).also { testShop.saveParty(it) }
+        testShop.flush()
         File(a, "stockbook.log").appendText(
             JSONObject().put("op", "put").put("t", "parties").put("at", Long.MAX_VALUE - 5)
                 .put(
@@ -302,14 +302,22 @@ class SyncClockTest {
                 "\n",
         )
         phone(a, offset = 0)
-        assertEquals("stuck", Db.party("p1")!!.phone)
+        assertEquals("stuck", testShop.party("p1")!!.phone)
         assertTrue("the clock was not dragged forward", nextStamp() < real + tick + hour)
         // Edits work again, here and from another phone.
         later()
-        Db.saveParty(Db.party("p1")!!.copy(phone = "edited here"))
-        assertEquals("edited here", Db.party("p1")!!.phone)
+        testShop.saveParty(testShop.party("p1")!!.copy(phone = "edited here"))
+        assertEquals("edited here", testShop.party("p1")!!.phone)
         later()
-        assertEquals(1, Db.applyChanges(put(Db.party("p1")!!.copy(phone = "edited there"), real + tick + 10 * 60_000)))
-        assertEquals("edited there", Db.party("p1")!!.phone)
+        assertEquals(
+            1,
+            testShop.applyChanges(
+                put(
+                    testShop.party("p1")!!.copy(phone = "edited there"),
+                    real + tick + 10 * 60_000,
+                ),
+            ),
+        )
+        assertEquals("edited there", testShop.party("p1")!!.phone)
     }
 }

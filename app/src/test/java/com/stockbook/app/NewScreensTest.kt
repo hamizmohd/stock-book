@@ -34,8 +34,8 @@ class NewScreensTest {
 
     @Before fun seed() {
         rule.runOnUiThread {
-            Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-            Db.updateSettings {
+            testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
+            testShop.updateSettings {
                 it.copy(
                     businessName = "Test Shop",
                     state = "Madhya Pradesh",
@@ -48,37 +48,42 @@ class NewScreensTest {
             Session.unlocked = true
             rice =
                 Item(
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     name = "Rice Bag",
                     openingStock = 20.0,
                     purchasePrice = 100.0,
                     salePrice = 150.0,
                     hsn = "1006",
                 ).also {
-                    Db.saveItem(it)
+                    testShop.saveItem(it)
                 }
-            val flour = Item(storeId = Db.storeId, name = "Flour", openingStock = 10.0, purchasePrice = 30.0).also {
-                Db.saveItem(it)
+            val flour = Item(
+                storeId = testShop.storeId,
+                name = "Flour",
+                openingStock = 10.0,
+                purchasePrice = 30.0,
+            ).also {
+                testShop.saveItem(it)
             }
-            Db.saveItem(rice.copy(bom = listOf(BomLine(flour.id, 2.0))))
-            phone = Item(storeId = Db.storeId, name = "Phone", trackSerial = true).also { Db.saveItem(it) }
-            Db.saveEntry(
+            testShop.saveItem(rice.copy(bom = listOf(BomLine(flour.id, 2.0))))
+            phone = Item(storeId = testShop.storeId, name = "Phone", trackSerial = true).also { testShop.saveItem(it) }
+            testShop.saveEntry(
                 Entry(
                     type = EntryType.PURCHASE,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     lines = listOf(EntryLine(phone.id, "Phone", 2.0, 9000.0, 0.0, "PCS", serials = "IMEI-A, IMEI-B")),
                 ),
             )
             val e =
                 Entry(
                     type = EntryType.SALE,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     lines = listOf(EntryLine(rice.id, "Rice Bag", 2.0, 150.0, 0.0, "PCS")),
                     paid = Paise.of(300.0),
                 )
-            Db.saveEntry(e)
-            Db.deleteEntry(e.id)
-            Db.savePriceList(PriceList(name = "Hotels", prices = mapOf(rice.id to 140.0)))
+            testShop.saveEntry(e)
+            testShop.deleteEntry(e.id)
+            testShop.savePriceList(PriceList(name = "Hotels", prices = mapOf(rice.id to 140.0)))
         }
     }
 
@@ -120,8 +125,8 @@ class NewScreensTest {
         see("S-1 deleted")
         tap("Recycle bin")
         tap("Restore")
-        assertEquals(1, Db.entries.count { it.type == EntryType.SALE })
-        assertEquals(18.0, Db.stockOf(rice.id), 1e-9)
+        assertEquals(1, testShop.entries.count { it.type == EntryType.SALE })
+        assertEquals(18.0, testShop.stockOf(rice.id), 1e-9)
     }
 
     @Test fun labelsPriceListsSyncAndCaScreensOpen() {
@@ -150,7 +155,7 @@ class NewScreensTest {
         show { EntryEditScreen(it, "SALE", "", "", phone.id, "") }
         see("1 of 1 entered".replace("1 of", "0 of"))
         tap("Save")
-        assertEquals(0, Db.entries.count { it.type == EntryType.SALE }) // blocked: no IMEI yet
+        assertEquals(0, testShop.entries.count { it.type == EntryType.SALE }) // blocked: no IMEI yet
         rule.onAllNodes(
             hasSetTextAction() and hasText("Price/PCS", substring = true),
         ).onFirst().performTextReplacement("99.6")
@@ -159,12 +164,12 @@ class NewScreensTest {
         ).onFirst().performTextReplacement("IMEI-A")
         rule.waitForIdle()
         tap("Save")
-        val sale = Db.entries.single { it.type == EntryType.SALE }
+        val sale = testShop.entries.single { it.type == EntryType.SALE }
         assertEquals("IMEI-A", sale.lines.single().serials)
         assertEquals(100.0, sale.billTotal.rupees(), 1e-9) // 99.60 rounded to 100
         assertEquals(0.4, sale.roundOff.rupees(), 1e-9)
         assertEquals(0.0, sale.tax.rupees(), 1e-9) // composition dealer: no GST on sales
-        assertEquals(setOf("IMEI-B"), Db.serialsInStock(phone.id))
+        assertEquals(setOf("IMEI-B"), testShop.serialsInStock(phone.id))
     }
 
     @Test fun businessSettingsShowBillDesignAndSchemes() {
@@ -173,6 +178,6 @@ class NewScreensTest {
         see("Bill design")
         see("Composition scheme")
         see("Give loyalty points to customers")
-        assertTrue(Db.settings.composition)
+        assertTrue(testShop.settings.composition)
     }
 }

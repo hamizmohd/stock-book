@@ -49,7 +49,7 @@ class ArchitectureTest {
     }
 
     @Test fun onlyRepositoriesSyncAndStartUpHoldTheShopStateWriter() {
-        val allowed = Regex("^data/(repo/.*|sync/.*|ShopState\\.kt|Db\\.kt|AppContainer\\.kt)$")
+        val allowed = Regex("^data/(repo/.*|sync/.*|ShopState\\.kt|ShopData\\.kt|AppContainer\\.kt)$")
         val users = offenders(kotlinFiles(src), Regex("ShopState\\.Writer|\\.writer\\(\\)"))
         assertEquals(
             "only repositories, data/sync and the start-up code may change the records",
@@ -84,6 +84,25 @@ class ArchitectureTest {
             "start work with a coroutine (appScope, viewModelScope) instead of a Thread",
             emptyList<String>(),
             offenders(files, Regex("(?<![\\w.])Thread\\s*[({]|\\.sleep\\(|CountDownLatch")),
+        )
+    }
+
+    /** A8: the global Db object is gone; the shop's data is an object the app container owns. */
+    @Test fun theDbFacadeIsGone() {
+        assertTrue("data/Db.kt is back", !File(src, "data/Db.kt").exists())
+        assertEquals(
+            "no global Db object",
+            emptyList<String>(),
+            offenders(kotlinFiles(src), Regex("\\bobject\\s+Db\\b")),
+        )
+    }
+
+    @Test fun screensAndHelpersNeverHoldTheShopData() {
+        val files = kotlinFiles(File(src, "ui")) + kotlinFiles(File(src, "util")) + File(src, "MainActivity.kt")
+        assertEquals(
+            "take ShopQueries, a repository or a host interface from the container instead",
+            emptyList<String>(),
+            offenders(files, Regex("\\bShopData\\b|container\\.data\\b")),
         )
     }
 

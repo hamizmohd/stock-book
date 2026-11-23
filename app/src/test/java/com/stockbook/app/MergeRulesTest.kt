@@ -4,7 +4,7 @@ import com.stockbook.app.data.sync.MergeRules
 import org.junit.Assert.*
 import org.junit.Test
 
-/** The sync merge's rules on plain numbers and texts: no Db, no phones. */
+/** The sync merge's rules on plain numbers and texts: no testShop, no phones. */
 class MergeRulesTest {
     @Test fun aNewerEditReplacesAnOlderOne() {
         assertTrue(MergeRules.mayReplace(at = 200, localAt = 100, deletedAt = null, exists = true, force = false))

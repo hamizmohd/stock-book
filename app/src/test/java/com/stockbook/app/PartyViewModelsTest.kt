@@ -24,7 +24,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The party screens' ViewModels with a plain ShopState: no Db, no Robolectric. */
+/** The party screens' ViewModels with a plain ShopState: no testShop, no Robolectric. */
 class PartyViewModelsTest {
     private val now = 1_700_000_000_000L
     private val day = 86_400_000L

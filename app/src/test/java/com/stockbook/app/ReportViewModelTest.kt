@@ -27,7 +27,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * ReportViewModel / ReportsViewModel with a plain ShopState: no Db, no Robolectric. The main thread and the
+ * ReportViewModel / ReportsViewModel with a plain ShopState: no testShop, no Robolectric. The main thread and the
  * background worker are separate test dispatchers on one clock, so a test can look between the two.
  */
 @OptIn(ExperimentalCoroutinesApi::class)

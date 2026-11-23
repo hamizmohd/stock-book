@@ -13,7 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** ShopQueries on its own: lookups and totals cached per revision. No Db, no Robolectric. */
+/** ShopQueries on its own: lookups and totals cached per revision. No testShop, no Robolectric. */
 class ShopQueriesTest {
     private var rev = 0
     private val shop = ShopState()

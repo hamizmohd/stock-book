@@ -27,34 +27,34 @@ class EncryptedDataTest {
 
     @Before fun shop() {
         dir = Files.createTempDirectory("enc").toFile()
-        Db.deviceKey = phoneA
-        Db.reopen(dir)
-        Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-        Db.saveItem(Item(storeId = Db.storeId, name = "Basmati Rice", openingStock = 25.0))
-        Db.saveParty(Party(name = "Ravi Traders", openingBalance = Paise.of(1500.0)))
+        testShop.deviceKey = phoneA
+        testShop.reopen(dir)
+        testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
+        testShop.saveItem(Item(storeId = testShop.storeId, name = "Basmati Rice", openingStock = 25.0))
+        testShop.saveParty(Party(name = "Ravi Traders", openingBalance = Paise.of(1500.0)))
     }
 
     @After fun noKey() {
-        Db.flush()
-        Db.deviceKey = null
+        testShop.flush()
+        testShop.deviceKey = null
     }
 
     private fun setPassword(pw: String) {
-        Db.updateSettings { it.copy(backupKey = BackupCrypto.newStoredKey(pw)) }
-        assertTrue(Db.setDataEncryption(true))
+        testShop.updateSettings { it.copy(backupKey = BackupCrypto.newStoredKey(pw)) }
+        assertTrue(testShop.setDataEncryption(true))
     }
 
     private fun filesText() = dir.listFiles()!!.filter { it.isFile }.joinToString("\n") { it.readText() }
 
     private fun checkShop() {
-        assertEquals(listOf("Basmati Rice"), Db.items.map { it.name })
-        assertEquals(1500.0, Db.partyBalance(Db.parties.single()), 0.0)
+        assertEquals(listOf("Basmati Rice"), testShop.items.map { it.name })
+        assertEquals(1500.0, testShop.partyBalance(testShop.parties.single()), 0.0)
     }
 
     @Test fun withAPasswordTheFilesAreUnreadableAndOpenSilentlyOnThisPhone() {
         setPassword("chai-2026")
-        Db.saveItem(Item(storeId = Db.storeId, name = "Toor Dal")) // goes to the encrypted journal
-        Db.flush()
+        testShop.saveItem(Item(storeId = testShop.storeId, name = "Toor Dal")) // goes to the encrypted journal
+        testShop.flush()
         assertFalse("plain files are gone", File(dir, FileShopStorage.SNAPSHOT).exists())
         assertTrue(File(dir, EncryptedShopStorage.SNAPSHOT).exists() && File(dir, DataKeyFile.NAME).exists())
         val disk = filesText()
@@ -63,62 +63,62 @@ class EncryptedDataTest {
             disk.contains("Basmati") || disk.contains("Ravi") || disk.contains("Dal"),
         )
 
-        Db.reopen(dir)
-        assertEquals(setOf("Basmati Rice", "Toor Dal"), Db.items.map { it.name }.toSet())
+        testShop.reopen(dir)
+        assertEquals(setOf("Basmati Rice", "Toor Dal"), testShop.items.map { it.name }.toSet())
     }
 
     @Test fun aNewPhoneOpensItWithTheBackupPasswordOnce() {
         setPassword("chai-2026")
-        Db.flush()
+        testShop.flush()
         val phoneB = MemoryDeviceKey() // the files were copied to another phone
-        Db.deviceKey = phoneB
-        assertNull("another phone can't open it alone", Db.storageFor(dir))
-        assertNull(Db.unlockData(dir, "chai-2025"))
-        val storage = Db.unlockData(dir, "chai-2026")!!
-        Db.reopen(storage)
+        testShop.deviceKey = phoneB
+        assertNull("another phone can't open it alone", testShop.storageFor(dir))
+        assertNull(testShop.unlockData(dir, "chai-2025"))
+        val storage = testShop.unlockData(dir, "chai-2026")!!
+        testShop.reopen(storage)
         checkShop()
-        assertNotNull("after the password, this phone opens it alone", Db.storageFor(dir))
+        assertNotNull("after the password, this phone opens it alone", testShop.storageFor(dir))
     }
 
     @Test fun removingThePasswordBringsPlainFilesBack() {
         setPassword("chai-2026")
-        Db.updateSettings { it.copy(backupKey = "") }
-        assertTrue(Db.setDataEncryption(false))
-        Db.flush()
+        testShop.updateSettings { it.copy(backupKey = "") }
+        assertTrue(testShop.setDataEncryption(false))
+        testShop.flush()
         assertFalse(File(dir, EncryptedShopStorage.SNAPSHOT).exists() || File(dir, DataKeyFile.NAME).exists())
         assertTrue(filesText().contains("Basmati"))
-        Db.reopen(dir)
+        testShop.reopen(dir)
         checkShop()
     }
 
     @Test fun aNewPasswordKeepsTheDataAndChangesOnlyTheKeyFile() {
         setPassword("chai-2026")
         setPassword("lassi-2027")
-        Db.flush()
-        Db.deviceKey = MemoryDeviceKey()
-        assertNull(Db.unlockData(dir, "chai-2026"))
-        Db.reopen(Db.unlockData(dir, "lassi-2027")!!)
+        testShop.flush()
+        testShop.deviceKey = MemoryDeviceKey()
+        assertNull(testShop.unlockData(dir, "chai-2026"))
+        testShop.reopen(testShop.unlockData(dir, "lassi-2027")!!)
         checkShop()
     }
 
     @Test fun aTornEncryptedJournalLineIsSkipped() {
         setPassword("chai-2026")
-        Db.saveItem(Item(storeId = Db.storeId, name = "Toor Dal"))
-        Db.flush()
+        testShop.saveItem(Item(storeId = testShop.storeId, name = "Toor Dal"))
+        testShop.flush()
         File(dir, EncryptedShopStorage.JOURNAL).appendText("QUJDREVGR0hJSktM") // a power cut mid-line
-        Db.reopen(dir)
-        assertEquals(setOf("Basmati Rice", "Toor Dal"), Db.items.map { it.name }.toSet())
+        testShop.reopen(dir)
+        assertEquals(setOf("Basmati Rice", "Toor Dal"), testShop.items.map { it.name }.toSet())
     }
 
     @Test fun restoringALockedBackupEncryptsTheDataOnTheNewPhone() {
         setPassword("chai-2026")
-        val backup = AutoBackup.fullZip(Db)
+        val backup = AutoBackup.fullZip(testShop)
         val other = Files.createTempDirectory("phone2").toFile()
-        Db.deviceKey = MemoryDeviceKey()
-        Db.reopen(other)
-        Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-        AutoBackup.restoreAny(Db, backup, "chai-2026")
-        Db.flush()
+        testShop.deviceKey = MemoryDeviceKey()
+        testShop.reopen(other)
+        testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
+        AutoBackup.restoreAny(testShop, backup, "chai-2026")
+        testShop.flush()
         checkShop()
         assertTrue("the restored shop is encrypted too", File(other, DataKeyFile.NAME).exists())
         assertFalse(File(other, FileShopStorage.SNAPSHOT).exists())

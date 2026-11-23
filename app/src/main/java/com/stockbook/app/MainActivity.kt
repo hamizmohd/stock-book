@@ -22,7 +22,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.stockbook.app.data.AppContainer
-import com.stockbook.app.data.Db
 import com.stockbook.app.data.Session
 import com.stockbook.app.data.storage.ShopStorage
 import com.stockbook.app.ui.*

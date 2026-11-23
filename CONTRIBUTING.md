@@ -67,11 +67,11 @@ started in the wrong folder fails quietly and can look like a pass.
 
 The README has a file-by-file table. Rules of thumb:
 
-- Data changes go through `data/Db.kt`. Its save and delete functions return `SaveResult`; check it before
+- Data changes go through a repository (`data/repo/`, from `context.container`). Saves and deletes return `SaveResult`; check it before
   telling the user something was saved.
 - Rules that decide whether a bill may be saved live in `data/BillRules.kt`, not in screens.
-- Screens should not walk every bill on each redraw. Use the grouped lookups in `Db`
-  (`partyEntries`, `itemEntries`, `storeEntries`) and `remember(Db.revision, ...)` for sums.
+- Screens should not walk every bill on each redraw. Use the grouped lookups in `ShopQueries`
+  (`partyEntries`, `itemEntries`, `storeEntries`) and `remember(shop.dataRevision, ...)` for sums.
 
 ## How to release
 

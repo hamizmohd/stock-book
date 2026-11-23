@@ -42,7 +42,6 @@ import com.stockbook.app.util.t
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.util.concurrent.Executors
 
 /**
  * Offline data store. All data lives in Compose snapshot state (so screens update automatically).
@@ -52,8 +51,13 @@ import java.util.concurrent.Executors
  * a bill costs the same with 100 or 100,000 bills. Every few thousand changes the snapshot is rewritten
  * in the background and the journal starts again. Loading reads the snapshot and replays the journal;
  * a half-written last line (power cut) is skipped.
+ *
+ * One per app, made and owned by the app container ([AppContainer.data]); it was the global object Db until A8.
+ * Screens never hold it: they get ShopQueries, repositories and the sync / backup hosts from the container.
  */
-object Db : SyncHost, BackupHost {
+class ShopData :
+    SyncHost,
+    BackupHost {
     /** Where the data is kept (files on the phone; memory in some tests). Set when the data is opened. */
     private var storage: ShopStorage? = null
 
@@ -260,6 +264,9 @@ object Db : SyncHost, BackupHost {
             w.settings = v
         }
 
+    /** The app needs the lock screen when the owner set a PIN or any staff exist. */
+    val lockEnabled: Boolean get() = settings.pin.isNotEmpty() || staff.isNotEmpty()
+
     /** True once data is in memory. The app shows a loading screen until then. */
     var ready by mutableStateOf(false)
         private set
@@ -378,7 +385,7 @@ object Db : SyncHost, BackupHost {
 
     /**
      * Changes whenever any data changes. Screens redo their heavy sums only when this moves
-     * (`remember(Db.revision, …)`), not on every redraw.
+     * (`remember(ShopData.revision, …)`), not on every redraw.
      */
     val revision: Int get() = rev
 

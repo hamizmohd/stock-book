@@ -17,8 +17,8 @@ import com.stockbook.app.util.t
  * Bills and other entries: numbering, saving, stock transfers between stores, production, and deleting.
  *
  * Every add, change and delete is written to the activity log ([audit]); [describe] gives the log's wording
- * (Db formats the amounts). [refuse] turns a failed role check into the on-screen refusal, [deny] shows any other
- * refusal, [avgCost] gives each item's average purchase cost (Db caches it), [save] writes what changed (Db's
+ * (ShopData formats the amounts). [refuse] turns a failed role check into the on-screen refusal, [deny] shows any other
+ * refusal, [avgCost] gives each item's average purchase cost (ShopData caches it), [save] writes what changed (ShopData's
  * for now).
  */
 class EntryRepository(

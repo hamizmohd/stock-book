@@ -40,7 +40,7 @@ class AuditRepositoryTest {
         lines = listOf(EntryLine("rice", "Rice", 1.0, 50.0, 0.0, "KG")),
     )
 
-    /** Deletes [e] the way Db does: log its last version, then take it out. */
+    /** Deletes [e] the way testShop does: log its last version, then take it out. */
     private fun delete(e: Entry) {
         repo.log("delete", e, "${e.numberStr} deleted", e)
         state.entries.removeAll { it.id == e.id }

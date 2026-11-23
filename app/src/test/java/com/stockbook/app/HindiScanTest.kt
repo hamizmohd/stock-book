@@ -30,26 +30,26 @@ class HindiScanTest {
 
     @Before fun seed() {
         rule.runOnUiThread {
-            Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-            Db.updateSettings { it.copy(businessName = "Test Shop", language = "hi") }
+            testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
+            testShop.updateSettings { it.copy(businessName = "Test Shop", language = "hi") }
             Session.user = null
             Session.unlocked = true
             val rice =
                 Item(
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     name = "Rice",
                     openingStock = 2.0,
                     lowStock = 5.0,
                     salePrice = 10.0,
                     gst = 5.0,
                 )
-            Db.saveItem(rice)
+            testShop.saveItem(rice)
             val p = Party(name = "Ravi", creditDays = 5)
-            Db.saveParty(p)
-            Db.saveEntry(
+            testShop.saveParty(p)
+            testShop.saveEntry(
                 Entry(
                     type = EntryType.SALE,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     partyId = p.id,
                     lines = listOf(EntryLine(rice.id, "Rice", 1.0, 10.0, 5.0, "PCS")),
                     paid = Paise.of(2.0),

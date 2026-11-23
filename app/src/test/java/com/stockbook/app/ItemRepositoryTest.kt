@@ -8,7 +8,7 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/** ItemRepository on its own: a plain ShopState, a fixed role and counters instead of Db and files. */
+/** ItemRepository on its own: a plain ShopState, a fixed role and counters instead of testShop and files. */
 class ItemRepositoryTest {
     private val shop = ShopState()
     private val state = shop.writer()

@@ -3,15 +3,17 @@
 Stock Book is one Android app module (`:app`). Everything runs on the phone; there is no server.
 
 This page describes the layers, the rule about which layer may call which, and where new code goes. The app is
-part-way through a move from one big `Db` object to separate layers (work brief 2, tasks A1 to A14); the
-"today" column says what is already done. Why things are built this way: [docs/adr/](adr/).
+moved from one big global `Db` object to separate layers (work brief 2, tasks A1 to A14; `Db` was removed in A8);
+the "today" column says how it stands. Why things are built this way: [docs/adr/](adr/).
 
 ## Layers
 
 ```mermaid
 flowchart TD
-    UI["Screens (ui/)"] --> DB["Db facade (data/Db.kt)"]
+    UI["Screens (ui/) and their ViewModels"] --> APP["AppContainer (data/AppContainer.kt)"]
     UI --> RULES["BillRules (data/BillRules.kt)"]
+    APP --> DB["ShopData (data/ShopData.kt)<br/>start-up, journal, sync and backup host"]
+    APP --> REPO
     DB --> REPO["Repositories (data/repo/)"]
     REPO --> STATE["ShopState (data/ShopState.kt)<br/>lists + settings in snapshot state"]
     REPO --> POLICY["AccessPolicy (data/rules/)"]
@@ -28,15 +30,15 @@ flowchart TD
 |---|---|---|
 | Screens | `ui/` | Every screen reads its data from a ViewModel (`ui/*ViewModel*.kt`) that takes `ShopQueries`, repositories and the role check from the app container; small shared pieces (bill and item rows, line card, store switcher) look things up through the container. Nothing in `ui/` calls `Db` or `Session` (`ArchitectureTest`) |
 | App container | `StockBookApp.kt`, `data/AppContainer.kt` | Built once at start-up; hands out `ShopQueries`, the repositories, the role check, sync and backups, and loads the data. Its `appScope` and `worker` run loading, reports and file making off the main thread (A14, ADR 0006). New screens and ViewModels (A7) take what they need from `context.container` instead of `Db` |
-| Db facade | `data/Db.kt` | Start-up, opening/locking the data, and one-line delegates to the pieces below; implements `SyncHost` and `BackupHost` for sync and backups. Still has the role-check refusals and the store add/delete (moves out with A6) |
+| Shop data | `data/ShopData.kt` | One per app, owned by the app container (it was the global `Db` object until A8). Start-up, opening/locking the data, the journal, and one-line delegates to the pieces below; implements `SyncHost` and `BackupHost` for sync and backups. Tests share one (`testShop`). Still turns failed role checks into the on-screen refusal |
 | Repositories | `data/repo/` | Settings, Item, Account, Staff, Party, Bank, Audit, Entry (also renumbers bills that clash after a sync) |
-| State | `data/ShopState.kt` | The ten record lists and the settings, read-only for everyone. Changes go through `ShopState.Writer`, which Db asks for once and hands to the repositories, the sync merge (`shopTables`) and restore |
+| State | `data/ShopState.kt` | The ten record lists and the settings, read-only for everyone. Changes go through `ShopState.Writer`, which ShopData asks for once and hands to the repositories, the sync merge (`shopTables`) and restore |
 | Rules | `data/rules/AccessPolicy.kt`, `data/BillRules.kt` | Pure: what a role may do; whether a bill may be saved |
 | Calculations | `data/ledger/Totals.kt`, `data/ledger/ShopQueries.kt` | `Totals` is pure: stock, batches, serials, average cost, balances, points, outstanding bills. `ShopQueries` is the read-only view of the shop (records, settings, lookups by id, totals cached per change) that reports and exports take |
 | Sync | `data/sync/` | `HybridClock` and `MergeRules` are pure (stamps; which edit wins); `SyncMerger` runs the merge; `SyncTable` lists the ten tables; `SyncHost` is what `util/Sync.kt` needs |
 | Storage | `data/storage/` | `FileShopStorage`, `EncryptedShopStorage` (while a backup password is set), `MemoryShopStorage` (tests); `ShopJournal` decides what to append and when to rewrite the snapshot; `ShopFileReader` reads the files; `BackupHost` is what backups need |
 | Money | `data/Paise.kt` | Exact money type; bill amounts, balances and report totals are in paise. Files still store rupees with 2 decimals (file format v4 is the owner's call) |
-| Helpers | `util/` | Reports, PDFs, exports, printing and bank import take a `ShopQueries`; writes go through a repository passed in. Formatting, translations and photos follow the shop through `Display.settings` and `Photos.folder`, which Db sets at start-up. Nothing in `util/` calls `Db` |
+| Helpers | `util/` | Reports, PDFs, exports, printing and bank import take a `ShopQueries`; writes go through a repository passed in. Formatting, translations and photos follow the shop through `Display.settings` and `Photos.folder`, which ShopData sets when it is made. Nothing in `util/` calls `Db` |
 
 ## The dependency rule
 
@@ -44,7 +46,7 @@ Calls go down the diagram, never up:
 
 - `ui/` may use `data/` and `util/`. Nothing in `data/` or `util/` may use `ui/`.
 - Repositories use `ShopState`, `AccessPolicy` and functions handed to them; they never call `Db` or `Session`.
-- Only code given the `ShopState.Writer` (repositories, `data/sync/`, Db's start-up and restore) can add, replace or
+- Only code given the `ShopState.Writer` (repositories, `data/sync/`, ShopData's start-up and restore) can add, replace or
   remove a record; everyone else sees read-only lists.
 - `data/rules/`, `data/ledger/`, `data/sync/HybridClock.kt` and `data/Paise.kt` are pure Kotlin: no Android, no
   Compose, no `Db`. They are what moves to a `:core` module later (A9).

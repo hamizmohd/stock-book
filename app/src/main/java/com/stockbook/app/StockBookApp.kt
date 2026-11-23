@@ -5,11 +5,15 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.StrictMode
 import com.stockbook.app.data.AppContainer
+import com.stockbook.app.data.ShopData
 
 /** The app process: builds the [AppContainer] once; screens get their dependencies from it. */
 open class StockBookApp : Application() {
     lateinit var container: AppContainer
         private set
+
+    /** The shop's data; screen tests hand in the one their plain tests share. */
+    protected open fun newShop(): ShopData = ShopData()
 
     override fun onCreate() {
         super.onCreate()
@@ -25,7 +29,7 @@ open class StockBookApp : Application() {
             )
             StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().detectLeakedClosableObjects().penaltyLog().build())
         }
-        container = AppContainer(this)
+        container = AppContainer(this, newShop())
     }
 }
 

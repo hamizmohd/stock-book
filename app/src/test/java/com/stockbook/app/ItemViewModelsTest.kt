@@ -23,7 +23,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** The item screens' ViewModels with a plain ShopState: no Db, no Robolectric. */
+/** The item screens' ViewModels with a plain ShopState: no testShop, no Robolectric. */
 class ItemViewModelsTest {
     private val shop = ShopState()
     private var rev = 0

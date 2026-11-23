@@ -24,62 +24,65 @@ import java.util.concurrent.atomic.AtomicReference
 @RunWith(RobolectricTestRunner::class)
 class RegressionTest {
     @Before fun reset() {
-        Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-        Db.updateSettings { Settings(businessName = "Test Shop", currentStoreId = Db.storeId) }
+        testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
+        testShop.updateSettings { Settings(businessName = "Test Shop", currentStoreId = testShop.storeId) }
         Session.user = null
     }
 
     @After fun stop() = Sync.stopServer()
 
-    private fun item(name: String, open: Double = 100.0, store: String = Db.storeId) =
+    private fun item(name: String, open: Double = 100.0, store: String = testShop.storeId) =
         Item(storeId = store, name = name, openingStock = open, purchasePrice = 10.0, salePrice = 15.0).also {
-            Db.saveItem(it)
+            testShop.saveItem(it)
         }
 
     private fun line(i: Item, q: Double) = EntryLine(i.id, i.name, q, i.salePrice, 0.0, i.unit)
 
     private fun save(e: Entry): Entry {
-        Db.saveEntry(e)
-        return Db.entry(e.id)!!
+        testShop.saveEntry(e)
+        return testShop.entry(e.id)!!
     }
 
     // ---------- bank reconciliation ----------
 
     @Test fun deletingAPartyUnticksItsBankLines() {
-        val ravi = Party(name = "Ravi").also { Db.saveParty(it) }
+        val ravi = Party(name = "Ravi").also { testShop.saveParty(it) }
         val pay =
             save(
                 Entry(
                     type = EntryType.PAYMENT_IN,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     partyId = ravi.id,
                     paid = Paise.of(500.0),
                     accountId = BANK_ACCOUNT,
                 ),
             )
-        Db.addBankLines(
+        testShop.addBankLines(
             listOf(BankLine(accountId = BANK_ACCOUNT, date = pay.date, desc = "UPI RAVI", amount = Paise.of(500.0))),
         )
-        val bl = Db.bankLines.single()
-        Db.matchBankLine(bl.id, pay.id)
-        assertTrue(Db.bankLines.single().matched)
+        val bl = testShop.bankLines.single()
+        testShop.matchBankLine(bl.id, pay.id)
+        assertTrue(testShop.bankLines.single().matched)
 
-        Db.deleteParty(ravi.id)
+        testShop.deleteParty(ravi.id)
 
-        assertNull("the payment went with the party", Db.entry(pay.id))
-        assertFalse("a statement line must not stay matched to a bill that is gone", Db.bankLines.single().matched)
-        assertTrue(Db.reconciledIds().isEmpty())
+        assertNull("the payment went with the party", testShop.entry(pay.id))
+        assertFalse(
+            "a statement line must not stay matched to a bill that is gone",
+            testShop.bankLines.single().matched,
+        )
+        assertTrue(testShop.reconciledIds().isEmpty())
     }
 
     @Test fun deletingAnItemOrStoreUnticksBankLines() {
-        val other = Store(name = "Godown").also { Db.saveStore(it) }
+        val other = Store(name = "Godown").also { testShop.saveStore(it) }
         val rice = item("Rice")
         val sugar = item("Sugar", store = other.id)
         val s1 =
             save(
                 Entry(
                     type = EntryType.SALE,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     lines = listOf(line(rice, 2.0)),
                     paid = Paise.of(30.0),
                     accountId = BANK_ACCOUNT,
@@ -95,19 +98,19 @@ class RegressionTest {
                     accountId = BANK_ACCOUNT,
                 ),
             )
-        Db.addBankLines(
+        testShop.addBankLines(
             listOf(
                 BankLine(accountId = BANK_ACCOUNT, date = s1.date, desc = "one", amount = Paise.of(30.0), ref = "1"),
                 BankLine(accountId = BANK_ACCOUNT, date = s2.date, desc = "two", amount = Paise.of(30.0), ref = "2"),
             ),
         )
-        Db.matchBankLine(Db.bankLines[0].id, s1.id)
-        Db.matchBankLine(Db.bankLines[1].id, s2.id)
+        testShop.matchBankLine(testShop.bankLines[0].id, s1.id)
+        testShop.matchBankLine(testShop.bankLines[1].id, s2.id)
 
-        Db.deleteItem(rice.id) // its only bill has no lines left and is removed
-        Db.deleteStore(other.id) // its bills go with it
+        testShop.deleteItem(rice.id) // its only bill has no lines left and is removed
+        testShop.deleteStore(other.id) // its bills go with it
 
-        assertTrue(Db.bankLines.none { it.matched })
+        assertTrue(testShop.bankLines.none { it.matched })
     }
 
     @Test fun depositInATypeColumnIsMoneyIn() {
@@ -144,33 +147,33 @@ class RegressionTest {
     // ---------- recycle bin ----------
 
     @Test fun restoringATransferBringsBackBothStores() {
-        val godown = Store(name = "Godown").also { Db.saveStore(it) }
+        val godown = Store(name = "Godown").also { testShop.saveStore(it) }
         val rice = item("Rice")
-        Db.saveTransfer(
+        testShop.saveTransfer(
             Entry(
                 type = EntryType.TRANSFER_OUT,
-                storeId = Db.storeId,
+                storeId = testShop.storeId,
                 otherStoreId = godown.id,
                 lines = listOf(line(rice, 10.0)),
             ),
         )
-        val out = Db.entries.single { it.type == EntryType.TRANSFER_OUT }
-        val riceThere = Db.items.single { it.storeId == godown.id }
-        assertEquals(90.0, Db.stockOf(rice.id), 1e-9)
-        assertEquals(10.0, Db.stockOf(riceThere.id), 1e-9)
+        val out = testShop.entries.single { it.type == EntryType.TRANSFER_OUT }
+        val riceThere = testShop.items.single { it.storeId == godown.id }
+        assertEquals(90.0, testShop.stockOf(rice.id), 1e-9)
+        assertEquals(10.0, testShop.stockOf(riceThere.id), 1e-9)
 
-        Db.deleteEntry(out.id)
-        assertEquals(100.0, Db.stockOf(rice.id), 1e-9)
-        assertEquals(0.0, Db.stockOf(riceThere.id), 1e-9)
-        assertEquals(2, Db.recycleBin().size)
+        testShop.deleteEntry(out.id)
+        assertEquals(100.0, testShop.stockOf(rice.id), 1e-9)
+        assertEquals(0.0, testShop.stockOf(riceThere.id), 1e-9)
+        assertEquals(2, testShop.recycleBin().size)
 
-        assertTrue(Db.restoreDeleted(Db.recycleBin().first()))
+        assertTrue(testShop.restoreDeleted(testShop.recycleBin().first()))
 
-        assertEquals("goods left this store", 90.0, Db.stockOf(rice.id), 1e-9)
-        assertEquals("…and arrived in the other one", 10.0, Db.stockOf(riceThere.id), 1e-9)
-        assertTrue("both halves are back, nothing is left in the bin", Db.recycleBin().isEmpty())
-        val a = Db.entries.single { it.type == EntryType.TRANSFER_OUT }
-        val b = Db.entries.single {
+        assertEquals("goods left this store", 90.0, testShop.stockOf(rice.id), 1e-9)
+        assertEquals("…and arrived in the other one", 10.0, testShop.stockOf(riceThere.id), 1e-9)
+        assertTrue("both halves are back, nothing is left in the bin", testShop.recycleBin().isEmpty())
+        val a = testShop.entries.single { it.type == EntryType.TRANSFER_OUT }
+        val b = testShop.entries.single {
             it.type ==
                 EntryType.TRANSFER_IN
         }
@@ -180,12 +183,12 @@ class RegressionTest {
 
     @Test fun restoringASaleMadeFromAChallanDoesNotDeductStockTwice() {
         val rice = item("Rice")
-        val ravi = Party(name = "Ravi").also { Db.saveParty(it) }
+        val ravi = Party(name = "Ravi").also { testShop.saveParty(it) }
         val challan =
             save(
                 Entry(
                     type = EntryType.DELIVERY_CHALLAN,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     partyId = ravi.id,
                     lines = listOf(line(rice, 5.0)),
                 ),
@@ -194,90 +197,95 @@ class RegressionTest {
             save(
                 Entry(
                     type = EntryType.SALE,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     partyId = ravi.id,
                     lines = listOf(line(rice, 5.0)),
                     linkId = challan.id,
                 ),
             )
-        assertEquals(EntryType.CHALLAN_BILLED, Db.entry(challan.id)!!.type)
-        assertEquals(95.0, Db.stockOf(rice.id), 1e-9)
+        assertEquals(EntryType.CHALLAN_BILLED, testShop.entry(challan.id)!!.type)
+        assertEquals(95.0, testShop.stockOf(rice.id), 1e-9)
 
-        Db.deleteEntry(bill.id)
-        assertEquals(EntryType.DELIVERY_CHALLAN, Db.entry(challan.id)!!.type)
-        assertEquals(95.0, Db.stockOf(rice.id), 1e-9)
+        testShop.deleteEntry(bill.id)
+        assertEquals(EntryType.DELIVERY_CHALLAN, testShop.entry(challan.id)!!.type)
+        assertEquals(95.0, testShop.stockOf(rice.id), 1e-9)
 
-        assertTrue(Db.restoreDeleted(Db.recycleBin().single()))
+        assertTrue(testShop.restoreDeleted(testShop.recycleBin().single()))
 
-        assertEquals(EntryType.CHALLAN_BILLED, Db.entry(challan.id)!!.type)
-        assertEquals("5 went out once, not twice", 95.0, Db.stockOf(rice.id), 1e-9)
+        assertEquals(EntryType.CHALLAN_BILLED, testShop.entry(challan.id)!!.type)
+        assertEquals("5 went out once, not twice", 95.0, testShop.stockOf(rice.id), 1e-9)
     }
 
     @Test fun restoredBillOfADeletedBankAccountGoesToCash() {
-        val hdfc = Account(name = "HDFC", type = AccountType.BANK).also { Db.saveAccount(it) }
+        val hdfc = Account(name = "HDFC", type = AccountType.BANK).also { testShop.saveAccount(it) }
         val exp =
             save(
                 Entry(
                     type = EntryType.EXPENSE,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     paid = Paise.of(200.0),
                     category = "Rent",
                     accountId = hdfc.id,
                 ),
             )
-        Db.deleteEntry(exp.id)
-        Db.deleteAccount(hdfc.id)
-        val cashBefore = Db.accountBalance(Db.account(CASH_ACCOUNT)!!)
+        testShop.deleteEntry(exp.id)
+        testShop.deleteAccount(hdfc.id)
+        val cashBefore = testShop.accountBalance(testShop.account(CASH_ACCOUNT)!!)
 
-        assertTrue(Db.restoreDeleted(Db.recycleBin().single()))
+        assertTrue(testShop.restoreDeleted(testShop.recycleBin().single()))
 
-        assertEquals(CASH_ACCOUNT, Db.entry(exp.id)!!.accountId)
+        assertEquals(CASH_ACCOUNT, testShop.entry(exp.id)!!.accountId)
         assertEquals(
             "the money is counted somewhere",
             cashBefore - 200.0,
-            Db.accountBalance(Db.account(CASH_ACCOUNT)!!),
+            testShop.accountBalance(testShop.account(CASH_ACCOUNT)!!),
             1e-9,
         )
     }
 
     @Test fun transferToAMissingStoreOrOfAMissingItemIsRefusedCleanly() {
-        val godown = Store(name = "Godown").also { Db.saveStore(it) }
+        val godown = Store(name = "Godown").also { testShop.saveStore(it) }
         val rice = item("Rice")
         val ghost = EntryLine("no-such-item", "Ghost", 1.0, 1.0, 0.0, "PCS")
-        Db.saveTransfer(
+        testShop.saveTransfer(
             Entry(
                 type = EntryType.TRANSFER_OUT,
-                storeId = Db.storeId,
+                storeId = testShop.storeId,
                 otherStoreId = "no-such-store",
                 lines = listOf(line(rice, 1.0)),
             ),
         )
-        Db.saveTransfer(
-            Entry(type = EntryType.TRANSFER_OUT, storeId = Db.storeId, otherStoreId = godown.id, lines = listOf(ghost)),
-        )
-        assertTrue(Db.entries.isEmpty())
-        Db.saveTransfer(
+        testShop.saveTransfer(
             Entry(
                 type = EntryType.TRANSFER_OUT,
-                storeId = Db.storeId,
+                storeId = testShop.storeId,
+                otherStoreId = godown.id,
+                lines = listOf(ghost),
+            ),
+        )
+        assertTrue(testShop.entries.isEmpty())
+        testShop.saveTransfer(
+            Entry(
+                type = EntryType.TRANSFER_OUT,
+                storeId = testShop.storeId,
                 otherStoreId = godown.id,
                 lines = listOf(line(rice, 3.0), ghost),
             ),
         )
-        assertEquals(listOf(1, 1), Db.entries.map { it.lines.size })
-        assertEquals(97.0, Db.stockOf(rice.id), 1e-9)
+        assertEquals(listOf(1, 1), testShop.entries.map { it.lines.size })
+        assertEquals(97.0, testShop.stockOf(rice.id), 1e-9)
     }
 
     // ---------- printing / PDF ----------
 
     @Test fun receiptWithVeryLongNamesPrints() {
         val long = "State Bank of India Current Account Sadar Bazaar Branch Indore"
-        val acc = Account(name = long, type = AccountType.BANK).also { Db.saveAccount(it) }
+        val acc = Account(name = long, type = AccountType.BANK).also { testShop.saveAccount(it) }
         val exp =
             save(
                 Entry(
                     type = EntryType.EXPENSE,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     paid = Paise.of(1234.5),
                     category = "$long $long",
                     accountId = acc.id,
@@ -287,16 +295,16 @@ class RegressionTest {
             save(
                 Entry(
                     type = EntryType.CONTRA,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     paid = Paise.of(99.0),
                     accountId = acc.id,
                     toAccountId = CASH_ACCOUNT,
                 ),
             )
         for (chars in listOf(24, 32, 48)) {
-            Db.updateSettings { it.copy(printerChars = chars) }
+            testShop.updateSettings { it.copy(printerChars = chars) }
             listOf(exp, contra).forEach { e ->
-                val text = String(ThermalPrinter.receipt(Db.queries, e), Charsets.US_ASCII)
+                val text = String(ThermalPrinter.receipt(testShop.queries, e), Charsets.US_ASCII)
                 assertTrue(text.contains("1234.50") || text.contains("99.00"))
                 // The two-column lines (label left, value right) fit the paper however long the names are.
                 val rows = text.split('\n').filter { it.contains("State Bank") }
@@ -304,7 +312,7 @@ class RegressionTest {
                 rows.forEach { l -> assertTrue("too wide for $chars: $l", l.count { it.code in 32..126 } <= chars + 4) }
             }
         }
-        assertTrue(ThermalPrinter.test(Db.queries).isNotEmpty())
+        assertTrue(ThermalPrinter.test(testShop.queries).isNotEmpty())
     }
 
     @Test fun amountInWordsNeverCrashes() {
@@ -321,7 +329,7 @@ class RegressionTest {
         save(
             Entry(
                 type = EntryType.SALE,
-                storeId = Db.storeId,
+                storeId = testShop.storeId,
                 lines = listOf(line(rice, 10.0)),
                 discount = Paise.of(20.0),
                 paid = Paise.of(130.0),
@@ -330,15 +338,15 @@ class RegressionTest {
         save(
             Entry(
                 type = EntryType.SALES_RETURN,
-                storeId = Db.storeId,
+                storeId = testShop.storeId,
                 lines = listOf(line(rice, 4.0)),
                 discount = Paise.of(8.0),
                 paid = Paise.of(52.0),
             ),
         )
-        val r = buildReport(Db.queries, "profit", Period.ALL.range(), "")
+        val r = buildReport(testShop.queries, "profit", Period.ALL.range(), "")
         val reportProfit = num(r.footer!!.last())
-        assertEquals(Db.profit(Db.entries), reportProfit, 0.005)
+        assertEquals(testShop.profit(testShop.entries), reportProfit, 0.005)
     }
 
     // ---------- sync ----------
@@ -357,61 +365,61 @@ class RegressionTest {
     @Test fun aBillSavedWhileSyncingIsSentInTheNextRound() {
         // What Sync.syncWith does, step by step, with a bill saved in the middle (the user keeps working while it runs).
         // Change stamps are only kept once the data file is open, as on a phone.
-        Db.reopen(java.nio.file.Files.createTempDirectory("sb-sync").toFile())
+        testShop.reopen(java.nio.file.Files.createTempDirectory("sb-sync").toFile())
         val rice = item("Rice")
-        Db.updateSettings { it.copy(lastSync = Db.clock()) }
-        val packed = Db.changesSince(Db.settings.lastSync) // 1. pack what changed
+        testShop.updateSettings { it.copy(lastSync = testShop.clock()) }
+        val packed = testShop.changesSince(testShop.settings.lastSync) // 1. pack what changed
         val myNow = packed.getLong("now")
         val during =
             // 2. user saves a bill
             save(
                 Entry(
                     type = EntryType.SALE,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     lines = listOf(line(rice, 1.0)),
                     paid = Paise.of(15.0),
                 ),
             )
-        Db.applyChanges(Db.noChanges()) // 3. the reply is merged
-        Db.updateSettings { it.copy(lastSync = myNow) } // 4. the mark must be "what was packed", not "now"
-        val next = Db.changesSince(Db.settings.lastSync).getJSONArray("puts")
+        testShop.applyChanges(testShop.noChanges()) // 3. the reply is merged
+        testShop.updateSettings { it.copy(lastSync = myNow) } // 4. the mark must be "what was packed", not "now"
+        val next = testShop.changesSince(testShop.settings.lastSync).getJSONArray("puts")
         val ids = (0 until next.length()).map { next.getJSONObject(it).getJSONObject("v").optString("id") }
         assertTrue("the bill saved during the sync goes out next time", during.id in ids)
     }
 
     // ---------- duplicate bill numbers ----------
 
-    private fun puts(vararg e: Entry) = JSONObject().put("now", Db.clock())
+    private fun puts(vararg e: Entry) = JSONObject().put("now", testShop.clock())
         .put(
             "puts",
             JSONArray().apply {
-                e.forEach { put(JSONObject().put("t", "entries").put("at", Db.clock()).put("v", it.toJson())) }
+                e.forEach { put(JSONObject().put("t", "entries").put("at", testShop.clock()).put("v", it.toJson())) }
             },
         )
         .put("dels", JSONArray())
 
     @Test fun twoPhonesUsingTheSameBillNumberEndUpWithDifferentNumbers() {
-        Db.reopen(java.nio.file.Files.createTempDirectory("sb-dup").toFile())
+        testShop.reopen(java.nio.file.Files.createTempDirectory("sb-dup").toFile())
         val rice = item("Rice")
         val t0 = System.currentTimeMillis()
         val mine =
             save(
                 Entry(
                     type = EntryType.SALE,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     lines = listOf(line(rice, 1.0)),
                     paid = Paise.of(15.0),
                     createdAt = t0,
                 ),
             )
-        save(Entry(type = EntryType.EXPENSE, storeId = Db.storeId, paid = Paise.of(10.0), category = "Tea"))
+        save(Entry(type = EntryType.EXPENSE, storeId = testShop.storeId, paid = Paise.of(10.0), category = "Tea"))
         assertEquals("S-1", mine.numberStr)
         // The other phone, not yet synced, made its own S-1 a minute later and then an S-2.
         val theirs =
             Entry(
                 type = EntryType.SALE,
                 number = 1,
-                storeId = Db.storeId,
+                storeId = testShop.storeId,
                 lines = listOf(line(rice, 2.0)),
                 paid = Paise.of(30.0),
                 createdAt =
@@ -421,26 +429,26 @@ class RegressionTest {
             Entry(
                 type = EntryType.SALE,
                 number = 2,
-                storeId = Db.storeId,
+                storeId = testShop.storeId,
                 lines = listOf(line(rice, 3.0)),
                 paid = Paise.of(45.0),
                 createdAt =
                 t0 + 120_000,
             )
 
-        Db.applyChanges(puts(theirs, theirs2))
+        testShop.applyChanges(puts(theirs, theirs2))
 
-        val sales = Db.entries.filter { it.type == EntryType.SALE }
+        val sales = testShop.entries.filter { it.type == EntryType.SALE }
         assertEquals("every bill number is used once", sales.size, sales.map { it.number }.toSet().size)
-        assertEquals("the bill made first keeps its number", 1, Db.entry(mine.id)!!.number)
-        assertEquals(2, Db.entry(theirs2.id)!!.number)
-        assertEquals("the later bill takes the next free number", 3, Db.entry(theirs.id)!!.number)
-        assertEquals("EXP-1", Db.entries.single { it.type == EntryType.EXPENSE }.numberStr)
-        assertTrue(Db.audits.any { it.summary.contains("S-1 is now S-3") })
-        assertEquals("stock counts all three bills", 94.0, Db.stockOf(rice.id), 1e-9)
+        assertEquals("the bill made first keeps its number", 1, testShop.entry(mine.id)!!.number)
+        assertEquals(2, testShop.entry(theirs2.id)!!.number)
+        assertEquals("the later bill takes the next free number", 3, testShop.entry(theirs.id)!!.number)
+        assertEquals("EXP-1", testShop.entries.single { it.type == EntryType.EXPENSE }.numberStr)
+        assertTrue(testShop.audits.any { it.summary.contains("S-1 is now S-3") })
+        assertEquals("stock counts all three bills", 94.0, testShop.stockOf(rice.id), 1e-9)
 
         // The renumbered bill goes to the other phone as an edit, and merging the same data again changes nothing.
-        val out = Db.changesSince(1).getJSONArray("puts")
+        val out = testShop.changesSince(1).getJSONArray("puts")
         assertTrue(
             (0 until out.length()).any {
                 out.getJSONObject(it).getJSONObject("v").let { v ->
@@ -450,8 +458,8 @@ class RegressionTest {
                 }
             },
         )
-        Db.applyChanges(puts(theirs2))
-        assertEquals(3, Db.entry(theirs.id)!!.number)
+        testShop.applyChanges(puts(theirs2))
+        assertEquals(3, testShop.entry(theirs.id)!!.number)
     }
 
     @Test fun whicheverPhoneMergesPicksTheSameBillToRenumber() {
@@ -460,7 +468,7 @@ class RegressionTest {
             Entry(
                 type = EntryType.SALE,
                 number = 5,
-                storeId = Db.storeId,
+                storeId = testShop.storeId,
                 lines = listOf(line(rice, 1.0)),
                 createdAt = 1_000,
             )
@@ -468,17 +476,17 @@ class RegressionTest {
             Entry(
                 type = EntryType.SALE,
                 number = 5,
-                storeId = Db.storeId,
+                storeId = testShop.storeId,
                 lines = listOf(line(rice, 1.0)),
                 createdAt = 2_000,
             )
         for (order in listOf(listOf(early, late), listOf(late, early))) {
             reset()
-            Db.saveItem(rice)
-            Db.applyChanges(puts(order[0]))
-            Db.applyChanges(puts(order[1]))
-            assertEquals(5, Db.entry(early.id)!!.number)
-            assertEquals(6, Db.entry(late.id)!!.number)
+            testShop.saveItem(rice)
+            testShop.applyChanges(puts(order[0]))
+            testShop.applyChanges(puts(order[1]))
+            assertEquals(5, testShop.entry(early.id)!!.number)
+            assertEquals(6, testShop.entry(late.id)!!.number)
         }
     }
 
@@ -486,52 +494,52 @@ class RegressionTest {
 
     @Test fun aFailedSaveIsReportedAndNothingIsLostOnceStorageWorksAgain() {
         val d = java.nio.file.Files.createTempDirectory("sb-full").toFile()
-        Db.reopen(d)
+        testShop.reopen(d)
         val rice = item("Rice")
-        Db.flush()
-        assertNull(Db.saveError)
+        testShop.flush()
+        assertNull(testShop.saveError)
 
         // Storage stops accepting writes: the journal can't be appended to (a folder stands where the file should be).
         val log = java.io.File(d, "stockbook.log")
-        Db.flush()
+        testShop.flush()
         log.delete()
         assertTrue(log.mkdir())
         val lost =
             save(
                 Entry(
                     type = EntryType.SALE,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     lines = listOf(line(rice, 4.0)),
                     paid = Paise.of(60.0),
                 ),
             )
-        Db.flush()
-        assertNotNull("the owner must be told that saving failed", Db.saveError)
-        val failures = Db.saveFailures
+        testShop.flush()
+        assertNotNull("the owner must be told that saving failed", testShop.saveError)
+        val failures = testShop.saveFailures
         assertTrue(failures > 0)
-        Db.retrySave()
-        Db.flush()
-        assertNotNull("still failing while storage is broken", Db.saveError)
-        assertTrue(Db.saveFailures > failures)
+        testShop.retrySave()
+        testShop.flush()
+        assertNotNull("still failing while storage is broken", testShop.saveError)
+        assertTrue(testShop.saveFailures > failures)
 
         // Space is freed: the next save writes everything, including the bill made while saving was failing.
         assertTrue(log.delete())
-        Db.retrySave()
-        Db.flush()
-        assertNull(Db.saveError)
-        Db.reopen(d)
-        assertNotNull("the bill made during the failure is on disk", Db.entry(lost.id))
-        assertEquals(96.0, Db.stockOf(Db.items.single().id), 1e-9)
+        testShop.retrySave()
+        testShop.flush()
+        assertNull(testShop.saveError)
+        testShop.reopen(d)
+        assertNotNull("the bill made during the failure is on disk", testShop.entry(lost.id))
+        assertEquals(96.0, testShop.stockOf(testShop.items.single().id), 1e-9)
     }
 
     // ---------- encrypted sync ----------
 
     @Test fun nothingReadableTravelsOverTheWifi() {
         val secret = "Zebra Crossing Traders"
-        Party(name = secret, phone = "9876543210").also { Db.saveParty(it) }
+        Party(name = secret, phone = "9876543210").also { testShop.saveParty(it) }
         item("Saffron Special")
-        Db.updateSettings { it.copy(syncCode = "WXYZA35792", syncPeer = "", lastSync = 1, peerClock = 0) }
-        Sync.startServer(Db)
+        testShop.updateSettings { it.copy(syncCode = "WXYZA35792", syncPeer = "", lastSync = 1, peerClock = 0) }
+        Sync.startServer(testShop)
         val until = System.currentTimeMillis() + 5_000
         while (!Sync.serverRunning && System.currentTimeMillis() < until) Thread.sleep(20)
         assertTrue("server started", Sync.serverRunning)
@@ -570,7 +578,7 @@ class RegressionTest {
             start()
         }
 
-        val r = background { runBlocking { Sync.syncVia(Db, "127.0.0.1", tap.localPort, "WXYZA35792") } }
+        val r = background { runBlocking { Sync.syncVia(testShop, "127.0.0.1", tap.localPort, "WXYZA35792") } }
         assertTrue("sync through the listener failed: ${r.exceptionOrNull()}", r.isSuccess)
         relay.join(5_000)
         tap.close()
@@ -593,8 +601,8 @@ class RegressionTest {
 
     @Test fun aChangedMessageIsRejected() {
         item("Rice")
-        Db.updateSettings { it.copy(syncCode = "KLMNP22334", syncPeer = "", lastSync = 1, peerClock = 0) }
-        Sync.startServer(Db)
+        testShop.updateSettings { it.copy(syncCode = "KLMNP22334", syncPeer = "", lastSync = 1, peerClock = 0) }
+        Sync.startServer(testShop)
         val until = System.currentTimeMillis() + 5_000
         while (!Sync.serverRunning && System.currentTimeMillis() < until) Thread.sleep(20)
         // Someone in the middle flips one bit of everything after the two hello messages.
@@ -635,27 +643,27 @@ class RegressionTest {
             isDaemon = true
             start()
         }
-        val before = Db.entries.size
-        val r = background { runBlocking { Sync.syncVia(Db, "127.0.0.1", tap.localPort, "KLMNP22334") } }
+        val before = testShop.entries.size
+        val r = background { runBlocking { Sync.syncVia(testShop, "127.0.0.1", tap.localPort, "KLMNP22334") } }
         tap.close()
         assertTrue("a tampered sync must fail, not be merged", r.isFailure)
-        assertEquals(before, Db.entries.size)
+        assertEquals(before, testShop.entries.size)
     }
 
     @Test fun syncMarksOnlyWhatItSent() {
         item("Rice")
-        Db.updateSettings { it.copy(syncCode = "RSTUV24682", syncPeer = "", lastSync = 1, peerClock = 0) }
-        Sync.startServer(Db)
+        testShop.updateSettings { it.copy(syncCode = "RSTUV24682", syncPeer = "", lastSync = 1, peerClock = 0) }
+        Sync.startServer(testShop)
         val until = System.currentTimeMillis() + 5_000
         while (!Sync.serverRunning && System.currentTimeMillis() < until) Thread.sleep(20)
         assertTrue("server started", Sync.serverRunning)
-        val r = background { runBlocking { Sync.syncWith(Db, "127.0.0.1", "RSTUV24682") } }
+        val r = background { runBlocking { Sync.syncWith(testShop, "127.0.0.1", "RSTUV24682") } }
         assertTrue("sync failed: ${r.exceptionOrNull()}", r.isSuccess)
         // Both ends share one clock in this test. The main phone answered after the changes were packed, so a mark
         // later than its answer would skip anything saved in between.
         assertTrue(
-            "lastSync ${Db.settings.lastSync} must not be later than the reply ${Db.settings.peerClock}",
-            Db.settings.lastSync < Db.settings.peerClock,
+            "lastSync ${testShop.settings.lastSync} must not be later than the reply ${testShop.settings.peerClock}",
+            testShop.settings.lastSync < testShop.settings.peerClock,
         )
     }
 }

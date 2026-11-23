@@ -36,25 +36,26 @@ import java.io.File
  * Everything the app is made of, created once at start-up ([com.stockbook.app.StockBookApp]) and handed to the
  * screens: the read-only view of the shop, the repositories, the role checks, sync and backups, and loading the data.
  *
- * The shop's state, its storage and the repositories are still built inside [Db] (which the existing screens and
- * tests call); the container hands out those same objects, so new code (the ViewModels of A7) takes them from here
- * instead of calling Db. When Db goes (A8) they are built here.
+ * The shop's records, storage and repositories live in [data] (a [ShopData], one per app); the container hands out
+ * the read-only view and the repositories, so screens and ViewModels never hold the data object itself.
  */
 class AppContainer(
     private val app: Context,
+    /** The shop's records, storage and repositories (one per app; the screen tests share one). */
+    val data: ShopData,
     /** This phone's own key (Android Keystore), which locks the data file's key while a backup password is set. */
     val deviceKey: DeviceKey = KeystoreDeviceKey(),
 ) {
-    val shop: ShopQueries get() = Db.queries
-    val settings: SettingsRepository get() = Db.settingsRepo
-    val items: ItemRepository get() = Db.itemsRepo
-    val parties: PartyRepository get() = Db.partiesRepo
-    val entries: EntryRepository get() = Db.entriesRepo
-    val accounts: AccountRepository get() = Db.accountsRepo
-    val staff: StaffRepository get() = Db.staffRepo
-    val stores: com.stockbook.app.data.repo.StoreRepository get() = Db.storesRepo
-    val bank: BankRepository get() = Db.bankRepo
-    val audit: AuditRepository get() = Db.auditRepo
+    val shop: ShopQueries get() = data.queries
+    val settings: SettingsRepository get() = data.settingsRepo
+    val items: ItemRepository get() = data.itemsRepo
+    val parties: PartyRepository get() = data.partiesRepo
+    val entries: EntryRepository get() = data.entriesRepo
+    val accounts: AccountRepository get() = data.accountsRepo
+    val staff: StaffRepository get() = data.staffRepo
+    val stores: com.stockbook.app.data.repo.StoreRepository get() = data.storesRepo
+    val bank: BankRepository get() = data.bankRepo
+    val audit: AuditRepository get() = data.auditRepo
 
     /** What the logged-in person may do. */
     val policy: () -> AccessPolicy = { Session.policy }
@@ -70,23 +71,23 @@ class AppContainer(
     // ---------- the app's own state while it starts ----------
 
     /** True once the shop's data is in memory (until then the app shows a spinner). */
-    val ready: Boolean get() = Db.ready
+    val ready: Boolean get() = data.ready
 
     /**
      * Set when the data on this phone is encrypted with a key locked to another phone: the backup password is needed
      * once ([unlockData]). Null otherwise.
      */
     var lockedDir: File?
-        get() = Db.lockedDir
+        get() = data.lockedDir
         set(v) {
-            Db.lockedDir = v
+            data.lockedDir = v
         }
 
     /** Opens encrypted data with the backup password; null if the password is wrong. */
-    fun unlockData(dir: File, password: String): ShopStorage? = Db.unlockData(dir, password)
+    fun unlockData(dir: File, password: String): ShopStorage? = data.unlockData(dir, password)
 
     /** A PIN or staff are set and nobody has entered a PIN yet since the app opened (or was locked). */
-    val needsPin: Boolean get() = Session.lockEnabled && !Session.unlocked
+    val needsPin: Boolean get() = data.lockEnabled && !Session.unlocked
 
     /**
      * The backup password for the locked data is forgotten: the locked files are renamed (kept, not deleted) and the
@@ -106,20 +107,20 @@ class AppContainer(
         Session.unlocked = true
     }
 
-    val sync: SyncHost get() = Db
-    val backup: BackupHost get() = Db
+    val sync: SyncHost get() = data
+    val backup: BackupHost get() = data
 
     /** Why the last write to storage failed, or null while saving works (the app-wide warning shows it). */
-    val saveError: String? get() = Db.saveError
+    val saveError: String? get() = data.saveError
 
     /** Counts failed writes, so a closed warning comes back when saving fails again. */
-    val saveFailures: Int get() = Db.saveFailures
+    val saveFailures: Int get() = data.saveFailures
 
     /** Writes everything again (the warning's "Try again"). */
-    fun retrySave() = Db.retrySave()
+    fun retrySave() = data.retrySave()
 
     /** The last refused save or delete, shown as a short message whichever screen asked. */
-    val lastRefusal: Db.Refusal? get() = Db.lastRefusal
+    val lastRefusal: ShopData.Refusal? get() = data.lastRefusal
 
     /**
      * Lives as long as the app: loading, warm-up and other work that must not stop when a screen closes. Runs on the
@@ -140,13 +141,13 @@ class AppContainer(
 
     /** Starts reading the shop's data (once per app start, even if the screen is rotated while it loads). */
     fun startLoading(dir: File = app.filesDir) {
-        Db.deviceKey = deviceKey
-        if (Db.ready || loading) return
+        data.deviceKey = deviceKey
+        if (data.ready || loading) return
         loading = true
         appScope.launch {
             // Encrypted data restored from another phone needs the backup password once (DataUnlockScreen).
-            val storage = withContext(Dispatchers.IO) { runCatching { Db.storageFor(dir) }.getOrNull() }
-            if (storage == null) Db.lockedDir = dir else loadNow(storage)
+            val storage = withContext(Dispatchers.IO) { runCatching { data.storageFor(dir) }.getOrNull() }
+            if (storage == null) data.lockedDir = dir else loadNow(storage)
         }
     }
 
@@ -161,17 +162,17 @@ class AppContainer(
      */
     private suspend fun loadNow(storage: ShopStorage) {
         val t0 = System.currentTimeMillis()
-        val data = withContext(Dispatchers.IO) { Db.read(storage) }
+        val loaded = withContext(Dispatchers.IO) { data.read(storage) }
         val t1 = System.currentTimeMillis()
-        Db.apply(storage, data, showNow = false)
+        data.apply(storage, loaded, showNow = false)
         val t2 = System.currentTimeMillis()
-        withContext(Dispatchers.Default) { runCatching { Db.warmUp() } }
-        Db.show()
+        withContext(Dispatchers.Default) { runCatching { data.warmUp() } }
+        data.show()
         runCatching {
             android.util.Log.i(
                 "StockBook",
                 "Data read in ${t1 - t0} ms, put in memory in ${t2 - t1} ms, " +
-                    "totals in ${System.currentTimeMillis() - t2} ms (${Db.entries.size} bills)",
+                    "totals in ${System.currentTimeMillis() - t2} ms (${data.entries.size} bills)",
             )
         }
         afterLoad()
@@ -180,7 +181,7 @@ class AppContainer(
     /** Once the data is in memory: open without a PIN if none is set, back up if due, start sync. */
     private fun afterLoad() {
         // No PIN and no staff: open straight away. Setting a PIN later takes effect on the next start or "Lock app now".
-        if (!Session.lockEnabled) Session.unlocked = true
+        if (!data.lockEnabled) Session.unlocked = true
         AutoBackup.runIfDue(backup, app, appScope)
         val st = settings.current
         if (st.syncCode.isNotBlank() && st.syncPeer.isBlank()) Sync.startServer(sync)

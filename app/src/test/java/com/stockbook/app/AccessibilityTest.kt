@@ -29,12 +29,14 @@ class AccessibilityTest {
 
     @Before fun seed() {
         rule.runOnUiThread {
-            Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-            Db.updateSettings { it.copy(businessName = "Test Shop", pin = "") }
+            testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
+            testShop.updateSettings { it.copy(businessName = "Test Shop", pin = "") }
             Session.user = null
             Session.unlocked = true
-            Db.saveItem(Item(storeId = Db.storeId, name = "Rice Bag", openingStock = 20.0, salePrice = 150.0))
-            Db.saveParty(Party(name = "Ravi Kirana", openingBalance = Paise.of(500.0)))
+            testShop.saveItem(
+                Item(storeId = testShop.storeId, name = "Rice Bag", openingStock = 20.0, salePrice = 150.0),
+            )
+            testShop.saveParty(Party(name = "Ravi Kirana", openingBalance = Paise.of(500.0)))
         }
         rule.waitForIdle()
     }

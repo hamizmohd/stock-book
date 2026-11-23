@@ -28,8 +28,8 @@ abstract class MonkeyTestBase {
 
     @Before fun seed() {
         rule.runOnUiThread {
-            Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-            Db.updateSettings {
+            testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
+            testShop.updateSettings {
                 it.copy(
                     businessName = "Monkey Mart",
                     state = "Madhya Pradesh",
@@ -43,7 +43,7 @@ abstract class MonkeyTestBase {
             Session.user = null
             Session.unlocked = true
             val rice = Item(
-                storeId = Db.storeId,
+                storeId = testShop.storeId,
                 name = "Rice",
                 openingStock = 50.0,
                 purchasePrice = 40.0,
@@ -51,10 +51,10 @@ abstract class MonkeyTestBase {
                 gst = 5.0,
                 hsn = "1006",
             ).also {
-                Db.saveItem(it)
+                testShop.saveItem(it)
             }
             val med = Item(
-                storeId = Db.storeId,
+                storeId = testShop.storeId,
                 name = "Med",
                 openingStock = 10.0,
                 purchasePrice = 2.0,
@@ -63,30 +63,34 @@ abstract class MonkeyTestBase {
                 openingBatch = "A",
                 openingExpiry =
                 System.currentTimeMillis() + 9e8.toLong(),
-            ).also { Db.saveItem(it) }
-            Item(storeId = Db.storeId, name = "Phone", trackSerial = true, salePrice = 9000.0).also { Db.saveItem(it) }
-            Item(storeId = Db.storeId, name = "Cake", bom = listOf(BomLine(rice.id, 1.0))).also { Db.saveItem(it) }
-            val p = Party(name = "Ravi", creditLimit = Paise.of(500.0), creditDays = 7).also { Db.saveParty(it) }
-            Party(name = "Supplier", type = PartyType.SUPPLIER).also { Db.saveParty(it) }
-            Db.saveEntry(
+            ).also { testShop.saveItem(it) }
+            Item(storeId = testShop.storeId, name = "Phone", trackSerial = true, salePrice = 9000.0).also {
+                testShop.saveItem(it)
+            }
+            Item(storeId = testShop.storeId, name = "Cake", bom = listOf(BomLine(rice.id, 1.0))).also {
+                testShop.saveItem(it)
+            }
+            val p = Party(name = "Ravi", creditLimit = Paise.of(500.0), creditDays = 7).also { testShop.saveParty(it) }
+            Party(name = "Supplier", type = PartyType.SUPPLIER).also { testShop.saveParty(it) }
+            testShop.saveEntry(
                 Entry(
                     type = EntryType.SALE,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     partyId = p.id,
                     lines = listOf(EntryLine(rice.id, "Rice", 2.0, 55.0, 5.0, "PCS")),
                     paid = Paise.of(50.0),
                 ),
             )
-            Db.saveEntry(
+            testShop.saveEntry(
                 Entry(
                     type = EntryType.SALE,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     lines = listOf(EntryLine(med.id, "Med", 1.0, 3.0, 0.0, "PCS", batch = "A")),
                     paid = Paise.of(3.0),
                 ),
             )
-            Db.saveEntry(
-                Entry(type = EntryType.EXPENSE, storeId = Db.storeId, paid = Paise.of(100.0), category = "Rent"),
+            testShop.saveEntry(
+                Entry(type = EntryType.EXPENSE, storeId = testShop.storeId, paid = Paise.of(100.0), category = "Rent"),
             )
         }
         rule.waitForIdle()

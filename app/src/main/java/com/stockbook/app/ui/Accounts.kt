@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.container
-import com.stockbook.app.data.Db
 import com.stockbook.app.util.*
 
 /** Trial balance, Profit & Loss, Balance Sheet and ledgers (double-entry, as on today). */

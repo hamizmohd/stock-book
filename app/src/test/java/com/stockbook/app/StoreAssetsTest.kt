@@ -93,8 +93,8 @@ class StoreAssetsTest {
     private fun seedShop(): Map<String, String> {
         val ids = HashMap<String, String>()
         rule.runOnUiThread {
-            Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-            Db.updateSettings {
+            testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
+            testShop.updateSettings {
                 it.copy(
                     businessName = "Gupta Wholesale Mart", ownerName = "Anil Gupta", phone = "98765 43210",
                     state = "Madhya Pradesh",
@@ -107,11 +107,13 @@ class StoreAssetsTest {
             Session.unlocked = true
             val now = System.currentTimeMillis()
             val day = 86_400_000L
-            Db.saveStore(Db.currentStore.copy(name = "Main Shop"))
-            Db.saveAccount(Db.account(BANK_ACCOUNT)!!.copy(name = "HDFC Bank", openingBalance = Paise.of(42_500.0)))
-            Db.saveAccount(Db.account(CASH_ACCOUNT)!!.copy(openingBalance = Paise.of(8_000.0)))
-            val groc = Category(name = "Grocery").also { Db.saveCategory(it) }
-            val snacks = Category(name = "Snacks & Tea").also { Db.saveCategory(it) }
+            testShop.saveStore(testShop.currentStore.copy(name = "Main Shop"))
+            testShop.saveAccount(
+                testShop.account(BANK_ACCOUNT)!!.copy(name = "HDFC Bank", openingBalance = Paise.of(42_500.0)),
+            )
+            testShop.saveAccount(testShop.account(CASH_ACCOUNT)!!.copy(openingBalance = Paise.of(8_000.0)))
+            val groc = Category(name = "Grocery").also { testShop.saveCategory(it) }
+            val snacks = Category(name = "Snacks & Tea").also { testShop.saveCategory(it) }
             fun item(
                 n: String,
                 c: Category,
@@ -123,11 +125,12 @@ class StoreAssetsTest {
                 gst: Double,
                 hsn: String,
             ) = Item(
-                storeId = Db.storeId, name = n, categoryId = c.id, unit = unit, purchasePrice = pp, salePrice = sp,
+                storeId = testShop.storeId, name = n, categoryId = c.id, unit = unit,
+                purchasePrice = pp, salePrice = sp,
                 openingStock = open, lowStock = low, gst = gst,
                 hsn = hsn,
             )
-                .also { Db.saveItem(it) }
+                .also { testShop.saveItem(it) }
             val rice = item("Basmati Rice 25 kg", groc, "BAG", 1450.0, 1650.0, 20.0, 5.0, 5.0, "1006")
             val dal = item("Toor Dal 1 kg", groc, "PKT", 118.0, 135.0, 60.0, 20.0, 0.0, "0713")
             val oil = item("Sunflower Oil 1 L", groc, "PCS", 128.0, 150.0, 48.0, 24.0, 5.0, "1512")
@@ -142,7 +145,7 @@ class StoreAssetsTest {
                 creditDays = 15,
                 gstin = "23AAKPR5678M1Z3",
                 openingBalance = Paise.of(1200.0),
-            ).also { Db.saveParty(it) }
+            ).also { testShop.saveParty(it) }
             val sup = Party(
                 name = "Sharma Traders",
                 phone = "9876500011",
@@ -150,11 +153,11 @@ class StoreAssetsTest {
                 state = "Gujarat",
                 openingBalance = Paise.of(-5000.0),
             )
-                .also { Db.saveParty(it) }
+                .also { testShop.saveParty(it) }
             fun l(i: Item, q: Double, p: Double = i.salePrice) = EntryLine(i.id, i.name, q, p, i.gst, i.unit)
-            Db.saveEntry(
+            testShop.saveEntry(
                 Entry(
-                    type = EntryType.PURCHASE, storeId = Db.storeId, partyId = sup.id, date = now - 9 * day,
+                    type = EntryType.PURCHASE, storeId = testShop.storeId, partyId = sup.id, date = now - 9 * day,
                     lines = listOf(
                         l(rice, 10.0, 1450.0),
                     ),
@@ -162,10 +165,10 @@ class StoreAssetsTest {
                     igst = true, accountId = BANK_ACCOUNT, mode = "UPI",
                 ),
             )
-            Db.saveEntry(
+            testShop.saveEntry(
                 Entry(
                     type = EntryType.SALE,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     partyId = ravi.id,
                     date = now - 2 * day,
                     lines = listOf(l(rice, 3.0, 1580.0), l(dal, 10.0), l(oil, 6.0)),
@@ -173,10 +176,10 @@ class StoreAssetsTest {
                     dueDate = now + 13 * day,
                 ),
             )
-            Db.saveEntry(
+            testShop.saveEntry(
                 Entry(
                     type = EntryType.SALE,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     date = now - 3_600_000,
                     lines = listOf(l(tea, 2.0), l(bis, 2.0)),
                 ).let { e ->
@@ -186,19 +189,19 @@ class StoreAssetsTest {
                     )
                 }.let { e -> e.copy(paid = e.billTotal) },
             )
-            Db.saveEntry(
+            testShop.saveEntry(
                 Entry(
                     type = EntryType.EXPENSE,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     date = now - day,
                     paid = Paise.of(1840.0),
                     category = "Electricity",
                 ),
             )
-            Db.saveEntry(
+            testShop.saveEntry(
                 Entry(
                     type = EntryType.PAYMENT_IN,
-                    storeId = Db.storeId,
+                    storeId = testShop.storeId,
                     partyId = ravi.id,
                     date =
                     now - 3_000_000,
@@ -207,7 +210,7 @@ class StoreAssetsTest {
                     mode = "UPI",
                 ),
             )
-            ids["sale"] = Db.entries.first { it.type == EntryType.SALE && it.partyId == ravi.id }.id
+            ids["sale"] = testShop.entries.first { it.type == EntryType.SALE && it.partyId == ravi.id }.id
             ids["ravi"] = ravi.id
         }
         return ids
@@ -224,11 +227,11 @@ class StoreAssetsTest {
         shot("screenshot_4_reports.png") { ReportsScreen(it) }
         shot("screenshot_5_accounts.png") { AccountsScreen(it) }
         shot("screenshot_6_ca.png") { CaExportScreen(it) }
-        rule.runOnUiThread { Db.updateSettings { s -> s.copy(language = "hi") } }
+        rule.runOnUiThread { testShop.updateSettings { s -> s.copy(language = "hi") } }
         shot("screenshot_7_hindi.png") { HomeScreen(it) }
-        rule.runOnUiThread { Db.updateSettings { s -> s.copy(language = "ta") } }
+        rule.runOnUiThread { testShop.updateSettings { s -> s.copy(language = "ta") } }
         shot("screenshot_8_tamil.png") { HomeScreen(it) }
-        rule.runOnUiThread { Db.updateSettings { s -> s.copy(language = "en") } }
+        rule.runOnUiThread { testShop.updateSettings { s -> s.copy(language = "en") } }
     }
 
     private fun reviewShot(dir: String, name: String, content: @Composable (NavController) -> Unit) {
@@ -253,7 +256,7 @@ class StoreAssetsTest {
     fun reviewFirstRun() {
         assumeTrue(System.getenv("STORE_ASSETS") != null)
         rule.runOnUiThread {
-            Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
+            testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
             Session.user = null
             Session.unlocked = true
         }
@@ -270,7 +273,7 @@ class StoreAssetsTest {
     fun reviewSmallPhone() {
         assumeTrue(System.getenv("STORE_ASSETS") != null)
         val ids = seedShop()
-        val rice = Db.items.first { it.name.startsWith("Basmati") }
+        val rice = testShop.items.first { it.name.startsWith("Basmati") }
         reviewShot("small", "1_home.png") { HomeScreen(it) }
         reviewShot("small", "2_sale.png") { EntryEditScreen(it, "SALE", "", ids.getValue("ravi"), rice.id, "") }
         reviewShot("small", "3_bill.png") { EntryViewScreen(it, ids.getValue("sale")) }
@@ -311,7 +314,7 @@ class StoreAssetsTest {
             rule.waitForIdle()
             File(rev, name).outputStream().use { capture().compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val rice = rule.runOnUiThread { }.let { Db.items.first { it.name.startsWith("Basmati") } }
+        val rice = rule.runOnUiThread { }.let { testShop.items.first { it.name.startsWith("Basmati") } }
         shotTo("01_items.png") { ItemsTab(it) }
         shotTo("02_parties.png") { PartiesTab(it) }
         shotTo("03_entries.png") { EntriesTab(it) }

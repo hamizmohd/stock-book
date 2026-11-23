@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.sp
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.stockbook.app.container
-import com.stockbook.app.data.Db
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.util.Period
 import com.stockbook.app.util.dateStr

@@ -36,10 +36,10 @@ class SyncWireTest {
     }
 
     private fun startMain(code: String) {
-        Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-        Db.saveItem(Item(storeId = Db.storeId, name = "Rice", openingStock = 5.0))
-        Db.updateSettings { it.copy(syncCode = code, syncPeer = "", pinFails = 0, pinLockUntil = 0) }
-        Sync.startServer(Db)
+        testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
+        testShop.saveItem(Item(storeId = testShop.storeId, name = "Rice", openingStock = 5.0))
+        testShop.updateSettings { it.copy(syncCode = code, syncPeer = "", pinFails = 0, pinLockUntil = 0) }
+        Sync.startServer(testShop)
         val until = System.currentTimeMillis() + 5_000
         while (!Sync.serverRunning && System.currentTimeMillis() < until) Thread.sleep(20)
         assertTrue("server started", Sync.serverRunning)
@@ -50,11 +50,11 @@ class SyncWireTest {
         repeat(5) {
             assertTrue(
                 background {
-                    runBlocking { Sync.syncWith(Db, "127.0.0.1", "ZZZZZ99999") }
+                    runBlocking { Sync.syncWith(testShop, "127.0.0.1", "ZZZZZ99999") }
                 }.exceptionOrNull()!!.message!!.contains("wrong code"),
             )
         }
-        val locked = background { runBlocking { Sync.syncWith(Db, "127.0.0.1", "ABCDE23456") } }.exceptionOrNull()
+        val locked = background { runBlocking { Sync.syncWith(testShop, "127.0.0.1", "ABCDE23456") } }.exceptionOrNull()
         assertTrue(
             "even the right code waits after 5 wrong ones: $locked",
             locked?.message?.contains("too many") == true,
@@ -63,10 +63,10 @@ class SyncWireTest {
 
     @Test fun rightCodeSyncs() {
         startMain("HJKMN65432")
-        Db.updateSettings { it.copy(lastSync = 1, peerClock = 0) } // not a fresh phone: two-way merge
-        val r = background { runBlocking { Sync.syncWith(Db, "127.0.0.1", "HJKMN65432") } }
+        testShop.updateSettings { it.copy(lastSync = 1, peerClock = 0) } // not a fresh phone: two-way merge
+        val r = background { runBlocking { Sync.syncWith(testShop, "127.0.0.1", "HJKMN65432") } }
         assertTrue("sync failed: ${r.exceptionOrNull()}", r.isSuccess)
-        assertEquals("Rice", Db.items.single().name)
+        assertEquals("Rice", testShop.items.single().name)
         // Both ends are this computer, so the measured clock difference is tiny and no warning is due.
         val skew = r.getOrThrow().skewMs
         assertNotNull("the clock difference is measured on every sync", skew)
@@ -101,7 +101,7 @@ class SyncWireTest {
             }
         }
         // The main phone is still alive and still syncs.
-        val r = background { runBlocking { Sync.syncWith(Db, "127.0.0.1", "PQRST77777") } }
+        val r = background { runBlocking { Sync.syncWith(testShop, "127.0.0.1", "PQRST77777") } }
         assertTrue(
             "server died after the bomb: ${r.exceptionOrNull()}",
             r.isSuccess || r.exceptionOrNull()?.message?.contains("code") == true,
@@ -125,8 +125,8 @@ class SyncWireTest {
 
     @Test fun anOldSixDigitCodeIsReplacedWhenTheMainPhoneStarts() {
         startMain("123456")
-        assertTrue(Sync.isValidCode(Db.settings.syncCode))
-        assertNotEquals("123456", Db.settings.syncCode)
+        assertTrue(Sync.isValidCode(testShop.settings.syncCode))
+        assertNotEquals("123456", testShop.settings.syncCode)
     }
 
     @Test fun pairingCodesAreLongAndEasyToType() {
