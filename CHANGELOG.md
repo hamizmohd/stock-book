@@ -4,6 +4,19 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## Unreleased
 
+### Changed (settings search, smooth on cheap phones, 23 Nov)
+- Settings: a search box at the top shows only the matching rows.
+- Reports, PDFs, Excel files, Tally / e-invoice / e-way bill files and backups are made off the main thread, so the
+  screen never freezes on a cheap phone with a year of bills: a report shows a spinner the first time and keeps the
+  last result on screen while a new period is added up; files show "Making the file…" while they are made.
+- Loading, warm-up totals, automatic backups, printing and phone-to-phone sync run in coroutines instead of hand-made
+  threads (`ArchitectureTest` keeps it that way). Debug builds log disk and network use on the main thread
+  (StrictMode).
+- The global `Db` object is gone (A8): the shop's data is a `ShopData` the app container owns, and the tests share
+  one (`testShop`). `ArchitectureTest` fails if it comes back or a screen holds it.
+- The Settings tab and the bill editor's totals are split into smaller pieces (`SettingsSections.kt`,
+  `BillTotals.kt`); nothing on screen changes.
+
 ### Fixed
 - Hindi: the lock screen's "Owner or staff: enter your PIN" showed in English (the Hindi check missed it); it is
   translated now.
