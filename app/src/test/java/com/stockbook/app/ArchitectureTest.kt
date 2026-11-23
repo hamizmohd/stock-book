@@ -58,6 +58,24 @@ class ArchitectureTest {
         )
     }
 
+    /** Screens that already read one UiState from a ViewModel (A7); add each screen here as it moves. */
+    private val screensOnViewModels = listOf(
+        "ui/Accounts.kt",
+        "ui/AccountsViewModel.kt",
+        "ui/ReportsUi.kt",
+        "ui/ReportViewModel.kt",
+        "ui/Ca.kt",
+        "ui/CaViewModel.kt",
+        "ui/Entries.kt",
+        "ui/EntriesViewModel.kt",
+    )
+
+    @Test fun screensOnViewModelsNeverCallDbOrSession() {
+        val files = screensOnViewModels.map { File(src, it) }
+        files.forEach { assertTrue("missing: $it", it.isFile) }
+        assertEquals(emptyList<String>(), offenders(files, Regex("(?<!\\w)(Db|Session)\\.")))
+    }
+
     @Test fun repositoriesNeverCallDbOrSession() {
         val files = kotlinFiles(File(src, "data/repo"))
         assertEquals(emptyList<String>(), offenders(files, Regex("(?<![\\w.])(Db|Session)\\.")))
