@@ -5,6 +5,8 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 ## Unreleased
 
 ### Fixed
+- Hindi: the lock screen's "Owner or staff: enter your PIN" showed in English (the Hindi check missed it); it is
+  translated now.
 - CI: the timing tests (StorageTest) ran at the same time as R8 shrinking the release APK and lint, so a bill save
   took over 150 ms and the run failed. They now always run after those steps, as they were meant to; the limits are
   unchanged.
