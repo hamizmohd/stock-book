@@ -48,7 +48,14 @@ internal fun ItemPickerDialog(
     var q by remember { mutableStateOf("") }
     val chosen = remember { mutableStateMapOf<String, Double>() }
     val shop = LocalContext.current.container.shop
-    val all = shop.items.filter { it.storeId == storeId }.sortedBy { it.name.lowercase() }
+    // Items used most on this kind of bill in the last 30 days come first; the rest by name.
+    val used = remember(storeId, type) {
+        val since = System.currentTimeMillis() - 30 * 86_400_000L
+        shop.storeEntries().filter { it.type == type && it.date >= since }
+            .flatMap { e -> e.lines.map { it.itemId } }.groupingBy { it }.eachCount()
+    }
+    val all = shop.items.filter { it.storeId == storeId }
+        .sortedWith(compareByDescending<Item> { used[it.id] ?: 0 }.thenBy { it.name.lowercase() })
     val scan = rememberScanner { code ->
         val m = all.firstOrNull { it.barcode == code }
         if (m != null) {

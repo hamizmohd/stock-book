@@ -10,6 +10,7 @@ val KANNADA: Map<String, String> = mapOf(
     "Transfer to Store" to "ಅಂಗಡಿಗೆ ವರ್ಗಾವಣೆ",
     "Stock In" to "ಸ್ಟಾಕ್ ಬಂತು",
     "Purchase, return, add" to "ಖರೀದಿ, ಹಿಂತಿರುಗಿಸು, ಸೇರಿಸು",
+    "Most used" to "ಹೆಚ್ಚು ಬಳಸುವ",
     "Stock Out" to "ಸ್ಟಾಕ್ ಹೋಯಿತು",
     "Sale, return, remove" to "ಮಾರಾಟ, ಹಿಂತಿರುಗಿಸು, ತೆಗೆ",
     "Cash in Hand" to "ಕೈಯಲ್ಲಿರುವ ನಗದು",

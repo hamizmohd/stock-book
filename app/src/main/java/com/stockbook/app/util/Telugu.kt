@@ -10,6 +10,7 @@ val TELUGU: Map<String, String> = mapOf(
     "Transfer to Store" to "స్టోర్‌కి బదిలీ",
     "Stock In" to "స్టాక్ వచ్చింది",
     "Purchase, return, add" to "కొనుగోలు, వాపసు, చేర్చు",
+    "Most used" to "ఎక్కువగా వాడేవి",
     "Stock Out" to "స్టాక్ పోయింది",
     "Sale, return, remove" to "అమ్మకం, వాపసు, తీసివేయి",
     "Cash in Hand" to "చేతిలో నగదు",

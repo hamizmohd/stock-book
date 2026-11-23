@@ -398,6 +398,7 @@ val HINDI: Map<String, String> = mapOf(
         "Stock Book v1.0 • आपका डेटा सिर्फ़ इसी फ़ोन में है। नियमित बैकअप लें।",
     "Stock In" to "स्टॉक आया",
     "Stock In / Out Report" to "स्टॉक आया / गया रिपोर्ट",
+    "Most used" to "सबसे ज़्यादा इस्तेमाल",
     "Stock Out" to "स्टॉक गया",
     "Stock Summary" to "स्टॉक सारांश",
     "Stock Summary (at present)" to "स्टॉक सारांश (अभी)",

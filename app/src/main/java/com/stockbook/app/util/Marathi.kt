@@ -10,6 +10,7 @@ val MARATHI: Map<String, String> = mapOf(
     "Transfer to Store" to "स्टोअरमध्ये हस्तांतरण",
     "Stock In" to "स्टॉक आला",
     "Purchase, return, add" to "खरेदी, परतावा, जोडा",
+    "Most used" to "सर्वाधिक वापरलेले",
     "Stock Out" to "स्टॉक गेला",
     "Sale, return, remove" to "विक्री, परतावा, काढा",
     "Cash in Hand" to "हातातील रोख",

@@ -10,6 +10,7 @@ val GUJARATI: Map<String, String> = mapOf(
     "Transfer to Store" to "સ્ટોરમાં ટ્રાન્સફર",
     "Stock In" to "સ્ટોક આવ્યો",
     "Purchase, return, add" to "ખરીદી, પરત, ઉમેરો",
+    "Most used" to "સૌથી વધુ વપરાતા",
     "Stock Out" to "સ્ટોક ગયો",
     "Sale, return, remove" to "વેચાણ, પરત, કાઢો",
     "Cash in Hand" to "હાથ પર રોકડ",

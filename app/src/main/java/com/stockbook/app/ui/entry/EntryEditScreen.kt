@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -516,6 +517,46 @@ fun EntryEditScreen(
                                 fontSize = 13.sp,
                                 color = TextMuted,
                             )
+                        }
+                    }
+                }
+                // A new bill: the items used most on this kind of bill, one tap each, so a quick sale needs no list.
+                if (lines.isEmpty() && editing == null) {
+                    val quick = vm.quickItems(storeId, type)
+                    if (quick.isNotEmpty()) {
+                        item {
+                            Text(
+                                t("Most used"),
+                                color = TextMuted,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                        items(quick, key = { "q" + it.id }) { i ->
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp))
+                                    .background(CardGray)
+                                    .clickable { lines.add(newLine(vm.shop, i, 1.0, type, partyObj)) }
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        i.name,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        t("Stock {0}", "${(stock[i.id] ?: 0.0).q()} ${i.unit}") +
+                                            " • ${money(defaultPrice(vm.shop, i, type, partyObj))}",
+                                        fontSize = 12.sp,
+                                        color = TextMuted,
+                                    )
+                                }
+                                Icon(Icons.Default.AddCircleOutline, t("Add"), tint = Brand)
+                            }
                         }
                     }
                 }
