@@ -42,6 +42,7 @@ class AppContainer(
     val entries: EntryRepository get() = Db.entriesRepo
     val accounts: AccountRepository get() = Db.accountsRepo
     val staff: StaffRepository get() = Db.staffRepo
+    val stores: com.stockbook.app.data.repo.StoreRepository get() = Db.storesRepo
     val bank: BankRepository get() = Db.bankRepo
     val audit: AuditRepository get() = Db.auditRepo
 

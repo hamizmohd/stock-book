@@ -18,6 +18,7 @@ import com.stockbook.app.data.repo.ItemRepository
 import com.stockbook.app.data.repo.PartyRepository
 import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.data.repo.StaffRepository
+import com.stockbook.app.data.repo.StoreRepository
 import com.stockbook.app.data.storage.BackupHost
 import com.stockbook.app.data.storage.DataKeyFile
 import com.stockbook.app.data.storage.EncryptedShopStorage
@@ -183,6 +184,21 @@ object Db : SyncHost, BackupHost {
             refuse = ::refuse,
             userName = { Session.user?.name ?: "Owner" },
             nextNumber = ::nextNumber,
+            save = ::save,
+        )
+    }
+
+    /** Stores / godowns: adding, renaming, deleting (with their items and bills). */
+    val storesRepo by lazy {
+        StoreRepository(
+            w,
+            policy = { Session.policy },
+            refuse = ::refuse,
+            deny = { denied(it) },
+            afterDelete = {
+                unlinkOrphanBankLines()
+                ensureStore()
+            },
             save = ::save,
         )
     }
@@ -575,24 +591,9 @@ object Db : SyncHost, BackupHost {
 
     fun selectStore(id: String) = settingsRepo.selectStore(id)
 
-    fun saveStore(s: Store): SaveResult {
-        refuse(Session.canDelete, "save store")?.let { return it }
-        w.stores.upsert(s) { it.id }
-        save()
-        return SaveResult.Ok
-    }
+    fun saveStore(s: Store): SaveResult = storesRepo.save(s)
 
-    fun deleteStore(id: String): SaveResult {
-        refuse(Session.canDelete, "delete store")?.let { return it }
-        if (stores.size <= 1) return denied(t("The last store can't be deleted"))
-        val itemIds = items.filter { it.storeId == id }.map { it.id }.toSet()
-        w.items.removeAll { it.id in itemIds }
-        w.entries.removeAll { it.storeId == id }
-        w.stores.removeAll { it.id == id }
-        unlinkOrphanBankLines()
-        ensureStore()
-        return SaveResult.Ok
-    }
+    fun deleteStore(id: String): SaveResult = storesRepo.delete(id)
 
     fun saveCategory(c: Category): SaveResult = itemsRepo.saveCategory(c)
 
