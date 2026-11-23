@@ -176,55 +176,17 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
     ) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 96.dp)) {
             if (lines.isEmpty()) {
-                item {
-                    InfoCard(Modifier.padding(16.dp).fillMaxWidth()) {
-                        Text(
-                            t("Match your bank statement with your books"),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        listOf(
-                            "1. In net banking, download the statement for ${account.name}: PDF, Excel (.xls / .xlsx) or CSV all work.",
-                            "2. Tap Import statement and pick the file. Check the columns once; the app remembers them for this bank.",
-                            "3. Lines that match your entries (same amount, within 7 days) are ticked automatically.",
-                            "4. For the rest, tap a suggestion, or create the missing Payment / Expense / Transfer in one tap.",
-                        ).forEach {
-                            Text(it, fontSize = 14.sp, color = TextMuted, modifier = Modifier.padding(vertical = 2.dp))
-                        }
-                    }
-                }
+                item { RecoHowTo(account.name) }
             } else {
                 item {
-                    Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        StatBox(t("Balance in books"), money(bookBalance), Modifier.weight(1f))
-                        StatBox(
-                            t("Balance in bank"),
-                            bankBalance?.let {
-                                money(it)
-                            } ?: "Not in file",
-                            Modifier.weight(1f),
-                            if (bankBalance != null && abs(bankBalance - bookBalance) > 0.01) {
-                                Amber
-                            } else {
-                                Color.Unspecified
-                            },
-                        )
-                    }
-                    Text(
-                        "Statement ${from.dateStr()} – ${to.dateStr()} · ${lines.size} lines · ${matched.size} matched",
-                        fontSize = 13.sp,
-                        color = TextMuted,
-                        modifier = Modifier.padding(horizontal = 20.dp),
+                    RecoSummary(
+                        bookBalance = bookBalance,
+                        bankBalance = bankBalance,
+                        period = "${from.dateStr()} – ${to.dateStr()}",
+                        lineCount = lines.size,
+                        matchedCount = matched.size,
+                        allMatched = toCheck.isEmpty() && booksOnly.isEmpty(),
                     )
-                    if (toCheck.isEmpty() && booksOnly.isEmpty()) {
-                        Text(
-                            t("Everything is matched ✓"),
-                            color = InGreen,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(20.dp, 8.dp),
-                        )
-                    }
                 }
                 item {
                     Row(
