@@ -55,6 +55,10 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Architecture (A7, group 2): the sync screen, bill settings, stores, barcode labels, price lists, activity log /
+  recycle bin and the bill view read their state from ViewModels, each with plain JUnit tests (the sync screen's network
+  sits behind `SyncNetwork`, so it is tested without Wi-Fi). Adding, renaming and deleting stores moved into a
+  `StoreRepository`. The save-error warning and refusal messages read the app container instead of Db.
 - Architecture (A7): the Entries tab reads `EntriesViewModel` (period, type filter, search, sales and purchase totals,
   and the PDF). The period, filter and search now last while the app is open (also across rotation) but start again
   if Android closes the app in the background, where before they were saved across that too.

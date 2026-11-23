@@ -1,0 +1,73 @@
+package com.stockbook.app.ui
+
+import androidx.lifecycle.ViewModel
+import com.stockbook.app.data.BankLine
+import com.stockbook.app.data.Entry
+import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.Party
+import com.stockbook.app.data.Settings
+import com.stockbook.app.data.ledger.ShopQueries
+import com.stockbook.app.data.repo.EntryRepository
+import com.stockbook.app.data.rules.AccessPolicy
+
+/** Everything the bill screen shows besides the bill's own fields, already looked up. */
+data class EntryUiState(
+    val entry: Entry,
+    val party: Party?,
+    val settings: Settings,
+    val storeName: String,
+    /** The other store of a stock transfer, or null. */
+    val otherStoreName: String?,
+    /** The order / challan this bill was made from (not for transfers), or null. */
+    val linked: Entry?,
+    /** The party's balance after everything, or null without a party. */
+    val partyBalance: Double?,
+    /** The bank statement line matched to this bill, and its account's name. */
+    val bankLine: BankLine?,
+    val bankAccountName: String?,
+    val canEdit: Boolean,
+    val canDelete: Boolean,
+    /** An order or challan that may be turned into a bill: the bill type to make, else null. */
+    val convertTo: EntryType?,
+) {
+    val printerSet: Boolean get() = settings.printerAddress.isNotBlank()
+}
+
+/** One bill on screen: its lookups, who may edit, delete or convert it, and deleting it. */
+class EntryViewModel(
+    /** The shop, for the bill's PDF, receipt and UPI link. */
+    val shop: ShopQueries,
+    private val entries: EntryRepository,
+    private val policy: () -> AccessPolicy,
+    private val id: String,
+) : ViewModel() {
+    /** Null once the bill is gone (deleted here or on another phone). */
+    val state: EntryUiState?
+        get() {
+            val e = shop.entry(id) ?: return null
+            val party = shop.party(e.partyId)
+            val p = policy()
+            val target = if (e.type == EntryType.PURCHASE_ORDER) EntryType.PURCHASE else EntryType.SALE
+            val bank = shop.bankLines.firstOrNull { it.entryId == e.id }
+            return EntryUiState(
+                entry = e,
+                party = party,
+                settings = shop.settings,
+                storeName = shop.store(e.storeId)?.name ?: "",
+                otherStoreName = e.otherStoreId?.let { shop.store(it)?.name ?: "" },
+                linked = e.linkId?.let { shop.entry(it) }?.takeIf { !e.type.isTransfer },
+                partyBalance = party?.let { shop.partyBalance(it) },
+                bankLine = bank,
+                bankAccountName = bank?.let { shop.account(it.accountId)?.name },
+                canEdit = !e.type.isTransfer && p.canEdit(e),
+                canDelete = p.canDelete,
+                convertTo = target.takeIf { e.type.isOrder && p.canCreate(it) },
+            )
+        }
+
+    /** An account's name (payments, transfers), or null. */
+    fun accountName(accountId: String?): String? = shop.account(accountId)?.name
+
+    /** Deletes the bill (both halves of a transfer); true if it was deleted. */
+    fun delete(): Boolean = entries.delete(id).ok
+}
