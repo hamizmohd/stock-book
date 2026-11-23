@@ -5,6 +5,9 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 ## Unreleased
 
 ### Fixed
+- CI: the timing tests (StorageTest) ran at the same time as R8 shrinking the release APK and lint, so a bill save
+  took over 150 ms and the run failed. They now always run after those steps, as they were meant to; the limits are
+  unchanged.
 - Accessibility: money-in green, money-out red and warning amber were too light to read easily (3.4:1, 4.4:1 on grey,
   3.5:1); they are now darker shades that meet WCAG's 4.5:1. The floating "Add Item" / "Add Party" / "New Entry"
   button always has a label for TalkBack. `AccessibilityTest` checks that every button on the five main screens
