@@ -48,12 +48,13 @@ import java.io.File
 
 @Composable
 internal fun PrinterDialog(onDismiss: () -> Unit) {
+    val vm = settingsViewModel()
     val ctx = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
     val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
     LaunchedEffect(Unit) { ThermalPrinter.permission?.let { if (!ThermalPrinter.hasPermission(ctx)) perm.launch(it) } }
     val devices = remember(refresh) { ThermalPrinter.paired(ctx) }
-    val s = Db.settings
+    val s = vm.settings
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color.White,
@@ -78,12 +79,12 @@ internal fun PrinterDialog(onDismiss: () -> Unit) {
                 devices.forEach { d ->
                     Row(
                         Modifier.fillMaxWidth().clickable {
-                            Db.updateSettings { it.copy(printerAddress = d.address, printerName = d.name) }
+                            vm.update { it.copy(printerAddress = d.address, printerName = d.name) }
                         }.padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(s.printerAddress == d.address, {
-                            Db.updateSettings { it.copy(printerAddress = d.address, printerName = d.name) }
+                            vm.update { it.copy(printerAddress = d.address, printerName = d.name) }
                         })
                         Column {
                             Text(d.name, fontWeight = FontWeight.Medium)
@@ -94,10 +95,10 @@ internal fun PrinterDialog(onDismiss: () -> Unit) {
                 Text(t("Paper width"), fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = s.printerChars < 48, onClick = {
-                        Db.updateSettings { it.copy(printerChars = 32) }
+                        vm.update { it.copy(printerChars = 32) }
                     }, label = { Text(t("58 mm (2 inch)")) })
                     FilterChip(selected = s.printerChars >= 48, onClick = {
-                        Db.updateSettings { it.copy(printerChars = 48) }
+                        vm.update { it.copy(printerChars = 48) }
                     }, label = { Text(t("80 mm (3 inch)")) })
                 }
             }
@@ -105,7 +106,7 @@ internal fun PrinterDialog(onDismiss: () -> Unit) {
         confirmButton = {
             TextButton(enabled = s.printerAddress.isNotBlank(), onClick = {
                 toast(ctx, t("Printing test…"))
-                ThermalPrinter.send(Db.queries, ctx, ThermalPrinter.test(Db.queries)) { err ->
+                ThermalPrinter.send(vm.shop, ctx, ThermalPrinter.test(vm.shop)) { err ->
                     toast(
                         ctx,
                         err ?: "Test printed",
@@ -120,8 +121,9 @@ internal fun PrinterDialog(onDismiss: () -> Unit) {
 /** Sets, changes or removes the password that locks backup files. */
 @Composable
 internal fun BackupPasswordDialog(onDismiss: () -> Unit) {
+    val vm = settingsViewModel()
     val ctx = LocalContext.current
-    val hasKey = Db.settings.backupKey.isNotBlank()
+    val hasKey = vm.settings.backupKey.isNotBlank()
     var pw by remember { mutableStateOf("") }
     var again by remember { mutableStateOf("") }
     val mismatch = again.isNotEmpty() && again != pw
@@ -158,9 +160,9 @@ internal fun BackupPasswordDialog(onDismiss: () -> Unit) {
             TextButton(
                 enabled = pw.length >= BackupCrypto.MIN_PASSWORD && pw == again,
                 onClick = {
-                    Db.updateSettings { it.copy(backupKey = BackupCrypto.newStoredKey(pw)) }
-                    // The data file on this phone is encrypted too, under the same password (see Db.setDataEncryption).
-                    Db.setDataEncryption(true)
+                    vm.update { it.copy(backupKey = BackupCrypto.newStoredKey(pw)) }
+                    // The data file on this phone is encrypted too, under the same password (see BackupHost.setDataEncryption).
+                    vm.setDataEncryption(true)
                     toast(ctx, t("Backup password set"))
                     onDismiss()
                 },
@@ -170,8 +172,8 @@ internal fun BackupPasswordDialog(onDismiss: () -> Unit) {
             Row {
                 if (hasKey) {
                     TextButton(onClick = {
-                        Db.updateSettings { it.copy(backupKey = "") }
-                        Db.setDataEncryption(false)
+                        vm.update { it.copy(backupKey = "") }
+                        vm.setDataEncryption(false)
                         toast(ctx, t("Backup password removed"))
                         onDismiss()
                     }) { Text(t("Remove password")) }
@@ -232,7 +234,8 @@ internal fun LockedRestoreDialog(bytes: ByteArray, onDismiss: () -> Unit) {
 
 @Composable
 internal fun PinSetupDialog(onDismiss: () -> Unit) {
-    val hasPin = Db.settings.pin.isNotEmpty()
+    val vm = settingsViewModel()
+    val hasPin = vm.settings.pin.isNotEmpty()
     var pin by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
     AlertDialog(
@@ -277,16 +280,16 @@ internal fun PinSetupDialog(onDismiss: () -> Unit) {
             TextButton(
                 enabled = pin.length == 4 && pin == confirm,
                 onClick = {
-                    Db.updateSettings { it.copy(pin = Pins.hash(pin)) }
+                    vm.update { it.copy(pin = Pins.hash(pin)) }
                     onDismiss()
                 },
             ) { Text(t("Save PIN")) }
         },
         dismissButton = {
             Row {
-                if (hasPin && Db.staff.isEmpty()) {
+                if (hasPin && vm.shop.staff.isEmpty()) {
                     TextButton(onClick = {
-                        Db.updateSettings {
+                        vm.update {
                             it.copy(
                                 pin = "",
                                 bioUnlock = false,

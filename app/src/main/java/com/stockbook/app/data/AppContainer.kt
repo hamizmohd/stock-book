@@ -54,6 +54,9 @@ class AppContainer(
         Session.user = staff
     }
 
+    /** Locks the app (back to the PIN screen). */
+    fun lock() = Session.lock()
+
     val sync: SyncHost get() = Db
     val backup: BackupHost get() = Db
 
