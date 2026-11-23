@@ -1,0 +1,94 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.stockbook.app.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.stockbook.app.data.Paise
+import com.stockbook.app.util.*
+
+// Pieces of the bill editor's totals card (EntryEditScreen): each shows what it is given and reports changes.
+
+/** "Use loyalty points (has N)" and what the points typed are worth. */
+@Composable
+internal fun PointsField(text: String, onChange: (String) -> Unit, available: Double, worth: Double) {
+    Spacer(Modifier.height(6.dp))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Field(text, onChange, t("Use loyalty points (has {0})", available.q()), Modifier.weight(1f), number = true)
+        Text("= " + money(worth), color = TextMuted)
+    }
+}
+
+/** The round-off line, shown only when the total was rounded. */
+@Composable
+internal fun RoundOffRow(roundOff: Paise) {
+    if (kotlin.math.abs(roundOff.rupees()) <= 0.004) return
+    Row {
+        Text(t("Round Off"), Modifier.weight(1f), color = TextMuted)
+        Text(
+            (if (roundOff > Paise.ZERO) "+ " else "- ") + money(kotlin.math.abs(roundOff.rupees())),
+            color = TextMuted,
+        )
+    }
+}
+
+/** Vehicle number and distance for the e-way bill (sales above Rs 50,000). Distance takes up to 4 digits. */
+@Composable
+internal fun EwayBillFields(
+    vehicleNo: String,
+    onVehicleNo: (String) -> Unit,
+    distance: String,
+    onDistance: (String) -> Unit,
+) {
+    Text(t("E-way bill details (needed above ₹50,000)"), fontSize = 13.sp, color = TextMuted)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Field(vehicleNo, onVehicleNo, t("Vehicle no."), Modifier.weight(1.3f))
+        Field(distance, { v ->
+            if (v.all(Char::isDigit) && v.length <= 4) onDistance(v)
+        }, t("Distance km"), Modifier.weight(1f), number = true)
+    }
+}
+
+/**
+ * Amount received (or paid) now with a "Full" button, the cash or bank account, the payment mode for a bank, and the
+ * balance still due.
+ */
+@Composable
+internal fun PaymentFields(
+    paid: String,
+    onPaid: (String) -> Unit,
+    label: String,
+    currency: String,
+    billTotal: Paise,
+    due: Paise,
+    hasParty: Boolean,
+    account: String,
+    onAccount: (String) -> Unit,
+    mode: String,
+    onMode: (String) -> Unit,
+    isCashAccount: Boolean,
+) {
+    Spacer(Modifier.height(8.dp))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Field(paid, onPaid, label, Modifier.weight(1f), number = true, prefix = currency)
+        // Always a dot as the decimal mark: "12,50" would be read back as 1250 on comma-decimal phones.
+        TextButton(onClick = {
+            onPaid("%.2f".format(java.util.Locale.US, billTotal.coerceAtLeast(Paise.ZERO).rupees()))
+        }) { Text(t("Full")) }
+    }
+    AccountChips(account, onAccount)
+    if (!isCashAccount) ModeChips(mode, onMode)
+    if (due > Paise.of(0.004)) {
+        Text(
+            t("Balance due: {0}", money(due.rupees())) +
+                if (hasParty) "" else "  " + t("(select a party to track dues)"),
+            color = Amber,
+            fontSize = 13.sp,
+        )
+    }
+}

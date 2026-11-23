@@ -1,0 +1,453 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.stockbook.app.ui
+import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.Notes
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
+import androidx.navigation.NavController
+import com.stockbook.app.Routes
+import com.stockbook.app.container
+import com.stockbook.app.data.*
+import com.stockbook.app.util.*
+import java.io.File
+
+// The four groups of rows on the owner's Settings tab. SettingsTab keeps the dialogs and pickers; the rows open them
+// through SettingsActions. Each row hides itself while a search doesn't match it (LocalSettingsSearch).
+
+/** What the settings rows open: dialogs and pickers that live in SettingsTab. */
+internal class SettingsActions(
+    val language: () -> Unit,
+    val currency: () -> Unit,
+    val pin: () -> Unit,
+    val printer: () -> Unit,
+    /** Asks for the notification permission (Android 13 and later). */
+    val askNotify: () -> Unit,
+    val autoBackups: () -> Unit,
+    val chooseFolder: () -> Unit,
+    val backupNow: () -> Unit,
+    val backupPassword: () -> Unit,
+    val restore: () -> Unit,
+)
+
+/** Stores, categories, money, staff, reports and the other screens of the shop. */
+internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavController) {
+    item { SectionTitle(t("Business")) }
+    item {
+        SettingRow(
+            Icons.Default.Store,
+            t(
+                "Manage Stores / Godowns",
+            ),
+            tn(vm.shop.stores.size, "{0} store", "{0} stores"),
+            {
+                nav.navigate(Routes.STORES)
+            },
+        )
+    }
+    item {
+        SettingRow(
+            Icons.Default.Category,
+            t(
+                "Manage Categories",
+            ),
+            tn(vm.shop.categories.size, "{0} category", "{0} categories"),
+            {
+                nav.navigate(Routes.CATEGORIES)
+            },
+        )
+    }
+    item {
+        SettingRow(
+            Icons.Default.AccountBalanceWallet,
+            t("Cash & Bank"),
+            t("Cash in hand, bank accounts, expenses, transfers"),
+            { nav.navigate(Routes.CASH_BANK) },
+        )
+    }
+    item {
+        val staffSummary = if (vm.shop.staff.isEmpty()) {
+            t("Give each staff member their own PIN and role")
+        } else {
+            tn(
+                vm.shop.staff.size,
+                "{0} staff member · own PIN and role",
+                "{0} staff · each with own PIN and role",
+            )
+        }
+        SettingRow(Icons.Default.Group, t("Staff & Roles"), staffSummary, { nav.navigate(Routes.STAFF) })
+    }
+    item {
+        SettingRow(
+            Icons.Default.Assessment,
+            t(
+                "Reports",
+            ),
+            t("Stock, sales, profit, party & day book reports"),
+            {
+                nav.navigate(Routes.REPORTS)
+            },
+        )
+    }
+    if (vm.access.canSeeReports) {
+        item {
+            SettingRow(
+                Icons.AutoMirrored.Filled.MenuBook,
+                t("Accounts"),
+                t("Ledgers, trial balance, balance sheet"),
+                { nav.navigate(Routes.ACCOUNTS) },
+            )
+        }
+    }
+    if (vm.access.canDelete) {
+        item {
+            SettingRow(
+                Icons.Default.History,
+                t("Activity log & recycle bin"),
+                t("Who added, changed or deleted bills; restore deleted bills"),
+                { nav.navigate(Routes.ACTIVITY) },
+            )
+        }
+    }
+    if (vm.access.canManageItems) {
+        item {
+            SettingRow(Icons.Default.Sell, t("Price lists"), t("Special rates for some customers"), {
+                nav.navigate(Routes.PRICE_LISTS)
+            })
+        }
+    }
+    if (vm.access.canSettings) {
+        item {
+            SettingRow(
+                Icons.Default.Wifi,
+                t("Sync shop phones"),
+                t("Use Stock Book on 2 or more phones on the same Wi-Fi"),
+                { nav.navigate(Routes.SYNC) },
+            )
+        }
+    }
+    item {
+        SettingRow(
+            Icons.AutoMirrored.Filled.ReceiptLong,
+            t(
+                "Bill Settings",
+            ),
+            t("Business details, bank / UPI and footer on bills"),
+            {
+                nav.navigate(Routes.BUSINESS)
+            },
+        )
+    }
+}
+
+/** Language, currency, entry rules, alerts, app lock and printer. */
+internal fun LazyListScope.appSection(vm: SettingsViewModel, ctx: Context, a: SettingsActions) {
+    val s = vm.settings
+    item {
+        HorizontalDivider()
+        SectionTitle(t("App Settings"))
+    }
+    item {
+        SettingRow(
+            Icons.Default.Language,
+            t("Language"),
+            (
+                LANGUAGES.firstOrNull { it.first == s.language }
+                    ?: LANGUAGES.first()
+                ).second,
+            a.language,
+        )
+    }
+    item { SettingRow(Icons.Default.CurrencyRupee, t("Currency"), s.currency, a.currency) }
+    item {
+        SettingRow(
+            Icons.Default.DateRange,
+            t("Back-date entry"),
+            t("Allow entries with past dates"),
+            { vm.update { it.copy(allowBackDate = !it.allowBackDate) } },
+        ) {
+            Switch(s.allowBackDate, { v -> vm.update { it.copy(allowBackDate = v) } })
+        }
+    }
+    item {
+        SettingRow(Icons.AutoMirrored.Filled.Notes, t("Remark field"), t("Show remark / note on entries"), {
+            vm.update { it.copy(showRemark = !it.showRemark) }
+        }) {
+            Switch(s.showRemark, { v -> vm.update { it.copy(showRemark = v) } })
+        }
+    }
+    item {
+        SettingRow(
+            Icons.Default.Block,
+            t("Block negative stock"),
+            t("Don't allow stock out more than available"),
+            { vm.update { it.copy(blockNegativeStock = !it.blockNegativeStock) } },
+        ) {
+            Switch(s.blockNegativeStock, { v -> vm.update { it.copy(blockNegativeStock = v) } })
+        }
+    }
+    item {
+        SettingRow(
+            Icons.Default.NotificationsActive,
+            t(
+                "Low stock alerts",
+            ),
+            t("Phone notification when an item runs low"),
+            {
+                // canNotify() is always true before Android 13, so the permission is only asked for where it exists.
+                if (!s.lowStockAlert && !canNotify(ctx)) {
+                    a.askNotify()
+                } else {
+                    vm.update { it.copy(lowStockAlert = !it.lowStockAlert) }
+                }
+            },
+        ) {
+            Switch(s.lowStockAlert && canNotify(ctx), { v ->
+                if (v && !canNotify(ctx)) {
+                    a.askNotify()
+                } else {
+                    vm.update { it.copy(lowStockAlert = v) }
+                }
+            })
+        }
+    }
+    item {
+        SettingRow(
+            Icons.Default.QrCode2,
+            t("UPI QR code on bills"),
+            if (s.upi.isBlank()) "Add your UPI ID in Bill Settings first" else "Customers scan to pay ${s.upi}",
+            { vm.update { it.copy(showQrOnBill = !it.showQrOnBill) } },
+        ) {
+            Switch(s.showQrOnBill, { v -> vm.update { it.copy(showQrOnBill = v) } })
+        }
+    }
+    item {
+        SettingRow(Icons.Default.Lock, t("App Lock (PIN)"), if (s.pin.isEmpty()) "Off" else "On", a.pin)
+    }
+    if (s.pin.isNotEmpty() && biometricAvailable(ctx)) {
+        item {
+            SettingRow(
+                Icons.Default.Fingerprint,
+                t("Unlock with fingerprint"),
+                t("Owner can unlock with fingerprint instead of PIN"),
+                { vm.update { it.copy(bioUnlock = !it.bioUnlock) } },
+            ) {
+                Switch(s.bioUnlock, { v -> vm.update { it.copy(bioUnlock = v) } })
+            }
+        }
+    }
+    if (vm.lockEnabled) {
+        item {
+            SettingRow(
+                Icons.AutoMirrored.Filled.Logout,
+                t(
+                    "Lock app now",
+                ),
+                t("Ask for PIN again (switch user)"),
+                {
+                    vm.lock()
+                },
+            )
+        }
+    }
+    item {
+        SettingRow(
+            Icons.Default.Print,
+            t("Thermal Printer"),
+            if (s.printerAddress.isBlank()) {
+                "Bluetooth 58 mm / 80 mm receipt printer"
+            } else {
+                "${s.printerName} · ${if (s.printerChars >= 48) "80 mm" else "58 mm"}"
+            },
+            a.printer,
+        )
+    }
+}
+
+/** Google backup, daily backups, backup folder and password, sharing and restoring. */
+internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a: SettingsActions) {
+    val s = vm.settings
+    item {
+        HorizontalDivider()
+        SectionTitle(t("Data Backup"))
+    }
+    item {
+        SettingRow(
+            Icons.Default.Cloud,
+            t("Google Drive backup (automatic)"),
+            "Android copies Stock Book's data and photos to your Google account every day " +
+                "when phone backup is " +
+                "on (Settings → Google → Backup). " +
+                "On a new phone, sign in with the same Google account and install Stock Book to get it back.",
+            {
+                runCatching {
+                    ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS))
+                }
+            },
+        )
+    }
+    item {
+        SettingRow(
+            Icons.Default.CloudSync,
+            t("Automatic daily backup"),
+            (
+                if (s.lastAutoBackup > 0) {
+                    "Last: ${s.lastAutoBackup.dateTimeStr()}"
+                } else {
+                    "Runs once a day when you open the app"
+                }
+                ) +
+                if (s.backupFolder.isNotBlank()) " · also to your folder" else "",
+            { vm.update { it.copy(autoBackup = !it.autoBackup) } },
+        ) {
+            Switch(s.autoBackup, { v -> vm.update { it.copy(autoBackup = v) } })
+        }
+    }
+    item {
+        SettingRow(
+            Icons.Default.Folder,
+            t("Choose backup folder"),
+            if (s.backupFolder.isBlank()) {
+                "Pick e.g. Download/StockBook so backups survive uninstall"
+            } else {
+                (s.backupFolder.toUri().lastPathSegment ?: "Folder chosen")
+            },
+            a.chooseFolder,
+        )
+    }
+    item {
+        SettingRow(
+            Icons.Default.History,
+            t(
+                "Restore automatic backup",
+            ),
+            t("Last 7 daily backups on this phone"),
+            a.autoBackups,
+        )
+    }
+    item {
+        SettingRow(
+            Icons.Default.Backup,
+            t("Back up to Google Drive now"),
+            t("Full backup with photos. Choose Drive (or any folder) in the save screen"),
+            a.backupNow,
+        )
+    }
+    item {
+        SettingRow(
+            Icons.Default.Share,
+            t(
+                "Share backup",
+            ),
+            t("Send the full backup to WhatsApp, Gmail, Drive…"),
+            {
+                shareFile(ctx, "application/zip", "Share backup") {
+                    val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
+                    val zip = AutoBackup.fullZip(ctx.container.backup)
+                    File(dir, "StockBook_backup_${fileStamp()}.zip").apply { writeBytes(zip) }
+                }
+            },
+        )
+    }
+    item {
+        SettingRow(
+            Icons.Default.Lock,
+            t("Backup password"),
+            if (s.backupKey.isNotBlank()) {
+                t("On: a backup can be restored only with the password")
+            } else {
+                t("Off: anyone with a backup file can read it")
+            },
+            a.backupPassword,
+        )
+    }
+    item {
+        SettingRow(
+            Icons.Default.Restore,
+            t("Restore from backup"),
+            t("From Google Drive, Downloads or WhatsApp (.zip or .json)"),
+            a.restore,
+        )
+    }
+}
+
+/** Feedback, rating and the app version. */
+internal fun LazyListScope.helpSection(ctx: Context) {
+    item {
+        HorizontalDivider()
+        SectionTitle(t("Help"))
+    }
+    item {
+        SettingRow(
+            Icons.Default.Feedback,
+            t(
+                "Send feedback",
+            ),
+            t("Report a problem or ask for a feature on WhatsApp or email"),
+            {
+                sendFeedback(ctx)
+            },
+        )
+    }
+    item {
+        SettingRow(
+            Icons.Default.Star,
+            t(
+                "Rate Stock Book",
+            ),
+            t("Tell other shop owners what you think on Play Store"),
+            {
+                rateApp(ctx)
+            },
+        )
+    }
+    item {
+        HorizontalDivider()
+        Text(
+            t(
+                "Stock Book v{0} • Your data is on this phone and in your Google backup. Take regular backups.",
+                appVersion(ctx),
+            ),
+            fontSize = 12.sp,
+            color = TextMuted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(24.dp),
+        )
+    }
+}
