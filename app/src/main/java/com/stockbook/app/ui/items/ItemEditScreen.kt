@@ -131,9 +131,20 @@ fun ItemEditScreen(nav: NavController, id: String) {
     val bom = remember { mutableStateListOf<BomLine>().apply { addAll(base.bom) } }
     var showBom by rememberSaveable { mutableStateOf(base.bom.isNotEmpty()) }
     var pickBom by remember { mutableStateOf(false) }
+    // A new item shows the everyday fields; the rest (wholesale, stock alert, batches, IMEI, sizes, raw materials,
+    // barcode) open with "More details". An item being edited shows everything.
+    var showDetails by rememberSaveable { mutableStateOf(existing != null) }
+    val bomHint = t("Bill of materials: what is used to make 1 unit. Use Make / Production on the item page.")
     var showMore by rememberSaveable {
         mutableStateOf(existing != null && (base.gst > 0 || base.hsn.isNotBlank() || base.mrp > 0))
     }
+    val formNow = listOf<Any?>(
+        name, categoryId, unit, hasSec, secUnit, conversion, purchase, sale, wholesale, mrp, gst, hsn, barcode, opening,
+        low, location, trackBatch, openingBatch, openingExpiry, cess, trackSerial, openingSerials, size, color, sizes,
+        colors, showVariants, bom.toList(),
+    )
+    val formAtStart = remember { formNow }
+    val leave = discardGuard(changed = formNow != formAtStart) { nav.back() }
     var pickCat by remember { mutableStateOf(false) }
     var newCat by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -231,7 +242,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
 
     Scaffold(
         topBar = {
-            BackBar(if (existing == null) "Add Item" else "Edit Item", { nav.back() }) {
+            BackBar(if (existing == null) "Add Item" else "Edit Item", { leave() }) {
                 // Deleting an item also removes it from its bills: owner / admin only, like deleting a bill.
                 if (vm.canDelete) {
                     IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, "Delete") }
@@ -299,149 +310,152 @@ fun ItemEditScreen(nav: NavController, id: String) {
                     sale = it
                 }, t("Sale price"), Modifier.weight(1f), number = true, prefix = vm.currency)
             }
-            Field(wholesale, {
-                wholesale = it
-            }, t("Wholesale price (for wholesale parties)"), number = true, prefix = vm.currency)
-            // One per row: side by side these two labels wrapped onto two lines on a normal phone.
-            Field(low, { low = it }, t("Low stock alert qty"), number = true)
-            Field(location, { location = it }, t("Item location / rack"))
-            Row(
-                Modifier.fillMaxWidth().clickable {
-                    trackBatch = !trackBatch
-                },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(trackBatch, { trackBatch = it })
-                Column {
-                    Text(t("Track batch & expiry"), fontWeight = FontWeight.Medium)
-                    Text(
-                        t("For medicines, food, cosmetics. Stock is kept per batch."),
-                        fontSize = 12.sp,
-                        color = TextMuted,
-                    )
-                }
-            }
-            if (trackBatch && num(opening) > 0) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Field(openingBatch, { openingBatch = it }, t("Opening stock batch"), Modifier.weight(1f))
-                    PickField(
-                        t("Expiry"),
-                        if (openingExpiry > 0) openingExpiry.dateStr() else "Set date",
-                        Modifier.weight(1f),
-                    ) { pickOpenExp = true }
-                }
-            }
-            if (pickOpenExp) {
-                DatePick(
-                    if (openingExpiry > 0) openingExpiry else System.currentTimeMillis(),
-                    { pickOpenExp = false },
-                ) { openingExpiry = it }
-            }
-            Row(
-                Modifier.fillMaxWidth().clickable {
-                    trackSerial = !trackSerial
-                },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(trackSerial, { trackSerial = it })
-                Column {
-                    Text(t("Track serial no. / IMEI"), fontWeight = FontWeight.Medium)
-                    Text(
-                        t("For mobiles and electronics. Each piece has its own number on bills."),
-                        fontSize = 12.sp,
-                        color = TextMuted,
-                    )
-                }
-            }
-            if (trackSerial && existing == null && num(opening) > 0) {
-                Field(openingSerials, {
-                    openingSerials = it
-                }, t("Serial no. / IMEI of opening stock (comma or new line)"), singleLine = false)
-            }
-            Row(
-                Modifier.fillMaxWidth().clickable {
-                    showVariants = !showVariants
-                },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(showVariants, { showVariants = it })
-                Column {
-                    Text(t("Sizes / colours (variants)"), fontWeight = FontWeight.Medium)
-                    Text(
-                        t("For clothes, shoes, paint. Each size and colour has its own stock."),
-                        fontSize = 12.sp,
-                        color = TextMuted,
-                    )
-                }
-            }
-            if (showVariants) {
-                if (existing == null) {
-                    Field(sizes, { sizes = it }, t("Sizes, comma separated (e.g. S, M, L, XL)"))
-                    Field(colors, { colors = it }, t("Colours, comma separated (e.g. Red, Blue)"))
-                    val n =
-                        maxOf(1, sizes.split(',').count { it.isNotBlank() }) *
-                            maxOf(1, colors.split(',').count { it.isNotBlank() })
-                    if (sizes.isNotBlank() || colors.isNotBlank()) {
+            MoreDetailsButton(showDetails) { showDetails = !showDetails }
+            if (showDetails) {
+                Field(wholesale, {
+                    wholesale = it
+                }, t("Wholesale price (for wholesale parties)"), number = true, prefix = vm.currency)
+                // One per row: side by side these two labels wrapped onto two lines on a normal phone.
+                Field(low, { low = it }, t("Low stock alert qty"), number = true)
+                Field(location, { location = it }, t("Item location / rack"))
+                Row(
+                    Modifier.fillMaxWidth().clickable {
+                        trackBatch = !trackBatch
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(trackBatch, { trackBatch = it })
+                    Column {
+                        Text(t("Track batch & expiry"), fontWeight = FontWeight.Medium)
                         Text(
-                            t("{0} items will be made, one for each size and colour", n),
+                            t("For medicines, food, cosmetics. Stock is kept per batch."),
                             fontSize = 12.sp,
                             color = TextMuted,
                         )
                     }
-                } else {
+                }
+                if (trackBatch && num(opening) > 0) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Field(size, { size = it }, t("Size"), Modifier.weight(1f))
-                        Field(color, { color = it }, t("Colour"), Modifier.weight(1f))
+                        Field(openingBatch, { openingBatch = it }, t("Opening stock batch"), Modifier.weight(1f))
+                        PickField(
+                            t("Expiry"),
+                            if (openingExpiry > 0) openingExpiry.dateStr() else "Set date",
+                            Modifier.weight(1f),
+                        ) { pickOpenExp = true }
                     }
                 }
-            }
-            Row(
-                Modifier.fillMaxWidth().clickable {
-                    showBom = !showBom
-                },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(showBom, { showBom = it })
-                Column {
-                    Text(t("Made from raw materials"), fontWeight = FontWeight.Medium)
-                    Text(
-                        t("Bill of materials: what is used to make 1 unit. Use Make / Production on the item page."),
-                        fontSize = 12.sp,
-                        color = TextMuted,
-                    )
+                if (pickOpenExp) {
+                    DatePick(
+                        if (openingExpiry > 0) openingExpiry else System.currentTimeMillis(),
+                        { pickOpenExp = false },
+                    ) { openingExpiry = it }
                 }
-            }
-            if (showBom) {
-                bom.forEachIndexed { idx, b ->
-                    val r = vm.item(b.itemId)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(r?.name ?: "?", Modifier.weight(1.4f))
-                        Field(b.qty.field(), { v ->
-                            bom[idx] = b.copy(qty = num(v))
-                        }, r?.unit ?: "", Modifier.weight(1f), number = true)
-                        IconButton(onClick = {
-                            bom.removeAt(idx)
-                        }) { Icon(Icons.Default.Close, "Remove", tint = TextMuted) }
+                Row(
+                    Modifier.fillMaxWidth().clickable {
+                        trackSerial = !trackSerial
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(trackSerial, { trackSerial = it })
+                    Column {
+                        Text(t("Track serial no. / IMEI"), fontWeight = FontWeight.Medium)
+                        Text(
+                            t("For mobiles and electronics. Each piece has its own number on bills."),
+                            fontSize = 12.sp,
+                            color = TextMuted,
+                        )
                     }
                 }
-                TextButton(onClick = { pickBom = true }) {
-                    Icon(Icons.Default.Add, null)
-                    Text(t("Add raw material"))
+                if (trackSerial && existing == null && num(opening) > 0) {
+                    Field(openingSerials, {
+                        openingSerials = it
+                    }, t("Serial no. / IMEI of opening stock (comma or new line)"), singleLine = false)
                 }
+                Row(
+                    Modifier.fillMaxWidth().clickable {
+                        showVariants = !showVariants
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(showVariants, { showVariants = it })
+                    Column {
+                        Text(t("Sizes / colours (variants)"), fontWeight = FontWeight.Medium)
+                        Text(
+                            t("For clothes, shoes, paint. Each size and colour has its own stock."),
+                            fontSize = 12.sp,
+                            color = TextMuted,
+                        )
+                    }
+                }
+                if (showVariants) {
+                    if (existing == null) {
+                        Field(sizes, { sizes = it }, t("Sizes, comma separated (e.g. S, M, L, XL)"))
+                        Field(colors, { colors = it }, t("Colours, comma separated (e.g. Red, Blue)"))
+                        val n =
+                            maxOf(1, sizes.split(',').count { it.isNotBlank() }) *
+                                maxOf(1, colors.split(',').count { it.isNotBlank() })
+                        if (sizes.isNotBlank() || colors.isNotBlank()) {
+                            Text(
+                                t("{0} items will be made, one for each size and colour", n),
+                                fontSize = 12.sp,
+                                color = TextMuted,
+                            )
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Field(size, { size = it }, t("Size"), Modifier.weight(1f))
+                            Field(color, { color = it }, t("Colour"), Modifier.weight(1f))
+                        }
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().clickable {
+                        showBom = !showBom
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(showBom, { showBom = it })
+                    Column {
+                        Text(t("Made from raw materials"), fontWeight = FontWeight.Medium)
+                        Text(
+                            bomHint,
+                            fontSize = 12.sp,
+                            color = TextMuted,
+                        )
+                    }
+                }
+                if (showBom) {
+                    bom.forEachIndexed { idx, b ->
+                        val r = vm.item(b.itemId)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(r?.name ?: "?", Modifier.weight(1.4f))
+                            Field(b.qty.field(), { v ->
+                                bom[idx] = b.copy(qty = num(v))
+                            }, r?.unit ?: "", Modifier.weight(1f), number = true)
+                            IconButton(onClick = {
+                                bom.removeAt(idx)
+                            }) { Icon(Icons.Default.Close, "Remove", tint = TextMuted) }
+                        }
+                    }
+                    TextButton(onClick = { pickBom = true }) {
+                        Icon(Icons.Default.Add, null)
+                        Text(t("Add raw material"))
+                    }
+                }
+                Field(
+                    barcode,
+                    {
+                        barcode = it
+                        barErr = null
+                    },
+                    t("Barcode / item code"),
+                    error = barErr,
+                    trailing = { IconButton(onClick = scan) { Icon(Icons.Default.QrCodeScanner, "Scan") } },
+                )
             }
-            Field(
-                barcode,
-                {
-                    barcode = it
-                    barErr = null
-                },
-                t("Barcode / item code"),
-                error = barErr,
-                trailing = { IconButton(onClick = scan) { Icon(Icons.Default.QrCodeScanner, "Scan") } },
-            )
             TextButton(onClick = {
                 showMore = !showMore
             }) { Text(if (showMore) "Hide HSN, GST & MRP" else "Add HSN, GST & MRP ›") }

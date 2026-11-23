@@ -39,7 +39,7 @@ class AccessibilityTest {
         rule.waitForIdle()
     }
 
-    private val tabs = listOf("Stock", "Items", "Parties", "Entries", "Settings")
+    private val tabs = listOf("Home", "Items", "Parties", "Entries", "Settings")
 
     private fun tab(name: String) {
         rule.onAllNodesWithText(name).filter(hasClickAction()).onLast().performClick()
