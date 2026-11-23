@@ -3,6 +3,7 @@
 package com.stockbook.app.ui
 
 import android.annotation.SuppressLint
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -161,5 +162,30 @@ fun MenuButton(content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
         }, containerColor = Color.White, shape = RoundedCornerShape(12.dp)) {
             content { open = false }
         }
+    }
+}
+
+/**
+ * Asks "Discard changes?" when the person goes back from a form they changed. Catches the phone's Back; call the
+ * returned function from the screen's own back arrow. [onLeave] leaves the screen.
+ */
+@Composable
+fun discardGuard(changed: Boolean, text: String = t("What you typed will be lost."), onLeave: () -> Unit): () -> Unit {
+    var asking by remember { mutableStateOf(false) }
+    BackHandler(enabled = changed) { asking = true }
+    if (asking) {
+        ConfirmDialog(t("Discard changes?"), text, t("Discard"), onDismiss = { asking = false }) {
+            asking = false
+            onLeave()
+        }
+    }
+    return { if (changed) asking = true else onLeave() }
+}
+
+/** "More details ›" / "Fewer details" under the short part of a form. */
+@Composable
+fun MoreDetailsButton(open: Boolean, onToggle: () -> Unit) {
+    TextButton(onClick = onToggle) {
+        Text(if (open) t("Fewer details") else t("More details") + " ›", fontWeight = FontWeight.SemiBold)
     }
 }

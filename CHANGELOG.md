@@ -57,6 +57,10 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Shorter forms: a new item shows name, category, unit, opening stock and prices; a new party shows type, name,
+  phone and opening balance. The rest opens with "More details" (an item or party being edited shows everything).
+  Back on a changed item or party form asks "Discard changes?". The bill editor has a scan button: each scan adds the
+  item, or one more of it.
 - Faster sales: New Entry shows the four everyday types (Sale, Purchase, Payment In, Expense) first; a new bill
   lists its most-used items, one tap adds one (a cash sale is Sale → item → Save); the item list puts the most-used
   first. Back on a started bill asks "Discard changes?". The first tab is called Home and the getting-started list

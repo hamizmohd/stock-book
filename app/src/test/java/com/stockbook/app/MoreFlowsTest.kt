@@ -215,6 +215,7 @@ class MoreFlowsTest {
         click("Add Party")
         type("Party name *", "Meena Stores")
         type("Mobile number", "9876500033")
+        click("More details", sub = true) // address, GST and credit wait behind More details on a new party
         type("Credit days", "7")
         click("Wholesale party")
         click("Save")

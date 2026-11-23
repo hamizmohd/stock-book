@@ -197,6 +197,23 @@ fun EntryEditScreen(
     val isCashAccount = vm.shop.account(account)?.type != AccountType.BANK
     var pickParty by remember { mutableStateOf(false) }
     var pickItems by remember { mutableStateOf(false) }
+    // Scanning on the bill adds the item (or one more of it) straight away; scan again for the next piece.
+    val scanToBill = rememberScanner { code ->
+        val found = vm.shop.items.firstOrNull { it.barcode == code && it.storeId == storeId }
+        if (found == null) {
+            toast(ctx, t("No item with barcode {0}", code))
+        } else {
+            val line = lines.firstOrNull { it.itemId == found.id && !it.useSec }
+            if (line !=
+                null
+            ) {
+                line.qty = (num(line.qty) + 1).exact()
+            } else {
+                lines.add(newLine(vm.shop, found, 1.0, type, vm.shop.party(party)))
+            }
+            toast(ctx, t("{0} added", found.name))
+        }
+    }
     var pickDate by remember { mutableStateOf(false) }
     var pickStore by remember { mutableStateOf(false) }
     var confirmNeg by remember { mutableStateOf<List<String>?>(null) }
@@ -527,6 +544,9 @@ fun EntryEditScreen(
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(t("Items"), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        IconButton(onClick = scanToBill) {
+                            Icon(Icons.Default.QrCodeScanner, t("Scan barcode"), tint = Brand)
+                        }
                         Button(onClick = { pickItems = true }) {
                             Icon(Icons.Default.Add, null)
                             Spacer(Modifier.width(4.dp))

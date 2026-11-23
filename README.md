@@ -138,7 +138,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 
 ## Tests
 
-`gradlew testDebugUnitTest` runs 306 tests in `app/src/test` (no phone needed):
+`gradlew testDebugUnitTest` runs 307 tests in `app/src/test` (no phone needed):
 
 - `AppLogicTest` – stock, transfers, challans, GST/IGST, party balances, overdue, cash & bank, profit, batches, every report, CSV import, backup, staff permissions, bank matching, Tally XML balances, e-invoice JSON, Hindi coverage
 - `StatementFormatsTest`, `BankImportTest`, `PdfReadTest` – statement files in every format (samples in `src/test/resources/statements`)

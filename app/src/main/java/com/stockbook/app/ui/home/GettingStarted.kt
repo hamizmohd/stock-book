@@ -90,7 +90,7 @@ internal fun GettingStartedCard(steps: List<SetupStep>, onHide: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             Icon(Icons.Default.ExpandMore, null, tint = TextMuted)
-            TextButton(onClick = onHide) { Text(t("Hide")) }
+            TextButton(onClick = onHide, modifier = Modifier.heightIn(min = 48.dp)) { Text(t("Hide")) }
         }
         return
     }

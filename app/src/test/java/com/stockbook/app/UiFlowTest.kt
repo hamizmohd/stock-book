@@ -9,6 +9,7 @@ import com.stockbook.app.util.REPORT_KINDS
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -182,6 +183,19 @@ class UiFlowTest {
         assertTrue("still on the bill", exists("Save"))
         click("Save")
         assertEquals("one new sale", salesBefore + 1, Db.entries.count { it.type == EntryType.SALE })
+    }
+
+    @Test fun newItemFormIsShortAndAsksBeforeLosingTypedText() {
+        tab("Items")
+        click("Add Item")
+        assertFalse("extra fields wait behind More details", exists("Low stock alert qty"))
+        click("More details", substring = true)
+        assertTrue(exists("Low stock alert qty"))
+        type("Item name", "Sugar")
+        back()
+        assertTrue("Back asks first", exists("Discard changes?"))
+        click("Discard")
+        assertFalse(Db.items.any { it.name == "Sugar" })
     }
 
     @Test fun everyEntryTypeEditorOpens() {

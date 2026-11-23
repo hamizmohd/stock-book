@@ -160,6 +160,14 @@ fun PartyEditScreen(nav: NavController, id: String) {
     var pincode by rememberSaveable { mutableStateOf(base.pincode) }
     var err by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    // A new party shows type, name, phone and opening balance; address, GST, credit and prices open with "More details".
+    var showDetails by rememberSaveable { mutableStateOf(existing != null) }
+    val formNow = listOf<Any?>(
+        name, phone, type, opening, openingReceive, address, gstin, state, pan, creditDays, wholesale, creditLimit,
+        priceList, city, pincode,
+    )
+    val formAtStart = remember { formNow }
+    val leave = discardGuard(changed = formNow != formAtStart) { nav.back() }
 
     val contactPicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val uri: Uri = r.data?.data ?: return@rememberLauncherForActivityResult
@@ -224,7 +232,7 @@ fun PartyEditScreen(nav: NavController, id: String) {
 
     Scaffold(
         topBar = {
-            BackBar(if (existing == null) "Add Party" else "Edit Party", { nav.back() }) {
+            BackBar(if (existing == null) "Add Party" else "Edit Party", { leave() }) {
                 // Deleting a party deletes all its bills: owner / admin only, like deleting a bill.
                 if (vm.canDelete) {
                     IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, "Delete") }
@@ -273,50 +281,53 @@ fun PartyEditScreen(nav: NavController, id: String) {
                     openingReceive = false
                 }, label = { Text(t("To Pay")) })
             }
-            Field(address, { address = it }, t("Billing address"), singleLine = false, minLines = 2)
-            Field(gstin, { gstin = it }, t("GSTIN (optional)"))
-            PickField(t("State"), state.ifBlank { "Select state (for IGST)" }) { pickState = true }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Field(city, { city = it }, t("City"), Modifier.weight(1f))
-                Field(pincode, { v ->
-                    if (v.length <= 6 && v.all(Char::isDigit)) {
-                        pincode = v
-                    }
-                }, t("Pincode"), Modifier.weight(1f), number = true)
-            }
-            Field(pan, { pan = it }, t("PAN (optional)"))
-            Field(creditDays, { v ->
-                if (v.all(Char::isDigit) && v.length <= 3) {
-                    creditDays = v
+            MoreDetailsButton(showDetails) { showDetails = !showDetails }
+            if (showDetails) {
+                Field(address, { address = it }, t("Billing address"), singleLine = false, minLines = 2)
+                Field(gstin, { gstin = it }, t("GSTIN (optional)"))
+                PickField(t("State"), state.ifBlank { "Select state (for IGST)" }) { pickState = true }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Field(city, { city = it }, t("City"), Modifier.weight(1f))
+                    Field(pincode, { v ->
+                        if (v.length <= 6 && v.all(Char::isDigit)) {
+                            pincode = v
+                        }
+                    }, t("Pincode"), Modifier.weight(1f), number = true)
                 }
-            }, t("Credit days (payment due after bill date)"), number = true)
-            Field(creditLimit, {
-                creditLimit = it
-            }, t("Credit limit (0 = no limit)"), number = true, prefix = vm.currency)
-            if (vm.priceLists.isNotEmpty()) {
-                PickField(
-                    t("Price list"),
-                    vm.priceLists.firstOrNull { it.id == priceList }?.name ?: t("Normal prices"),
-                ) { pickList = true }
-            }
-            if (pickList) {
-                PickerDialog(
-                    t("Price list"),
-                    listOf(PriceList(id = "", name = t("Normal prices"))) + vm.priceLists,
-                    { it.name },
-                    onDismiss = { pickList = false },
-                ) { priceList = it.id }
-            }
-            Row(
-                Modifier.fillMaxWidth().clickable {
-                    wholesale = !wholesale
-                },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(wholesale, { wholesale = it })
-                Column {
-                    Text(t("Wholesale party"), fontWeight = FontWeight.Medium)
-                    Text(t("Use item wholesale prices on this party's bills"), fontSize = 12.sp, color = TextMuted)
+                Field(pan, { pan = it }, t("PAN (optional)"))
+                Field(creditDays, { v ->
+                    if (v.all(Char::isDigit) && v.length <= 3) {
+                        creditDays = v
+                    }
+                }, t("Credit days (payment due after bill date)"), number = true)
+                Field(creditLimit, {
+                    creditLimit = it
+                }, t("Credit limit (0 = no limit)"), number = true, prefix = vm.currency)
+                if (vm.priceLists.isNotEmpty()) {
+                    PickField(
+                        t("Price list"),
+                        vm.priceLists.firstOrNull { it.id == priceList }?.name ?: t("Normal prices"),
+                    ) { pickList = true }
+                }
+                if (pickList) {
+                    PickerDialog(
+                        t("Price list"),
+                        listOf(PriceList(id = "", name = t("Normal prices"))) + vm.priceLists,
+                        { it.name },
+                        onDismiss = { pickList = false },
+                    ) { priceList = it.id }
+                }
+                Row(
+                    Modifier.fillMaxWidth().clickable {
+                        wholesale = !wholesale
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(wholesale, { wholesale = it })
+                    Column {
+                        Text(t("Wholesale party"), fontWeight = FontWeight.Medium)
+                        Text(t("Use item wholesale prices on this party's bills"), fontSize = 12.sp, color = TextMuted)
+                    }
                 }
             }
         }

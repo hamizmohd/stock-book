@@ -115,7 +115,7 @@ fun HomeScreen(nav: NavController) {
                     if (vm.access.canSeeReports) {
                         IconButton(
                             onClick = { nav.navigate(Routes.REPORTS) },
-                            modifier = Modifier.padding(end = 12.dp).size(46.dp).background(BrandSoft, CircleShape),
+                            modifier = Modifier.padding(end = 12.dp).size(48.dp).background(BrandSoft, CircleShape),
                         ) { Icon(Icons.Default.BarChart, t("Reports"), tint = Brand) }
                     }
                 },
