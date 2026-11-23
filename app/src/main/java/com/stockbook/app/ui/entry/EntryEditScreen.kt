@@ -436,55 +436,15 @@ fun EntryEditScreen(
                         PickField(t("Date"), date.dateStr()) { pickDate = true }
                     }
                     vm.shop.party(party)?.let { p ->
-                        Text(
-                            t("Current balance: ") +
-                                balanceLabel(vm.shop.partyBalance(p) - (editing?.partyDelta?.rupees() ?: 0.0)),
-                            fontSize = 12.sp,
-                            color = TextMuted,
-                            modifier = Modifier.padding(top = 6.dp),
+                        PartyNotes(
+                            shop = vm.shop,
+                            p = p,
+                            type = type,
+                            igst = draft.igst,
+                            balance = vm.shop.partyBalance(p) - (editing?.partyDelta?.rupees() ?: 0.0),
+                            dueDate = dueDate,
+                            extraDue = (draft.due - (editing?.due ?: Paise.ZERO)).rupees(),
                         )
-                        if (draft.igst) {
-                            Text(
-                                t("Inter-state party ({0}): GST will be shown as IGST", p.state),
-                                fontSize = 12.sp,
-                                color = TextMuted,
-                            )
-                        }
-                        if (p.wholesale && type.priceKind == PriceKind.SALE) {
-                            Text(
-                                t("Wholesale party: wholesale prices are used"),
-                                fontSize = 12.sp,
-                                color = TextMuted,
-                            )
-                        }
-                        if (dueDate > 0) {
-                            Text(
-                                t("Payment due by {0} ({1} days credit)", dueDate.dateStr(), p.creditDays),
-                                fontSize = 12.sp,
-                                color = TextMuted,
-                            )
-                        }
-                        if (p.creditLimit.v > 0 && type == EntryType.SALE) {
-                            val over = vm.shop.overCreditLimit(p, (draft.due - (editing?.due ?: Paise.ZERO)).rupees())
-                            Text(
-                                t("Credit limit: {0}", money(p.creditLimit.rupees())) +
-                                    if (over > 0.004) " · " + t("crossed by {0}", money(over)) else "",
-                                fontSize = 12.sp,
-                                color = if (over > 0.004) OutRed else TextMuted,
-                            )
-                        }
-                        if (p.priceListId != null && type.priceKind == PriceKind.SALE) {
-                            Text(
-                                t(
-                                    "Price list: {0}",
-                                    vm.shop.priceLists.firstOrNull {
-                                        it.id == p.priceListId
-                                    }?.name ?: "",
-                                ),
-                                fontSize = 12.sp,
-                                color = TextMuted,
-                            )
-                        }
                     }
                 }
             }
@@ -632,45 +592,9 @@ fun EntryEditScreen(
                             }, t("Extra charges"), Modifier.weight(1f), number = true, prefix = settings.currency)
                         }
                         if (pointsAvail > 0 || pointsUsed > 0) {
-                            Spacer(Modifier.height(6.dp))
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Field(
-                                    pointsTxt,
-                                    {
-                                        pointsTxt = it
-                                    },
-                                    t(
-                                        "Use loyalty points (has {0})",
-                                        pointsAvail.q(),
-                                    ),
-                                    Modifier.weight(1f),
-                                    number = true,
-                                )
-                                Text("= " + money(pointsUsed * pv), color = TextMuted)
-                            }
+                            PointsField(pointsTxt, { pointsTxt = it }, pointsAvail, pointsUsed * pv)
                         }
-                        if (kotlin.math.abs(draft.roundOff.rupees()) > 0.004) {
-                            Row {
-                                Text(
-                                    t("Round Off"),
-                                    Modifier.weight(1f),
-                                    color = TextMuted,
-                                )
-                                Text(
-                                    (
-                                        if (draft.roundOff > Paise.ZERO) {
-                                            "+ "
-                                        } else {
-                                            "- "
-                                        }
-                                        ) + money(kotlin.math.abs(draft.roundOff.rupees())),
-                                    color = TextMuted,
-                                )
-                            }
-                        }
+                        RoundOffRow(draft.roundOff)
                         Spacer(Modifier.height(6.dp))
                         Row {
                             Text(t("Grand Total"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
@@ -678,63 +602,26 @@ fun EntryEditScreen(
                         }
                         if (type == EntryType.SALE && (draft.billTotal >= Paise(5000000L) || vehicleNo.isNotBlank())) {
                             Spacer(Modifier.height(6.dp))
-                            Text(t("E-way bill details (needed above ₹50,000)"), fontSize = 13.sp, color = TextMuted)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Field(vehicleNo, { vehicleNo = it }, t("Vehicle no."), Modifier.weight(1.3f))
-                                Field(distance, { v ->
-                                    if (v.all(Char::isDigit) && v.length <= 4) {
-                                        distance = v
-                                    }
-                                }, t("Distance km"), Modifier.weight(1f), number = true)
-                            }
+                            EwayBillFields(vehicleNo, { vehicleNo = it }, distance, { distance = it })
                         }
                         if (type.tracksPayment) {
-                            Spacer(Modifier.height(8.dp))
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Field(
-                                    paid,
-                                    {
-                                        paid = it
-                                        paidTouched = true
-                                    },
-                                    t(
-                                        if (type.partySign > 0) "Received now" else "Paid now",
-                                    ),
-                                    Modifier.weight(1f),
-                                    number = true,
-                                    prefix = settings.currency,
-                                )
-                                TextButton(onClick = {
-                                    paid =
-                                        "%.2f".format(
-                                            java.util.Locale.US,
-                                            draft.billTotal.coerceAtLeast(Paise.ZERO).rupees(),
-                                        )
+                            PaymentFields(
+                                paid = paid,
+                                onPaid = {
+                                    paid = it
                                     paidTouched = true
-                                }) { Text(t("Full")) }
-                            }
-                            AccountChips(account) { account = it }
-                            if (!isCashAccount) ModeChips(mode) { mode = it }
-                            if (draft.due > Paise.of(0.004)) {
-                                Text(
-                                    t(
-                                        "Balance due: {0}",
-                                        money(draft.due.rupees()),
-                                    ) +
-                                        (
-                                            if (party == null) {
-                                                "  " + t("(select a party to track dues)")
-                                            } else {
-                                                ""
-                                            }
-                                            ),
-                                    color = Amber,
-                                    fontSize = 13.sp,
-                                )
-                            }
+                                },
+                                label = t(if (type.partySign > 0) "Received now" else "Paid now"),
+                                currency = settings.currency,
+                                billTotal = draft.billTotal,
+                                due = draft.due,
+                                hasParty = party != null,
+                                account = account,
+                                onAccount = { account = it },
+                                mode = mode,
+                                onMode = { mode = it },
+                                isCashAccount = isCashAccount,
+                            )
                         }
                     }
                 }
