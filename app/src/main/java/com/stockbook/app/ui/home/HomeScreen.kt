@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Receipt
@@ -74,7 +75,7 @@ fun HomeScreen(nav: NavController) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var sheet by remember { mutableStateOf<String?>(null) }
     val tabs = listOf(
-        Triple("Stock", Icons.Outlined.Inventory2, Icons.Default.Inventory2),
+        Triple("Home", Icons.Outlined.Home, Icons.Default.Home),
         Triple("Items", Icons.Outlined.Category, Icons.Default.Category),
         Triple("Parties", Icons.Outlined.People, Icons.Default.People),
         Triple("Entries", Icons.Outlined.Receipt, Icons.Default.Receipt),

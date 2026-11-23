@@ -168,6 +168,22 @@ class UiFlowTest {
         assertEquals(9.0, Db.stockOf(med.id), 1e-9)
     }
 
+    @Test fun quickSaleAndBackAsksBeforeLosingTheBill() {
+        val salesBefore = Db.entries.count { it.type == EntryType.SALE }
+        tab("Entries")
+        click("New Entry")
+        click("Sale", last = true)
+        // A new bill offers its items right away: one tap adds one.
+        click("Rice Bag")
+        assertTrue("the item is on the bill", exists("Total (1 item", substring = true))
+        back()
+        assertTrue("Back asks first", exists("Discard changes?"))
+        click("Cancel")
+        assertTrue("still on the bill", exists("Save"))
+        click("Save")
+        assertEquals("one new sale", salesBefore + 1, Db.entries.count { it.type == EntryType.SALE })
+    }
+
     @Test fun everyEntryTypeEditorOpens() {
         val types =
             listOf(

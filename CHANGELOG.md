@@ -57,6 +57,10 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - LICENSE file (proprietary, all rights reserved). CONTRIBUTING.md and the templates say outside contributions are not accepted.
 
 ### Changed
+- Faster sales: New Entry shows the four everyday types (Sale, Purchase, Payment In, Expense) first; a new bill
+  lists its most-used items, one tap adds one (a cash sale is Sale → item → Save); the item list puts the most-used
+  first. Back on a started bill asks "Discard changes?". The first tab is called Home and the getting-started list
+  shrinks to one line once half done. New phrases are translated into all seven languages (to be reviewed).
 - Architecture (A7, group 6 – done): the bill editor reads `EntryEditViewModel` (saving bills and stock transfers,
   matching a bank line, numbering); its line card, item picker and payment chips, the store switcher, the data-unlock
   screen and MainActivity read the app container. No screen, helper or MainActivity calls `Db` or `Session` any more,

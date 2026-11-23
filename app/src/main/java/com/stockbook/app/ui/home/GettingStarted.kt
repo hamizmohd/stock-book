@@ -73,6 +73,27 @@ internal fun gettingStartedSteps(progress: SetupProgress, nav: NavController, op
 @Composable
 internal fun GettingStartedCard(steps: List<SetupStep>, onHide: () -> Unit) {
     val done = steps.count { it.done }
+    // Half done: shrinks to one line (tap to see the steps), so the home screen's numbers come first.
+    var open by rememberSaveable { mutableStateOf(done * 2 < steps.size) }
+    if (!open) {
+        Row(
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                .background(BrandSoft).clickable { open = true }.padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(t("Get started"), fontWeight = FontWeight.Bold, color = Ink)
+            Spacer(Modifier.width(8.dp))
+            Text(
+                t("{0} of {1} done", done, steps.size),
+                fontSize = 13.sp,
+                color = TextMuted,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(Icons.Default.ExpandMore, null, tint = TextMuted)
+            TextButton(onClick = onHide) { Text(t("Hide")) }
+        }
+        return
+    }
     Column(
         Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
             .background(BrandSoft).padding(16.dp),

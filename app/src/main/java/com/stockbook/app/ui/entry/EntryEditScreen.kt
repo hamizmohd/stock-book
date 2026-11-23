@@ -2,6 +2,7 @@
 
 package com.stockbook.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -322,6 +323,31 @@ fun EntryEditScreen(
         }
     }
 
+    // Back on a bill that was changed asks first, so a slip of the thumb doesn't lose a half-made bill.
+    // (createdAt is "now" on a new bill, so it is left out of the comparison.)
+    // Taken a frame after opening, once the amount received has been filled in for a cash sale.
+    var baseline by remember { mutableStateOf<Entry?>(null) }
+    val currentDraft by rememberUpdatedState(draft)
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        withFrameNanos { }
+        baseline = currentDraft.copy(createdAt = 0)
+    }
+    val changed = baseline != null && draft.copy(createdAt = 0) != baseline
+    var confirmLeave by remember { mutableStateOf(false) }
+    BackHandler(enabled = changed && !saving) { confirmLeave = true }
+    if (confirmLeave) {
+        ConfirmDialog(
+            t("Discard changes?"),
+            t("What you typed on this bill will be lost."),
+            t("Discard"),
+            onDismiss = { confirmLeave = false },
+        ) {
+            confirmLeave = false
+            nav.back()
+        }
+    }
+
     Scaffold(
         topBar = {
             BackBar(
@@ -329,7 +355,7 @@ fun EntryEditScreen(
                     if (editing != null) "Edit {0}" else "New {0}",
                     if (type == EntryType.TRANSFER_OUT) t("Stock Transfer") else type.label,
                 ),
-                { nav.back() },
+                { if (changed && !saving) confirmLeave = true else nav.back() },
                 subtitle =
                 (editing?.numberStr ?: (type.prefix + vm.nextNumber(type))) + "  •  " +
                     (vm.shop.store(storeId)?.name ?: ""),
