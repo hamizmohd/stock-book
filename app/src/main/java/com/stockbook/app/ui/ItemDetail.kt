@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,8 +33,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
+import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import java.io.File
@@ -43,13 +46,15 @@ import java.io.File
 @Composable
 fun ItemDetailScreen(nav: NavController, id: String) {
     val ctx = LocalContext.current
-    val i = Db.item(id) ?: run {
+    val app = ctx.container
+    val vm = viewModel(key = "item-$id") { ItemDetailViewModel(app.shop, app.entries, app.policy, id) }
+    val i = vm.item ?: run {
         LaunchedEffect(Unit) { nav.back() }
         return
     }
-    val stock = Db.stockOf(i.id)
-    val avg = Db.avgCostMap()[i.id] ?: i.purchasePrice
-    val history = remember(Db.revision, i.id) { Db.itemEntries(i.id).sortedByDescending { it.date } }
+    val stock = vm.stock()
+    val avg = vm.averageCost()
+    val history by remember { derivedStateOf { vm.history() } }
     var sheet by remember { mutableStateOf<String?>(null) }
     val inQ = history.filter {
         it.type.stockSign > 0
@@ -60,7 +65,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
 
     Scaffold(
         topBar = {
-            BackBar(i.name, { nav.back() }, subtitle = Db.store(i.storeId)?.name) {
+            BackBar(i.name, { nav.back() }, subtitle = vm.shop.store(i.storeId)?.name) {
                 IconButton(onClick = {
                     val rows = history.map { e ->
                         val q = e.lines.filter { it.itemId == i.id }.sumOf { it.qty }
@@ -68,7 +73,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                             e.date.dateStr(),
                             e.numberStr,
                             e.type.label,
-                            Db.party(e.partyId)?.name ?: "-",
+                            vm.shop.party(e.partyId)?.name ?: "-",
                             if (e.type.stockSign > 0) q.q() else "",
                             if (e.type.stockSign < 0) q.q() else "",
                         )
@@ -82,9 +87,9 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                             4,
                             rows,
                         )
-                    openFile(ctx, "application/pdf") { reportPdf(Db.queries, ctx, r) }
+                    openFile(ctx, "application/pdf") { reportPdf(vm.shop, ctx, r) }
                 }) { Icon(Icons.Default.PictureAsPdf, "PDF") }
-                if (Session.canManageItems) {
+                if (vm.access.canManageItems) {
                     IconButton(onClick = {
                         nav.navigate(Routes.itemEdit(i.id))
                     }) { Icon(Icons.Default.Edit, "Edit") }
@@ -92,12 +97,12 @@ fun ItemDetailScreen(nav: NavController, id: String) {
             }
         },
         bottomBar = {
-            if (Session.role != Role.VIEWER) {
+            if (vm.canCreateAny) {
                 Row(
                     Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().padding(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (Session.canCreate(EntryType.PURCHASE)) {
+                    if (vm.access.canCreate(EntryType.PURCHASE)) {
                         Button(
                             onClick = { sheet = "in" },
                             Modifier.weight(1f).height(52.dp),
@@ -162,11 +167,11 @@ fun ItemDetailScreen(nav: NavController, id: String) {
             item {
                 InfoCard(Modifier.fillMaxWidth()) {
                     Row {
-                        if (Session.canSeeCost) Kv(t("Purchase Price"), money(i.purchasePrice), Modifier.weight(1f))
+                        if (vm.access.canSeeCost) Kv(t("Purchase Price"), money(i.purchasePrice), Modifier.weight(1f))
                         Kv(t("Sale Price"), money(i.salePrice), Modifier.weight(1f))
                         if (i.wholesalePrice > 0) Kv(t("Wholesale"), money(i.wholesalePrice), Modifier.weight(1f))
                     }
-                    if (Session.canSeeCost) {
+                    if (vm.access.canSeeCost) {
                         Spacer(Modifier.height(8.dp))
                         Row {
                             Kv(t("Avg. Purchase Price"), money(avg), Modifier.weight(1f))
@@ -174,7 +179,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                         }
                     }
                     val extra = listOfNotNull(
-                        Db.category(i.categoryId)?.let { t("Category") to it.name },
+                        vm.shop.category(i.categoryId)?.let { t("Category") to it.name },
                         i.barcode.ifBlank { null }?.let { t("Barcode") to it },
                         i.hsn.ifBlank { null }?.let { "HSN" to it },
                         if (i.gst > 0) "GST" to "${i.gst.q()}%" else null,
@@ -197,7 +202,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
             }
             if (i.trackSerial) {
                 item {
-                    val sn = Db.serialsInStock(i.id)
+                    val sn = vm.shop.serialsInStock(i.id)
                     InfoCard(Modifier.fillMaxWidth()) {
                         Text(t("Serial no. / IMEI in stock ({0})", sn.size), fontWeight = FontWeight.SemiBold)
                         if (sn.isEmpty()) {
@@ -210,8 +215,8 @@ fun ItemDetailScreen(nav: NavController, id: String) {
             }
             if (i.variantGroup.isNotBlank()) {
                 item {
-                    val sibs = Db.storeItems().filter { it.variantGroup == i.variantGroup }.sortedBy { it.name }
-                    val st = Db.stockMap()
+                    val sibs = vm.shop.storeItems().filter { it.variantGroup == i.variantGroup }.sortedBy { it.name }
+                    val st = vm.shop.stockMap()
                     InfoCard(Modifier.fillMaxWidth()) {
                         Text(t("Variants of {0}", i.variantGroup), fontWeight = FontWeight.SemiBold)
                         sibs.forEach { v ->
@@ -237,12 +242,12 @@ fun ItemDetailScreen(nav: NavController, id: String) {
             if (i.bom.isNotEmpty()) {
                 item {
                     var makeQty by remember { mutableStateOf("1") }
-                    val st = Db.stockMap()
+                    val st = vm.shop.stockMap()
                     InfoCard(Modifier.fillMaxWidth()) {
                         Text(t("Make / Production"), fontWeight = FontWeight.SemiBold)
                         Text(t("Raw materials for 1 {0}:", i.unit), fontSize = 13.sp, color = TextMuted)
                         i.bom.forEach { b ->
-                            val r = Db.item(b.itemId) ?: return@forEach
+                            val r = vm.shop.item(b.itemId) ?: return@forEach
                             val need = b.qty * num(makeQty)
                             val have = st[r.id] ?: 0.0
                             Row {
@@ -254,7 +259,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                                 )
                             }
                         }
-                        if (Session.canCreate(EntryType.STOCK_IN)) {
+                        if (vm.access.canCreate(EntryType.STOCK_IN)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -263,7 +268,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                                     makeQty = it
                                 }, t("Quantity to make"), Modifier.weight(1f), number = true)
                                 Button(onClick = {
-                                    Db.produce(i, num(makeQty))?.let {
+                                    vm.produce(num(makeQty))?.let {
                                         toast(ctx, t("Made {0} {1}", num(makeQty).q(), i.unit))
                                     }
                                         ?: toast(ctx, t("Enter quantity"))
@@ -278,7 +283,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                     val now = System.currentTimeMillis()
                     InfoCard(Modifier.fillMaxWidth()) {
                         Text(t("Batches"), fontWeight = FontWeight.SemiBold)
-                        val bs = Db.batches(i).filter { kotlin.math.abs(it.qty) > 0.0001 }
+                        val bs = vm.shop.batches(i).filter { kotlin.math.abs(it.qty) > 0.0001 }
                         if (bs.isEmpty()) Text(t("No batch in stock"), color = TextMuted, fontSize = 13.sp)
                         bs.forEach { b ->
                             val soon = b.expiry in 1..(now + 30L * 86_400_000L)
@@ -333,8 +338,8 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                             Text(e.numberStr, fontSize = 12.sp, color = TextMuted)
                         }
                         Text(
-                            Db.party(e.partyId)?.name ?: e.otherStoreId?.let {
-                                Db.store(it)?.name
+                            vm.shop.party(e.partyId)?.name ?: e.otherStoreId?.let {
+                                vm.shop.store(it)?.name
                             } ?: "-",
                             fontWeight = FontWeight.Medium,
                         )
@@ -376,11 +381,13 @@ fun Kv(k: String, v: String, modifier: Modifier = Modifier, color: Color = Color
 
 @Composable
 fun CategoriesScreen(nav: NavController) {
+    val app = LocalContext.current.container
+    val vm = viewModel { CategoriesViewModel(app.shop, app.items) }
     var add by remember { mutableStateOf(false) }
     var rename by remember { mutableStateOf<Category?>(null) }
     var del by remember { mutableStateOf<Category?>(null) }
     var assign by remember { mutableStateOf<Category?>(null) }
-    val items = Db.storeItems()
+    val items = vm.shop.storeItems()
     Scaffold(
         topBar = { BackBar(t("Manage Categories"), { nav.back() }) },
         floatingActionButton = {
@@ -390,7 +397,7 @@ fun CategoriesScreen(nav: NavController) {
         },
     ) { pad ->
         LazyColumn(Modifier.padding(pad)) {
-            if (Db.categories.isEmpty()) {
+            if (vm.categories.isEmpty()) {
                 item {
                     EmptyState(
                         Icons.Default.Category,
@@ -400,7 +407,7 @@ fun CategoriesScreen(nav: NavController) {
                 }
             }
             item {
-                if (Db.categories.isNotEmpty()) {
+                if (vm.categories.isNotEmpty()) {
                     Text(
                         t("Tap a category to add or remove items in it"),
                         fontSize = 12.sp,
@@ -409,7 +416,7 @@ fun CategoriesScreen(nav: NavController) {
                     )
                 }
             }
-            items(Db.categories.sortedBy { it.name.lowercase() }, key = { it.id }) { c ->
+            items(vm.categories, key = { it.id }) { c ->
                 ListItem(
                     headlineContent = { Text(c.name, fontWeight = FontWeight.Medium) },
                     supportingContent = {
@@ -430,17 +437,17 @@ fun CategoriesScreen(nav: NavController) {
     if (add) {
         NameDialog(t("Add Category"), label = "Category name", onDismiss = {
             add = false
-        }) { Db.saveCategory(Category(name = it)) }
+        }) { vm.add(it) }
     }
     rename?.let { c ->
         NameDialog(t("Edit Category"), c.name, "Category name", onDismiss = {
             rename = null
-        }) { Db.saveCategory(c.copy(name = it)) }
+        }) { vm.rename(c, it) }
     }
     del?.let { c ->
         ConfirmDialog("Delete ${c.name}?", "Items in this category will not be deleted.", onDismiss = {
             del = null
-        }) { Db.deleteCategory(c.id) }
+        }) { vm.delete(c) }
     }
     assign?.let { c ->
         val selected =
@@ -468,7 +475,7 @@ fun CategoriesScreen(nav: NavController) {
                             Checkbox(i.id in selected, { if (it) selected.add(i.id) else selected.remove(i.id) })
                             Column {
                                 Text(i.name)
-                                Db.category(i.categoryId)?.takeIf {
+                                vm.shop.category(i.categoryId)?.takeIf {
                                     it.id != c.id
                                 }?.let { Text(t("Now in {0}", it.name), fontSize = 11.sp, color = TextMuted) }
                             }
@@ -480,8 +487,7 @@ fun CategoriesScreen(nav: NavController) {
                 TextButton(onClick = {
                     items.forEach { i ->
                         val want = i.id in selected
-                        if (want && i.categoryId != c.id) Db.saveItem(i.copy(categoryId = c.id))
-                        if (!want && i.categoryId == c.id) Db.saveItem(i.copy(categoryId = null))
+                        vm.setCategory(i, c, want)
                     }
                     assign = null
                 }) { Text(t("Save")) }
@@ -494,17 +500,19 @@ fun CategoriesScreen(nav: NavController) {
 @Composable
 fun CopyItemsScreen(nav: NavController) {
     val ctx = LocalContext.current
-    val sources = Db.stores.filter { it.id != Db.storeId }
+    val app = ctx.container
+    val vm = viewModel { CopyItemsViewModel(app.shop, app.items) }
+    val sources = vm.sources
     var src by remember { mutableStateOf(sources.firstOrNull()?.id ?: "") }
     val selected = remember { mutableStateListOf<String>() }
-    val list = Db.items.filter { it.storeId == src }.sortedBy { it.name.lowercase() }
-    val existing = Db.storeItems().map { it.name.lowercase() }.toSet()
+    val list = vm.itemsIn(src)
+    val existing = vm.namesHere()
     Scaffold(
-        topBar = { BackBar(t("Copy Items"), { nav.back() }, subtitle = "Into ${Db.currentStore.name}") },
+        topBar = { BackBar(t("Copy Items"), { nav.back() }, subtitle = "Into ${vm.shop.currentStore.name}") },
         bottomBar = {
             Button(
                 onClick = {
-                    val n = Db.copyItems(selected, Db.storeId)
+                    val n = vm.copy(selected)
                     toast(ctx, tn(n, "{0} item copied", "{0} items copied"))
                     nav.back()
                 },

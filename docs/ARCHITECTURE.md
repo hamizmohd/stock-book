@@ -26,7 +26,7 @@ flowchart TD
 
 | Layer | Package | Today |
 |---|---|---|
-| Screens | `ui/` | Moving to one ViewModel per screen (A7): Accounts, Reports, Send to CA, Entries, Sync, Bill settings, Stores, Labels, Price lists, Activity, the bill view, Parties, Items and Bank reconciliation read their state from a ViewModel (`ui/*ViewModel*.kt`); still on Db: Home, item page, Cash & Bank, Settings, bill editor, MainActivity, which take `ShopQueries` from the container. The others still call `Db` and `Session` |
+| Screens | `ui/` | Moving to one ViewModel per screen (A7): Accounts, Reports, Send to CA, Entries, Sync, Bill settings, Stores, Labels, Price lists, Activity, the bill view, Parties, Items, Bank reconciliation, Home, the item page, Categories and Copy Items read their state from a ViewModel (`ui/*ViewModel*.kt`); still on Db: Cash & Bank, Settings, bill editor, MainActivity, which take `ShopQueries` from the container. The others still call `Db` and `Session` |
 | App container | `StockBookApp.kt`, `data/AppContainer.kt` | Built once at start-up; hands out `ShopQueries`, the repositories, the role check, sync and backups, and loads the data. New screens and ViewModels (A7) take what they need from `context.container` instead of `Db` |
 | Db facade | `data/Db.kt` | Start-up, opening/locking the data, and one-line delegates to the pieces below; implements `SyncHost` and `BackupHost` for sync and backups. Still has the role-check refusals and the store add/delete (moves out with A6) |
 | Repositories | `data/repo/` | Settings, Item, Account, Staff, Party, Bank, Audit, Entry (also renumbers bills that clash after a sync) |

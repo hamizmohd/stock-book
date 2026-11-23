@@ -91,6 +91,8 @@ class ArchitectureTest {
         "ui/home/Dashboard.kt",
         "ui/home/GettingStarted.kt",
         "ui/HomeViewModel.kt",
+        "ui/ItemDetail.kt",
+        "ui/ItemDetailViewModels.kt",
     )
 
     @Test fun screensOnViewModelsNeverCallDbOrSession() {
