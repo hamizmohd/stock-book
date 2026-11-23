@@ -40,8 +40,8 @@ abstract class MonkeyTestBase {
                     loyalty = true,
                 )
             }
-            Session.user = null
-            Session.unlocked = true
+            testShop.session.user = null
+            testShop.session.unlocked = true
             val rice = Item(
                 storeId = testShop.storeId,
                 name = "Rice",

@@ -103,8 +103,8 @@ class StoreAssetsTest {
                     lowStockAlert = false, autoBackup = false,
                 )
             }
-            Session.user = null
-            Session.unlocked = true
+            testShop.session.user = null
+            testShop.session.unlocked = true
             val now = System.currentTimeMillis()
             val day = 86_400_000L
             testShop.saveStore(testShop.currentStore.copy(name = "Main Shop"))
@@ -257,8 +257,8 @@ class StoreAssetsTest {
         assumeTrue(System.getenv("STORE_ASSETS") != null)
         rule.runOnUiThread {
             testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
-            Session.user = null
-            Session.unlocked = true
+            testShop.session.user = null
+            testShop.session.unlocked = true
         }
         reviewShot("first", "1_home.png") { HomeScreen(it) }
         reviewShot("first", "2_items.png") { ItemsTab(it) }

@@ -26,7 +26,7 @@ class NewFeaturesTest {
                 currentStoreId = testShop.storeId,
             )
         }
-        Session.user = null
+        testShop.session.user = null
     }
 
     private fun item(

@@ -54,7 +54,8 @@ Calls go down the diagram, never up:
   Compose, no `Db`. They live in the `:core` module (A9), which `ArchitectureTest` keeps free of Android, Compose and app imports; `BillRules` stays in `:app` because it reads `ShopQueries`.
 - Only `data/storage/` reads or writes the data files.
 
-`ArchitectureTest` fails the build if anything in `ui/`, `util/` or `BillRules` calls `Db` or `Session`, if a screen imports the storage classes, if anything outside the repositories,
+`ArchitectureTest` fails the build if a global `Db` or `Session` object comes back (the app container owns the shop's
+data and who is logged in; `BillRules` is told whether the owner is using the app), if anything in `ui/` or `util/` calls them, if a screen imports the storage classes, if anything outside the repositories,
 `data/sync/` and the start-up code takes the `ShopState.Writer`, or if a repository calls `Db` or `Session`.
 
 The repositories and pure classes have tests that run without `Db` (`*RepositoryTest`, `TotalsTest`,

@@ -58,15 +58,15 @@ class AppContainer(
     val audit: AuditRepository get() = data.auditRepo
 
     /** What the logged-in person may do. */
-    val policy: () -> AccessPolicy = { Session.policy }
+    val policy: () -> AccessPolicy = { data.session.policy }
 
     /** Sets who is using the app after the lock screen: a staff member, or null for the owner. */
     fun logIn(staff: Staff?) {
-        Session.user = staff
+        data.session.user = staff
     }
 
     /** Locks the app (back to the PIN screen). */
-    fun lock() = Session.lock()
+    fun lock() = data.session.lock()
 
     // ---------- the app's own state while it starts ----------
 
@@ -87,7 +87,7 @@ class AppContainer(
     fun unlockData(dir: File, password: String): ShopStorage? = data.unlockData(dir, password)
 
     /** A PIN or staff are set and nobody has entered a PIN yet since the app opened (or was locked). */
-    val needsPin: Boolean get() = data.lockEnabled && !Session.unlocked
+    val needsPin: Boolean get() = data.lockEnabled && !data.session.unlocked
 
     /**
      * The backup password for the locked data is forgotten: the locked files are renamed (kept, not deleted) and the
@@ -104,7 +104,7 @@ class AppContainer(
 
     /** Someone entered a right PIN (the lock screen logged them in). */
     fun unlocked() {
-        Session.unlocked = true
+        data.session.unlocked = true
     }
 
     val sync: SyncHost get() = data
@@ -181,7 +181,7 @@ class AppContainer(
     /** Once the data is in memory: open without a PIN if none is set, back up if due, start sync. */
     private fun afterLoad() {
         // No PIN and no staff: open straight away. Setting a PIN later takes effect on the next start or "Lock app now".
-        if (!data.lockEnabled) Session.unlocked = true
+        if (!data.lockEnabled) data.session.unlocked = true
         AutoBackup.runIfDue(backup, app, appScope)
         val st = settings.current
         if (st.syncCode.isNotBlank() && st.syncPeer.isBlank()) Sync.startServer(sync)

@@ -26,7 +26,7 @@ class RegressionTest {
     @Before fun reset() {
         testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
         testShop.updateSettings { Settings(businessName = "Test Shop", currentStoreId = testShop.storeId) }
-        Session.user = null
+        testShop.session.user = null
     }
 
     @After fun stop() = Sync.stopServer()
