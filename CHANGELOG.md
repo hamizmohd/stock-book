@@ -6,6 +6,9 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ### Changed (settings search, smooth on cheap phones, 23 Nov)
 - Settings: a search box at the top shows only the matching rows.
+- Home: the period figures are one card (sales, purchase, profit; entries and stock in / out behind "More details")
+  instead of six boxes, and recent entries show 5, so more fits on the first screen. An empty item list has an
+  "Add your first item" button.
 - Reports, PDFs, Excel files, Tally / e-invoice / e-way bill files and backups are made off the main thread, so the
   screen never freezes on a cheap phone with a year of bills: a report shows a spinner the first time and keeps the
   last result on screen while a new period is added up; files show "Making the file…" while they are made.
@@ -14,6 +17,9 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
   (StrictMode).
 - The global `Db` object is gone (A8): the shop's data is a `ShopData` the app container owns, and the tests share
   one (`testShop`). `ArchitectureTest` fails if it comes back or a screen holds it.
+- The records, money types, role rules, totals and sync rules are a plain-Kotlin `:core` module (A9) whose tests run
+  without Android in seconds (`gradlew :core:test`). Coverage is measured over both modules
+  (`gradlew koverVerifyAll`, 83.3% of lines).
 - The Settings tab and the bill editor's totals are split into smaller pieces (`SettingsSections.kt`,
   `BillTotals.kt`); nothing on screen changes.
 

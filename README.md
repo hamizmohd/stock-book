@@ -140,7 +140,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 
 ## Tests
 
-`gradlew testDebugUnitTest` runs the app's tests in `app/src/test` and `gradlew :core:test` the business rules' tests in
+`gradlew testDebugUnitTest` runs 285 tests in `app/src/test` and `gradlew :core:test` 26 tests of the business rules in
 `core/src/test` (plain JUnit, a few seconds); no phone needed:
 
 - `AppLogicTest` – stock, transfers, challans, GST/IGST, party balances, overdue, cash & bank, profit, batches, every report, CSV import, backup, staff permissions, bank matching, Tally XML balances, e-invoice JSON, Hindi coverage
