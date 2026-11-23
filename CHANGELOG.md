@@ -20,8 +20,11 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - The records, money types, role rules, totals and sync rules are a plain-Kotlin `:core` module (A9) whose tests run
   without Android in seconds (`gradlew :core:test`). Coverage is measured over both modules
   (`gradlew koverVerifyAll`, 83.3% of lines).
-- The Settings tab and the bill editor's totals are split into smaller pieces (`SettingsSections.kt`,
-  `BillTotals.kt`); nothing on screen changes.
+- The big screen files are split into smaller pieces (Settings sections, the bill editor's totals and party notes,
+  the item page's cards, and one file per screen for parties, categories, copying items, labels, price lists and the
+  activity log); nothing on screen changes.
+- Who is logged in (`Session`) is no longer a global object either: the shop data owns it and the bill rules are told
+  whether the owner is using the app.
 
 ### Fixed
 - Hindi: the lock screen's "Owner or staff: enter your PIN" showed in English (the Hindi check missed it); it is
