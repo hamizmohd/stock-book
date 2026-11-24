@@ -34,6 +34,55 @@ internal class SyncMerger(
     fun noChanges(): JSONObject =
         JSONObject().put("now", clock().now()).put("puts", JSONArray()).put("dels", JSONArray())
 
+    /**
+     * As [changesSince], in two steps: on the main thread a quick copy of the lists and stamps; the returned
+     * function turns them into JSON on any thread (the slow part with a year of bills).
+     */
+    fun changesSinceMaker(since: Long): () -> JSONObject {
+        val lists = tables().map { t -> t to t.list().toList() }
+        val stampsNow = HashMap(stamps)
+        val tombsNow = HashMap(tombs)
+        val now = clock().now()
+        return {
+            val puts = JSONArray()
+            val dels = JSONArray()
+            lists.forEach { (t, list) ->
+                list.forEach { obj ->
+                    val st = stampsNow[t.name + "/" + t.id(obj)] ?: longArrayOf(0, 0)
+                    if (st[1] > since || since == 0L) {
+                        puts.put(JSONObject().put("t", t.name).put("at", st[0]).put("v", t.json(obj)))
+                    }
+                }
+            }
+            tombsNow.forEach { (k, v) ->
+                if (v[1] > since) {
+                    dels.put(
+                        JSONObject().put("t", k.substringBefore('/')).put("id", k.substringAfter('/')).put("at", v[0]),
+                    )
+                }
+            }
+            JSONObject().put("now", now).put("puts", puts).put("dels", dels)
+        }
+    }
+
+    /**
+     * Any thread: turns each record the other phone sent into an app record, the slow part of a merge, so
+     * [applyChanges] on the main thread only decides which edit wins and swaps the lists.
+     */
+    fun prepare(o: JSONObject): PreparedChanges {
+        val byName = tables().associateBy { it.name }
+        val records = java.util.IdentityHashMap<JSONObject, Any>()
+        o.optJSONArray("puts")?.let { a ->
+            for (i in 0 until a.length()) {
+                val c = a.optJSONObject(i) ?: continue
+                val t = byName[c.optString("t")] ?: continue
+                val v = c.optJSONObject("v") ?: continue
+                runCatching { t.from(v) }.getOrNull()?.let { records[v] = it }
+            }
+        }
+        return PreparedChanges(records)
+    }
+
     /** Records changed on this phone (or received from others) after [since], for sending to another phone. */
     fun changesSince(since: Long): JSONObject {
         val puts = JSONArray()
@@ -60,7 +109,7 @@ internal class SyncMerger(
      * Two edits with exactly the same stamp are settled the same way on every phone (a delete beats an edit;
      * between two edits the one whose text sorts higher wins), so phones can't end up disagreeing.
      */
-    fun applyChanges(o: JSONObject, force: Boolean = false): Int {
+    fun applyChanges(o: JSONObject, force: Boolean = false, prepared: PreparedChanges = PreparedChanges.NONE): Int {
         val hc = clock()
         // Move our clock past everything the other phone has stamped before stamping anything ourselves.
         // Stamps more than two days ahead of our clock are not believed: those records are skipped and counted.
@@ -107,7 +156,7 @@ internal class SyncMerger(
                 val mine = pos?.let { workOf(t)[it] }
                 val exists = mine != null
                 if (!MergeRules.mayReplace(at, localAt(k), tombs[k]?.get(0), exists, force)) continue
-                val obj = runCatching { t.from(v) }.getOrNull() ?: continue
+                val obj = prepared.records[v] ?: runCatching { t.from(v) }.getOrNull() ?: continue
                 // Same stamp on both phones: keep the copy whose text sorts higher (identical copies change nothing).
                 if (!force &&
                     mine != null &&

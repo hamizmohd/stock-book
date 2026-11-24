@@ -117,6 +117,35 @@ class ArchitectureTest {
         assertEquals(emptyList<String>(), bad)
     }
 
+    /**
+     * Global objects may hold fixed values and helpers, not changing state: that belongs to an object the app
+     * container owns (as ShopData, Session and SyncService are). The few start-up hooks below are the exceptions.
+     */
+    @Test fun noNewGlobalObjectHoldsChangingState() {
+        val allowed = mapOf(
+            "CrashLog" to "installs the crash handler once per process",
+            "Display" to "formatting follows the shop's settings (set when the shop data is made)",
+            "Photos" to "the photo folder (set when the shop data is made)",
+            "StatementReader" to "the PDF text reader (set at start-up)",
+        )
+        val objectBlock =
+            Regex("^object (\\w+)[^{]*\\{(.*?)^\\}", setOf(RegexOption.MULTILINE, RegexOption.DOT_MATCHES_ALL))
+        val state = Regex(
+            "^    (@Volatile )?(private |internal )?(var |val \\w+ = (mutable|Concurrent|HashMap|AtomicInteger|" +
+                "CoroutineScope|Semaphore))",
+            RegexOption.MULTILINE,
+        )
+        val holders = kotlinFiles(src).flatMap { f ->
+            objectBlock.findAll(f.readText()).filter { state.containsMatchIn(it.groupValues[2]) }
+                .map { it.groupValues[1] }.toList()
+        }
+        assertEquals(
+            "move the state into a class the app container makes",
+            emptyList<String>(),
+            holders.filterNot { it in allowed }.sorted(),
+        )
+    }
+
     @Test fun repositoriesNeverCallDbOrSession() {
         val files = kotlinFiles(File(src, "data/repo"))
         assertEquals(emptyList<String>(), offenders(files, Regex("(?<![\\w.])(Db|Session)\\.")))

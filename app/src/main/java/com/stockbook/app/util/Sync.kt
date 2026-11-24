@@ -56,7 +56,7 @@ object Sync {
      * Protocol version. 2: encrypted. 3: 10-character pairing codes. Phones on another version are refused with a
      * clear message (update both phones).
      */
-    private const val MAGIC = "SB-SYNC-3"
+    internal const val MAGIC = "SB-SYNC-3"
 
     /** Shown to a phone running a different Stock Book version. */
     const val UPDATE_BOTH = "The other phone has a different version of Stock Book. Update Stock Book on both phones."
@@ -82,13 +82,6 @@ object Sync {
 
     /** For showing: two groups of five, "K7M2Q 9XW4R". */
     fun groupCode(c: String): String = c.chunked(5).joinToString(" ")
-    private var server: ServerSocket? = null
-
-    /** Sockets: the server, each connection and auto-sync run here, off the main thread. */
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-    /** Runs [f] on the main thread (where the data lives) and returns its result. */
-    private suspend fun <T> onMain(f: () -> T): T = withTimeout(60_000) { withContext(Dispatchers.Main) { f() } }
 
     /** This phone's Wi-Fi address, e.g. 192.168.1.23. */
     fun localIp(): String? = runCatching {
@@ -98,29 +91,12 @@ object Sync {
             }.filterIsInstance<Inet4Address>().firstOrNull { it.isSiteLocalAddress }?.hostAddress
     }.getOrNull()
 
-    val serverRunning: Boolean get() = server?.isClosed == false
-
-    /**
-     * How far the other phone's clock was from this phone's at the last sync, in milliseconds (positive = theirs is
-     * ahead), or null before the first sync. When two phones edit the same record between syncs the later stamp wins,
-     * so a clock that is minutes off can let the older edit win; the sync screen warns above [SKEW_WARN_MS].
-     */
-    var clockSkewMs by mutableStateOf<Long?>(null)
-        private set
     const val SKEW_WARN_MS = 60_000L
 
     /** The other phone's clock minus ours; [sentAt]..[receivedAt] is our clock around the exchange (their reading is taken as the middle). */
     fun skew(theirWall: Long, sentAt: Long, receivedAt: Long): Long = theirWall - (sentAt + receivedAt) / 2
 
     // ---------- main phone ----------
-
-    /**
-     * Wrong pairing codes in a row from one phone (by its Wi-Fi address); after 5 that phone is turned away for 10
-     * minutes (stops code guessing). Other phones keep syncing, so one stranger can't block the whole shop.
-     */
-    private class Guard(var failures: Int = 0, var lockedUntil: Long = 0)
-
-    private val guards = ConcurrentHashMap<String, Guard>()
 
     /**
      * Size limits for one message. Before the other phone has proved it knows the pairing code only small messages
@@ -138,175 +114,13 @@ object Sync {
     const val HANDSHAKE_TIMEOUT_MS = 10_000
     const val DATA_TIMEOUT_MS = 60_000
 
-    private val slots = Semaphore(MAX_CONNECTIONS)
-
-    fun startServer(host: SyncHost) {
-        if (serverRunning || starting) return
-        starting = true
-        guards.clear() // a (new) pairing code starts with a clean slate
-        // A main phone set up by an older version still has a 6-digit code: it gets a new, longer one.
-        if (!isValidCode(host.settings.syncCode)) host.updateSettings { it.copy(syncCode = newPairingCode()) }
-        // Opening a network port is not allowed on the screen thread.
-        scope.launch {
-            val ss = runCatching {
-                ServerSocket().apply {
-                    reuseAddress = true
-                    bind(InetSocketAddress(PORT))
-                }
-            }.getOrNull()
-            starting = false
-            if (ss == null) return@launch
-            server = ss
-            while (!ss.isClosed) {
-                val s = runCatching { ss.accept() }.getOrNull() ?: break
-                if (!slots.tryAcquire()) {
-                    runCatching { s.close() } // already serving the most phones at once
-                    continue
-                }
-                launch {
-                    try {
-                        runCatching { serve(host, s) }
-                    } finally {
-                        runCatching { s.close() }
-                        slots.release()
-                    }
-                }
-            }
-        }
-    }
-
-    @Volatile private var starting = false
-
-    fun stopServer() {
-        val s = server
-        server = null
-        scope.launch { runCatching { s?.close() } }
-    }
-
-    private suspend fun serve(host: SyncHost, s: Socket) {
-        s.soTimeout = HANDSHAKE_TIMEOUT_MS
-        val guard = guards.getOrPut(s.inetAddress?.hostAddress ?: "?") { Guard() }
-        val inp = DataInputStream(s.getInputStream())
-        val out = DataOutputStream(s.getOutputStream())
-        val hello = JSONObject(readPlain(inp))
-        val magic = hello.optString("magic")
-        if (magic != MAGIC) {
-            // An older (or newer) Stock Book: tell it plainly instead of just hanging up.
-            if (magic.startsWith("SB-SYNC-")) writePlain(out, JSONObject().put("error", UPDATE_BOTH).toString())
-            return
-        }
-        if (System.currentTimeMillis() < synchronized(guard) { guard.lockedUntil }) {
-            writePlain(out, JSONObject().put("error", "too many wrong codes, try again in 10 minutes").toString())
-            return
-        }
-        val pair = newKeyPair()
-        val theirPub = Base64.getDecoder().decode(hello.optString("pub"))
-        writePlain(out, JSONObject().put("pub", Base64.getEncoder().encodeToString(pair.public.encoded)).toString())
-        val ch = Channel(inp, out, pair, theirPub, client = false)
-
-        val code = onMain { host.settings.syncCode }
-        val proof = JSONObject(ch.read(HANDSHAKE_BYTES, HANDSHAKE_TEXT)).optString("proof")
-        if (code.isBlank() || !ch.proves("client", code, proof)) {
-            delay(1_000) // slow down guessing
-            synchronized(guard) {
-                if (++guard.failures >= 5) {
-                    guard.lockedUntil = System.currentTimeMillis() + 10 * 60_000L
-                    guard.failures = 0
-                }
-            }
-            ch.write(JSONObject().put("error", "wrong code").toString())
-            return
-        }
-        synchronized(guard) { guard.failures = 0 }
-        s.soTimeout = DATA_TIMEOUT_MS
-        ch.write(JSONObject().put("ok", true).put("proof", ch.proof("server", code)).toString())
-
-        val req = JSONObject(ch.read())
-        val received = host.wallClock()
-        val reply = onMain {
-            if (req.has("wall")) clockSkewMs = skew(req.optLong("wall"), received, received)
-            req.optJSONObject("changes")?.let { host.applyChanges(it) }
-            host.changesSince(req.optLong("since", 0))
-        }
-        ch.write(JSONObject().put("ok", true).put("changes", reply).put("wall", host.wallClock()).toString())
-    }
-
     // ---------- other phones ----------
 
     /** [skipped]: records from the other phone ignored because they were dated too far ahead ([com.stockbook.app.data.sync.HybridClock.MAX_AHEAD_MS]). */
     data class Outcome(val sent: Int, val received: Int, val skewMs: Long? = null, val skipped: Int = 0)
 
-    /** Two-way sync with the main phone at [host]. The network part runs on [Dispatchers.IO]. */
-    suspend fun syncWith(shop: SyncHost, host: String, code: String): Outcome = syncVia(shop, host, PORT, code)
-
-    /** [syncWith] on another port (tests put a listener between the two phones). */
-    suspend fun syncVia(shop: SyncHost, host: String, port: Int, code: String): Outcome = withContext(Dispatchers.IO) {
-        val pin = code.trim()
-        val fresh = onMain { shop.settings.lastSync == 0L && shop.isEmptyShop() }
-        val (mine, since, myNow) = onMain {
-            val s = shop.settings
-            val c = if (fresh) shop.noChanges() else shop.changesSince(s.lastSync)
-            Triple(c, s.peerClock, c.optLong("now"))
-        }
-        Socket().use { sock ->
-            sock.connect(InetSocketAddress(host.trim(), port), 5_000)
-            sock.soTimeout = 120_000
-            val out = DataOutputStream(sock.getOutputStream())
-            val inp = DataInputStream(sock.getInputStream())
-            val pair = newKeyPair()
-            writePlain(
-                out,
-                JSONObject().put(
-                    "magic",
-                    MAGIC,
-                ).put("pub", Base64.getEncoder().encodeToString(pair.public.encoded)).toString(),
-            )
-            // A main phone on an older version hangs up without a word.
-            val hello = runCatching { JSONObject(readPlain(inp)) }.getOrElse { error(UPDATE_BOTH) }
-            hello.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
-            val ch = Channel(inp, out, pair, Base64.getDecoder().decode(hello.optString("pub")), client = true)
-
-            // Both sides show they know the pairing code before any shop data is sent.
-            ch.write(JSONObject().put("proof", ch.proof("client", pin)).toString())
-            val welcome = JSONObject(ch.read(HANDSHAKE_BYTES, HANDSHAKE_TEXT))
-            welcome.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
-            if (!ch.proves(
-                    "server",
-                    pin,
-                    welcome.optString("proof"),
-                )
-            ) {
-                error("the other phone does not know the pairing code")
-            }
-
-            val sentAt = shop.wallClock()
-            ch.write(JSONObject().put("since", since).put("changes", mine).put("wall", sentAt).toString())
-            val reply = JSONObject(ch.read())
-            reply.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
-            val theirs = reply.getJSONObject("changes")
-            val skewMs = if (reply.has("wall")) skew(reply.optLong("wall"), sentAt, shop.wallClock()) else null
-            val got = onMain {
-                clockSkewMs = skewMs
-                val n = shop.applyChanges(theirs, force = fresh)
-                if (fresh) shop.dropEmptyLocalStores()
-                // Only what was packed at [myNow] has been sent. A bill saved while the sync was on the wire is newer
-                // than that and must go in the next round, so the mark stays at myNow (the records just received are
-                // offered back once and ignored by the main phone, which already has them).
-                shop.updateSettings { it.copy(lastSync = myNow, peerClock = theirs.optLong("now")) }
-                n
-            }
-            Outcome(
-                mine.getJSONArray("puts").length() + mine.getJSONArray("dels").length(),
-                got,
-                skewMs,
-                onMain {
-                    shop.skippedFuture
-                },
-            )
-        }
-    }
-
     // ---------- encryption ----------
+
     //
     // Everything after the first two short "hello" messages is encrypted, so nobody else on the Wi-Fi can read the
     // shop's bills, parties or staff records as they pass. Each connection makes a fresh key pair on both phones
@@ -317,16 +131,16 @@ object Sync {
     // offline. With 10 characters from 32 (about 10^15 codes, 10,000 PBKDF2 rounds each) that is out of reach; with
     // the 6-digit code of protocol 2 it was not.
 
-    private fun newKeyPair(): KeyPair =
+    internal fun newKeyPair(): KeyPair =
         KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
 
-    private fun hmac(key: ByteArray, vararg parts: ByteArray): ByteArray = Mac.getInstance("HmacSHA256").apply {
+    internal fun hmac(key: ByteArray, vararg parts: ByteArray): ByteArray = Mac.getInstance("HmacSHA256").apply {
         init(SecretKeySpec(key, "HmacSHA256"))
         parts.forEach { update(it) }
     }.doFinal()
 
     /** One encrypted connection. [client] says which end this phone is. */
-    private class Channel(
+    internal class Channel(
         val inp: DataInputStream,
         val out: DataOutputStream,
         pair: KeyPair,
@@ -416,14 +230,14 @@ object Sync {
     }
 
     /** The two short unencrypted "hello" messages (public keys only). Small on purpose: nothing big is read before the keys are agreed. */
-    private fun writePlain(out: DataOutputStream, text: String) {
+    internal fun writePlain(out: DataOutputStream, text: String) {
         val bytes = text.toByteArray()
         out.writeInt(bytes.size)
         out.write(bytes)
         out.flush()
     }
 
-    private fun readPlain(inp: DataInputStream): String {
+    internal fun readPlain(inp: DataInputStream): String {
         val n = inp.readInt()
         require(n in 1..8_192) { "bad size" }
         val b = ByteArray(n)
@@ -431,7 +245,7 @@ object Sync {
         return String(b, Charsets.UTF_8)
     }
 
-    private fun gunzip(b: ByteArray, limit: Long): String {
+    internal fun gunzip(b: ByteArray, limit: Long): String {
         // Unpack at most [limit] bytes: a tiny "zip bomb" can't exhaust memory.
         val out = ByteArrayOutputStream()
         GZIPInputStream(b.inputStream()).use { z ->
@@ -449,16 +263,230 @@ object Sync {
         }
         return out.toString(Charsets.UTF_8.name())
     }
+}
+
+/**
+ * Sync for one shop: the main phone's server (connections, wrong-code lockouts), syncing with a main phone, and
+ * automatic sync every minute. Made once by the app container; [Sync] holds the parts that don't change (codes,
+ * limits, encryption).
+ */
+class SyncService(private val shop: SyncHost) {
+    private var server: ServerSocket? = null
+
+    /** Sockets: the server, each connection and auto-sync run here, off the main thread. */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Runs [f] on the main thread (where the data lives) and returns its result. */
+    private suspend fun <T> onMain(f: () -> T): T = withTimeout(60_000) { withContext(Dispatchers.Main) { f() } }
+
+    val serverRunning: Boolean get() = server?.isClosed == false
+
+    /**
+     * How far the other phone's clock was from this phone's at the last sync, in milliseconds (positive = theirs is
+     * ahead), or null before the first sync. When two phones edit the same record between syncs the later stamp wins,
+     * so a clock that is minutes off can let the older edit win; the sync screen warns above [SKEW_WARN_MS].
+     */
+    var clockSkewMs by mutableStateOf<Long?>(null)
+        private set
+
+    /**
+     * Wrong pairing codes in a row from one phone (by its Wi-Fi address); after 5 that phone is turned away for 10
+     * minutes (stops code guessing). Other phones keep syncing, so one stranger can't block the whole shop.
+     */
+    private class Guard(var failures: Int = 0, var lockedUntil: Long = 0)
+
+    private val guards = ConcurrentHashMap<String, Guard>()
+
+    private val slots = Semaphore(Sync.MAX_CONNECTIONS)
+
+    fun startServer() {
+        val host = shop
+        if (serverRunning || starting) return
+        starting = true
+        guards.clear() // a (new) pairing code starts with a clean slate
+        // A main phone set up by an older version still has a 6-digit code: it gets a new, longer one.
+        if (!Sync.isValidCode(host.settings.syncCode)) host.updateSettings { it.copy(syncCode = Sync.newPairingCode()) }
+        // Opening a network port is not allowed on the screen thread.
+        scope.launch {
+            val ss = runCatching {
+                ServerSocket().apply {
+                    reuseAddress = true
+                    bind(InetSocketAddress(Sync.PORT))
+                }
+            }.getOrNull()
+            starting = false
+            if (ss == null) return@launch
+            server = ss
+            while (!ss.isClosed) {
+                val s = runCatching { ss.accept() }.getOrNull() ?: break
+                if (!slots.tryAcquire()) {
+                    runCatching { s.close() } // already serving the most phones at once
+                    continue
+                }
+                launch {
+                    try {
+                        runCatching { serve(host, s) }
+                    } finally {
+                        runCatching { s.close() }
+                        slots.release()
+                    }
+                }
+            }
+        }
+    }
+
+    @Volatile private var starting = false
+
+    fun stopServer() {
+        val s = server
+        server = null
+        scope.launch { runCatching { s?.close() } }
+    }
+
+    private suspend fun serve(host: SyncHost, s: Socket) {
+        s.soTimeout = Sync.HANDSHAKE_TIMEOUT_MS
+        val guard = guards.getOrPut(s.inetAddress?.hostAddress ?: "?") { Guard() }
+        val inp = DataInputStream(s.getInputStream())
+        val out = DataOutputStream(s.getOutputStream())
+        val hello = JSONObject(Sync.readPlain(inp))
+        val magic = hello.optString("magic")
+        if (magic != Sync.MAGIC) {
+            // An older (or newer) Stock Book: tell it plainly instead of just hanging up.
+            if (magic.startsWith(
+                    "SB-SYNC-",
+                )
+            ) {
+                Sync.writePlain(out, JSONObject().put("error", Sync.UPDATE_BOTH).toString())
+            }
+            return
+        }
+        if (System.currentTimeMillis() < synchronized(guard) { guard.lockedUntil }) {
+            Sync.writePlain(out, JSONObject().put("error", "too many wrong codes, try again in 10 minutes").toString())
+            return
+        }
+        val pair = Sync.newKeyPair()
+        val theirPub = Base64.getDecoder().decode(hello.optString("pub"))
+        Sync.writePlain(
+            out,
+            JSONObject().put("pub", Base64.getEncoder().encodeToString(pair.public.encoded)).toString(),
+        )
+        val ch = Sync.Channel(inp, out, pair, theirPub, client = false)
+
+        val code = onMain { host.settings.syncCode }
+        val proof = JSONObject(ch.read(Sync.HANDSHAKE_BYTES, Sync.HANDSHAKE_TEXT)).optString("proof")
+        if (code.isBlank() || !ch.proves("client", code, proof)) {
+            delay(1_000) // slow down guessing
+            synchronized(guard) {
+                if (++guard.failures >= 5) {
+                    guard.lockedUntil = System.currentTimeMillis() + 10 * 60_000L
+                    guard.failures = 0
+                }
+            }
+            ch.write(JSONObject().put("error", "wrong code").toString())
+            return
+        }
+        synchronized(guard) { guard.failures = 0 }
+        s.soTimeout = Sync.DATA_TIMEOUT_MS
+        ch.write(JSONObject().put("ok", true).put("proof", ch.proof("server", code)).toString())
+
+        val req = JSONObject(ch.read())
+        val received = host.wallClock()
+        // The slow parts (reading the other phone's records, making the reply) run here, off the main thread; the
+        // main thread only merges and copies what to send.
+        val incoming = req.optJSONObject("changes")
+        val prepared = incoming?.let { host.prepareChanges(it) }
+        val makeReply = onMain {
+            if (req.has("wall")) clockSkewMs = Sync.skew(req.optLong("wall"), received, received)
+            if (incoming != null && prepared != null) host.applyChanges(incoming, false, prepared)
+            host.changesSinceMaker(req.optLong("since", 0))
+        }
+        val reply = makeReply()
+        ch.write(JSONObject().put("ok", true).put("changes", reply).put("wall", host.wallClock()).toString())
+    }
+
+    /** Two-way sync with the main phone at [host]. The network part runs on [Dispatchers.IO]. */
+    suspend fun syncWith(host: String, code: String): Sync.Outcome = syncVia(host, Sync.PORT, code)
+
+    /** [syncWith] on another port (tests put a listener between the two phones). */
+    suspend fun syncVia(host: String, port: Int, code: String): Sync.Outcome = withContext(Dispatchers.IO) {
+        val pin = code.trim()
+        val fresh = onMain { shop.settings.lastSync == 0L && shop.isEmptyShop() }
+        val (mine, since, myNow) = onMain {
+            val s = shop.settings
+            val make = if (fresh) shop.noChanges().let { { it } } else shop.changesSinceMaker(s.lastSync)
+            make to s.peerClock
+        }.let { (make, peerClock) ->
+            val c = make() // turned into JSON here, off the main thread
+            Triple(c, peerClock, c.optLong("now"))
+        }
+        Socket().use { sock ->
+            sock.connect(InetSocketAddress(host.trim(), port), 5_000)
+            sock.soTimeout = 120_000
+            val out = DataOutputStream(sock.getOutputStream())
+            val inp = DataInputStream(sock.getInputStream())
+            val pair = Sync.newKeyPair()
+            Sync.writePlain(
+                out,
+                JSONObject().put(
+                    "magic",
+                    Sync.MAGIC,
+                ).put("pub", Base64.getEncoder().encodeToString(pair.public.encoded)).toString(),
+            )
+            // A main phone on an older version hangs up without a word.
+            val hello = runCatching { JSONObject(Sync.readPlain(inp)) }.getOrElse { error(Sync.UPDATE_BOTH) }
+            hello.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
+            val ch = Sync.Channel(inp, out, pair, Base64.getDecoder().decode(hello.optString("pub")), client = true)
+
+            // Both sides show they know the pairing code before any shop data is sent.
+            ch.write(JSONObject().put("proof", ch.proof("client", pin)).toString())
+            val welcome = JSONObject(ch.read(Sync.HANDSHAKE_BYTES, Sync.HANDSHAKE_TEXT))
+            welcome.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
+            if (!ch.proves(
+                    "server",
+                    pin,
+                    welcome.optString("proof"),
+                )
+            ) {
+                error("the other phone does not know the pairing code")
+            }
+
+            val sentAt = shop.wallClock()
+            ch.write(JSONObject().put("since", since).put("changes", mine).put("wall", sentAt).toString())
+            val reply = JSONObject(ch.read())
+            reply.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
+            val theirs = reply.getJSONObject("changes")
+            val skewMs = if (reply.has("wall")) Sync.skew(reply.optLong("wall"), sentAt, shop.wallClock()) else null
+            val prepared = shop.prepareChanges(theirs)
+            val got = onMain {
+                clockSkewMs = skewMs
+                val n = shop.applyChanges(theirs, fresh, prepared)
+                if (fresh) shop.dropEmptyLocalStores()
+                // Only what was packed at [myNow] has been sent. A bill saved while the sync was on the wire is newer
+                // than that and must go in the next round, so the mark stays at myNow (the records just received are
+                // offered back once and ignored by the main phone, which already has them).
+                shop.updateSettings { it.copy(lastSync = myNow, peerClock = theirs.optLong("now")) }
+                n
+            }
+            Sync.Outcome(
+                mine.getJSONArray("puts").length() + mine.getJSONArray("dels").length(),
+                got,
+                skewMs,
+                onMain {
+                    shop.skippedFuture
+                },
+            )
+        }
+    }
 
     /** Background auto-sync every minute while the app is open (other phones only). */
     private var auto: Job? = null
-    fun startAuto(shop: SyncHost) {
+    fun startAuto() {
         if (auto?.isActive == true) return
         auto = scope.launch {
             while (isActive) {
                 runCatching {
                     val s = onMain { shop.settings }
-                    if (s.syncPeer.isNotBlank() && isValidCode(s.syncCode)) syncWith(shop, s.syncPeer, s.syncCode)
+                    if (s.syncPeer.isNotBlank() && Sync.isValidCode(s.syncCode)) syncWith(s.syncPeer, s.syncCode)
                 }
                 delay(60_000)
             }

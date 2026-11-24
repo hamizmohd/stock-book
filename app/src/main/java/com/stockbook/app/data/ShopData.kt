@@ -560,6 +560,16 @@ class ShopData(
     /** Merges changes from another phone ([SyncMerger.applyChanges]). Returns how many records changed here. */
     override fun applyChanges(o: JSONObject, force: Boolean): Int = merger.applyChanges(o, force)
 
+    override fun changesSinceMaker(since: Long): () -> JSONObject = merger.changesSinceMaker(since)
+
+    override fun prepareChanges(o: JSONObject): com.stockbook.app.data.sync.PreparedChanges = merger.prepare(o)
+
+    override fun applyChanges(
+        o: JSONObject,
+        force: Boolean,
+        prepared: com.stockbook.app.data.sync.PreparedChanges,
+    ): Int = merger.applyChanges(o, force, prepared)
+
     /** A new phone with nothing entered yet: on its first sync it takes the main phone's data as it is. */
     override fun isEmptyShop(): Boolean = items.isEmpty() && entries.isEmpty() && parties.isEmpty()
 

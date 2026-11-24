@@ -19,7 +19,7 @@ import com.stockbook.app.util.*
 @Composable
 fun SyncScreen(nav: NavController) {
     val ctx = LocalContext.current
-    val vm = viewModel { SyncViewModel(ctx.container.sync) }
+    val vm = viewModel { SyncViewModel(ctx.container.sync, SyncNetwork.real(ctx.container.syncService)) }
     val ui = vm.state
 
     Scaffold(topBar = { BackBar(t("Sync shop phones"), { nav.back() }) }) { pad ->

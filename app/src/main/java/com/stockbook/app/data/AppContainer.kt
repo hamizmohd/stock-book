@@ -24,6 +24,7 @@ import com.stockbook.app.util.AutoBackup
 import com.stockbook.app.util.DeviceKey
 import com.stockbook.app.util.KeystoreDeviceKey
 import com.stockbook.app.util.Sync
+import com.stockbook.app.util.SyncService
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -108,6 +109,9 @@ class AppContainer(
     }
 
     val sync: SyncHost get() = data
+
+    /** Phone-to-phone sync for this shop: the main phone's server and automatic sync (one per app). */
+    val syncService: SyncService by lazy { SyncService(data) }
     val backup: BackupHost get() = data
 
     /** Why the last write to storage failed, or null while saving works (the app-wide warning shows it). */
@@ -199,7 +203,7 @@ class AppContainer(
         if (!data.lockEnabled) data.session.unlocked = true
         AutoBackup.runIfDue(backup, app, appScope)
         val st = settings.current
-        if (st.syncCode.isNotBlank() && st.syncPeer.isBlank()) Sync.startServer(sync)
-        if (st.syncPeer.isNotBlank()) Sync.startAuto(sync)
+        if (st.syncCode.isNotBlank() && st.syncPeer.isBlank()) syncService.startServer()
+        if (st.syncPeer.isNotBlank()) syncService.startAuto()
     }
 }
