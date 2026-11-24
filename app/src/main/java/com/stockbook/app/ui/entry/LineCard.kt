@@ -47,14 +47,14 @@ internal fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType,
                     color = if (isLow(item, stock)) OutRed else TextMuted,
                 )
             }
-            IconButton(onClick = onRemove) { Icon(Icons.Default.Close, "Remove", tint = TextMuted) }
+            IconButton(onClick = onRemove) { Icon(Icons.Default.Close, t("Remove"), tint = TextMuted) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = {
                 ls.qty = (num(ls.qty) - 1).coerceAtLeast(0.0).q()
-            }) { Icon(Icons.Default.RemoveCircleOutline, "Less") }
+            }) { Icon(Icons.Default.RemoveCircleOutline, t("Less")) }
             Field(ls.qty, { ls.qty = it }, t("Qty"), Modifier.weight(1f), number = true)
-            IconButton(onClick = { ls.qty = (num(ls.qty) + 1).q() }) { Icon(Icons.Default.AddCircleOutline, "More") }
+            IconButton(onClick = { ls.qty = (num(ls.qty) + 1).q() }) { Icon(Icons.Default.AddCircleOutline, t("More")) }
             Field(ls.price, { ls.price = it }, "Price/$unit", Modifier.weight(1.2f), number = true)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

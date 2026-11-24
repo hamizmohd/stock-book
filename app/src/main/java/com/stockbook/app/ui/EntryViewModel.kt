@@ -9,6 +9,7 @@ import com.stockbook.app.data.Settings
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.repo.EntryRepository
 import com.stockbook.app.data.rules.AccessPolicy
+import com.stockbook.app.util.t
 
 /** Everything the bill screen shows besides the bill's own fields, already looked up. */
 data class EntryUiState(
@@ -55,13 +56,13 @@ class EntryViewModel(
                 entry = e,
                 party = party,
                 settings = shop.settings,
-                storeName = shop.store(e.storeId)?.name ?: "",
-                otherStoreName = e.otherStoreId?.let { shop.store(it)?.name ?: "" },
+                storeName = shop.store(e.storeId)?.name?.let(::t) ?: "",
+                otherStoreName = e.otherStoreId?.let { shop.store(it)?.name?.let(::t) ?: "" },
                 linked = e.linkId?.let { shop.entry(it) }?.takeIf { !e.type.isTransfer },
                 partyBalance = party?.let { shop.partyBalance(it) },
                 billBalance = shop.billBalance(e),
                 bankLine = bank,
-                bankAccountName = bank?.let { shop.account(it.accountId)?.name },
+                bankAccountName = bank?.let { shop.account(it.accountId)?.name?.let(::t) },
                 canEdit = !e.type.isTransfer && p.canEdit(e),
                 canDelete = p.canDelete,
                 convertTo = target.takeIf { e.type.isOrder && p.canCreate(it) },
@@ -69,7 +70,7 @@ class EntryViewModel(
         }
 
     /** An account's name (payments, transfers), or null. */
-    fun accountName(accountId: String?): String? = shop.account(accountId)?.name
+    fun accountName(accountId: String?): String? = shop.account(accountId)?.name?.let(::t)
 
     /** Deletes the bill (both halves of a transfer); true if it was deleted. */
     fun delete(): Boolean = entries.delete(id).ok

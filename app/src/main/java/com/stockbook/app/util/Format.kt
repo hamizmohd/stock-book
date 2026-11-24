@@ -1,6 +1,7 @@
 package com.stockbook.app.util
 
 import java.text.SimpleDateFormat
+import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -42,26 +43,22 @@ fun inr(v: Double): String {
 fun money(v: Double): String = (if (v < -0.004) "-" else "") + Display.settings().currency + inr(abs(v))
 fun moneyAbs(v: Double): String = money(abs(v))
 
-// Date formats follow the phone's language. They are made again only when the language changes (lists format
-// thousands of dates, so a new formatter per date would be slow); fixing them once at start-up kept the old
-// language after the phone's language was changed while the app was open.
-private var fmtLocale: Locale? = null
-private lateinit var dateFmt: SimpleDateFormat
-private lateinit var dateTimeFmt: SimpleDateFormat
+// Dates follow the app's language (month names in Hindi, Tamil…), with 0-9 digits like the rest of the numbers;
+// bills and other files made inside inEnglish() get English dates. One formatter per language is kept (lists format
+// thousands of dates); java.time formatters are safe to share between threads.
+private val formatters = java.util.concurrent.ConcurrentHashMap<String, Pair<DateTimeFormatter, DateTimeFormatter>>()
 private val fileFmt = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US)
 
-@Synchronized private fun formats(): Pair<SimpleDateFormat, SimpleDateFormat> {
-    val l = Locale.getDefault()
-    if (l != fmtLocale) {
-        dateFmt = SimpleDateFormat("dd MMM yyyy", l)
-        dateTimeFmt = SimpleDateFormat("dd MMM yyyy, hh:mm a", l)
-        fmtLocale = l
-    }
-    return dateFmt to dateTimeFmt
+private fun formats(): Pair<DateTimeFormatter, DateTimeFormatter> = formatters.getOrPut(shownLanguage()) {
+    val locale = Locale.Builder().setLanguage(shownLanguage()).setRegion("IN")
+        .setUnicodeLocaleKeyword("nu", "latn").build()
+    DateTimeFormatter.ofPattern("dd MMM yyyy", locale) to DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a", locale)
 }
 
-fun Long.dateStr(): String = formats().first.format(Date(this))
-fun Long.dateTimeStr(): String = formats().second.format(Date(this))
+private fun Long.local() = java.time.Instant.ofEpochMilli(this).atZone(java.time.ZoneId.systemDefault())
+
+fun Long.dateStr(): String = formats().first.format(local())
+fun Long.dateTimeStr(): String = formats().second.format(local())
 fun fileStamp(): String = fileFmt.format(Date())
 
 /**

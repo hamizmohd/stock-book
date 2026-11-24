@@ -135,10 +135,10 @@ fun PartyEditScreen(nav: NavController, id: String) {
 
     Scaffold(
         topBar = {
-            BackBar(if (existing == null) "Add Party" else "Edit Party", { leave() }) {
+            BackBar(t(if (existing == null) "Add Party" else "Edit Party"), { leave() }) {
                 // Deleting a party deletes all its bills: owner / admin only, like deleting a bill.
                 if (vm.canDelete) {
-                    IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, "Delete") }
+                    IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, t("Delete")) }
                 }
             }
         },
@@ -170,7 +170,7 @@ fun PartyEditScreen(nav: NavController, id: String) {
                     contactPicker.launch(
                         Intent(Intent.ACTION_PICK).setType(ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE),
                     )
-                }) { Icon(Icons.Default.Contacts, "Add from contacts") }
+                }) { Icon(Icons.Default.Contacts, t("Add from contacts")) }
             })
             Text(t("Opening balance"), fontSize = 13.sp, color = TextMuted)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -188,7 +188,7 @@ fun PartyEditScreen(nav: NavController, id: String) {
             if (showDetails) {
                 Field(address, { address = it }, t("Billing address"), singleLine = false, minLines = 2)
                 Field(gstin, { gstin = it }, t("GSTIN (optional)"))
-                PickField(t("State"), state.ifBlank { "Select state (for IGST)" }) { pickState = true }
+                PickField(t("State"), state.ifBlank { t("Select state (for IGST)") }) { pickState = true }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Field(city, { city = it }, t("City"), Modifier.weight(1f))
                     Field(pincode, { v ->

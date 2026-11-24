@@ -117,7 +117,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                 if (lines.isNotEmpty()) {
                     IconButton(onClick = {
                         share()
-                    }) { Icon(Icons.Default.PictureAsPdf, "Reconciliation PDF") }
+                    }) { Icon(Icons.Default.PictureAsPdf, t("Reconciliation PDF")) }
                 }
                 if (lines.isNotEmpty()) {
                     MenuButton { close ->

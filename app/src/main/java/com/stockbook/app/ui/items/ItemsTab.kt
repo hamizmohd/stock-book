@@ -256,7 +256,7 @@ fun UnitField(value: String, onChange: (String) -> Unit, label: String, modifier
             onValueChange = { onChange(it.uppercase()) },
             label = { Text(label) },
             singleLine = true,
-            trailingIcon = { IconButton(onClick = { open = true }) { Icon(Icons.Default.ArrowDropDown, "Units") } },
+            trailingIcon = { IconButton(onClick = { open = true }) { Icon(Icons.Default.ArrowDropDown, t("Units")) } },
             modifier = Modifier.fillMaxWidth(),
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 320.dp)) {

@@ -104,7 +104,7 @@ class EntriesViewModel(private val shop: ShopQueries) : ViewModel() {
         val s = state
         return Report(
             "All Entries",
-            "${shop.currentStore.name}  •  ${s.period.describe(s.from, s.to)}",
+            "${t(shop.currentStore.name)}  •  ${s.period.describe(s.from, s.to)}",
             listOf("Date", "No.", "Type", "Party / Store", "Qty", "Amount"),
             listOf(1.5f, 1.1f, 1.5f, 2.6f, 0.9f, 1.4f),
             4,
@@ -113,7 +113,7 @@ class EntriesViewModel(private val shop: ShopQueries) : ViewModel() {
                     e.date.dateStr(),
                     e.numberStr,
                     e.type.label,
-                    shop.party(e.partyId)?.name ?: e.otherStoreId?.let { shop.store(it)?.name } ?: "-",
+                    shop.party(e.partyId)?.name ?: e.otherStoreId?.let { shop.store(it)?.name?.let(::t) } ?: "-",
                     if (e.type.noItems) "-" else e.totalQty.q(),
                     inr(e.amount.rupees()),
                 )

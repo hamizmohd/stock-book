@@ -88,7 +88,7 @@ fun CaExportScreen(nav: NavController) {
         }
     }
 
-    fun excel() = makeInBackground(ctx, { vm.excelReports().map { reportCsv(ctx, it) } }) { files ->
+    fun excel() = makeInBackground(ctx, { inEnglish { vm.excelReports().map { reportCsv(ctx, it) } } }) { files ->
         shareFiles(ctx, files, "text/csv", "Send Excel files")
     }
 

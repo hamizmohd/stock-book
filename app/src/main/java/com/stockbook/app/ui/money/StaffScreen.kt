@@ -75,9 +75,9 @@ fun StaffScreen(nav: NavController) {
                 InfoCard(Modifier.padding(16.dp).fillMaxWidth()) {
                     Text(t("Staff share this phone"), fontWeight = FontWeight.Bold)
                     Text(
-                        "Each staff member gets a 4-digit PIN. When the app opens they enter their PIN and only see " +
-                            "what their role allows. " +
-                            "Entries show who added them.",
+                        t(
+                            "Each staff member gets a 4-digit PIN. When the app opens they enter their PIN and only see what their role allows. Entries show who added them.",
+                        ),
                         fontSize = 13.sp,
                         color = TextMuted,
                     )
@@ -100,10 +100,10 @@ fun StaffScreen(nav: NavController) {
                     Text(r.description, fontSize = 13.sp, color = TextMuted)
                 }
             }
-            item { SectionTitle("Staff (${vm.list.size})") }
+            item { SectionTitle(t("Staff ({0})", vm.list.size)) }
             if (vm.list.isEmpty()) {
                 item {
-                    EmptyState(Icons.Default.Group, t("No staff added"), if (hasOwnerPin) "Tap Add Staff" else "")
+                    EmptyState(Icons.Default.Group, t("No staff added"), if (hasOwnerPin) t("Tap Add Staff") else "")
                 }
             }
             items(vm.list, key = { it.id }) { s ->
@@ -114,7 +114,7 @@ fun StaffScreen(nav: NavController) {
                         Text(s.name, fontWeight = FontWeight.SemiBold)
                         Text(s.role.label, fontSize = 13.sp, color = TextMuted)
                     }
-                    IconButton(onClick = { del = s }) { Icon(Icons.Default.Delete, "Remove", tint = TextMuted) }
+                    IconButton(onClick = { del = s }) { Icon(Icons.Default.Delete, t("Remove"), tint = TextMuted) }
                 }
             }
         }

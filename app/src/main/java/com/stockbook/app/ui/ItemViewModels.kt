@@ -21,6 +21,7 @@ import com.stockbook.app.util.Period
 import com.stockbook.app.util.Report
 import com.stockbook.app.util.buildReport
 import com.stockbook.app.util.importItemsCsv
+import com.stockbook.app.util.t
 
 // ======================= Items tab =======================
 
@@ -94,7 +95,7 @@ class ItemsViewModel(
                 query, category, lowOnly, sort, rows,
                 rows.sumOf { (i, s) -> s * (avg[i.id] ?: 0.0) },
                 shop.categories.sortedBy { it.name.lowercase() },
-                shop.currentStore.name,
+                t(shop.currentStore.name),
                 shop.storeItems().isEmpty(),
                 p.canManageItems,
                 p.canSeeCost,

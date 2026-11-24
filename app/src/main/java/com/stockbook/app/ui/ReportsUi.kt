@@ -51,7 +51,7 @@ fun ReportsScreen(nav: NavController) {
     val ctx = LocalContext.current
     val vm = viewModel { ReportsViewModel(ctx.container.shop) }
     Scaffold(topBar = {
-        BackBar(t("Reports"), { nav.back() }, subtitle = vm.state.storeName)
+        BackBar(t("Reports"), { nav.back() }, subtitle = t(vm.state.storeName))
     }, containerColor = Surface2) { pad ->
         LazyColumn(
             Modifier.padding(pad),
@@ -102,7 +102,7 @@ fun ReportScreen(nav: NavController, key: String) {
 
     Scaffold(
         topBar = {
-            BackBar(t(r?.title ?: kind.title), { nav.back() }, subtitle = r?.subtitle) {
+            BackBar(t(r?.title ?: kind.title), { nav.back() }, subtitle = r?.subtitle?.let(::tLine)) {
                 // The file buttons wait until the report is built.
                 if (r == null) return@BackBar
                 IconButton(onClick = {
@@ -191,9 +191,9 @@ fun ReportTable(r: Report, modifier: Modifier = Modifier, empty: @Composable () 
         Column(Modifier.horizontalScroll(rememberScrollState()).width(width).fillMaxHeight()) {
             ReportRow(r.headers.map { t(it) }, r.weights, r.rightFrom, header = true)
             LazyColumn(Modifier.weight(1f)) {
-                items(r.rows) { ReportRow(it, r.weights, r.rightFrom) }
+                items(r.rows) { row -> ReportRow(row.map(::tLine), r.weights, r.rightFrom) }
             }
-            r.footer?.let { ReportRow(it, r.weights, r.rightFrom, header = true) }
+            r.footer?.let { row -> ReportRow(row.map(::tLine), r.weights, r.rightFrom, header = true) }
         }
         if (r.rows.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(top = 48.dp), contentAlignment = Alignment.TopCenter) {

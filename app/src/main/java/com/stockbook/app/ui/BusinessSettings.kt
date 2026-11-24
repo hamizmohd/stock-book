@@ -89,7 +89,7 @@ fun BusinessScreen(nav: NavController) {
                     edit { c -> c.copy(address = it) }
                 }, t("Business address"), singleLine = false, minLines = 2)
                 Field(f.gstin, { edit { c -> c.copy(gstin = it) } }, t("GSTIN (optional)"))
-                PickField(t("State (for IGST / CGST+SGST)"), f.state.ifBlank { "Select state" }) { pickState = true }
+                PickField(t("State (for IGST / CGST+SGST)"), f.state.ifBlank { t("Select state") }) { pickState = true }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Field(f.city, { edit { c -> c.copy(city = it) } }, t("City"), Modifier.weight(1f))
                     Field(f.pincode, { v ->
@@ -223,7 +223,7 @@ fun StoresScreen(nav: NavController) {
             items(ui.rows, key = { it.store.id }) { row ->
                 val s = row.store
                 ListItem(
-                    headlineContent = { Text(s.name, fontWeight = FontWeight.Medium) },
+                    headlineContent = { Text(t(s.name), fontWeight = FontWeight.Medium) },
                     supportingContent = {
                         Text(
                             tn(row.items, "{0} item", "{0} items") + " • " + t("stock {0}", row.stock.q()) +
@@ -234,16 +234,16 @@ fun StoresScreen(nav: NavController) {
                     },
                     leadingContent = {
                         if (row.current) {
-                            Icon(Icons.Default.CheckCircle, "Current", tint = InGreen)
+                            Icon(Icons.Default.CheckCircle, t("Current"), tint = InGreen)
                         } else {
                             Icon(Icons.Default.Store, null)
                         }
                     },
                     trailingContent = {
                         Row {
-                            IconButton(onClick = { edit = s }) { Icon(Icons.Default.Edit, "Rename") }
+                            IconButton(onClick = { edit = s }) { Icon(Icons.Default.Edit, t("Rename")) }
                             if (ui.canDelete) {
-                                IconButton(onClick = { del = s }) { Icon(Icons.Default.Delete, "Delete") }
+                                IconButton(onClick = { del = s }) { Icon(Icons.Default.Delete, t("Delete")) }
                             }
                         }
                     },
@@ -261,7 +261,7 @@ fun StoresScreen(nav: NavController) {
         var address by remember(s.id) { mutableStateOf(s.address) }
         AlertDialog(
             onDismissRequest = { edit = null },
-            title = { Text(if (s.name.isEmpty()) "Add Store" else "Edit Store") },
+            title = { Text(t(if (s.name.isEmpty()) "Add Store" else "Edit Store")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Field(name, { name = it }, t("Store or godown name *"))

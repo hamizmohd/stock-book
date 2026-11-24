@@ -89,7 +89,7 @@ fun BackBar(
         },
         navigationIcon = {
             IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Back"))
             }
         },
         actions = actions,

@@ -56,7 +56,11 @@ fun EntriesTab(nav: NavController) {
                 IconButton(onClick = {
                     typeMenu = true
                 }) {
-                    Icon(Icons.Default.FilterList, "Filter", tint = if (typeFilter.isNotEmpty()) Brand else TextMuted)
+                    Icon(
+                        Icons.Default.FilterList,
+                        t("Filter"),
+                        tint = if (typeFilter.isNotEmpty()) Brand else TextMuted,
+                    )
                 }
                 DropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
                     (

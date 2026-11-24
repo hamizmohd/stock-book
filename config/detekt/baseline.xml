@@ -38,7 +38,7 @@
     <ID>CyclomaticComplexMethod:MappingDialog.kt$@Composable internal fun MappingDialog( p: BankImport.Parsed, account: Account, onImport: (mapJson: String, lines: List&lt;BankLine&gt;) -&gt; Pair&lt;Int, Int&gt;, onDismiss: () -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:PartyDetailScreen.kt$@Composable fun PartyDetailScreen(nav: NavController, id: String)</ID>
     <ID>CyclomaticComplexMethod:PartyEditScreen.kt$@Composable fun PartyEditScreen(nav: NavController, id: String)</ID>
-    <ID>CyclomaticComplexMethod:Pdf.kt$fun billPdf(shop: ShopQueries, ctx: Context, e: Entry): File</ID>
+    <ID>CyclomaticComplexMethod:Pdf.kt$private fun billPdfInEnglish(shop: ShopQueries, ctx: Context, e: Entry): File</ID>
     <ID>CyclomaticComplexMethod:Pdf.kt$fun billTitle(shop: ShopQueries, e: Entry): String</ID>
     <ID>CyclomaticComplexMethod:Photos.kt$Photos$fun save(ctx: Context, itemId: String, uri: Uri): Boolean</ID>
     <ID>CyclomaticComplexMethod:Reports.kt$fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: String): Report</ID>
@@ -54,7 +54,7 @@
     <ID>CyclomaticComplexMethod:StatementReader.kt$StatementReader.Xls$private fun workbookStream(b: ByteArray): ByteArray</ID>
     <ID>CyclomaticComplexMethod:StatementReader.kt$StatementReader.Xlsx$private fun sheet(b: ByteArray, shared: List&lt;String&gt;): List&lt;List&lt;String&gt;&gt;</ID>
     <ID>CyclomaticComplexMethod:SyncMerger.kt$SyncMerger$fun applyChanges(o: JSONObject, force: Boolean = false, prepared: PreparedChanges = PreparedChanges.NONE): Int</ID>
-    <ID>CyclomaticComplexMethod:ThermalPrinter.kt$ThermalPrinter$fun receipt(shop: ShopQueries, e: Entry): ByteArray</ID>
+    <ID>CyclomaticComplexMethod:ThermalPrinter.kt$ThermalPrinter$private fun receiptInEnglish(shop: ShopQueries, e: Entry): ByteArray</ID>
     <ID>CyclomaticComplexMethod:Totals.kt$Totals$fun batches(items: List&lt;Item&gt;, entries: List&lt;Entry&gt;): Map&lt;String, List&lt;Batch&gt;&gt;</ID>
     <ID>InstanceOfCheckForException:Pdf.kt$e !is OutOfMemoryError</ID>
     <ID>InstanceOfCheckForException:Pdf.kt$e is VirtualMachineError</ID>
@@ -82,7 +82,7 @@
     <ID>LongMethod:MappingDialog.kt$@Composable internal fun MappingDialog( p: BankImport.Parsed, account: Account, onImport: (mapJson: String, lines: List&lt;BankLine&gt;) -&gt; Pair&lt;Int, Int&gt;, onDismiss: () -&gt; Unit, )</ID>
     <ID>LongMethod:PartyDetailScreen.kt$@Composable fun PartyDetailScreen(nav: NavController, id: String)</ID>
     <ID>LongMethod:PartyEditScreen.kt$@Composable fun PartyEditScreen(nav: NavController, id: String)</ID>
-    <ID>LongMethod:Pdf.kt$fun billPdf(shop: ShopQueries, ctx: Context, e: Entry): File</ID>
+    <ID>LongMethod:Pdf.kt$private fun billPdfInEnglish(shop: ShopQueries, ctx: Context, e: Entry): File</ID>
     <ID>LongMethod:Reports.kt$fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: String): Report</ID>
     <ID>LongMethod:SettingsSections.kt$internal fun LazyListScope.appSection(vm: SettingsViewModel, ctx: Context, a: SettingsActions)</ID>
     <ID>LongMethod:SettingsSections.kt$internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a: SettingsActions)</ID>

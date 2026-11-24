@@ -66,7 +66,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
 
     Scaffold(
         topBar = {
-            BackBar(i.name, { nav.back() }, subtitle = vm.shop.store(i.storeId)?.name) {
+            BackBar(i.name, { nav.back() }, subtitle = vm.shop.store(i.storeId)?.name?.let(::t)) {
                 IconButton(onClick = {
                     val rows = history.map { e ->
                         val q = e.lines.filter { it.itemId == i.id }.sumOf { it.qty }
@@ -93,7 +93,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                 if (vm.access.canManageItems) {
                     IconButton(onClick = {
                         nav.navigate(Routes.itemEdit(i.id))
-                    }) { Icon(Icons.Default.Edit, "Edit") }
+                    }) { Icon(Icons.Default.Edit, t("Edit")) }
                 }
             }
         },
@@ -238,7 +238,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                         }
                         Text(
                             vm.shop.party(e.partyId)?.name ?: e.otherStoreId?.let {
-                                vm.shop.store(it)?.name
+                                vm.shop.store(it)?.name?.let(::t)
                             } ?: "-",
                             fontWeight = FontWeight.Medium,
                         )

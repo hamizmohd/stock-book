@@ -674,15 +674,16 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
 fun reportPdf(shop: ShopQueries, ctx: Context, r: Report): File {
     val p = PdfWriter()
     p.businessHeader(shop)
-    p.text(r.title, 13f, bold = true)
-    p.text(r.subtitle, 9f)
+    // Reports are for the owner: in the app's language, like on the screen.
+    p.text(t(r.title), 13f, bold = true)
+    p.text(tLine(r.subtitle), 9f)
     p.space(4f)
-    p.row(r.headers, r.weights, r.rightFrom, bold = true, shade = true)
-    r.rows.forEach { p.row(it, r.weights, r.rightFrom) }
-    if (r.rows.isEmpty()) p.text("No data for this period", 10f)
-    r.footer?.let { p.row(it, r.weights, r.rightFrom, bold = true, shade = true) }
+    p.row(r.headers.map(::t), r.weights, r.rightFrom, bold = true, shade = true)
+    r.rows.forEach { p.row(it.map(::tLine), r.weights, r.rightFrom) }
+    if (r.rows.isEmpty()) p.text(t("No data for this period"), 10f)
+    r.footer?.let { p.row(it.map(::tLine), r.weights, r.rightFrom, bold = true, shade = true) }
     p.space(8f)
-    p.text("Generated on ${System.currentTimeMillis().dateTimeStr()}", 8f)
+    p.text(t("Generated on {0}", System.currentTimeMillis().dateTimeStr()), 8f)
     return p.finish(ctx, r.title.replace(Regex("[^A-Za-z0-9]+"), "_") + "_" + fileStamp() + ".pdf")
 }
 
@@ -708,10 +709,11 @@ fun csvCell(raw: String): String {
 fun reportCsv(ctx: Context, r: Report): File {
     val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
     val f = File(dir, r.title.replace(Regex("[^A-Za-z0-9]+"), "_") + "_" + fileStamp() + ".csv")
-    val sb = StringBuilder()
-    sb.append(r.headers.joinToString(",") { csvCell(it) }).append('\n')
-    r.rows.forEach { sb.append(it.joinToString(",") { c -> csvCell(c) }).append('\n') }
-    r.footer?.let { sb.append(it.joinToString(",") { c -> csvCell(c) }).append('\n') }
+    // In the app's language; the byte-order mark makes Excel read Hindi, Tamil… text correctly.
+    val sb = StringBuilder("\uFEFF")
+    sb.append(r.headers.joinToString(",") { csvCell(t(it)) }).append('\n')
+    r.rows.forEach { sb.append(it.joinToString(",") { c -> csvCell(tLine(c)) }).append('\n') }
+    r.footer?.let { sb.append(it.joinToString(",") { c -> csvCell(tLine(c)) }).append('\n') }
     f.writeText(sb.toString())
     return f
 }
