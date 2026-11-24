@@ -53,21 +53,7 @@ fun BusinessScreen(nav: NavController) {
 
     fun edit(change: (BusinessForm) -> BusinessForm) = vm.onEvent(BusinessEvent.Edit(change))
     var pickState by remember { mutableStateOf(false) }
-    // Live preview: the real bill PDF for a sample sale with the settings as typed, made again after each change.
     var showPreview by rememberSaveable { mutableStateOf(false) }
-    var preview by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
-    var previewFailed by remember { mutableStateOf(false) }
-    val photos = Photos.version.intValue
-    LaunchedEffect(showPreview, f, photos) {
-        if (!showPreview) return@LaunchedEffect
-        kotlinx.coroutines.delay(300) // typing: wait for a pause
-        val typed = f.applyTo(ctx.container.settings.current)
-        val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            billPreview(ctx, typed, 900)
-        }
-        preview = bmp?.asImageBitmap()
-        previewFailed = bmp == null
-    }
     Scaffold(
         topBar = {
             BackBar(t("Business & Bill Settings"), { nav.back() }) {
@@ -89,32 +75,7 @@ fun BusinessScreen(nav: NavController) {
         },
     ) { pad ->
         Column(Modifier.padding(pad)) {
-            if (showPreview) {
-                // The bill as a customer gets it, above the form so changes show while typing.
-                Box(
-                    Modifier.fillMaxWidth().height(300.dp).background(Surface2).verticalScroll(rememberScrollState())
-                        .padding(12.dp),
-                    contentAlignment = Alignment.TopCenter,
-                ) {
-                    when {
-                        preview != null -> Image(
-                            preview!!,
-                            t("Bill preview"),
-                            Modifier.fillMaxWidth().background(Color.White),
-                            contentScale = ContentScale.FillWidth,
-                        )
-
-                        previewFailed -> Text(
-                            t("Preview not available"),
-                            color = TextMuted,
-                            modifier = Modifier.padding(24.dp),
-                        )
-
-                        else -> CircularProgressIndicator(Modifier.padding(24.dp), color = Brand)
-                    }
-                }
-                HorizontalDivider()
-            }
+            if (showPreview) BillPreviewPanel(f)
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -376,6 +337,47 @@ private fun BrandImage(key: String, label: String, modifier: Modifier = Modifier
             Text(t("Tap to add"), fontSize = 12.sp, color = TextMuted)
         }
     }
+}
+
+/**
+ * Live preview: the real bill PDF for a sample sale with the settings as typed (not saved yet), made again after
+ * each change (and when the logo or signature changes), shown above the form while typing.
+ */
+@Composable
+private fun BillPreviewPanel(f: BusinessForm) {
+    val ctx = LocalContext.current
+    var preview by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    val photos = Photos.version.intValue
+    LaunchedEffect(f, photos) {
+        kotlinx.coroutines.delay(300) // typing: wait for a pause
+        val typed = f.applyTo(ctx.container.settings.current)
+        val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            billPreview(ctx, typed, 900)
+        }
+        preview = bmp?.asImageBitmap()
+        failed = bmp == null
+    }
+    Box(
+        Modifier.fillMaxWidth().height(300.dp).background(Surface2).verticalScroll(rememberScrollState())
+            .padding(12.dp),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        val image = preview
+        when {
+            image != null -> Image(
+                image,
+                t("Bill preview"),
+                Modifier.fillMaxWidth().background(Color.White),
+                contentScale = ContentScale.FillWidth,
+            )
+
+            failed -> Text(t("Preview not available"), color = TextMuted, modifier = Modifier.padding(24.dp))
+
+            else -> CircularProgressIndicator(Modifier.padding(24.dp), color = Brand)
+        }
+    }
+    HorizontalDivider()
 }
 
 /** The bill's signature: draw it with a finger or stylus, or use a photo of a signature or stamp. */

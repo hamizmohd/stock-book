@@ -7,6 +7,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -44,7 +47,7 @@ data class InkPoint(val x: Float, val y: Float, val time: Long, val pressure: Fl
  * stylus pressed harder). The same drawing is used on screen and for the saved picture, so they look the same.
  */
 object SignatureInk {
-    /** Draws [strokes] in [color] with a base pen width of [width] px. */
+    /** Draws [strokes] in [color] with a base pen width of [width] px, moved by ([dx], [dy]). */
     fun draw(
         canvas: android.graphics.Canvas,
         strokes: List<List<InkPoint>>,
@@ -59,50 +62,54 @@ object SignatureInk {
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
         }
-        val dot = Paint(paint).apply { style = Paint.Style.FILL }
-        strokes.forEach { s ->
-            if (s.isEmpty()) return@forEach
-            if (s.size == 1) {
-                canvas.drawCircle(s[0].x + dx, s[0].y + dy, width * 0.6f * s[0].pressure.coerceIn(0.5f, 1.5f), dot)
-                return@forEach
-            }
-            var w = width
-            var start = s[0]
-            for (i in 1 until s.size) {
-                val p = s[i - 1]
-                val q = s[i]
-                // Speed in px per ms: fast strokes thin the line (to 60%), slow ones thicken it (to 130%).
-                val speed = hypot(q.x - p.x, q.y - p.y) / (q.time - p.time).coerceAtLeast(1)
-                val target = width * (1.3f - speed * 0.25f).coerceIn(0.6f, 1.3f) * q.pressure.coerceIn(0.5f, 1.5f)
-                w += (target - w) * 0.35f // eases the width, so it never jumps
-                val midX = (p.x + q.x) / 2
-                val midY = (p.y + q.y) / 2
-                val path = Path().apply {
-                    moveTo(start.x + dx, start.y + dy)
-                    if (i == 1) {
-                        lineTo(midX + dx, midY + dy)
-                    } else {
-                        quadTo(p.x + dx, p.y + dy, midX + dx, midY + dy)
-                    }
-                    if (i == s.size - 1) lineTo(q.x + dx, q.y + dy)
-                }
-                paint.strokeWidth = w
-                canvas.drawPath(path, paint)
-                start = InkPoint(midX, midY, q.time)
-            }
+        strokes.filter { it.isNotEmpty() }.forEach { drawStroke(canvas, it, paint, width, dx, dy) }
+    }
+
+    private fun drawStroke(
+        canvas: android.graphics.Canvas,
+        s: List<InkPoint>,
+        paint: Paint,
+        width: Float,
+        dx: Float,
+        dy: Float,
+    ) {
+        if (s.size == 1) {
+            // A dot (a tap): a filled circle.
+            val dot = Paint(paint).apply { style = Paint.Style.FILL }
+            canvas.drawCircle(s[0].x + dx, s[0].y + dy, width * 0.6f * s[0].pressure.coerceIn(0.5f, 1.5f), dot)
+            return
         }
+        var w = width
+        var start = s[0]
+        for (i in 1 until s.size) {
+            val p = s[i - 1]
+            val q = s[i]
+            w += (targetWidth(width, p, q) - w) * 0.35f // eases the width, so it never jumps
+            val midX = (p.x + q.x) / 2
+            val midY = (p.y + q.y) / 2
+            val path = Path()
+            path.moveTo(start.x + dx, start.y + dy)
+            if (i == 1) path.lineTo(midX + dx, midY + dy) else path.quadTo(p.x + dx, p.y + dy, midX + dx, midY + dy)
+            if (i == s.size - 1) path.lineTo(q.x + dx, q.y + dy)
+            paint.strokeWidth = w
+            canvas.drawPath(path, paint)
+            start = InkPoint(midX, midY, q.time)
+        }
+    }
+
+    /** Speed in px per ms: fast strokes thin the line (to 60%), slow ones thicken it (to 130%); stylus pressure too. */
+    private fun targetWidth(width: Float, p: InkPoint, q: InkPoint): Float {
+        val speed = hypot(q.x - p.x, q.y - p.y) / (q.time - p.time).coerceAtLeast(1)
+        return width * (1.3f - speed * 0.25f).coerceIn(0.6f, 1.3f) * q.pressure.coerceIn(0.5f, 1.5f)
     }
 
     /** The box around all the ink, grown by [pad] px on every side; null when nothing was drawn. */
     fun bounds(strokes: List<List<InkPoint>>, pad: Float): FloatArray? {
         val pts = strokes.flatten()
         if (pts.isEmpty()) return null
-        return floatArrayOf(
-            pts.minOf {
-                it.x
-            } - pad,
-            pts.minOf { it.y } - pad, pts.maxOf { it.x } + pad, pts.maxOf { it.y } + pad,
-        )
+        val left = pts.minOf { it.x } - pad
+        val top = pts.minOf { it.y } - pad
+        return floatArrayOf(left, top, pts.maxOf { it.x } + pad, pts.maxOf { it.y } + pad)
     }
 
     /** The signature as a picture: only the inked part (blank space trimmed), on white like the bill's paper. */
@@ -118,6 +125,32 @@ object SignatureInk {
     }
 }
 
+/** Collects each finger or stylus stroke: [onMove] while it is drawn, [onEnd] once the finger lifts. */
+private fun Modifier.inkInput(onMove: (List<InkPoint>) -> Unit, onEnd: (List<InkPoint>) -> Unit): Modifier =
+    pointerInput(Unit) {
+        fun pointOf(c: PointerInputChange) = InkPoint(
+            c.position.x,
+            c.position.y,
+            c.uptimeMillis,
+            if (c.type == PointerType.Stylus) c.pressure * 1.4f else 1f,
+        )
+        awaitEachGesture {
+            val down = awaitFirstDown()
+            down.consume()
+            var stroke = listOf(pointOf(down))
+            onMove(stroke)
+            do {
+                val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                if (c != null && c.pressed) {
+                    stroke = stroke + pointOf(c)
+                    c.consume()
+                    onMove(stroke)
+                }
+            } while (c != null && c.pressed)
+            onEnd(stroke)
+        }
+    }
+
 /**
  * Full-screen pad for signing with a finger or a stylus. Pen thickness and ink colour can be chosen; Undo takes back
  * the last stroke. Save hands back the trimmed picture.
@@ -132,86 +165,73 @@ fun SignaturePadDialog(onDismiss: () -> Unit, onSave: (Bitmap) -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = Color.White) {
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, t("Cancel")) }
-                    Text(t("Draw your signature"), Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    IconButton(onClick = {
-                        if (strokes.isNotEmpty()) strokes.removeAt(strokes.lastIndex)
-                    }, enabled = strokes.isNotEmpty()) {
-                        Icon(Icons.AutoMirrored.Filled.Undo, t("Undo"))
-                    }
-                    TextButton(onClick = { strokes.clear() }, enabled = strokes.isNotEmpty()) { Text(t("Clear")) }
-                }
+                PadTopBar(
+                    canUndo = strokes.isNotEmpty(),
+                    onClose = onDismiss,
+                    onUndo = { strokes.removeAt(strokes.lastIndex) },
+                    onClear = { strokes.clear() },
+                )
                 Box(
                     Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.dp))
                         .border(1.dp, Color(0xFFD5D9E0), RoundedCornerShape(16.dp)).background(Color.White),
                 ) {
-                    // Where to sign: a line near the bottom, as on paper.
-                    Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(24.dp)) {
-                        HorizontalDivider(color = Color(0xFFB0B6C0))
-                        Text(
-                            t("Sign above the line"),
-                            fontSize = 12.sp,
-                            color = TextMuted,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
+                    SignLine(Modifier.align(Alignment.BottomCenter))
                     Canvas(
-                        Modifier.fillMaxSize().pointerInput(Unit) {
-                            awaitPointerEventScope {
-                                while (true) {
-                                    val down = awaitPointerEvent().changes.firstOrNull { it.pressed } ?: continue
-                                    fun pointOf(c: androidx.compose.ui.input.pointer.PointerInputChange) = InkPoint(
-                                        c.position.x,
-                                        c.position.y,
-                                        c.uptimeMillis,
-                                        if (c.type == PointerType.Stylus) (c.pressure * 1.4f) else 1f,
-                                    )
-                                    current = listOf(pointOf(down))
-                                    down.consume()
-                                    while (true) {
-                                        val ev = awaitPointerEvent()
-                                        val c = ev.changes.firstOrNull { it.id == down.id } ?: break
-                                        if (!c.pressed) break
-                                        current = current + pointOf(c)
-                                        c.consume()
-                                    }
-                                    if (current.isNotEmpty()) strokes.add(current)
-                                    current = emptyList()
-                                }
-                            }
-                        },
+                        Modifier.fillMaxSize().inkInput(onMove = { current = it }, onEnd = {
+                            strokes.add(it)
+                            current = emptyList()
+                        }),
                     ) {
-                        drawIntoCanvas { c ->
-                            SignatureInk.draw(c.nativeCanvas, strokes + listOf(current), ink.toArgb(), widthPx)
-                        }
+                        val all = strokes + listOf(current)
+                        drawIntoCanvas { c -> SignatureInk.draw(c.nativeCanvas, all, ink.toArgb(), widthPx) }
                     }
                 }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(t("Pen"), fontSize = 13.sp, color = TextMuted)
-                    listOf(2f to "Thin", 3f to "Medium", 5f to "Bold").forEach { (w, label) ->
-                        FilterChip(widthDp == w, { widthDp = w }, { Text(t(label)) })
-                    }
-                    Spacer(Modifier.weight(1f))
-                    val inks = listOf(Color(0xFF111111) to t("Black ink"), Color(0xFF123A9C) to t("Blue ink"))
-                    inks.forEach { (c, label) ->
-                        Box(
-                            Modifier.size(36.dp).clip(CircleShape).background(c)
-                                .border(if (ink == c) 3.dp else 0.dp, Brand, CircleShape)
-                                .semantics { contentDescription = label }
-                                .clickable { ink = c },
-                        )
-                    }
-                }
+                PenOptions(widthDp, { widthDp = it }, ink, { ink = it })
                 Button(
                     onClick = { SignatureInk.toBitmap(strokes, ink.toArgb(), widthPx)?.let(onSave) },
                     enabled = strokes.isNotEmpty(),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 ) { Text(t("Save signature")) }
             }
+        }
+    }
+}
+
+@Composable
+private fun PadTopBar(canUndo: Boolean, onClose: () -> Unit, onUndo: () -> Unit, onClear: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onClose) { Icon(Icons.Default.Close, t("Cancel")) }
+        Text(t("Draw your signature"), Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        IconButton(onClick = onUndo, enabled = canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, t("Undo")) }
+        TextButton(onClick = onClear, enabled = canUndo) { Text(t("Clear")) }
+    }
+}
+
+/** Where to sign: a line near the bottom of the pad, as on paper. */
+@Composable
+private fun SignLine(modifier: Modifier) {
+    Column(modifier.fillMaxWidth().padding(24.dp)) {
+        HorizontalDivider(color = Color(0xFFB0B6C0))
+        Text(t("Sign above the line"), fontSize = 12.sp, color = TextMuted, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+/** Pen thickness (thin, medium, bold) and ink colour (black, blue). */
+@Composable
+private fun PenOptions(widthDp: Float, onWidth: (Float) -> Unit, ink: Color, onInk: (Color) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(t("Pen"), fontSize = 13.sp, color = TextMuted)
+        listOf(2f to t("Thin"), 3f to t("Medium"), 5f to t("Bold")).forEach { (w, label) ->
+            FilterChip(widthDp == w, { onWidth(w) }, { Text(label) })
+        }
+        Spacer(Modifier.weight(1f))
+        listOf(Color(0xFF111111) to t("Black ink"), Color(0xFF123A9C) to t("Blue ink")).forEach { (c, label) ->
+            Box(
+                Modifier.size(36.dp).clip(CircleShape).background(c)
+                    .border(if (ink == c) 3.dp else 0.dp, Brand, CircleShape)
+                    .semantics { contentDescription = label }
+                    .clickable { onInk(c) },
+            )
         }
     }
 }
