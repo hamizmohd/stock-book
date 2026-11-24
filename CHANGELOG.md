@@ -4,6 +4,31 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## Unreleased
 
+### Fixed (24 Nov, from the "road to 10" review)
+- Sync: someone on the shop Wi-Fi could make the main phone hold up to 200 MB (400 MB unpacked) before proving the
+  pairing code, and crash it. Before the code is proved only 16 KB messages are read and the handshake must finish
+  in 10 s; at most 2 phones are served at once. Wrong-code lockouts now count per Wi-Fi address, so one stranger
+  can't block sync for the whole shop.
+- Saving: writes are forced onto the disk, and a new snapshot replaces the old one with an atomic move. Before, a
+  failed rename deleted the old file first, leaving a moment with no data file. The previous snapshot is kept as
+  `stockbook.json.bak` and opened (with the journal) if the current one is damaged; the owner is told. One damaged
+  record no longer stops the whole shop from opening: it is skipped and a copy kept. Saves still being written
+  finish when the app goes to the background.
+- Text cut off on small phones with large text: "Save & View Bill", the Items heading on a bill, and Payment In in
+  Tamil on the New Entry sheet.
+- Crash reports leave out the errors' messages (which could hold an item, a party or an amount); a freeze ("app
+  not responding") is now offered as a report too on Android 11 and later. Nothing is sent unless the owner chooses.
+- A photo committed by accident is removed.
+
+### Changed (code and tests, 24 Nov)
+- Sync is owned by the app container (`SyncService`); the slow parts of a merge run off the main thread.
+  `ArchitectureTest` fails when a new global object holds changing state.
+- Short calls are kept on one line again (three ktlint wrapping rules turned off); detekt checks complexity and
+  long functions in CI, with a baseline of what was already there.
+- `TranslationsTest`: every new phrase must be translated into all seven languages (older gaps are listed and can
+  only shrink). `TextFitTest`: no text cut off on the main screens in four languages at 360 dp and 130% text.
+  `OldFormatsTest` also saves version 3.0's files in today's format and reopens them with the same numbers.
+
 ### Changed (settings search, smooth on cheap phones, 23 Nov)
 - Settings: a search box at the top shows only the matching rows.
 - Home: the period figures are one card (sales, purchase, profit; entries and stock in / out behind "More details")

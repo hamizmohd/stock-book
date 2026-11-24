@@ -31,9 +31,13 @@ All numbers are big-endian. `P` is the pairing code.
 - **Proof of the pairing code:** HMAC-SHA256(auth key, role ‖ PBKDF2-HMAC-SHA256(P, salt, 10,000 rounds)), where
   role is "client" or "server" and salt is the first 16 bytes of SHA-256(T). The code itself is never sent, and no
   shop data is sent before both proofs have been checked.
-- **Limits:** a sealed frame is at most 200 MB and at most 400 MB after unpacking.
-- **Wrong codes:** the main phone waits 1 s before answering a wrong code and refuses everyone for 10 minutes
-  after 5 in a row.
+- **Limits:** until the other phone has proved the pairing code, a sealed frame is at most 16 KB (64 KB unpacked)
+  and the handshake must finish within 10 s; after that a frame is at most 48 MB (160 MB unpacked) with 60 s per
+  read. The main phone serves at most 2 phones at once and closes extra connections straight away.
+- **Wrong codes:** the main phone waits 1 s before answering a wrong code and, after 5 in a row from one Wi-Fi
+  address, refuses that address for 10 minutes. Other phones keep syncing.
+- **Main thread:** reading the other phone's records and writing ours as JSON run on the network thread
+  (`SyncService`, made by the app container); the main thread only decides which edit wins and swaps the lists.
 
 ## Changes
 

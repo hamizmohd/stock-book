@@ -11,7 +11,12 @@ All data is in the app's private files folder. Nothing is stored anywhere else u
 
 Loading reads the snapshot, then replays the journal. Saving appends only what changed to the journal, on a
 background thread, so a save costs the same with 100 or 100,000 bills. After 4,000 journal lines the snapshot is
-rewritten (to a `.tmp` file, then renamed) and the journal is emptied.
+rewritten and the journal is emptied. Every write is forced onto the disk (fsync) before the next one: the new
+snapshot goes to a `.tmp` file, the old one is moved to `stockbook.json.bak`, and the new one is moved in (atomic
+moves). If the power goes off between the two moves, loading opens the `.bak` file with the journal, which still
+belongs to it. If the snapshot can't be read, the `.bak` file is opened with the journal and the owner is told
+that recent bills may be missing. A damaged record line is skipped (and copied to `stockbook.json.skipped-<time>`)
+instead of the whole shop failing to open.
 
 ## Tables
 
