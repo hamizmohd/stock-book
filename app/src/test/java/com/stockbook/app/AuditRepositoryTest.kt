@@ -18,7 +18,7 @@ class AuditRepositoryTest {
         policy = { AccessPolicy(role) },
         refuse = { ok, _ -> if (ok) null else SaveResult.Denied("role") },
         userName = { "Asha" },
-        nextNumber = { t -> (state.entries.filter { it.type.prefix == t.prefix }.maxOfOrNull { it.number } ?: 0) + 1 },
+        nextNumber = { key -> (state.entries.filter { it.seriesKey == key }.maxOfOrNull { it.number } ?: 0) + 1 },
         save = { saves++ },
     )
 

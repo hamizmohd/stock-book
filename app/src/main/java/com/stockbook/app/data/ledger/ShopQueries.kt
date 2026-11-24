@@ -244,6 +244,22 @@ class ShopQueries(
 
     fun partyBalance(p: Party): Double = partyBalances()[p.id] ?: p.openingBalance.rupees()
 
+    /** What [p] owed just before [bill] (shown on the bill with the total due after it). */
+    fun balanceBefore(p: Party, bill: Entry): Double = Totals.balanceBefore(p, bill, partyEntries(p.id))
+
+    /**
+     * For a sale or purchase bill with a party, when the setting is on and there was something owed before:
+     * (previous balance, total due after this bill), as the bill's reader sees it (what the customer owes for a
+     * sale, what the shop owes for a purchase; below zero is an advance). Null otherwise.
+     */
+    fun billBalance(e: Entry): Pair<Double, Double>? {
+        if (!settings.showBalanceOnBill || (e.type != EntryType.SALE && e.type != EntryType.PURCHASE)) return null
+        val p = party(e.partyId) ?: return null
+        val before = balanceBefore(p, e) * e.type.partySign
+        if (kotlin.math.abs(before) < 0.005) return null
+        return before to before + e.due.rupees()
+    }
+
     // Added up in whole paise; see Totals.partyBalances.
     private val partyMemo = Memo { Totals.partyBalances(state.parties, state.entries) }
 

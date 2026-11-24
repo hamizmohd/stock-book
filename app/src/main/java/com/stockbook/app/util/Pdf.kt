@@ -466,6 +466,10 @@ fun billPdf(shop: ShopQueries, ctx: Context, e: Entry): File {
                 money(e.paid.rupees()),
             )
             p.pair("Balance Due", money(e.due.rupees()), 10f, bold = true)
+            shop.billBalance(e)?.let { (before, total) ->
+                p.pair("Previous Balance", dueText(before, english = true))
+                p.pair("Total Due", dueText(total, english = true), 11f, bold = true)
+            }
         }
     }
     if (e.remark.isNotBlank()) {
@@ -513,6 +517,13 @@ private fun words(n: Long): String = when {
     n < 100000 -> (words(n / 1000) + " Thousand " + words(n % 1000)).trim()
     n < 10000000 -> (words(n / 100000) + " Lakh " + words(n % 100000)).trim()
     else -> (words(n / 10000000) + " Crore " + words(n % 10000000)).trim()
+}
+
+/** An amount owed on a bill; below zero it is money paid in advance ("Advance ₹200.00"). */
+fun dueText(v: Double, english: Boolean = false): String = when {
+    v > -0.005 -> money(v)
+    english -> "Advance " + money(-v)
+    else -> t("Advance {0}", money(-v))
 }
 
 /** Indian-style amount in words, e.g. "Rupees One Lakh Twenty Thousand and Fifty Paise Only". */

@@ -20,7 +20,7 @@ class ProductionAndOutstandingTest {
     ) -> SaveResult.Denied? = { ok, _ -> if (ok) null else SaveResult.Denied("role") }
     private val policy = { AccessPolicy(Role.OWNER) }
     private lateinit var entries: EntryRepository
-    private val audit = AuditRepository(state, policy, refuse, { "Owner" }, { entries.nextNumber(it) }, {})
+    private val audit = AuditRepository(state, policy, refuse, { "Owner" }, { entries.nextIn(it) }, {})
     private val items = ItemRepository(state, policy, refuse, { File("none") }, {}, {})
 
     init {

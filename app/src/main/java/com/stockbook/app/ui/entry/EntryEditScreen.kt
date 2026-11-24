@@ -266,7 +266,8 @@ fun EntryEditScreen(
         else -> 0L
     }
     val draft0 = Entry(
-        id = editing?.id ?: newEntryId, type = type, number = editing?.number ?: 0, storeId = storeId, partyId = party,
+        id = editing?.id ?: newEntryId, type = type, number = editing?.number ?: 0, series = editing?.series ?: "",
+        storeId = storeId, partyId = party,
         date = date, lines = if (type.noItems) emptyList() else built.filter { it.qty > 0 },
         discount =
         Paise.of(num(discount) + pointsUsed * pv),
@@ -373,7 +374,7 @@ fun EntryEditScreen(
                 ),
                 { if (changed && !saving) confirmLeave = true else nav.back() },
                 subtitle =
-                (editing?.numberStr ?: (type.prefix + vm.nextNumber(type))) + "  •  " +
+                (editing?.numberStr ?: vm.nextNumberStr(type, date)) + "  •  " +
                     (vm.shop.store(storeId)?.name ?: ""),
             )
         },

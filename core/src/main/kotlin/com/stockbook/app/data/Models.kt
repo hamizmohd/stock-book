@@ -459,8 +459,13 @@ data class Entry(
     /** E-way bill: vehicle number and distance in km. */
     val vehicleNo: String = "",
     val distanceKm: Int = 0,
+    /** The text in front of the number when the bill was made in the owner's own series ([BillNumbers]); "" = S-, P-… */
+    val series: String = "",
 ) {
-    val numberStr: String get() = type.prefix + number
+    /** Bills sharing this count together: the series, or the kind of bill's own prefix. */
+    val seriesKey: String get() = series.ifEmpty { type.prefix }
+
+    val numberStr: String get() = seriesKey + number
 
     // Worked out once per bill (a bill is never changed in place; an edit makes a new one).
     val subtotal: Paise = lines.sumOfPaise { it.amount }
@@ -500,6 +505,7 @@ data class Entry(
             if (pointsUsed != 0.0) put("pointsUsed", pointsUsed)
             if (vehicleNo.isNotEmpty()) put("vehicleNo", vehicleNo)
             if (distanceKm != 0) put("distanceKm", distanceKm)
+            if (series.isNotEmpty()) put("series", series)
         }
 
     companion object {
@@ -539,6 +545,7 @@ data class Entry(
                 pointsUsed = o.optDouble("pointsUsed", 0.0),
                 vehicleNo = o.optString("vehicleNo"),
                 distanceKm = o.optInt("distanceKm", 0),
+                series = o.optString("series"),
             )
         }
     }
@@ -602,6 +609,12 @@ data class Settings(
     val pinLockUntil: Long = 0,
     /** The owner closed the "Get started" checklist. */
     val hideGettingStarted: Boolean = false,
+    /** Sale bills' own prefix (e.g. "GM/"); blank = S-. See [BillNumbers]. */
+    val salePrefix: String = "",
+    /** Every kind of bill starts again at 1 each financial year (1 April), with the year in the number. */
+    val yearlyNumbers: Boolean = false,
+    /** Bills for a party show what they owed before the bill and in total after it. */
+    val showBalanceOnBill: Boolean = true,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("state", state).put("city", city).put("pincode", pincode).put("language", language).put(
@@ -626,6 +639,12 @@ data class Settings(
             deviceId,
         ).put("syncPeer", syncPeer).put("syncCode", syncCode).put("lastSync", lastSync).put("peerClock", peerClock)
         .put("pinFails", pinFails).put("pinLockUntil", pinLockUntil).put("hideGettingStarted", hideGettingStarted)
+        .apply {
+            // Written only when changed, so files from before these settings stay exactly as they were.
+            if (salePrefix.isNotEmpty()) put("salePrefix", salePrefix)
+            if (yearlyNumbers) put("yearlyNumbers", true)
+            if (!showBalanceOnBill) put("showBalanceOnBill", false)
+        }
 
     companion object {
         fun from(o: JSONObject) = Settings(
@@ -673,6 +692,9 @@ data class Settings(
             pinFails = o.optInt("pinFails", 0),
             pinLockUntil = o.optLong("pinLockUntil", 0),
             hideGettingStarted = o.optBoolean("hideGettingStarted", false),
+            salePrefix = o.optString("salePrefix"),
+            yearlyNumbers = o.optBoolean("yearlyNumbers", false),
+            showBalanceOnBill = o.optBoolean("showBalanceOnBill", true),
         )
     }
 }

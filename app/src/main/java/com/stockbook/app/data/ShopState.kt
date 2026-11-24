@@ -39,6 +39,24 @@ class ShopState {
 
     private var writerGiven = false
 
+    companion object {
+        /** A shop made from fixed lists that nothing can change (the bill preview's sample shop; never saved). */
+        fun readOnly(
+            settings: Settings,
+            stores: List<Store>,
+            items: List<Item>,
+            parties: List<Party>,
+            entries: List<Entry>,
+        ) = ShopState().apply {
+            _stores += stores
+            _items += items
+            _parties += parties
+            _entries += entries
+            this.settings = settings
+            writerGiven = true
+        }
+    }
+
     /** The one object that may change the records. Can be asked for only once per ShopState. */
     fun writer(): Writer {
         check(!writerGiven) { "ShopState.writer() was already handed out" }

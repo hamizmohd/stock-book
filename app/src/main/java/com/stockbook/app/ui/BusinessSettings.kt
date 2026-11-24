@@ -48,13 +48,22 @@ import java.io.File
 @Composable
 fun BusinessScreen(nav: NavController) {
     val ctx = LocalContext.current
-    val vm = viewModel { BusinessViewModel(ctx.container.settings) }
+    val vm = viewModel { BusinessViewModel(ctx.container.settings, ctx.container.entries) }
     val f = vm.form
 
     fun edit(change: (BusinessForm) -> BusinessForm) = vm.onEvent(BusinessEvent.Edit(change))
     var pickState by remember { mutableStateOf(false) }
+    var showPreview by rememberSaveable { mutableStateOf(false) }
     Scaffold(
-        topBar = { BackBar(t("Business & Bill Settings"), { nav.back() }) },
+        topBar = {
+            BackBar(t("Business & Bill Settings"), { nav.back() }) {
+                TextButton(onClick = { showPreview = !showPreview }) {
+                    Icon(if (showPreview) Icons.Default.VisibilityOff else Icons.Default.Visibility, null)
+                    Spacer(Modifier.width(4.dp))
+                    Text(t(if (showPreview) "Hide preview" else "Preview"))
+                }
+            }
+        },
         bottomBar = {
             Button(onClick = {
                 vm.onEvent(BusinessEvent.Save)
@@ -65,80 +74,111 @@ fun BusinessScreen(nav: NavController) {
             }
         },
     ) { pad ->
-        Column(
-            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(t("Business Information"), fontWeight = FontWeight.SemiBold)
-            Field(f.name, { edit { c -> c.copy(name = it) } }, t("Business name"))
-            Field(f.owner, { edit { c -> c.copy(owner = it) } }, t("Owner name"))
-            Field(f.phone, { edit { c -> c.copy(phone = it) } }, t("Phone number (shown on bill)"), phone = true)
-            Field(f.email, { edit { c -> c.copy(email = it) } }, t("Email"))
-            Field(f.address, {
-                edit { c -> c.copy(address = it) }
-            }, t("Business address"), singleLine = false, minLines = 2)
-            Field(f.gstin, { edit { c -> c.copy(gstin = it) } }, t("GSTIN (optional)"))
-            PickField(t("State (for IGST / CGST+SGST)"), f.state.ifBlank { "Select state" }) { pickState = true }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Field(f.city, { edit { c -> c.copy(city = it) } }, t("City"), Modifier.weight(1f))
-                Field(f.pincode, { v ->
-                    if (v.length <= 6 && v.all(Char::isDigit)) {
-                        edit { c -> c.copy(pincode = v) }
-                    }
-                }, t("Pincode"), Modifier.weight(1f), number = true)
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(t("Payment details on bill"), fontWeight = FontWeight.SemiBold)
-            Field(f.upi, { edit { c -> c.copy(upi = it) } }, t("UPI ID"))
-            Field(f.bank, {
-                edit { c -> c.copy(bank = it) }
-            }, t("Bank details (name, account no., IFSC)"), singleLine = false, minLines = 3)
-            Field(f.footer, {
-                edit { c -> c.copy(footer = it) }
-            }, t("Bill footer / terms"), singleLine = false, minLines = 2)
-
-            Spacer(Modifier.height(6.dp))
-            Text(t("Bill design"), fontWeight = FontWeight.SemiBold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("classic" to "Classic", "modern" to "Modern", "simple" to "Simple").forEach { (k, l) ->
-                    FilterChip(f.theme == k, { edit { c -> c.copy(theme = k) } }, { Text(t(l)) })
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BrandImage(LOGO, t("Logo"), Modifier.weight(1f))
-                BrandImage(SIGNATURE, t("Signature / stamp"), Modifier.weight(1f))
-            }
-            CheckRow(f.roundOff, {
-                edit { c -> c.copy(roundOff = it) }
-            }, t("Round off bill totals"), t("Grand total to the nearest rupee, shown as Round Off on the bill"))
-
-            Spacer(Modifier.height(6.dp))
-            Text(t("GST scheme"), fontWeight = FontWeight.SemiBold)
-            CheckRow(
-                f.composition,
-                { edit { c -> c.copy(composition = it) } },
-                t("Composition scheme"),
-                t("No GST on sales bills (Bill of Supply). Pay a flat rate on turnover every quarter (CMP-08)."),
-            )
-            if (f.composition) {
-                Field(f.compRate, {
-                    edit { c -> c.copy(compRate = it) }
-                }, t("Composition rate % (traders 1%, restaurants 5%)"), number = true)
-            }
-
-            Spacer(Modifier.height(6.dp))
-            Text(t("Loyalty points"), fontWeight = FontWeight.SemiBold)
-            CheckRow(f.loyalty, {
-                edit { c -> c.copy(loyalty = it) }
-            }, t("Give loyalty points to customers"), t("Customers earn points on sales and use them as a discount"))
-            if (f.loyalty) {
+        Column(Modifier.padding(pad)) {
+            if (showPreview) BillPreviewPanel(f)
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(t("Business Information"), fontWeight = FontWeight.SemiBold)
+                Field(f.name, { edit { c -> c.copy(name = it) } }, t("Business name"))
+                Field(f.owner, { edit { c -> c.copy(owner = it) } }, t("Owner name"))
+                Field(f.phone, { edit { c -> c.copy(phone = it) } }, t("Phone number (shown on bill)"), phone = true)
+                Field(f.email, { edit { c -> c.copy(email = it) } }, t("Email"))
+                Field(f.address, {
+                    edit { c -> c.copy(address = it) }
+                }, t("Business address"), singleLine = false, minLines = 2)
+                Field(f.gstin, { edit { c -> c.copy(gstin = it) } }, t("GSTIN (optional)"))
+                PickField(t("State (for IGST / CGST+SGST)"), f.state.ifBlank { "Select state" }) { pickState = true }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Field(f.per100, {
-                        edit { c -> c.copy(per100 = it) }
-                    }, t("Points per ₹100"), Modifier.weight(1f), number = true)
-                    Field(f.pointValue, {
-                        edit { c -> c.copy(pointValue = it) }
-                    }, t("₹ value of 1 point"), Modifier.weight(1f), number = true)
+                    Field(f.city, { edit { c -> c.copy(city = it) } }, t("City"), Modifier.weight(1f))
+                    Field(f.pincode, { v ->
+                        if (v.length <= 6 && v.all(Char::isDigit)) {
+                            edit { c -> c.copy(pincode = v) }
+                        }
+                    }, t("Pincode"), Modifier.weight(1f), number = true)
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(t("Payment details on bill"), fontWeight = FontWeight.SemiBold)
+                Field(f.upi, { edit { c -> c.copy(upi = it) } }, t("UPI ID"))
+                Field(f.bank, {
+                    edit { c -> c.copy(bank = it) }
+                }, t("Bank details (name, account no., IFSC)"), singleLine = false, minLines = 3)
+                Field(f.footer, {
+                    edit { c -> c.copy(footer = it) }
+                }, t("Bill footer / terms"), singleLine = false, minLines = 2)
+
+                Spacer(Modifier.height(6.dp))
+                Text(t("Bill design"), fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("classic" to "Classic", "modern" to "Modern", "simple" to "Simple").forEach { (k, l) ->
+                        FilterChip(f.theme == k, { edit { c -> c.copy(theme = k) } }, { Text(t(l)) })
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    BrandImage(LOGO, t("Logo"), Modifier.weight(1f))
+                    SignatureBox(Modifier.weight(1f))
+                }
+                CheckRow(f.roundOff, {
+                    edit { c -> c.copy(roundOff = it) }
+                }, t("Round off bill totals"), t("Grand total to the nearest rupee, shown as Round Off on the bill"))
+                CheckRow(
+                    f.showBalance,
+                    { edit { c -> c.copy(showBalance = it) } },
+                    t("Show old balance on bills"),
+                    t("Bills for a party show what they owed before and the total due after the bill"),
+                )
+
+                Spacer(Modifier.height(6.dp))
+                Text(t("Bill numbers"), fontWeight = FontWeight.SemiBold)
+                Field(
+                    f.salePrefix,
+                    { edit { c -> c.copy(salePrefix = BillNumbers.cleanPrefix(it)) } },
+                    t("Sale bill prefix (optional, e.g. GM/)"),
+                )
+                CheckRow(
+                    f.yearlyNumbers,
+                    { edit { c -> c.copy(yearlyNumbers = it) } },
+                    t("Start again every financial year"),
+                    t("Numbers restart at 1 on 1 April, with the year in the number"),
+                )
+                Text(
+                    t("Next sale bill: {0}", vm.nextSaleNumber) + " · " + t("Bills already made keep their numbers."),
+                    fontSize = 13.sp,
+                    color = TextMuted,
+                )
+
+                Spacer(Modifier.height(6.dp))
+                Text(t("GST scheme"), fontWeight = FontWeight.SemiBold)
+                CheckRow(
+                    f.composition,
+                    { edit { c -> c.copy(composition = it) } },
+                    t("Composition scheme"),
+                    t("No GST on sales bills (Bill of Supply). Pay a flat rate on turnover every quarter (CMP-08)."),
+                )
+                if (f.composition) {
+                    Field(f.compRate, {
+                        edit { c -> c.copy(compRate = it) }
+                    }, t("Composition rate % (traders 1%, restaurants 5%)"), number = true)
+                }
+
+                Spacer(Modifier.height(6.dp))
+                Text(t("Loyalty points"), fontWeight = FontWeight.SemiBold)
+                CheckRow(
+                    f.loyalty,
+                    { edit { c -> c.copy(loyalty = it) } },
+                    t("Give loyalty points to customers"),
+                    t("Customers earn points on sales and use them as a discount"),
+                )
+                if (f.loyalty) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Field(f.per100, {
+                            edit { c -> c.copy(per100 = it) }
+                        }, t("Points per ₹100"), Modifier.weight(1f), number = true)
+                        Field(f.pointValue, {
+                            edit { c -> c.copy(pointValue = it) }
+                        }, t("₹ value of 1 point"), Modifier.weight(1f), number = true)
+                    }
                 }
             }
         }
@@ -295,6 +335,100 @@ private fun BrandImage(key: String, label: String, modifier: Modifier = Modifier
             )
         } else {
             Text(t("Tap to add"), fontSize = 12.sp, color = TextMuted)
+        }
+    }
+}
+
+/**
+ * Live preview: the real bill PDF for a sample sale with the settings as typed (not saved yet), made again after
+ * each change (and when the logo or signature changes), shown above the form while typing.
+ */
+@Composable
+private fun BillPreviewPanel(f: BusinessForm) {
+    val ctx = LocalContext.current
+    var preview by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    val photos = Photos.version.intValue
+    LaunchedEffect(f, photos) {
+        kotlinx.coroutines.delay(300) // typing: wait for a pause
+        val typed = f.applyTo(ctx.container.settings.current)
+        val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            billPreview(ctx, typed, 900)
+        }
+        preview = bmp?.asImageBitmap()
+        failed = bmp == null
+    }
+    Box(
+        Modifier.fillMaxWidth().height(300.dp).background(Surface2).verticalScroll(rememberScrollState())
+            .padding(12.dp),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        val image = preview
+        when {
+            image != null -> Image(
+                image,
+                t("Bill preview"),
+                Modifier.fillMaxWidth().background(Color.White),
+                contentScale = ContentScale.FillWidth,
+            )
+
+            failed -> Text(t("Preview not available"), color = TextMuted, modifier = Modifier.padding(24.dp))
+
+            else -> CircularProgressIndicator(Modifier.padding(24.dp), color = Brand)
+        }
+    }
+    HorizontalDivider()
+}
+
+/** The bill's signature: draw it with a finger or stylus, or use a photo of a signature or stamp. */
+@Composable
+private fun SignatureBox(modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    val v = Photos.version.intValue
+    val bmp = remember(v) { Photos.load(SIGNATURE, 300)?.asImageBitmap() }
+    var drawing by remember { mutableStateOf(false) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null && !Photos.save(ctx, SIGNATURE, uri)) toast(ctx, t("Couldn't read this picture"))
+    }
+    Column(
+        modifier.background(CardGray, RoundedCornerShape(12.dp)).padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.height(64.dp).fillMaxWidth().clickable { drawing = true }, contentAlignment = Alignment.Center) {
+            if (bmp != null) {
+                Image(bmp, t("Signature / stamp"), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            } else {
+                Icon(Icons.Default.Draw, null, tint = TextMuted)
+            }
+        }
+        Text(t("Signature / stamp"), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                t("Draw"), fontSize = 12.sp, color = Brand,
+                modifier = Modifier.clickable {
+                    drawing = true
+                }.padding(4.dp),
+            )
+            Text(
+                t("Photo"), fontSize = 12.sp, color = Brand,
+                modifier = Modifier.clickable {
+                    pick.launch("image/*")
+                }.padding(4.dp),
+            )
+            if (bmp != null) {
+                Text(
+                    t("Remove"), fontSize = 12.sp, color = OutRed,
+                    modifier = Modifier.clickable {
+                        Photos.delete(SIGNATURE)
+                    }.padding(4.dp),
+                )
+            }
+        }
+    }
+    if (drawing) {
+        SignaturePadDialog(onDismiss = { drawing = false }) { picture ->
+            if (!Photos.save(SIGNATURE, picture)) toast(ctx, t("Couldn't save the signature"))
+            drawing = false
         }
     }
 }

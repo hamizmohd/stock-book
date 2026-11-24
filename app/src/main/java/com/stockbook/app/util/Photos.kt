@@ -65,6 +65,21 @@ object Photos {
         true
     }.getOrDefault(false)
 
+    /** Saves a picture made in the app (a drawn signature) under [key], on white like the rest. */
+    fun save(key: String, bmp: Bitmap): Boolean = runCatching {
+        val out = createBitmap(bmp.width, bmp.height).also {
+            android.graphics.Canvas(it).apply {
+                drawColor(android.graphics.Color.WHITE)
+                drawBitmap(bmp, 0f, 0f, null)
+            }
+        }
+        folder().mkdirs()
+        // Sharp edges on thin lines need a high JPEG quality.
+        file(key).outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 97, it) }
+        version.intValue++
+        true
+    }.getOrDefault(false)
+
     /** Loads a small version for lists (null if the item has no photo). */
     fun load(itemId: String, maxPx: Int): Bitmap? {
         val f = file(itemId)

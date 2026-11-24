@@ -26,7 +26,7 @@ class EntryRepositoryTest {
         audit =
             AuditRepository(state, {
                 AccessPolicy(role, user)
-            }, refuse, { "Asha" }, { repo.nextNumber(it) }, { saves++ })
+            }, refuse, { "Asha" }, { repo.nextIn(it) }, { saves++ })
         repo = EntryRepository(
             state,
             policy = { AccessPolicy(role, user) },
