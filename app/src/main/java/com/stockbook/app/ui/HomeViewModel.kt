@@ -16,6 +16,7 @@ import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.data.rules.AccessPolicy
 import com.stockbook.app.util.Period
+import com.stockbook.app.util.t
 
 /** Today's figures on the home screen's ledger card. */
 data class TodayFigures(
@@ -48,7 +49,7 @@ class HomeViewModel(
     val canCreateAny: Boolean get() = policy().role != Role.VIEWER
 
     val businessName: String get() = shop.settings.businessName
-    val storeName: String get() = shop.currentStore.name
+    val storeName: String get() = t(shop.currentStore.name)
     val multiStore: Boolean get() = shop.stores.size > 1
     val hideGettingStarted: Boolean get() = shop.settings.hideGettingStarted
 

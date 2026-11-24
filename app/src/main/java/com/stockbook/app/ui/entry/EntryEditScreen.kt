@@ -375,7 +375,7 @@ fun EntryEditScreen(
                 { if (changed && !saving) confirmLeave = true else nav.back() },
                 subtitle =
                 (editing?.numberStr ?: vm.nextNumberStr(type, date)) + "  •  " +
-                    (vm.shop.store(storeId)?.name ?: ""),
+                    (vm.shop.store(storeId)?.name?.let(::t) ?: ""),
             )
         },
         bottomBar = {
@@ -437,7 +437,7 @@ fun EntryEditScreen(
                             ) { pickParty = true }
                         }
                         if (type == EntryType.TRANSFER_OUT) {
-                            PickField(t("To store *"), vm.shop.store(toStore)?.name ?: t("Select")) {
+                            PickField(t("To store *"), vm.shop.store(toStore)?.name?.let(::t) ?: t("Select")) {
                                 pickStore = true
                             }
                         }
@@ -474,7 +474,7 @@ fun EntryEditScreen(
                                 cats.forEach { c ->
                                     FilterChip(selected = category == c, onClick = {
                                         category = c
-                                    }, label = { Text(c) })
+                                    }, label = { Text(t(c)) })
                                 }
                             }
                             Field(category, { category = it }, t("Category (or type a new one)"))
@@ -484,9 +484,9 @@ fun EntryEditScreen(
                             paid,
                             { paid = it },
                             when (type) {
-                                EntryType.PAYMENT_IN, EntryType.INCOME -> "Amount received *"
-                                EntryType.CONTRA -> "Amount to move *"
-                                else -> "Amount paid *"
+                                EntryType.PAYMENT_IN, EntryType.INCOME -> t("Amount received *")
+                                EntryType.CONTRA -> t("Amount to move *")
+                                else -> t("Amount paid *")
                             },
                             number = true,
                             prefix = settings.currency,
@@ -499,7 +499,7 @@ fun EntryEditScreen(
                             AccountChips(toAccount) { toAccount = it }
                         } else {
                             Text(
-                                if (type.cashSign > 0) "Received in" else "Paid from",
+                                t(if (type.cashSign > 0) "Received in" else "Paid from"),
                                 fontSize = 13.sp,
                                 color = TextMuted,
                             )

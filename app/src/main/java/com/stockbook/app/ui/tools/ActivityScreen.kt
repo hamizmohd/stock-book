@@ -34,6 +34,36 @@ import com.stockbook.app.util.*
 
 private val ACTION_LABELS = mapOf("add" to "Added", "edit" to "Changed", "delete" to "Deleted", "restore" to "Restored")
 
+private val ADDED = Regex("""^(\S+) added · (.*)$""")
+private val DELETED = Regex("""^(\S+) deleted · (.*)$""")
+private val RESTORED = Regex("""^(\S+) restored from recycle bin$""")
+private val CHANGED = Regex("""^(\S+) changed: (.*)$""")
+private val CHANGE_WORDS = setOf("total", "paid", "party", "date", "details")
+
+/**
+ * The log keeps its lines in English (phones that sync may use different languages); they are shown in the app's
+ * language: "S-1 added · ₹10" → "S-1 जोड़ा · ₹10". Bill numbers, names and amounts stay as they are.
+ */
+internal fun activityText(s: String): String {
+    val added = ADDED.find(s)?.groupValues
+    val deleted = DELETED.find(s)?.groupValues
+    val restored = RESTORED.find(s)?.groupValues
+    val changed = CHANGED.find(s)?.groupValues
+    return when {
+        added != null -> t("{0} added · {1}", added[1], added[2])
+        deleted != null -> t("{0} deleted · {1}", deleted[1], deleted[2])
+        restored != null -> t("{0} restored from recycle bin", restored[1])
+        changed != null -> t("{0} changed: {1}", changed[1], changeParts(changed[2]))
+        else -> s
+    }
+}
+
+// "total ₹10 → ₹12, Rice 1 → 2": the words the log uses are translated, item names stay.
+private fun changeParts(s: String) = s.split(", ").joinToString(", ") { part ->
+    val word = part.substringBefore(' ')
+    if (word in CHANGE_WORDS) t(word) + part.removePrefix(word) else part
+}
+
 @Composable
 fun ActivityScreen(nav: NavController) {
     val ctx = LocalContext.current
@@ -62,8 +92,8 @@ fun ActivityScreen(nav: NavController) {
                             else -> TextMuted
                         }
                         ListItem(
-                            headlineContent = { Text(a.summary, maxLines = 3) },
-                            supportingContent = { Text("${a.at.dateTimeStr()} · ${a.by}") },
+                            headlineContent = { Text(activityText(a.summary), maxLines = 3) },
+                            supportingContent = { Text("${a.at.dateTimeStr()} · ${t(a.by)}") },
                             leadingContent = { TagBadge(t(ACTION_LABELS[a.action] ?: a.action), color) },
                             modifier = Modifier.clickable(enabled = vm.billExists(a.entryId)) {
                                 nav.navigate(Routes.entryView(a.entryId))
@@ -85,7 +115,7 @@ fun ActivityScreen(nav: NavController) {
                     if (bin.isEmpty()) item { EmptyState(Icons.Default.DeleteOutline, t("Recycle bin is empty")) }
                     items(bin, key = { it.id }) { a ->
                         ListItem(
-                            headlineContent = { Text(a.summary) },
+                            headlineContent = { Text(activityText(a.summary)) },
                             supportingContent = { Text("${a.at.dateTimeStr()} · ${a.by}") },
                             trailingContent = {
                                 if (ui.canRestore) {

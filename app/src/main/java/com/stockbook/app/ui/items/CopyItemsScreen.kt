@@ -54,7 +54,7 @@ fun CopyItemsScreen(nav: NavController) {
     val list = vm.itemsIn(src)
     val existing = vm.namesHere()
     Scaffold(
-        topBar = { BackBar(t("Copy Items"), { nav.back() }, subtitle = "Into ${vm.shop.currentStore.name}") },
+        topBar = { BackBar(t("Copy Items"), { nav.back() }, subtitle = "Into ${t(vm.shop.currentStore.name)}") },
         bottomBar = {
             Button(
                 onClick = {

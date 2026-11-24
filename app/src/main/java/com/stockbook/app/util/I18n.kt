@@ -15,8 +15,25 @@ val LANGUAGES = listOf(
     "ml" to "മലയാളം (Malayalam)",
 )
 
+// Bills, receipts and labels are made in English (customers and accountants read them), whatever the screens show.
+private val englishOnly = ThreadLocal<Boolean>()
+
+/** Runs [block] with t() and dates in English: for bills, receipts and labels. */
+fun <T> inEnglish(block: () -> T): T {
+    val was = englishOnly.get()
+    englishOnly.set(true)
+    try {
+        return block()
+    } finally {
+        englishOnly.set(was)
+    }
+}
+
+/** The language text and dates are shown in right now: the app's, or "en" inside [inEnglish]. */
+fun shownLanguage(): String = if (englishOnly.get() == true) "en" else Display.settings().language
+
 /** The phrase book for the chosen language (null for English). */
-private fun book(): Map<String, String>? = when (Display.settings().language) {
+private fun book(): Map<String, String>? = when (shownLanguage()) {
     "hi" -> HINDI
     "mr" -> MARATHI
     "gu" -> GUJARATI
@@ -28,6 +45,17 @@ private fun book(): Map<String, String>? = when (Display.settings().language) {
 }
 
 fun t(en: String): String = book()?.get(en) ?: en
+
+/**
+ * A line made of parts joined by "  •  " (a report's subtitle, a row of a list): each part that is a known phrase is
+ * translated; "As of <date>" too. Names, numbers and dates stay as they are.
+ */
+fun tLine(s: String): String = s.split("  •  ").joinToString("  •  ") { part ->
+    when {
+        part.startsWith("As of ") -> t("As of {0}", part.removePrefix("As of "))
+        else -> t(part)
+    }
+}
 
 /**
  * Counted phrase: tn(n, "{0} item", "{0} items") gives "1 item" / "3 items". A language without its own singular

@@ -122,7 +122,7 @@ fun <T> PickerDialog(
                     }) {
                         Icon(Icons.Default.Add, null)
                         Spacer(Modifier.width(4.dp))
-                        Text(addLabel)
+                        Text(t(addLabel))
                     }
                 }
                 val filtered = options.filter {
@@ -155,7 +155,7 @@ fun <T> PickerDialog(
 fun MenuButton(content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) { Icon(Icons.Default.MoreVert, "More") }
+        IconButton(onClick = { open = true }) { Icon(Icons.Default.MoreVert, t("More")) }
         DropdownMenu(expanded = open, onDismissRequest = {
             open = false
         }, containerColor = Color.White, shape = RoundedCornerShape(12.dp)) {

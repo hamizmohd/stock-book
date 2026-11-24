@@ -57,12 +57,12 @@ fun EntryViewScreen(nav: NavController, id: String) {
                 if (ui.canEdit) {
                     IconButton(onClick = {
                         nav.navigate(Routes.entryEdit(id = e.id))
-                    }) { Icon(Icons.Default.Edit, "Edit") }
+                    }) { Icon(Icons.Default.Edit, t("Edit")) }
                 }
                 if (ui.canDelete) {
                     IconButton(onClick = {
                         confirmDelete = true
-                    }) { Icon(Icons.Default.Delete, "Delete") }
+                    }) { Icon(Icons.Default.Delete, t("Delete")) }
                 }
             }
         },

@@ -325,7 +325,7 @@ fun EntryRow(e: Entry, showStore: Boolean = false, onClick: () -> Unit) {
     val who = shop.party(e.partyId)?.name
         ?: (
             if (e.type == EntryType.CONTRA) {
-                "${shop.account(e.accountId)?.name ?: ""} → ${shop.account(e.toAccountId)?.name ?: ""}"
+                "${shop.account(e.accountId)?.name?.let(::t) ?: ""} → ${shop.account(e.toAccountId)?.name?.let(::t) ?: ""}"
             } else {
                 null
             }
@@ -333,7 +333,7 @@ fun EntryRow(e: Entry, showStore: Boolean = false, onClick: () -> Unit) {
         ?: e.category.ifBlank { null }
         ?: e.otherStoreId?.let {
             (if (e.type == EntryType.TRANSFER_OUT) "To " else "From ") +
-                (shop.store(it)?.name ?: "store")
+                (shop.store(it)?.name?.let(::t) ?: "store")
         }
         ?: if (e.type == EntryType.SALE) t("Cash Sale") else e.remark.ifBlank { e.type.label }
     Row(Modifier.listCard(onClick), verticalAlignment = Alignment.CenterVertically) {
@@ -353,7 +353,7 @@ fun EntryRow(e: Entry, showStore: Boolean = false, onClick: () -> Unit) {
             Text(
                 e.numberStr + " · " + e.date.dateStr() +
                     (if (!e.type.noItems) " · " + tn(e.lines.size, "{0} item", "{0} items") else "") +
-                    (if (showStore) " · ${shop.store(e.storeId)?.name ?: ""}" else ""),
+                    (if (showStore) " · ${shop.store(e.storeId)?.name?.let(::t) ?: ""}" else ""),
                 fontSize = 12.sp,
                 color = TextMuted,
                 maxLines = 1,

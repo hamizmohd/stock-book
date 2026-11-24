@@ -237,14 +237,14 @@ internal fun LazyListScope.appSection(vm: SettingsViewModel, ctx: Context, a: Se
         SettingRow(
             Icons.Default.QrCode2,
             t("UPI QR code on bills"),
-            if (s.upi.isBlank()) "Add your UPI ID in Bill Settings first" else "Customers scan to pay ${s.upi}",
+            if (s.upi.isBlank()) t("Add your UPI ID in Bill Settings first") else t("Customers scan to pay {0}", s.upi),
             { vm.update { it.copy(showQrOnBill = !it.showQrOnBill) } },
         ) {
             Switch(s.showQrOnBill, { v -> vm.update { it.copy(showQrOnBill = v) } })
         }
     }
     item {
-        SettingRow(Icons.Default.Lock, t("App Lock (PIN)"), if (s.pin.isEmpty()) "Off" else "On", a.pin)
+        SettingRow(Icons.Default.Lock, t("App Lock (PIN)"), t(if (s.pin.isEmpty()) "Off" else "On"), a.pin)
     }
     if (s.pin.isNotEmpty() && biometricAvailable(ctx)) {
         item {
@@ -275,7 +275,7 @@ internal fun LazyListScope.appSection(vm: SettingsViewModel, ctx: Context, a: Se
             Icons.Default.Print,
             t("Thermal Printer"),
             if (s.printerAddress.isBlank()) {
-                "Bluetooth 58 mm / 80 mm receipt printer"
+                t("Bluetooth 58 mm / 80 mm receipt printer")
             } else {
                 "${s.printerName} · ${if (s.printerChars >= 48) "80 mm" else "58 mm"}"
             },
@@ -295,10 +295,9 @@ internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a:
         SettingRow(
             Icons.Default.Cloud,
             t("Google Drive backup (automatic)"),
-            "Android copies Stock Book's data and photos to your Google account every day " +
-                "when phone backup is " +
-                "on (Settings → Google → Backup). " +
-                "On a new phone, sign in with the same Google account and install Stock Book to get it back.",
+            t(
+                "Android copies Stock Book's data and photos to your Google account every day when phone backup is on (Settings → Google → Backup). On a new phone, sign in with the same Google account and install Stock Book to get it back.",
+            ),
             {
                 runCatching {
                     ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS))
@@ -312,12 +311,12 @@ internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a:
             t("Automatic daily backup"),
             (
                 if (s.lastAutoBackup > 0) {
-                    "Last: ${s.lastAutoBackup.dateTimeStr()}"
+                    t("Last: {0}", s.lastAutoBackup.dateTimeStr())
                 } else {
-                    "Runs once a day when you open the app"
+                    t("Runs once a day when you open the app")
                 }
                 ) +
-                if (s.backupFolder.isNotBlank()) " · also to your folder" else "",
+                if (s.backupFolder.isNotBlank()) " · " + t("also to your folder") else "",
             { vm.update { it.copy(autoBackup = !it.autoBackup) } },
         ) {
             Switch(s.autoBackup, { v -> vm.update { it.copy(autoBackup = v) } })
@@ -328,9 +327,9 @@ internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a:
             Icons.Default.Folder,
             t("Choose backup folder"),
             if (s.backupFolder.isBlank()) {
-                "Pick e.g. Download/StockBook so backups survive uninstall"
+                t("Pick e.g. Download/StockBook so backups survive uninstall")
             } else {
-                (s.backupFolder.toUri().lastPathSegment ?: "Folder chosen")
+                (s.backupFolder.toUri().lastPathSegment ?: t("Folder chosen"))
             },
             a.chooseFolder,
         )

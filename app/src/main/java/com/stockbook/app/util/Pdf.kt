@@ -337,8 +337,10 @@ fun rate(v: Double): String {
     }
 }
 
-/** Builds the bill / voucher PDF for an entry. */
-fun billPdf(shop: ShopQueries, ctx: Context, e: Entry): File {
+/** Builds the bill / voucher PDF for an entry (in English, whatever language the screens are in). */
+fun billPdf(shop: ShopQueries, ctx: Context, e: Entry): File = inEnglish { billPdfInEnglish(shop, ctx, e) }
+
+private fun billPdfInEnglish(shop: ShopQueries, ctx: Context, e: Entry): File {
     val p = PdfWriter()
     val party = shop.party(e.partyId)
     p.businessHeader(shop)

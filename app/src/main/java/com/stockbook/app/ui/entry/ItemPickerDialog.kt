@@ -111,7 +111,7 @@ internal fun ItemPickerDialog(
                                     } else {
                                         chosen[i.id] = c - 1
                                     }
-                                }) { Icon(Icons.Default.RemoveCircleOutline, "Less") }
+                                }) { Icon(Icons.Default.RemoveCircleOutline, t("Less")) }
                                 Text(
                                     c.q(),
                                     fontWeight = FontWeight.Bold,
@@ -120,9 +120,9 @@ internal fun ItemPickerDialog(
                                 )
                                 IconButton(onClick = {
                                     chosen[i.id] = c + 1
-                                }) { Icon(Icons.Default.AddCircleOutline, "More") }
+                                }) { Icon(Icons.Default.AddCircleOutline, t("More")) }
                             } else {
-                                Icon(Icons.Default.AddCircleOutline, "Add", tint = Brand)
+                                Icon(Icons.Default.AddCircleOutline, t("Add"), tint = Brand)
                             }
                         }
                         HorizontalDivider()

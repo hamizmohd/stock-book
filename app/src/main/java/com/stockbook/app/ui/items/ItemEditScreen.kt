@@ -186,10 +186,10 @@ fun ItemEditScreen(nav: NavController, id: String) {
 
     Scaffold(
         topBar = {
-            BackBar(if (existing == null) "Add Item" else "Edit Item", { leave() }) {
+            BackBar(t(if (existing == null) "Add Item" else "Edit Item"), { leave() }) {
                 // Deleting an item also removes it from its bills: owner / admin only, like deleting a bill.
                 if (vm.canDelete) {
-                    IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, "Delete") }
+                    IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, t("Delete")) }
                 }
             }
         },
@@ -216,13 +216,13 @@ fun ItemEditScreen(nav: NavController, id: String) {
                 name = it
                 nameErr = null
             }, t("Item name *"), error = nameErr)
-            PickField(t("Category"), vm.category(categoryId)?.name ?: "None") { pickCat = true }
+            PickField(t("Category"), vm.category(categoryId)?.name ?: t("None")) { pickCat = true }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                UnitField(unit, { unit = it }, "Primary unit *", Modifier.weight(1f))
+                UnitField(unit, { unit = it }, t("Primary unit *"), Modifier.weight(1f))
                 Field(
                     opening,
                     { opening = it },
-                    "Opening stock",
+                    t("Opening stock"),
                     Modifier.weight(1f),
                     number = true,
                 )
@@ -337,7 +337,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
                             }, r?.unit ?: "", Modifier.weight(1f), number = true)
                             IconButton(onClick = {
                                 bom.removeAt(idx)
-                            }) { Icon(Icons.Default.Close, "Remove", tint = TextMuted) }
+                            }) { Icon(Icons.Default.Close, t("Remove"), tint = TextMuted) }
                         }
                     }
                     TextButton(onClick = { pickBom = true }) {
@@ -353,12 +353,12 @@ fun ItemEditScreen(nav: NavController, id: String) {
                     },
                     t("Barcode / item code"),
                     error = barErr,
-                    trailing = { IconButton(onClick = scan) { Icon(Icons.Default.QrCodeScanner, "Scan") } },
+                    trailing = { IconButton(onClick = scan) { Icon(Icons.Default.QrCodeScanner, t("Scan")) } },
                 )
             }
             TextButton(onClick = {
                 showMore = !showMore
-            }) { Text(if (showMore) "Hide HSN, GST & MRP" else "Add HSN, GST & MRP ›") }
+            }) { Text(t(if (showMore) "Hide HSN, GST & MRP" else "Add HSN, GST & MRP ›")) }
             if (showMore) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Field(hsn, { hsn = it }, t("HSN code"), Modifier.weight(1f))
@@ -373,7 +373,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
                 ) {
                     GST_RATES.forEach { r ->
                         FilterChip(selected = gst == r, onClick = { gst = r }, label = {
-                            Text(if (r == 0.0) "None" else "${r.q()}%")
+                            Text(if (r == 0.0) t("None") else "${r.q()}%")
                         })
                     }
                 }
@@ -395,11 +395,11 @@ fun ItemEditScreen(nav: NavController, id: String) {
     if (pickCat) {
         PickerDialog(
             t("Select Category"),
-            listOf(Category(id = "", name = "None")) + vm.categories,
+            listOf(Category(id = "", name = t("None"))) + vm.categories,
             { it.name },
             onDismiss = { pickCat = false },
             onAddNew = { newCat = true },
-            addLabel = "Add Category",
+            addLabel = t("Add Category"),
         ) { categoryId = it.id }
     }
     if (newCat) {

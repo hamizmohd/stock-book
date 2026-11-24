@@ -60,7 +60,7 @@ fun CashBankScreen(nav: NavController) {
             BackBar(t("Cash & Bank"), { nav.back() }) {
                 IconButton(onClick = {
                     edit = Account(name = "", type = AccountType.BANK)
-                }) { Icon(Icons.Default.AddCard, "Add bank account") }
+                }) { Icon(Icons.Default.AddCard, t("Add bank account")) }
             }
         },
         containerColor = Color.White,
@@ -176,7 +176,7 @@ fun CashBankScreen(nav: NavController) {
                         Text(
                             vm.shop.party(e.partyId)?.name ?: e.category.ifBlank { null }
                                 ?: if (e.type == EntryType.CONTRA) {
-                                    "${vm.shop.account(e.accountId)?.name} → ${vm.shop.account(e.toAccountId)?.name}"
+                                    "${vm.shop.account(e.accountId)?.name?.let(::t)} → ${vm.shop.account(e.toAccountId)?.name?.let(::t)}"
                                 } else {
                                     e.type.label
                                 },
@@ -246,7 +246,7 @@ private fun AccountCard(
             if (onEdit != null) {
                 Icon(
                     Icons.Default.Edit,
-                    "Edit",
+                    t("Edit"),
                     tint = if (selected) Color.White else TextMuted,
                     modifier = Modifier.size(18.dp).clickable(onClick = onEdit),
                 )

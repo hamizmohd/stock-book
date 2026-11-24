@@ -91,7 +91,7 @@ private fun PriceListEditor(vm: PriceListsViewModel, pl: PriceList, onClose: () 
             Scaffold(
                 topBar = {
                     BackBar(pl.name, onClose, subtitle = t("Empty = normal sale price")) {
-                        IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, "Delete") }
+                        IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, t("Delete")) }
                     }
                 },
                 bottomBar = {

@@ -88,8 +88,8 @@ fun CategoriesScreen(nav: NavController) {
                     },
                     trailingContent = {
                         Row {
-                            IconButton(onClick = { rename = c }) { Icon(Icons.Default.Edit, "Rename") }
-                            IconButton(onClick = { del = c }) { Icon(Icons.Default.Delete, "Delete") }
+                            IconButton(onClick = { rename = c }) { Icon(Icons.Default.Edit, t("Rename")) }
+                            IconButton(onClick = { del = c }) { Icon(Icons.Default.Delete, t("Delete")) }
                         }
                     },
                     modifier = Modifier.clickable { assign = c },

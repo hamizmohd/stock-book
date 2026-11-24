@@ -145,7 +145,7 @@ fun StoreSwitcher(onManage: () -> Unit) {
             Icon(Icons.Default.Store, null, Modifier.size(15.dp), tint = Brand)
             Spacer(Modifier.width(5.dp))
             Text(
-                shop.currentStore.name,
+                t(shop.currentStore.name),
                 fontSize = 13.sp,
                 color = BrandDark,
                 fontWeight = FontWeight.SemiBold,

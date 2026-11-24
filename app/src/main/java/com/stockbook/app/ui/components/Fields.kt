@@ -137,9 +137,9 @@ fun SearchBox(
         leadingIcon = { Icon(Icons.Default.Search, null, tint = TextMuted) },
         trailingIcon = {
             Row {
-                if (value.isNotEmpty()) IconButton(onClick = { onChange("") }) { Icon(Icons.Default.Close, "Clear") }
+                if (value.isNotEmpty()) IconButton(onClick = { onChange("") }) { Icon(Icons.Default.Close, t("Clear")) }
                 onScan?.let {
-                    IconButton(onClick = it) { Icon(Icons.Default.QrCodeScanner, "Scan barcode", tint = Brand) }
+                    IconButton(onClick = it) { Icon(Icons.Default.QrCodeScanner, t("Scan barcode"), tint = Brand) }
                 }
             }
         },

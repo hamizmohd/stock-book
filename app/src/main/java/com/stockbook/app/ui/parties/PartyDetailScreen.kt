@@ -65,11 +65,11 @@ fun PartyDetailScreen(nav: NavController, id: String) {
     Scaffold(
         topBar = {
             BackBar(p.name, { nav.back() }, subtitle = p.phone.ifBlank { p.type.label }) {
-                IconButton(onClick = { statement() }) { Icon(Icons.Default.PictureAsPdf, "Statement PDF") }
+                IconButton(onClick = { statement() }) { Icon(Icons.Default.PictureAsPdf, t("Statement PDF")) }
                 if (ui.canManage) {
                     IconButton(onClick = {
                         nav.navigate(Routes.partyEdit(p.id))
-                    }) { Icon(Icons.Default.Edit, "Edit") }
+                    }) { Icon(Icons.Default.Edit, t("Edit")) }
                 }
             }
         },

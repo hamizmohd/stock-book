@@ -97,11 +97,11 @@ fun LabelsScreen(nav: NavController) {
                     }
                     IconButton(onClick = {
                         vm.onEvent(LabelsEvent.SetCopies(i.id, n - 1))
-                    }) { Icon(Icons.Default.RemoveCircleOutline, "Less") }
+                    }) { Icon(Icons.Default.RemoveCircleOutline, t("Less")) }
                     Text(n.toString(), Modifier.width(32.dp), fontWeight = FontWeight.Bold)
                     IconButton(onClick = {
                         vm.onEvent(LabelsEvent.SetCopies(i.id, n + 1))
-                    }) { Icon(Icons.Default.AddCircleOutline, "More") }
+                    }) { Icon(Icons.Default.AddCircleOutline, t("More")) }
                 }
             }
         }

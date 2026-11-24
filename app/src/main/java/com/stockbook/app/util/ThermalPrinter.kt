@@ -132,7 +132,9 @@ object ThermalPrinter {
 
     private fun amt(v: Double) = String.format(Locale.US, "%.2f", v)
 
-    fun receipt(shop: ShopQueries, e: Entry): ByteArray {
+    fun receipt(shop: ShopQueries, e: Entry): ByteArray = inEnglish { receiptInEnglish(shop, e) }
+
+    private fun receiptInEnglish(shop: ShopQueries, e: Entry): ByteArray {
         val s = shop.settings
         val w = s.printerChars.coerceIn(24, 64)
         val p = Esc(w)
