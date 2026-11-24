@@ -28,7 +28,15 @@ class EncryptedShopStorage(override val dir: File, internal val dataKey: ByteArr
 
     override fun journalLineCount() = files.journalLineCount()
 
+    override fun readBackupSnapshot(): String? = files.readBackupSnapshot()?.let {
+        DataCrypto.open(dataKey, it, "snapshot")?.let { b -> String(b) }
+    }
+
     override fun keepUnreadable() = files.keepUnreadable()
+
+    // The copies stay locked: each skipped record is sealed again before it is written.
+    override fun keepSkipped(lines: List<String>) =
+        files.keepSkipped(lines.map { DataCrypto.seal(dataKey, it.toByteArray(), "journal") })
 
     override fun append(text: String, onError: (Throwable) -> Unit) = files.append(
         text.split('\n').filter { it.isNotEmpty() }.joinToString("") {
@@ -70,12 +78,7 @@ class DataKeyFile(dir: File) {
             .put("salt", b64.encodeToString(salt))
             .put("rounds", BackupCrypto.ROUNDS)
             .put("password", DataCrypto.seal(pwKey, dataKey, "data key"))
-        val tmp = File(file.parentFile, "$NAME.tmp")
-        tmp.writeText(json.toString())
-        if (!tmp.renameTo(file)) {
-            file.delete()
-            if (!tmp.renameTo(file)) error("could not write the key file")
-        }
+        DiskWrite.replace(file, json.toString())
     }
 
     /** The data key on the phone that wrote the file, or null on any other phone. */
@@ -93,7 +96,7 @@ class DataKeyFile(dir: File) {
     /** After the password opened it on a new phone: lock the data key to this phone as well, so it opens silently. */
     fun lockToThisPhone(dataKey: ByteArray, device: DeviceKey) {
         val o = JSONObject(file.readText()).put("device", Base64.getEncoder().encodeToString(device.wrap(dataKey)))
-        file.writeText(o.toString())
+        DiskWrite.replace(file, o.toString())
     }
 
     fun delete() = file.delete()

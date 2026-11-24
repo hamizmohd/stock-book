@@ -275,6 +275,12 @@ class ShopData(
     var ready by mutableStateOf(false)
         private set
 
+    /**
+     * What the owner should know about the last load: the data file was damaged and the previous copy was opened,
+     * or damaged records were skipped. Null when the data opened normally (or after the owner read it).
+     */
+    var loadNotice by mutableStateOf<String?>(null)
+
     /** Loads synchronously (tests, small data). */
     fun init(dir: File) = init(storageFor(dir) ?: error("The data is locked to another phone"))
 
@@ -296,6 +302,13 @@ class ShopData(
         null
     }
 
+    private fun loadNoticeFor(d: ShopFileReader.Loaded): String? = listOfNotNull(
+        t("The data file was damaged, so the previous copy was opened. Check recent bills: some may be missing.")
+            .takeIf { d.fromBackup },
+        t("{0} damaged records could not be opened and were left out. A copy is kept on the phone.", d.skipped)
+            .takeIf { d.skipped > 0 },
+    ).joinToString("\n\n").ifBlank { null }
+
     /** Puts data read by [read] into memory. Call on the main thread (only swaps lists, no parsing). */
     fun apply(dir: File, data: ShopFileReader.Loaded?, showNow: Boolean = true) =
         apply(storageFor(dir) ?: error("The data is locked to another phone"), data, showNow)
@@ -307,6 +320,7 @@ class ShopData(
         storage = s
         stamps.clear()
         tombs.clear()
+        loadNotice = data?.let { loadNoticeFor(it) }
         if (data != null) {
             settings = data.settings ?: Settings()
             fun <T> l(name: String) = (data.tables[name] ?: emptyList()).toList() as List<T>

@@ -75,6 +75,12 @@ class MainActivity : FragmentActivity() {
         )
         setContent { AppTheme { App() } }
     }
+
+    // Leaving the app: make sure the last bill is on the disk before Android may stop the app.
+    override fun onStop() {
+        super.onStop()
+        container.finishSaving()
+    }
 }
 
 /** Reads the shop's data from [storage] and shows it ([AppContainer.load]); any thread may call it. */
@@ -101,6 +107,7 @@ fun App() {
     CrashReportDialog()
     SaveErrorDialog()
     RefusalNotice()
+    LoadNoticeDialog()
     MakingFileNotice()
     val nav = rememberNavController()
     fun strArgs(vararg names: String) = names.map { n ->

@@ -23,8 +23,17 @@ interface ShopStorage {
 
     fun journalLineCount(): Int
 
+    /**
+     * The snapshot before the last one, when it is kept: opened instead (with the journal) if the current snapshot
+     * is damaged. Null when there is none.
+     */
+    fun readBackupSnapshot(): String? = null
+
     /** The data could not be read: keep copies aside, never overwritten, so nothing is lost. */
     fun keepUnreadable()
+
+    /** Damaged records skipped while reading: keep a copy of them aside. */
+    fun keepSkipped(lines: List<String>) {}
 
     /** Appends [text] (whole lines) to the journal in the background; [onError] if that fails. */
     fun append(text: String, onError: (Throwable) -> Unit)

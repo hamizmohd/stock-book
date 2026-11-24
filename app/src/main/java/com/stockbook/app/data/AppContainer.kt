@@ -116,6 +116,21 @@ class AppContainer(
     /** Counts failed writes, so a closed warning comes back when saving fails again. */
     val saveFailures: Int get() = data.saveFailures
 
+    /** Something the owner should know about how the data opened (a damaged file), or null. */
+    val loadNotice: String? get() = data.loadNotice
+
+    fun dismissLoadNotice() {
+        data.loadNotice = null
+    }
+
+    /**
+     * Waits for saves still being written (the app is going to the background, where Android may stop it at any
+     * time). Each one takes a few milliseconds.
+     */
+    fun finishSaving() {
+        runCatching { data.flush() }
+    }
+
     /** Writes everything again (the warning's "Try again"). */
     fun retrySave() = data.retrySave()
 

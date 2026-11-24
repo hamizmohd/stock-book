@@ -10,12 +10,18 @@ import java.util.concurrent.Executors
  * the journal on top. Parsing runs on all CPU cores; call it on a background thread.
  */
 object ShopFileReader {
-    /** Everything read from disk, already turned into app records (done off the main thread). */
+    /**
+     * Everything read from disk, already turned into app records (done off the main thread). [skipped] damaged
+     * records were left out (a copy is kept aside); [fromBackup] means the current snapshot was damaged and the
+     * previous one was opened instead, so changes saved between the two may be missing.
+     */
     class Loaded(
         val settings: Settings?,
         val tables: Map<String, Collection<Any>>,
         val stamps: Map<String, LongArray>,
         val tombs: Map<String, LongArray>,
+        val skipped: Int = 0,
+        val fromBackup: Boolean = false,
     )
 
     /** Runs [f] over [list] on all cores, keeping order. */
@@ -55,8 +61,10 @@ object ShopFileReader {
             }
         }
 
-        val text = s.readSnapshot()
-        if (text != null) {
+        var skipped = 0
+        var fromBackup = false
+
+        fun readSnapshotText(text: String) {
             val firstLine = text.substringBefore('\n')
             val v3 = runCatching { JSONObject(firstLine).optInt("version") == 3 }.getOrDefault(false)
             if (!v3) {
@@ -84,17 +92,45 @@ object ShopFileReader {
                 val head = JSONObject(lines.first())
                 settings = head.optJSONObject("settings")?.let { Settings.from(it) }
                 tombsFrom(head.optJSONObject("_tombs"))
-                val recs = parallelMap(lines.subList(1, lines.size).filter { it.isNotEmpty() }) { line ->
-                    val p = line.split('\t', limit = 4)
-                    val def = byName.getValue(p[0])
-                    val obj = def.from(JSONObject(p[3]))
-                    SnapshotRecord(p[0], def.id(obj), obj, p[1].toLong(), p[2].toLong())
+                val body = lines.subList(1, lines.size).filter { it.isNotEmpty() }
+                val parsed = parallelMap(body) { line ->
+                    runCatching {
+                        val p = line.split('\t', limit = 4)
+                        val def = byName.getValue(p[0])
+                        val obj = def.from(JSONObject(p[3]))
+                        SnapshotRecord(p[0], def.id(obj), obj, p[1].toLong(), p[2].toLong())
+                    }.getOrNull()
                 }
-                recs.forEach { r ->
+                // A damaged record line is left out and kept aside; the rest of the shop still opens.
+                val bad = body.filterIndexed { i, _ -> parsed[i] == null }
+                if (bad.isNotEmpty()) {
+                    skipped += bad.size
+                    s.keepSkipped(bad)
+                }
+                parsed.filterNotNull().forEach { r ->
                     tables.getValue(r.table)[r.id] = r.record
                     if (r.editedAt > 0) st["${r.table}/${r.id}"] = longArrayOf(r.editedAt, r.changedAt)
                 }
             }
+        }
+
+        fun clear() {
+            tables.values.forEach { it.clear() }
+            st.clear()
+            tb.clear()
+            settings = null
+            skipped = 0
+        }
+
+        try {
+            s.readSnapshot()?.let { readSnapshotText(it) }
+        } catch (e: Exception) {
+            // The snapshot is damaged (or can't be decrypted): open the previous one with the journal, and tell the
+            // owner. Without a previous snapshot the error goes up and the files are kept aside as before.
+            val previous = s.readBackupSnapshot() ?: throw e
+            clear()
+            readSnapshotText(previous)
+            fromBackup = true
         }
         s.readJournal { line ->
             val op = runCatching { JSONObject(line) }.getOrNull() ?: return@readJournal // torn last line
@@ -125,6 +161,6 @@ object ShopFileReader {
                 "settings" -> op.optJSONObject("v")?.let { settings = Settings.from(it) }
             }
         }
-        return Loaded(settings, tables.mapValues { it.value.values }, st, tb)
+        return Loaded(settings, tables.mapValues { it.value.values }, st, tb, skipped, fromBackup)
     }
 }

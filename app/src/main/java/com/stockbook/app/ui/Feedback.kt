@@ -175,6 +175,19 @@ fun RefusalNotice() {
     }
 }
 
+/** Tells the owner once when the data opened from the previous copy or with damaged records left out. */
+@Composable
+fun LoadNoticeDialog() {
+    val app = LocalContext.current.container
+    val text = app.loadNotice ?: return
+    AlertDialog(
+        onDismissRequest = { app.dismissLoadNotice() },
+        title = { Text(t("Your data was repaired")) },
+        text = { Text(text) },
+        confirmButton = { TextButton(onClick = { app.dismissLoadNotice() }) { Text(t("OK")) } },
+    )
+}
+
 /** While a PDF, Excel or backup file is being made in the background: a small note at the bottom; taps go through. */
 @Composable
 fun MakingFileNotice() {
