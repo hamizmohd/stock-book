@@ -4,6 +4,15 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## Unreleased
 
+### Added (Bill Settings, 24 Nov)
+- Draw the bill's signature with a finger or stylus: smooth pen-like ink (thinner where the hand moves fast, or
+  following a stylus's pressure), thin/medium/bold pen, black or blue ink, Undo and Clear; blank space is trimmed.
+  A photo of a signature or stamp still works.
+- Bill numbers: sale bills can have the shop's own prefix (GM/1), and every kind of bill can start again each
+  financial year (GM/25-26/1 from 1 April). Bills already made keep their numbers; Bill Settings show the next one.
+- Bills for a party show the previous balance and the total due after the bill (can be turned off).
+- Live preview in Bill Settings: the real bill PDF for a sample sale, redrawn as you type.
+
 ### Fixed (24 Nov, from the "road to 10" review)
 - Sync: someone on the shop Wi-Fi could make the main phone hold up to 200 MB (400 MB unpacked) before proving the
   pairing code, and crash it. Before the code is proved only 16 KB messages are read and the handshake must finish
