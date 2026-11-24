@@ -1,5 +1,6 @@
 package com.stockbook.app.data.repo
 
+import com.stockbook.app.data.BillNumbers
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryLine
 import com.stockbook.app.data.EntryType
@@ -42,9 +43,26 @@ class EntryRepository(
 
     val all: List<Entry> get() = state.entries
 
-    /** The next free number for this kind of bill (types that share a prefix share the numbers). */
-    fun nextNumber(type: EntryType): Int =
-        (state.entries.filter { it.type.prefix == type.prefix }.maxOfOrNull { it.number } ?: 0) + 1
+    /** The series a new bill of [type] dated [date] is numbered in, from today's settings ([BillNumbers]). */
+    fun seriesFor(type: EntryType, date: Long = System.currentTimeMillis()): String =
+        BillNumbers.series(type, date, state.settings.salePrefix, state.settings.yearlyNumbers)
+
+    /** The next free number among bills counted together under [key] ([Entry.seriesKey]). */
+    fun nextIn(key: String): Int = (state.entries.filter { it.seriesKey == key }.maxOfOrNull { it.number } ?: 0) + 1
+
+    /** The next free number for a new bill of this kind (types that share a prefix share the numbers). */
+    fun nextNumber(type: EntryType, date: Long = System.currentTimeMillis()): Int =
+        nextIn(seriesFor(type, date).ifEmpty { type.prefix })
+
+    /** The number a new bill of this kind would get, as shown, e.g. "GM/25-26/14". */
+    fun nextNumberStr(type: EntryType, date: Long = System.currentTimeMillis()): String =
+        seriesFor(type, date).ifEmpty { type.prefix } + nextNumber(type, date)
+
+    /** [e] (a new bill) in its series with the next free number. */
+    fun numbered(e: Entry): Entry {
+        val series = seriesFor(e.type, e.date)
+        return e.copy(series = series, number = nextIn(series.ifEmpty { e.type.prefix }))
+    }
 
     fun save(e: Entry): SaveResult {
         val old = state.entries.firstOrNull { it.id == e.id }
@@ -53,7 +71,7 @@ class EntryRepository(
             return it
         }
         val isNew = old == null
-        val toSave = if (e.number == 0) e.copy(number = nextNumber(e.type)) else e
+        val toSave = if (e.number == 0) numbered(e) else e
         state.entries.upsert(toSave) { it.id }
         if (isNew) {
             audit.log("add", toSave, describe.added(toSave))
@@ -78,14 +96,14 @@ class EntryRepository(
     fun renumberDuplicates(): Int {
         val entries = state.entries
         val seen = HashSet<Pair<String, Int>>()
-        if (entries.none { it.number > 0 && !seen.add(it.type.prefix to it.number) }) return 0
+        if (entries.none { it.number > 0 && !seen.add(it.seriesKey to it.number) }) return 0
         val firstMade = compareBy<Entry>({ it.createdAt }, { it.id })
-        val later = entries.filter { it.number > 0 }.groupBy { it.type.prefix to it.number }.values
+        val later = entries.filter { it.number > 0 }.groupBy { it.seriesKey to it.number }.values
             .flatMap { it.sortedWith(firstMade).drop(1) }.sortedWith(firstMade)
         val next = HashMap<String, Int>()
         later.forEach { e ->
-            val n = next[e.type.prefix] ?: nextNumber(e.type)
-            next[e.type.prefix] = n + 1
+            val n = next[e.seriesKey] ?: nextIn(e.seriesKey)
+            next[e.seriesKey] = n + 1
             val idx = entries.indexOfFirst { it.id == e.id }
             if (idx < 0) return@forEach
             val renumbered = e.copy(number = n)
@@ -119,21 +137,18 @@ class EntryRepository(
         }
         if (inLines.isEmpty()) return nothing()
         // Only the lines that could be received leave the source store, so both halves always carry the same goods.
-        val outE = out.copy(
-            type = EntryType.TRANSFER_OUT,
-            number = nextNumber(EntryType.TRANSFER_OUT),
-            lines = out.lines.filter { l -> items.any { it.id == l.itemId } },
+        val outE = numbered(
+            out.copy(type = EntryType.TRANSFER_OUT, lines = out.lines.filter { l -> items.any { it.id == l.itemId } }),
         )
         val inE = Entry(
             type = EntryType.TRANSFER_IN,
-            number = nextNumber(EntryType.TRANSFER_IN),
             storeId = toStore,
             date = out.date,
             lines = inLines,
             remark = out.remark,
             linkId = outE.id,
             otherStoreId = out.storeId,
-        )
+        ).let(::numbered)
         state.entries.add(outE.copy(linkId = inE.id))
         state.entries.add(inE)
         save()
@@ -178,21 +193,19 @@ class EntryRepository(
         val note = if (remark.isNotBlank()) " · $remark" else ""
         val outE = Entry(
             type = EntryType.STOCK_OUT,
-            number = nextNumber(EntryType.STOCK_OUT),
             storeId = item.storeId,
             date = date,
             lines = raw,
             remark = "Used to make ${qty.q()} ${item.unit} ${item.name}$note",
-        )
+        ).let(::numbered)
         val inE = Entry(
             type = EntryType.STOCK_IN,
-            number = nextNumber(EntryType.STOCK_IN),
             storeId = item.storeId,
             date = date,
             lines = listOf(EntryLine(item.id, item.name, qty, cost, 0.0, item.unit)),
             remark = "Production$note",
             linkId = outE.id,
-        )
+        ).let(::numbered)
         state.entries.add(outE.copy(linkId = inE.id))
         state.entries.add(inE)
         audit.log("add", inE, "Production: ${qty.q()} ${item.unit} ${item.name}")

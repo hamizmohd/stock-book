@@ -22,6 +22,8 @@ data class EntryUiState(
     val linked: Entry?,
     /** The party's balance after everything, or null without a party. */
     val partyBalance: Double?,
+    /** Previous balance and total due shown on the bill ([ShopQueries.billBalance]), or null. */
+    val billBalance: Pair<Double, Double>? = null,
     /** The bank statement line matched to this bill, and its account's name. */
     val bankLine: BankLine?,
     val bankAccountName: String?,
@@ -57,6 +59,7 @@ class EntryViewModel(
                 otherStoreName = e.otherStoreId?.let { shop.store(it)?.name ?: "" },
                 linked = e.linkId?.let { shop.entry(it) }?.takeIf { !e.type.isTransfer },
                 partyBalance = party?.let { shop.partyBalance(it) },
+                billBalance = shop.billBalance(e),
                 bankLine = bank,
                 bankAccountName = bank?.let { shop.account(it.accountId)?.name },
                 canEdit = !e.type.isTransfer && p.canEdit(e),

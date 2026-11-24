@@ -4,10 +4,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.stockbook.app.data.BillNumbers
+import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.SaveResult
 import com.stockbook.app.data.Settings
 import com.stockbook.app.data.Store
 import com.stockbook.app.data.ledger.ShopQueries
+import com.stockbook.app.data.repo.EntryRepository
 import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.data.repo.StoreRepository
 import com.stockbook.app.util.num
@@ -34,6 +37,9 @@ data class BusinessForm(
     val loyalty: Boolean,
     val per100: String,
     val pointValue: String,
+    val salePrefix: String = "",
+    val yearlyNumbers: Boolean = false,
+    val showBalance: Boolean = true,
 ) {
     /** The settings with this form applied: text trimmed, GSTIN in capitals, numbers checked. */
     fun applyTo(s: Settings): Settings = s.copy(
@@ -56,13 +62,16 @@ data class BusinessForm(
         loyalty = loyalty,
         pointsPer100 = num(per100).coerceAtLeast(0.0),
         pointValue = num(pointValue).coerceAtLeast(0.0),
+        salePrefix = BillNumbers.cleanPrefix(salePrefix),
+        yearlyNumbers = yearlyNumbers,
+        showBalanceOnBill = showBalance,
     )
 
     companion object {
         fun from(s: Settings) = BusinessForm(
             s.businessName, s.ownerName, s.phone, s.email, s.address, s.gstin, s.state, s.city, s.pincode, s.upi,
             s.bankDetails, s.billFooter, s.billTheme, s.roundOff, s.composition, s.compositionRate.q(), s.loyalty,
-            s.pointsPer100.q(), s.pointValue.q(),
+            s.pointsPer100.q(), s.pointValue.q(), s.salePrefix, s.yearlyNumbers, s.showBalanceOnBill,
         )
     }
 }
@@ -74,10 +83,24 @@ sealed interface BusinessEvent {
     data object Save : BusinessEvent
 }
 
-/** The business & bill settings screen: the form, and saving it. */
-class BusinessViewModel(private val settings: SettingsRepository) : ViewModel() {
+/** The business & bill settings screen: the form, and saving it. [entries] tells the next bill number. */
+class BusinessViewModel(private val settings: SettingsRepository, private val entries: EntryRepository? = null) :
+    ViewModel() {
     var form by mutableStateOf(BusinessForm.from(settings.current))
         private set
+
+    /** The number the next sale bill would get with the form as typed, e.g. "GM/26-27/1". */
+    val nextSaleNumber: String
+        get() {
+            val series = BillNumbers.series(
+                EntryType.SALE,
+                System.currentTimeMillis(),
+                BillNumbers.cleanPrefix(form.salePrefix),
+                form.yearlyNumbers,
+            )
+            val key = series.ifEmpty { EntryType.SALE.prefix }
+            return key + (entries?.nextIn(key) ?: 1)
+        }
 
     fun onEvent(e: BusinessEvent) {
         when (e) {

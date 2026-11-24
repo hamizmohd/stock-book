@@ -114,6 +114,19 @@ object Totals {
         return m.mapValues { it.value / 100.0 }
     }
 
+    /**
+     * What [p] owed (positive: owes the shop) just before [bill]: the opening balance and the party's bills dated
+     * earlier, or the same day but made earlier. [partyEntries] are the party's bills.
+     */
+    fun balanceBefore(p: Party, bill: Entry, partyEntries: List<Entry>): Double {
+        var v = p.openingBalance.v
+        partyEntries.forEach { e ->
+            val earlier = e.date < bill.date || (e.date == bill.date && e.createdAt < bill.createdAt)
+            if (e.id != bill.id && earlier) v += toPaise(e.partyDelta.rupees())
+        }
+        return v / 100.0
+    }
+
     /** Money in each cash or bank account. */
     fun accountBalances(accounts: List<Account>, entries: List<Entry>): Map<String, Double> {
         val m = HashMap<String, Long>()

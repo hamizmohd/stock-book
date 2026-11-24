@@ -284,6 +284,17 @@ fun EntryViewScreen(nav: NavController, id: String) {
                                     color = if (e.due > Paise.of(0.004)) Amber else Color.Unspecified,
                                 )
                             }
+                            ui.billBalance?.let { (before, total) ->
+                                // What was owed before this bill and in all after it, so nobody has to add it up.
+                                Row(Modifier.padding(top = 6.dp)) {
+                                    Text(t("Previous balance"), Modifier.weight(1f), color = TextMuted)
+                                    Text(dueText(before), color = TextMuted)
+                                }
+                                Row {
+                                    Text(t("Total due"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                                    Text(dueText(total), fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
                     }
                     if (e.remark.isNotBlank()) {

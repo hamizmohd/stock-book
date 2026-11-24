@@ -165,7 +165,7 @@ class ShopData(
     val settingsRepo = SettingsRepository(w) { save() }
 
     /** Bills: numbering, saving, transfers, deleting. The activity log's wording is made here (it formats money). */
-    val entriesRepo by lazy {
+    val entriesRepo: EntryRepository by lazy {
         EntryRepository(
             w,
             policy = { session.policy },
@@ -191,7 +191,7 @@ class ShopData(
             policy = { session.policy },
             refuse = ::refuse,
             userName = { session.user?.name ?: "Owner" },
-            nextNumber = ::nextNumber,
+            nextNumber = { key -> entriesRepo.nextIn(key) },
             save = ::save,
         )
     }

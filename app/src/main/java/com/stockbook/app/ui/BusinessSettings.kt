@@ -48,7 +48,7 @@ import java.io.File
 @Composable
 fun BusinessScreen(nav: NavController) {
     val ctx = LocalContext.current
-    val vm = viewModel { BusinessViewModel(ctx.container.settings) }
+    val vm = viewModel { BusinessViewModel(ctx.container.settings, ctx.container.entries) }
     val f = vm.form
 
     fun edit(change: (BusinessForm) -> BusinessForm) = vm.onEvent(BusinessEvent.Edit(change))
@@ -111,6 +111,31 @@ fun BusinessScreen(nav: NavController) {
             CheckRow(f.roundOff, {
                 edit { c -> c.copy(roundOff = it) }
             }, t("Round off bill totals"), t("Grand total to the nearest rupee, shown as Round Off on the bill"))
+            CheckRow(
+                f.showBalance,
+                { edit { c -> c.copy(showBalance = it) } },
+                t("Show old balance on bills"),
+                t("Bills for a party show what they owed before and the total due after the bill"),
+            )
+
+            Spacer(Modifier.height(6.dp))
+            Text(t("Bill numbers"), fontWeight = FontWeight.SemiBold)
+            Field(
+                f.salePrefix,
+                { edit { c -> c.copy(salePrefix = BillNumbers.cleanPrefix(it)) } },
+                t("Sale bill prefix (optional, e.g. GM/)"),
+            )
+            CheckRow(
+                f.yearlyNumbers,
+                { edit { c -> c.copy(yearlyNumbers = it) } },
+                t("Start again every financial year"),
+                t("Numbers restart at 1 on 1 April, with the year in the number"),
+            )
+            Text(
+                t("Next sale bill: {0}", vm.nextSaleNumber) + " · " + t("Bills already made keep their numbers."),
+                fontSize = 13.sp,
+                color = TextMuted,
+            )
 
             Spacer(Modifier.height(6.dp))
             Text(t("GST scheme"), fontWeight = FontWeight.SemiBold)

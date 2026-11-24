@@ -21,7 +21,7 @@ class AuditRepository(
     private val policy: () -> AccessPolicy,
     private val refuse: (allowed: Boolean, action: String) -> SaveResult.Denied?,
     private val userName: () -> String,
-    private val nextNumber: (EntryType) -> Int,
+    private val nextNumber: (seriesKey: String) -> Int,
     private val save: () -> Unit,
 ) {
     val all: List<Audit> get() = state.audits
@@ -57,12 +57,12 @@ class AuditRepository(
         if (state.stores.none { it.id == e.storeId }) return null
         val lines = e.lines.filter { l -> state.items.any { it.id == l.itemId } }
         if (!e.type.noItems && lines.isEmpty()) return null
-        val key = e.type.prefix to e.number
-        val clash = key in taken || state.entries.any { it.type.prefix == e.type.prefix && it.number == e.number }
+        val key = e.seriesKey to e.number
+        val clash = key in taken || state.entries.any { it.seriesKey == e.seriesKey && it.number == e.number }
         fun account(id: String?) = state.accounts.firstOrNull { it.id == id }
         return e.copy(
             lines = lines,
-            number = if (clash) nextNumber(e.type) else e.number,
+            number = if (clash) nextNumber(e.seriesKey) else e.number,
             // A bank account deleted since then moved its entries to Cash in Hand; a restored bill follows them.
             accountId = if (account(e.accountId) == null) CASH_ACCOUNT else e.accountId,
             toAccountId = e.toAccountId?.let { if (account(it) == null) CASH_ACCOUNT else it },
