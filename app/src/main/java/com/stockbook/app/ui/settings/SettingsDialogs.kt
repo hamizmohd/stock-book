@@ -108,10 +108,7 @@ internal fun PrinterDialog(onDismiss: () -> Unit) {
             TextButton(enabled = s.printerAddress.isNotBlank(), onClick = {
                 toast(ctx, t("Printing test…"))
                 ThermalPrinter.send(vm.shop, ctx, ThermalPrinter.test(vm.shop)) { err ->
-                    toast(
-                        ctx,
-                        err ?: "Test printed",
-                    )
+                    toast(ctx, err ?: "Test printed")
                 }
             }) { Text(t("Test print")) }
         },
@@ -291,10 +288,7 @@ internal fun PinSetupDialog(onDismiss: () -> Unit) {
                 if (hasPin && vm.shop.staff.isEmpty()) {
                     TextButton(onClick = {
                         vm.update {
-                            it.copy(
-                                pin = "",
-                                bioUnlock = false,
-                            )
+                            it.copy(pin = "", bioUnlock = false)
                         }
                         onDismiss()
                     }) { Text(t("Remove lock"), color = OutRed) }

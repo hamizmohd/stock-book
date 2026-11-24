@@ -43,10 +43,7 @@ fun PriceListsScreen(nav: NavController) {
         topBar = { BackBar(t("Price lists"), { nav.back() }) },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = { newName = true }, icon = {
-                Icon(
-                    Icons.Default.Add,
-                    null,
-                )
+                Icon(Icons.Default.Add, null)
             }, text = { Text(t("New price list")) })
         },
     ) { pad ->

@@ -270,14 +270,15 @@ fun EntryTypeSheet(mode: String, onDismiss: () -> Unit, onPick: (EntryType) -> U
                                     .background(CardGray).clickable { onPick(t) }.padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                IconChip(typeIcon(t), typeColor(t), size = 40)
-                                Spacer(Modifier.width(10.dp))
+                                IconChip(typeIcon(t), typeColor(t), size = 36)
+                                Spacer(Modifier.width(8.dp))
                                 Text(
                                     t.label,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 16.sp,
                                     color = Ink,
                                     maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }

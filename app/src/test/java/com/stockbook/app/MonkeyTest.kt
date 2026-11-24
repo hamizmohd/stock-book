@@ -99,9 +99,7 @@ abstract class MonkeyTestBase {
     private val odd =
         listOf(
             "", "0", "-5", "1e9", "abc", "12,34.5", "99999999999", "0.0001", "  7 ", "९९", "😀", "'\"<>&",
-            "x".repeat(
-                300,
-            ),
+            "x".repeat(300),
             "5", "2.5", "IMEI1",
         )
 
@@ -132,9 +130,7 @@ abstract class MonkeyTestBase {
                             val i = r.nextInt(fields.size)
                             val txt = odd.random(r)
                             note(
-                                "$step type '${txt.take(
-                                    20,
-                                )}' into ${fields[i].config.getOrNull(
+                                "$step type '${txt.take(20)}' into ${fields[i].config.getOrNull(
                                     SemanticsProperties.EditableText,
                                 )?.text?.take(10)}",
                             )

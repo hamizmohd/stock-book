@@ -441,40 +441,9 @@ class AppLogicTest {
     }
 
     @Test fun everyPhraseHasHindi() {
-        val keys = mutableSetOf<String>()
-        File("src/main/java").walkTopDown().filter { it.extension == "kt" && it.name != "Hindi.kt" }.forEach { f ->
-            Regex("""\bt\("((?:[^"\\]|\\.)+)"""").findAll(f.readText()).forEach {
-                keys +=
-                    it.groupValues[1].replace("\\n", "\n")
-            }
-            // counted phrases: tn(n, "one", "many", …)
-            Regex("""\btn\([^,]+,\s*"((?:[^"\\]|\\.)+)",\s*"((?:[^"\\]|\\.)+)"""").findAll(f.readText())
-                .forEach {
-                    keys += it.groupValues[1]
-                    keys += it.groupValues[2]
-                }
-            Regex("""\bt\(if \([^)]*\) "((?:[^"\\]|\\.)+)" else "((?:[^"\\]|\\.)+)"""").findAll(f.readText())
-                .forEach {
-                    keys += it.groupValues[1]
-                    keys += it.groupValues[2]
-                }
-        }
+        val keys = Phrases.all()
         assertTrue("found the screens' phrases", keys.size > 300)
-        keys +=
-            EntryType.entries.map { it.en } + Role.entries.flatMap { listOf(it.en, it.enDescription) } +
-            PartyType.entries.map { it.en } +
-            Period.entries.map { it.en }
-        keys += REPORT_KINDS.flatMap { listOf(it.title, it.description) }
-        keys += TYPE_HINTS.values
-        keys += listOf("Added", "Changed", "Deleted", "Restored")
-        REPORT_KINDS.forEach { k ->
-            val r = buildReport(testShop.queries, k.key, Period.ALL.range(), "")
-            keys += r.title
-            keys +=
-                r.headers
-        }
-        keys += listOf("Home", "Stock", "Items", "Parties", "Entries", "Settings")
-        val missing = keys.filter { it.isNotBlank() && it !in HINDI && !it.matches(Regex("""[\W\d_]+""")) }.sorted()
+        val missing = keys.filter { it !in HINDI }.sorted()
         assertTrue("Missing Hindi for: $missing", missing.isEmpty())
         testShop.updateSettings { it.copy(language = "hi") }
         assertEquals("बिक्री", EntryType.SALE.label)

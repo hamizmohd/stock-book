@@ -232,9 +232,7 @@ fun EntryEditScreen(
         val it = vm.shop.item(ls.itemId) ?: return@mapNotNull null
         EntryLine(
             it.id, it.name,
-            lineQtyPrimary(
-                ls,
-            ),
+            lineQtyPrimary(ls),
             linePricePrimary(ls), ls.gst, it.unit, num(ls.disc).coerceIn(0.0, 100.0),
             if (it.trackBatch) ls.batch.trim() else "", if (it.trackBatch) ls.expiry else 0L,
             ls.cess,
@@ -401,10 +399,18 @@ fun EntryEditScreen(
                     Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    OutlinedButton(onClick = { trySave(false) }, Modifier.weight(1f).height(52.dp)) { Text(t("Save")) }
+                    // At least 52 dp high; with large text or a long translation the label wraps and the button grows.
+                    OutlinedButton(onClick = { trySave(false) }, Modifier.weight(1f).heightIn(min = 52.dp)) {
+                        Text(t("Save"))
+                    }
                     if (type != EntryType.TRANSFER_OUT || editing != null) {
-                        Button(onClick = { trySave(true) }, Modifier.weight(1f).height(52.dp)) {
-                            Text(t(if (type.noItems) "Save & View" else "Save & View Bill"), maxLines = 1)
+                        Button(onClick = { trySave(true) }, Modifier.weight(1f).heightIn(min = 52.dp)) {
+                            Text(
+                                t(if (type.noItems) "Save & View" else "Save & View Bill"),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
+                            )
                         }
                     }
                 }
@@ -504,7 +510,13 @@ fun EntryEditScreen(
             } else {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(t("Items"), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Text(
+                            t("Items"),
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                         IconButton(onClick = scanToBill) {
                             Icon(Icons.Default.QrCodeScanner, t("Scan barcode"), tint = Brand)
                         }

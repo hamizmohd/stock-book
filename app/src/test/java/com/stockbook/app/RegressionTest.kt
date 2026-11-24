@@ -3,6 +3,7 @@ package com.stockbook.app
 import android.os.Looper
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
+import com.stockbook.app.util.SyncService
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -23,13 +24,16 @@ import java.util.concurrent.atomic.AtomicReference
  */
 @RunWith(RobolectricTestRunner::class)
 class RegressionTest {
+    /** Sync for the shared test shop, as the app container makes it. */
+    private val sync = SyncService(testShop)
+
     @Before fun reset() {
         testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
         testShop.updateSettings { Settings(businessName = "Test Shop", currentStoreId = testShop.storeId) }
         testShop.session.user = null
     }
 
-    @After fun stop() = Sync.stopServer()
+    @After fun stop() = sync.stopServer()
 
     private fun item(name: String, open: Double = 100.0, store: String = testShop.storeId) =
         Item(storeId = store, name = name, openingStock = open, purchasePrice = 10.0, salePrice = 15.0).also {
@@ -539,10 +543,10 @@ class RegressionTest {
         Party(name = secret, phone = "9876543210").also { testShop.saveParty(it) }
         item("Saffron Special")
         testShop.updateSettings { it.copy(syncCode = "WXYZA35792", syncPeer = "", lastSync = 1, peerClock = 0) }
-        Sync.startServer(testShop)
+        sync.startServer()
         val until = System.currentTimeMillis() + 5_000
-        while (!Sync.serverRunning && System.currentTimeMillis() < until) Thread.sleep(20)
-        assertTrue("server started", Sync.serverRunning)
+        while (!sync.serverRunning && System.currentTimeMillis() < until) Thread.sleep(20)
+        assertTrue("server started", sync.serverRunning)
 
         // A listener in the middle that passes every byte on and keeps a copy, like someone sniffing the shop Wi-Fi.
         val seen = java.io.ByteArrayOutputStream()
@@ -578,7 +582,7 @@ class RegressionTest {
             start()
         }
 
-        val r = background { runBlocking { Sync.syncVia(testShop, "127.0.0.1", tap.localPort, "WXYZA35792") } }
+        val r = background { runBlocking { sync.syncVia("127.0.0.1", tap.localPort, "WXYZA35792") } }
         assertTrue("sync through the listener failed: ${r.exceptionOrNull()}", r.isSuccess)
         relay.join(5_000)
         tap.close()
@@ -602,9 +606,9 @@ class RegressionTest {
     @Test fun aChangedMessageIsRejected() {
         item("Rice")
         testShop.updateSettings { it.copy(syncCode = "KLMNP22334", syncPeer = "", lastSync = 1, peerClock = 0) }
-        Sync.startServer(testShop)
+        sync.startServer()
         val until = System.currentTimeMillis() + 5_000
-        while (!Sync.serverRunning && System.currentTimeMillis() < until) Thread.sleep(20)
+        while (!sync.serverRunning && System.currentTimeMillis() < until) Thread.sleep(20)
         // Someone in the middle flips one bit of everything after the two hello messages.
         val tap = java.net.ServerSocket(0)
         Thread {
@@ -644,7 +648,7 @@ class RegressionTest {
             start()
         }
         val before = testShop.entries.size
-        val r = background { runBlocking { Sync.syncVia(testShop, "127.0.0.1", tap.localPort, "KLMNP22334") } }
+        val r = background { runBlocking { sync.syncVia("127.0.0.1", tap.localPort, "KLMNP22334") } }
         tap.close()
         assertTrue("a tampered sync must fail, not be merged", r.isFailure)
         assertEquals(before, testShop.entries.size)
@@ -653,11 +657,11 @@ class RegressionTest {
     @Test fun syncMarksOnlyWhatItSent() {
         item("Rice")
         testShop.updateSettings { it.copy(syncCode = "RSTUV24682", syncPeer = "", lastSync = 1, peerClock = 0) }
-        Sync.startServer(testShop)
+        sync.startServer()
         val until = System.currentTimeMillis() + 5_000
-        while (!Sync.serverRunning && System.currentTimeMillis() < until) Thread.sleep(20)
-        assertTrue("server started", Sync.serverRunning)
-        val r = background { runBlocking { Sync.syncWith(testShop, "127.0.0.1", "RSTUV24682") } }
+        while (!sync.serverRunning && System.currentTimeMillis() < until) Thread.sleep(20)
+        assertTrue("server started", sync.serverRunning)
+        val r = background { runBlocking { sync.syncWith("127.0.0.1", "RSTUV24682") } }
         assertTrue("sync failed: ${r.exceptionOrNull()}", r.isSuccess)
         // Both ends share one clock in this test. The main phone answered after the changes were packed, so a mark
         // later than its answer would skip anything saved in between.

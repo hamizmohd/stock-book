@@ -19,7 +19,7 @@ import com.stockbook.app.util.*
 @Composable
 fun SyncScreen(nav: NavController) {
     val ctx = LocalContext.current
-    val vm = viewModel { SyncViewModel(ctx.container.sync) }
+    val vm = viewModel { SyncViewModel(ctx.container.sync, SyncNetwork.real(ctx.container.syncService)) }
     val ui = vm.state
 
     Scaffold(topBar = { BackBar(t("Sync shop phones"), { nav.back() }) }) { pad ->
@@ -42,11 +42,7 @@ fun SyncScreen(nav: NavController) {
                         fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    Text(
-                        t("Pairing code: {0}", ui.pairingCode),
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    Text(t("Pairing code: {0}", ui.pairingCode), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Text(
                         t("Enter these on the other phones. Keep Stock Book open on this phone while others sync."),
                         fontSize = 12.sp,

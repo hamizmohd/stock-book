@@ -1,5 +1,7 @@
 package com.stockbook.app.ui
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -25,7 +27,12 @@ import java.io.PrintWriter
 import java.io.StringWriter
 import java.util.Date
 
-/** Saves the error when the app crashes, so the shop owner can send it to you on the next start. */
+/**
+ * Saves the error when the app crashes, so the shop owner can send it to you on the next start; on Android 11 and
+ * later, a freeze ("app not responding") since the last start is offered the same way. Nothing is sent unless the
+ * owner chooses to, and a report says where in the code it happened, never the error's message (which could hold an
+ * item, a party or an amount). Play Console's vitals count crashes and freezes of Play installs on their own.
+ */
 object CrashLog {
     private var installed = false
     fun file(ctx: Context) = File(ctx.filesDir, "last_crash.txt")
@@ -39,10 +46,44 @@ object CrashLog {
             runCatching {
                 val sw = StringWriter()
                 e.printStackTrace(PrintWriter(sw))
-                file(app).writeText(deviceInfo(app) + "\nTime: " + Date() + "\n\n" + sw.toString().take(20_000))
+                file(app).writeText(deviceInfo(app) + "\nTime: " + Date() + "\n\n" + scrub(sw.toString()).take(20_000))
             }
             previous?.uncaughtException(thread, e)
         }
+    }
+
+    /**
+     * The report without the errors' messages: "IllegalStateException: Rice Bag has no unit" becomes
+     * "IllegalStateException: (message left out)". The class names and the lines in the code stay.
+     */
+    fun scrub(trace: String): String = trace.lines().joinToString("\n") { line ->
+        val m = errorLine.find(line)
+        if (m == null || m.groupValues[3].isEmpty()) line else "${m.groupValues[1]}${m.groupValues[2]}: $LEFT_OUT"
+    }
+
+    private const val LEFT_OUT = "(message left out)"
+
+    private val errorLine =
+        Regex("""^(\s*(?:Caused by: |Suppressed: )?)([\w.$]+(?:Exception|Error|Throwable)[\w$]*)(: .*)?$""")
+
+    /**
+     * Android 11 and later: the latest freeze ("app not responding") since the last one offered, as a report like a
+     * crash's (the main thread's place in the code, messages left out), or null. Each freeze is offered once.
+     */
+    fun lastFreeze(ctx: Context): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        val prefs = ctx.getSharedPreferences("crash_log", Context.MODE_PRIVATE)
+        val seen = prefs.getLong("freeze_seen", 0L)
+        val am = ctx.getSystemService(ActivityManager::class.java) ?: return null
+        val freeze = runCatching { am.getHistoricalProcessExitReasons(null, 0, 5) }.getOrNull()
+            ?.firstOrNull { it.reason == ApplicationExitInfo.REASON_ANR && it.timestamp > seen } ?: return null
+        prefs.edit().putLong("freeze_seen", freeze.timestamp).apply()
+        val trace = runCatching {
+            freeze.traceInputStream?.bufferedReader()?.use { it.readText() }
+        }.getOrNull().orEmpty()
+        // The thread dump holds every thread; the main thread is the one that froze.
+        val main = Regex("""(?s)"main".*?(?=\n\n|$)""").find(trace)?.value ?: trace
+        return deviceInfo(ctx) + "\nStopped responding: " + Date(freeze.timestamp) + "\n\n" + scrub(main).take(20_000)
     }
 
     fun deviceInfo(ctx: Context): String {
@@ -84,11 +125,18 @@ fun rateApp(ctx: Context) {
         }
 }
 
-/** Shown once after a crash: offers to send the saved error report. */
+/** Shown once after a crash or a freeze: offers to send the saved error report. */
 @Composable
 fun CrashReportDialog() {
     val ctx = LocalContext.current
     var report by remember { mutableStateOf(CrashLog.file(ctx).takeIf { it.exists() }?.readText()) }
+    LaunchedEffect(Unit) {
+        if (report == null) {
+            report = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                CrashLog.lastFreeze(ctx)
+            }
+        }
+    }
     report?.let { r ->
         AlertDialog(
             onDismissRequest = {
@@ -107,11 +155,7 @@ fun CrashReportDialog() {
             },
             confirmButton = {
                 TextButton(onClick = {
-                    shareText(
-                        ctx,
-                        r,
-                        t("Send error report"),
-                    )
+                    shareText(ctx, r, t("Send error report"))
                     CrashLog.file(ctx).delete()
                     report = null
                 }) { Text(t("Send report")) }
@@ -173,6 +217,19 @@ fun RefusalNotice() {
             com.stockbook.app.util.toast(ctx, refusal.reason)
         }
     }
+}
+
+/** Tells the owner once when the data opened from the previous copy or with damaged records left out. */
+@Composable
+fun LoadNoticeDialog() {
+    val app = LocalContext.current.container
+    val text = app.loadNotice ?: return
+    AlertDialog(
+        onDismissRequest = { app.dismissLoadNotice() },
+        title = { Text(t("Your data was repaired")) },
+        text = { Text(text) },
+        confirmButton = { TextButton(onClick = { app.dismissLoadNotice() }) { Text(t("OK")) } },
+    )
 }
 
 /** While a PDF, Excel or backup file is being made in the background: a small note at the bottom; taps go through. */

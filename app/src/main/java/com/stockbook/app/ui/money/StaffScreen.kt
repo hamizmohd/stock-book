@@ -150,9 +150,7 @@ private fun StaffDialog(s: Staff, vm: StaffViewModel, onDismiss: () -> Unit) {
                     }, label = {
                         Text(if (Pins.isHashed(s.pin)) t("New 4-digit PIN (empty = keep)") else t("4-digit PIN *"))
                     }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.NumberPassword,
-                    ),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     visualTransformation = PasswordVisualTransformation(),
                     isError = pinTaken, supportingText = {
                         if (pinTaken) Text(t("This PIN is already used"))

@@ -148,9 +148,7 @@ class GoldenReportsTest {
                         discount = Paise.of(if (r.nextInt(6) == 0) money(50) else 0.0),
                         charges = Paise.of(if (r.nextInt(6) == 0) money(80) else 0.0),
                         accountId = if (r.nextBoolean()) CASH_ACCOUNT else BANK_ACCOUNT,
-                        igst = testShop.isInterState(
-                            p,
-                        ),
+                        igst = testShop.isInterState(p),
                         category = if (t.usesCategory) listOf("Rent", "Tea & Food", "Commission").random(r) else "",
                         date = date, createdAt = date,
                         // A sale to a party with credit days is due that many days later (as the bill screen sets it).

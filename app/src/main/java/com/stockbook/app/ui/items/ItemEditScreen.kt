@@ -128,9 +128,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
         val item = base.copy(
             name = name.trim(), categoryId = categoryId.ifBlank { null }, unit = unit.ifBlank { "PCS" },
             secUnit = if (hasSec) secUnit.trim() else "", conversion = if (hasSec) num(conversion) else 0.0,
-            purchasePrice = num(
-                purchase,
-            ),
+            purchasePrice = num(purchase),
             salePrice = num(sale), wholesalePrice = num(wholesale), mrp = num(mrp), gst = gst, hsn = hsn.trim(),
             barcode = barcode.trim(), openingStock = num(opening), lowStock = num(low), location = location.trim(),
             trackBatch = trackBatch, openingBatch = if (trackBatch) openingBatch.trim() else "",
@@ -288,9 +286,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
                     {
                         trackSerial = it
                     },
-                    t(
-                        "Track serial no. / IMEI",
-                    ),
+                    t("Track serial no. / IMEI"),
                     t("For mobiles and electronics. Each piece has its own number on bills."),
                 )
                 if (trackSerial && existing == null && num(opening) > 0) {
@@ -303,9 +299,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
                     {
                         showVariants = it
                     },
-                    t(
-                        "Sizes / colours (variants)",
-                    ),
+                    t("Sizes / colours (variants)"),
                     t("For clothes, shoes, paint. Each size and colour has its own stock."),
                 )
                 if (showVariants) {
@@ -379,9 +373,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
                 ) {
                     GST_RATES.forEach { r ->
                         FilterChip(selected = gst == r, onClick = { gst = r }, label = {
-                            Text(
-                                if (r == 0.0) "None" else "${r.q()}%",
-                            )
+                            Text(if (r == 0.0) "None" else "${r.q()}%")
                         })
                     }
                 }

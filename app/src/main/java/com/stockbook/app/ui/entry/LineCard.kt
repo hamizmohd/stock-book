@@ -93,10 +93,7 @@ internal fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType,
                     Text(
                         t("incl. {0}% GST", ls.gst.q()) + (
                             if (ls.cess > 0) {
-                                " + " + t(
-                                    "{0}% cess",
-                                    ls.cess.q(),
-                                )
+                                " + " + t("{0}% cess", ls.cess.q())
                             } else {
                                 ""
                             }

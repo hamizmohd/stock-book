@@ -232,15 +232,9 @@ private fun AccountCard(
     onClick: () -> Unit,
 ) {
     Column(
-        Modifier.width(
-            170.dp,
-        ).clip(
-            RoundedCornerShape(16.dp),
-        ).then(
+        Modifier.width(170.dp).clip(RoundedCornerShape(16.dp)).then(
             if (selected) {
-                Modifier.background(
-                    Brand,
-                )
+                Modifier.background(Brand)
             } else {
                 Modifier.background(Color.White).border(1.dp, Hairline, RoundedCornerShape(16.dp))
             },
@@ -307,13 +301,7 @@ private fun AccountDialog(a: Account, vm: CashBankViewModel, onDismiss: () -> Un
         },
         confirmButton = {
             TextButton(enabled = name.isNotBlank(), onClick = {
-                vm.save(
-                    a.copy(
-                        name = name.trim(),
-                        openingBalance = Paise.of(num(opening)),
-                        details = details.trim(),
-                    ),
-                )
+                vm.save(a.copy(name = name.trim(), openingBalance = Paise.of(num(opening)), details = details.trim()))
                 onDismiss()
             }) { Text(t("Save")) }
         },

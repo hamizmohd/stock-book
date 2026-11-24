@@ -92,10 +92,7 @@ class RandomOpsTest {
         }
         // serial numbers in stock never go below zero pieces
         testShop.items.filter { it.trackSerial }.forEach { i ->
-            assertTrue(
-                "$ctx serial count ${i.name}",
-                testShop.serialsInStock(i.id).size >= 0,
-            )
+            assertTrue("$ctx serial count ${i.name}", testShop.serialsInStock(i.id).size >= 0)
         }
     }
 
@@ -192,9 +189,7 @@ class RandomOpsTest {
                         discount = Paise.of(if (r.nextInt(6) == 0) money(50) else 0.0),
                         charges = Paise.of(if (r.nextInt(6) == 0) money(80) else 0.0),
                         accountId = if (r.nextBoolean()) CASH_ACCOUNT else BANK_ACCOUNT,
-                        igst = testShop.isInterState(
-                            p,
-                        ),
+                        igst = testShop.isInterState(p),
                         category = if (t.usesCategory) listOf("Rent", "Tea & Food", "Commission").random(r) else "",
                         date = System.currentTimeMillis() - r.nextInt(0, 60) * 86_400_000L,
                         otherStoreId = if (t == EntryType.TRANSFER_OUT) godown.id else null,

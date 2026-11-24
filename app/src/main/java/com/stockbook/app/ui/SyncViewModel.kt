@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stockbook.app.data.sync.SyncHost
 import com.stockbook.app.util.Sync
+import com.stockbook.app.util.SyncService
 import com.stockbook.app.util.dateTimeStr
 import com.stockbook.app.util.t
 import kotlinx.coroutines.launch
@@ -67,20 +68,20 @@ interface SyncNetwork {
 
     companion object {
         /** The real sync over the shop Wi-Fi. */
-        fun real(shop: SyncHost) = object : SyncNetwork {
-            override suspend fun syncWith(host: String, code: String) = Sync.syncWith(shop, host, code)
+        fun real(service: SyncService) = object : SyncNetwork {
+            override suspend fun syncWith(host: String, code: String) = service.syncWith(host, code)
 
-            override fun startServer() = Sync.startServer(shop)
+            override fun startServer() = service.startServer()
 
-            override fun stopServer() = Sync.stopServer()
+            override fun stopServer() = service.stopServer()
 
-            override fun startAuto() = Sync.startAuto(shop)
+            override fun startAuto() = service.startAuto()
 
             override fun localIp() = Sync.localIp()
 
             override fun newPairingCode() = Sync.newPairingCode()
 
-            override fun clockSkewMs() = Sync.clockSkewMs
+            override fun clockSkewMs() = service.clockSkewMs
         }
     }
 }
@@ -90,7 +91,7 @@ interface SyncNetwork {
  * the main thread (the real [SyncNetwork] moves it to Dispatchers.IO) and its result comes back on the main thread
  * in [viewModelScope].
  */
-class SyncViewModel(private val shop: SyncHost, private val net: SyncNetwork = SyncNetwork.real(shop)) : ViewModel() {
+class SyncViewModel(private val shop: SyncHost, private val net: SyncNetwork) : ViewModel() {
     private val start = shop.settings
     private var host by mutableStateOf(start.syncPeer)
     private var code by mutableStateOf(

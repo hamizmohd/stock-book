@@ -108,17 +108,12 @@ fun PartyEditScreen(nav: NavController, id: String) {
         val result = vm.save(
             base.copy(
                 name = name.trim(), phone = phone.trim(), type = type,
-                openingBalance = Paise.of(
-                    ob,
-                ),
+                openingBalance = Paise.of(ob),
                 address = address.trim(),
                 gstin = gstin.trim().uppercase(),
                 state = state, city = city.trim(), pincode = pincode.trim(), pan = pan.trim().uppercase(),
                 creditDays =
-                creditDays.toIntOrNull()?.coerceIn(
-                    0,
-                    365,
-                ) ?: 0,
+                creditDays.toIntOrNull()?.coerceIn(0, 365) ?: 0,
                 wholesale = wholesale,
                 creditLimit = Paise.of(num(creditLimit).coerceAtLeast(0.0)), priceListId = priceList.ifBlank { null },
             ),

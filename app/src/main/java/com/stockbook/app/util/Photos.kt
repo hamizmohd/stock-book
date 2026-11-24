@@ -38,9 +38,7 @@ object Photos {
         val rotation = runCatching {
             ctx.contentResolver.openInputStream(uri)?.use {
                 when (
-                    ExifInterface(
-                        it,
-                    ).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+                    ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
                 ) {
                     ExifInterface.ORIENTATION_ROTATE_90 -> 90f
                     ExifInterface.ORIENTATION_ROTATE_180 -> 180f

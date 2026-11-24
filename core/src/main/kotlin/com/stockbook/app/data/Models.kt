@@ -303,10 +303,7 @@ data class Item(
             o.optJSONArray("bom")?.let { a ->
                 (0 until a.length()).map {
                     a.getJSONObject(it).let { b ->
-                        BomLine(
-                            b.getString("itemId"),
-                            b.optDouble("qty", 0.0),
-                        )
+                        BomLine(b.getString("itemId"), b.optDouble("qty", 0.0))
                     }
                 }
             } ?: emptyList(),
@@ -344,10 +341,7 @@ data class Party(
             "address",
             address,
         ).put("gstin", gstin).put("openingBalance", openingBalance.rupees()).put("createdAt", createdAt)
-        .put(
-            "state",
-            state,
-        ).put(
+        .put("state", state).put(
             "pan",
             pan,
         ).put("city", city).put("pincode", pincode).put("creditDays", creditDays).put("wholesale", wholesale)
@@ -419,14 +413,8 @@ data class EntryLine(
     companion object {
         fun from(o: JSONObject) = EntryLine(
             o.getString("itemId"), o.optString("name"), o.optDouble("qty", 0.0),
-            o.optDouble(
-                "price",
-                0.0,
-            ),
-            o.optDouble(
-                "gst",
-                0.0,
-            ),
+            o.optDouble("price", 0.0),
+            o.optDouble("gst", 0.0),
             o.optString("unit"), o.optDouble("discPct", 0.0), o.optString("batch"), o.optLong("expiry", 0),
             o.optDouble("cess", 0.0), o.optString("serials"),
         )

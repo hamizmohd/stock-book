@@ -82,9 +82,7 @@ fun notifyLowStock(shop: ShopQueries, ctx: Context, before: Map<String, Double>)
     }
     try {
         NotificationManagerCompat.from(ctx).notify((System.currentTimeMillis() % 100000).toInt(), n)
-    } catch (
-        _: SecurityException,
-    ) {}
+    } catch (_: SecurityException) {}
 }
 
 // ---------------- UPI QR ----------------

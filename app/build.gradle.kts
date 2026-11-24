@@ -64,6 +64,9 @@ android {
                 // Override with -Pstockbook.testForks=N (CI uses 2; use 1 on a machine with little memory).
                 it.maxParallelForks = providers.gradleProperty("stockbook.testForks").orNull?.toInt()
                     ?: minOf((Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4), testForksForMemory())
+                // -Pstockbook.recordMissing=true: TranslationsTest writes its lists of untranslated phrases again.
+                val record = providers.gradleProperty("stockbook.recordMissing").getOrElse("")
+                it.systemProperty("stockbook.recordMissing", record)
                 // Timing tests that use every core run alone afterwards (see testDebugTimingTests below).
                 if (it.name == "testDebugUnitTest") {
                     it.filter.excludeTestsMatching(timingTestClasses)
@@ -167,6 +170,43 @@ tasks.register<JavaExec>("ktlintFormat") {
     // ktlint 1.x reads files directly; this flag is needed on Java 16+.
     jvmArgs("--add-opens=java.base/java.lang=ALL-UNNAMED")
     args = listOf("-F") + ktlintSources
+}
+
+// ---------- static analysis (detekt) ----------
+// gradlew detekt checks complexity, long functions and long parameter lists (rules in config/detekt/detekt.yml).
+// Problems already in the code are listed in config/detekt/baseline.xml; only new ones fail. After fixing old ones,
+// gradlew detektBaseline writes the list again. Run from the project root, like ktlint.
+val detektCli = configurations.create("detekt")
+
+dependencies {
+    detektCli("io.gitlab.arturbosch.detekt:detekt-cli:1.23.8")
+}
+
+val detektArgs =
+    listOf(
+        "--input", "app/src/main/java,core/src/main/kotlin",
+        "--config", "config/detekt/detekt.yml",
+        "--build-upon-default-config",
+        "--jvm-target", "17",
+        "--baseline", "config/detekt/baseline.xml",
+    )
+
+tasks.register<JavaExec>("detekt") {
+    group = "verification"
+    description = "Checks complexity and size of the code (new problems only)."
+    workingDir = rootDir
+    classpath = detektCli
+    mainClass.set("io.gitlab.arturbosch.detekt.cli.Main")
+    args = detektArgs
+}
+
+tasks.register<JavaExec>("detektBaseline") {
+    group = "verification"
+    description = "Lists the problems detekt finds today, so only new ones fail."
+    workingDir = rootDir
+    classpath = detektCli
+    mainClass.set("io.gitlab.arturbosch.detekt.cli.Main")
+    args = detektArgs + "--create-baseline"
 }
 
 // StorageTest times opening a year of data, which spreads over every CPU core: next to other test JVMs it takes

@@ -4,16 +4,27 @@ import java.io.File
 import java.util.concurrent.Executors
 
 /**
- * The phone's files: `stockbook.json` (snapshot) and `stockbook.log` (journal) in [dir]. Writes run one after
- * another on a single background thread, so saving never blocks the screen and never reorders lines.
+ * The phone's files: `stockbook.json` (snapshot) and `stockbook.log` (journal) in [dir], plus the previous snapshot
+ * as `stockbook.json.bak`. Writes run one after another on a single background thread, so saving never blocks the
+ * screen and never reorders lines, and each write is forced onto the disk ([DiskWrite]) before the next.
  */
 class FileShopStorage(override val dir: File, snapName: String = SNAPSHOT, logName: String = JOURNAL) : ShopStorage {
     private val snap = File(dir, snapName)
     private val log = File(dir, logName)
+    private val bak = File(dir, "$snapName.bak")
 
-    override fun hasData() = snap.exists() || log.exists()
+    override fun hasData() = snap.exists() || log.exists() || bak.exists()
 
-    override fun readSnapshot(): String? = if (snap.exists() && snap.length() > 0) snap.readText() else null
+    // No snapshot but a previous one: the power went off between moving the old snapshot aside and moving the new
+    // one in. The journal still belongs to the previous snapshot then, so the two together are complete.
+    override fun readSnapshot(): String? = when {
+        snap.exists() && snap.length() > 0 -> snap.readText()
+        bak.exists() && bak.length() > 0 -> bak.readText()
+        else -> null
+    }
+
+    override fun readBackupSnapshot(): String? =
+        if (snap.exists() && bak.exists() && bak.length() > 0) bak.readText() else null
 
     override fun readJournal(f: (String) -> Unit) {
         if (log.exists() && log.length() > 0) log.bufferedReader().useLines { lines -> lines.forEach(f) }
@@ -28,10 +39,15 @@ class FileShopStorage(override val dir: File, snapName: String = SNAPSHOT, logNa
         runCatching { if (log.exists()) log.copyTo(File(dir, "${log.name}.unreadable-$tag")) }
     }
 
+    override fun keepSkipped(lines: List<String>) {
+        val copy = File(dir, "${snap.name}.skipped-${System.currentTimeMillis()}")
+        runCatching { copy.writeText(lines.joinToString("\n")) }
+    }
+
     override fun append(text: String, onError: (Throwable) -> Unit) {
         io.execute {
             try {
-                log.appendText(text)
+                DiskWrite.append(log, text)
             } catch (e: Throwable) {
                 onError(e)
             }
@@ -41,14 +57,11 @@ class FileShopStorage(override val dir: File, snapName: String = SNAPSHOT, logNa
     override fun writeSnapshot(make: () -> String, onDone: (error: Throwable?) -> Unit) {
         io.execute {
             try {
-                // Write a new file and swap it in, so a power cut leaves either the old or the new snapshot.
-                val tmp = File(dir, snap.name + ".tmp")
-                tmp.writeText(make())
-                if (!tmp.renameTo(snap)) {
-                    snap.delete()
-                    if (!tmp.renameTo(snap)) error("could not replace the data file")
-                }
-                log.writeText("")
+                // Write a new file, force it to disk and swap it in; the old snapshot stays as the .bak file. A power
+                // cut leaves the old or the new snapshot (with its journal), never a half-written one. Only then is
+                // the journal emptied. If the swap fails, the error is reported and the old files stay as they were.
+                DiskWrite.replace(snap, make(), keep = bak)
+                DiskWrite.empty(log)
                 onDone(null)
             } catch (e: Throwable) {
                 onDone(e)
@@ -65,6 +78,7 @@ class FileShopStorage(override val dir: File, snapName: String = SNAPSHOT, logNa
         flush()
         snap.delete()
         log.delete()
+        bak.delete()
     }
 
     companion object {

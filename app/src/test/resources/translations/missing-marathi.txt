@@ -1,0 +1,459 @@
+(select a party to track dues)
+1 each
+58 mm (2 inch)
+80 mm (3 inch)
+Accounts
+Activity log & recycle bin
+Add
+Add New Store
+Add a customer or supplier
+Add business name
+Add stock without a bill (production, adjustment)
+Add to books
+Add your shop details
+Add {0} item
+Add {0} items
+Added
+Address: {0}
+Against {0}
+All Time
+All clear. Nothing needs you right now.
+All current data on this phone will be replaced by the backup. Take a backup first if unsure.
+All entries are in the statement
+Allow Bluetooth access
+Allow entries with past dates
+Allow notifications in phone settings to get low stock alerts
+Amounts can't be negative
+An error report was saved. Sending it helps fix the problem. It contains no business data.
+App Lock (PIN)
+App Settings
+Ask for PIN again (switch user)
+Ask the owner for settings, reports or backup.
+Assets
+Automatic daily backup
+Avg Cost
+Back up to Google Drive now
+Back-date entry
+Backup failed: {0}
+Backup password
+Backup password removed
+Backup password set
+Balance
+Balance Now
+Balance due: {0}
+Balance in bank
+Balance in books
+Balance sheet tallies ✓
+Bank Reconciliation
+Bank details (name, account no., IFSC)
+Barcode
+Barcode labels
+Batch
+Batch {0}
+Batches expired or expiring in the next 90 days
+Bill
+Bill Date
+Bill Settings
+Bill design
+Bill footer / terms
+Bill-wise GST on purchases (input tax credit)
+Block negative stock
+Business
+Business & Bill Settings
+Business Information
+Business address
+Business details, bank / UPI and footer on bills
+Business name
+Buy
+CGST
+Can only view stock and items
+Can't be more than current stock: {0}
+Can't restore: its party or items were deleted
+Cash & Bank Book
+Cash in hand, bank accounts, expenses, transfers
+Cess
+Changed
+Check statement columns
+Choose backup folder
+Choose items first
+Clear
+Closing
+Composition rate % (traders 1%, restaurants 5%)
+Composition scheme
+Composition scheme – CMP-08
+Confirm PIN
+Connect to the main phone
+Copy {0} item
+Copy {0} items
+Cost
+Could not read backup
+Could not read file
+Couldn't make the file: {0}
+Couldn't open the file
+Couldn't read this picture
+Couldn't share the file: {0}
+Currency
+Custom
+Customer
+Customer returned goods to you
+Customers earn points on sales and use them as a discount
+Data Backup
+Data restored
+Day Book
+Day Book / All Entries
+Days Late
+Days left
+Delete price list?
+Delete {0}?
+Deleted
+Deleted bills stay here. Restore puts the bill back with its stock and balances.
+Deposit cash in bank, withdraw cash, move between accounts
+Difference: {0}
+Disconnect
+Discount is more than the bill amount
+Don't allow stock out more than available
+Done
+Due Date
+Email
+Empty = normal sale price
+English text
+Enter these on the other phones. Keep Stock Book open on this phone while others sync.
+Enter your PIN
+Entry deleted
+Every entry in the selected period
+Every money in / out with running balance
+Every statement line is matched or ignored
+Everything except settings, staff and backup
+Everything is matched ✓
+Exp {0}
+Expense Report
+Expenses by category
+Expiry Report
+Export e-Way Bill file
+Fill in the missing details shown below
+Forgot the password?
+From Google Drive, Downloads or WhatsApp (.zip or .json)
+Full access
+Full backup saved
+Full backup with photos. Choose Drive (or any folder) in the save screen
+GST Purchase Register
+GST Sales Register (GSTR-1)
+GST scheme
+GSTIN
+GSTR-3B Summary
+Get started
+Give each staff member their own PIN and role
+Give loyalty points to customers
+Google Drive backup (automatic)
+Grand total to the nearest rupee, shown as Round Off on the bill
+HSN
+HSN Summary
+HSN Summary (Sales)
+HSN-wise quantity, taxable value and tax on sales
+Help
+Hide
+I agree to delete the store and its data permanently
+IGST
+Ignore
+Import
+Import your bank statement (PDF, Excel or CSV) and tick off entries automatically
+In
+Inter-state party ({0}): GST will be shown as IGST
+Invoice-wise taxable value and GST on sales
+It was copied from another phone. Type the backup password to open it on this phone.
+Item-wise Profit
+Item-wise Sales & Purchase
+Items at or below their low-stock level
+Items in {0}
+Items without a barcode get a new code automatically.
+Keep separate stock for each shop, godown or warehouse. Tap a store to switch to it.
+Last 7 daily backups on this phone
+Ledgers, trial balance, balance sheet
+Left
+Liabilities
+Location
+Lock app / switch user
+Lock app now
+Logged in as
+Logo
+Low Stock Items
+Low Stock Level
+Low stock alerts
+Low stock: {0}
+Loyalty points
+Main phone
+Main phone address (e.g. 192.168.1.23)
+Make labels PDF
+Make this the main phone
+Make your first bill
+Manage Stores
+Manage Stores / Godowns
+Match
+Match your bank statement with your books
+Money earned outside sales: commission, interest…
+Money paid to a party
+Money received from a party
+Move stock to another store / godown
+Name (e.g. Retailers)
+Name, address, GSTIN and UPI for your bills
+New 4-digit PIN (empty = keep)
+New PIN
+New backups are locked with this password. Without it they can't be restored, so keep it safe.
+New price list
+No GST on sales bills (Bill of Supply). Pay a flat rate on turnover every quarter (CMP-08).
+No activity yet
+No barcode yet
+No data
+No item with barcode {0}
+No paired Bluetooth devices found
+No price lists yet
+No rows could be read with these columns.
+No sales above ₹50,000 in this period
+No sales, purchases or payments in this period
+No.
+Normal: {0}
+Not now
+Nothing to check
+Nothing was transferred: the other store or the items no longer exist
+Now in {0}
+Off: anyone with a backup file can read it
+On: a backup can be restored only with the password
+One per piece in stock
+Only {0} left in this batch
+Open
+Open Bill Settings
+Opening, in, out and closing stock per item
+Opening…
+Or import your item list from Excel
+Order placed with a supplier (no stock change)
+Order received from a customer (no stock change)
+Out
+Output tax, input tax credit and net GST payable
+Outstanding
+Outward turnover
+Overdue Bills
+Owner can unlock with fingerprint instead of PIN
+Owner name
+Owner or staff: enter your PIN
+PDF is password protected
+PDF password
+Paid
+Paid now
+Pairing code
+Pairing code: {0}
+Paper width
+Particulars
+Parties using it go back to normal prices.
+Party *
+Party / Store
+Party Balances
+Party-wise Report
+Password (at least 6 characters)
+Passwords don't match
+Pay this by the 18th after each quarter
+Payment details on bill
+Payment due by {0} ({1} days credit)
+Phone
+Phone notification when an item runs low
+Phone number (shown on bill)
+Pieces in stock by serial number
+Points per ₹100
+Possible match
+Preview
+Price
+Price estimate for a customer
+Printing test…
+Profit & Loss
+Purchase Amt
+Purchase Qty
+Qty
+Quantity and amount bought and sold per item
+Rate Stock Book
+Read {1} statement: {0} row
+Read {1} statement: {0} rows
+Received
+Received now
+Recycle bin ({0})
+Recycle bin is empty
+Remaining stock & stock value of every item
+Remark field
+Remark: {0}
+Remove
+Remove imported statement
+Remove imported statement?
+Remove lock
+Remove password
+Remove stock (damage, own use, adjustment)
+Reorder Suggestions
+Report a problem or ask for a feature on WhatsApp or email
+Restore
+Restore automatic backup
+Restore backup?
+Restore from backup
+Restored
+Return goods to your supplier
+Round off bill totals
+Run auto-match again
+SGST
+Sale Value
+Sales (excl. tax)
+Sales Amt
+Sales Qty
+Sales vs average purchase cost per item
+Sales {0} | Purchase {1}
+Sales, cost of goods, expenses and net profit
+Sales, purchases and payments per party
+Sales, purchases, returns, payments, items & parties. No reports or delete
+Sales, sales returns, quotations and payment in only. No purchase prices
+Save & View
+Save & View Bill
+Save PIN
+Scan with any UPI app to pay {0}
+Search bill no., staff or item
+Search items
+Section
+Select
+Select Currency
+Select Language
+Sell to a customer and make a bill
+Send error report
+Send feedback
+Send goods now, make the bill later
+Send report
+Send the full backup to WhatsApp, Gmail, Drive…
+Send to CA / Tally
+Send to CA / Tally / e-Invoice
+Serial No. / IMEI
+Serial No. / IMEI Stock
+Settled
+Share Excel (CSV)
+Share PDF
+Share backup
+Shop expense: rent, salary, electricity…
+Show remark / note on entries
+Show sale price / MRP on labels
+Signature / stamp
+Sold / day
+Sold Qty
+Sorry, Stock Book closed unexpectedly
+Special rates for some customers
+Start empty
+Start without this data?
+State (for IGST / CGST+SGST)
+Stock In / Out Report
+Stock Out → Sale
+Stock Summary
+Stock bought from a supplier
+Stock is valued at average purchase cost. Figures are as on today, from the first entry.
+Stock {0}
+Stock, sales, profit, party & day book reports
+Stock: {0}
+Stop syncing
+Store address & city
+Store or godown name *
+Supplier
+Sync now
+Sync shop phones
+Synced: sent {0}, received {1} changes
+Syncing…
+Syncs every minute while the app is open. Last sync: {0}
+TallyPrime XML, e-invoice JSON for the GST portal, Excel files
+Tap to add
+Tap to add your business details for bills
+Tax
+Taxable
+Tell other shop owners what you think on Play Store
+Test print
+The Cash and Bank accounts that come with the app can't be deleted
+The last store can't be deleted
+Thermal Printer
+These invoices need details first
+These items are less in stock:\n\n
+This Month
+This Week
+This Year
+This backup is locked. Type its backup password.
+This entry no longer exists
+This is not a Stock Book backup file
+This is the main phone
+To track who owes you and whom you owe
+Too many wrong PINs. Try again in {0} s
+Total
+Total ({0} item)
+Total ({0} item, qty {1})
+Total ({0} items)
+Total Tax
+Total tax
+Total to receive and to pay
+Total {0} items
+Try again
+Try another date range
+Type
+Type it again
+UPI ID
+UPI QR code on bills
+Undo
+Unit
+Unlock with fingerprint
+Unmatch
+Unpaid sale bills past their due date
+Use Stock Book on 2 or more phones on the same Wi-Fi
+Value
+What to buy now, from the last 30 days of sales
+Who added, changed or deleted bills; restore deleted bills
+Wrong backup password
+Wrong password, try again
+Yesterday
+Your bills, payments and expenses will show here
+Your data is not being saved
+Your role ({0}) is not allowed to do this. Ask the owner.
+Your shop's data is locked
+after {0}% discount
+bank
+connect to Wi-Fi
+due {0}
+e-Way Bill JSON
+incl. {0}% GST
+stock {0}
+unit
+{0} added
+{0} added, {1} updated
+{0} already imported
+{0} batch
+{0} batch expires within 30 days
+{0} batches
+{0} batches expire within 30 days
+{0} bill overdue · {1} to collect
+{0} bills overdue · {1} to collect
+{0} categories
+{0} category
+{0} change from the other phone was ignored: it was dated more than two days ahead. Check the date and time on both phones.
+{0} changes from the other phone were ignored: they were dated more than two days ahead. Check the date and time on both phones.
+{0} entries
+{0} entry
+{0} invoices exported, {1} need details
+{0} item
+{0} item copied
+{0} items are low in stock
+{0} items copied
+{0} items · {1} parties
+{0} label
+{0} labels
+{0} matched automatically
+{0} more line matched
+{0} more lines matched
+{0} new lines
+{0} of {1} done
+{0} piece
+{0} pieces
+{0} row found. Fix any column that is wrong; this is remembered for {1}.
+{0} rows found. Fix any column that is wrong; this is remembered for {1}.
+{0} rows without a date or amount will be skipped (headers, totals, blank lines).
+{0} skipped
+{0} staff member · own PIN and role
+{0} staff · each with own PIN and role
+{0} store
+{0} stores
+{0} variant added
+{0}% cess
+₹ value of 1 point

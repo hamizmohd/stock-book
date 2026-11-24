@@ -89,9 +89,7 @@ class StorageTest {
         val tl = System.nanoTime()
         testShop.reopen(d)
         val loadMs = (System.nanoTime() - tl) / 1e6
-        File(
-            "build/load-time.txt",
-        ).writeText(
+        File("build/load-time.txt").writeText(
             "Opening a year of data (36,000 bills): %.0f ms on %d cores\n".format(
                 loadMs,
                 Runtime.getRuntime().availableProcessors(),

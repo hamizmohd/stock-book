@@ -220,30 +220,16 @@ internal fun QuickActions(nav: NavController, openSheet: (String) -> Unit, showI
     }
     fun bill(type: EntryType) = { nav.navigate(Routes.entryEdit(type.name)) }
     val actions = buildList {
-        if (vm.access.canCreate(
-                EntryType.SALE,
-            )
-        ) {
+        if (vm.access.canCreate(EntryType.SALE)) {
             add(QuickAction(t("Sale"), Icons.Default.PointOfSale, Brand, BrandSoft, bill(EntryType.SALE)))
         }
-        if (vm.access.canCreate(
-                EntryType.PURCHASE,
-            )
-        ) {
-            add(
-                QuickAction(t("Purchase"), Icons.Default.LocalShipping, InGreen, InGreenSoft, bill(EntryType.PURCHASE)),
-            )
+        if (vm.access.canCreate(EntryType.PURCHASE)) {
+            add(QuickAction(t("Purchase"), Icons.Default.LocalShipping, InGreen, InGreenSoft, bill(EntryType.PURCHASE)))
         }
-        if (vm.access.canCreate(
-                EntryType.PAYMENT_IN,
-            )
-        ) {
+        if (vm.access.canCreate(EntryType.PAYMENT_IN)) {
             add(QuickAction(t("Payment In"), Icons.Default.Payments, Teal, TealSoft, bill(EntryType.PAYMENT_IN)))
         }
-        if (vm.access.canCreate(
-                EntryType.EXPENSE,
-            )
-        ) {
+        if (vm.access.canCreate(EntryType.EXPENSE)) {
             add(QuickAction(t("Expense"), Icons.Default.MoneyOff, OutRed, OutRedSoft, bill(EntryType.EXPENSE)))
         }
         if (vm.access.canManageItems) {

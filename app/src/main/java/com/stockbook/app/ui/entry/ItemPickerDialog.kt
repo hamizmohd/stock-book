@@ -98,10 +98,7 @@ internal fun ItemPickerDialog(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    t(
-                                        "Stock {0}",
-                                        "${(stock[i.id] ?: 0.0).q()} ${i.unit}",
-                                    ) +
+                                    t("Stock {0}", "${(stock[i.id] ?: 0.0).q()} ${i.unit}") +
                                         " • ${money(defaultPrice(shop, i, type, party))}",
                                     fontSize = 12.sp,
                                     color = TextMuted,

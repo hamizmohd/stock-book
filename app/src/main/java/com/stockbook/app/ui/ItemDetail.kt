@@ -146,11 +146,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                             fontSize = 13.sp,
                         )
                     }
-                    if (isLow(
-                            i,
-                            stock,
-                        )
-                    ) {
+                    if (isLow(i, stock)) {
                         Text(
                             t("Low stock! Alert level: {0}", "${i.lowStock.q()} ${i.unit}"),
                             color = OutRed,

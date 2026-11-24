@@ -9,3 +9,6 @@ keystore.properties
 .kotlin/
 *.apk
 *.aab
+
+# Item photos made while running the app on a computer
+app/images/

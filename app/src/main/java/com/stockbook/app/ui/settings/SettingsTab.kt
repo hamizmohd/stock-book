@@ -152,10 +152,7 @@ fun SettingsTab(nav: NavController) {
                                 fontSize = 17.sp,
                             )
                             Text(
-                                listOf(
-                                    s.ownerName,
-                                    s.phone,
-                                ).filter {
+                                listOf(s.ownerName, s.phone).filter {
                                     it.isNotBlank()
                                 }.joinToString(" • ").ifBlank { t("Tap to add your business details for bills") },
                                 color = TextMuted,

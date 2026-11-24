@@ -89,10 +89,7 @@ fun ItemsTab(nav: NavController) {
                 HorizontalDivider()
                 if (ui.canManage) {
                     DropdownMenuItem(text = { Text(t("Manage Categories")) }, leadingIcon = {
-                        Icon(
-                            Icons.Default.Category,
-                            null,
-                        )
+                        Icon(Icons.Default.Category, null)
                     }, onClick = {
                         close()
                         nav.navigate(Routes.CATEGORIES)
@@ -154,11 +151,7 @@ fun ItemsTab(nav: NavController) {
                     }, leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) }, onClick = {
                         close()
                         openFile(ctx, "application/pdf") {
-                            reportPdf(
-                                app.shop,
-                                ctx,
-                                vm.stockReport(),
-                            )
+                            reportPdf(app.shop, ctx, vm.stockReport())
                         }
                     })
                 }
