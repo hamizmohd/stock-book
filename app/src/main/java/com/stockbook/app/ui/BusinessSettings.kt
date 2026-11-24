@@ -106,7 +106,7 @@ fun BusinessScreen(nav: NavController) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 BrandImage(LOGO, t("Logo"), Modifier.weight(1f))
-                BrandImage(SIGNATURE, t("Signature / stamp"), Modifier.weight(1f))
+                SignatureBox(Modifier.weight(1f))
             }
             CheckRow(f.roundOff, {
                 edit { c -> c.copy(roundOff = it) }
@@ -320,6 +320,59 @@ private fun BrandImage(key: String, label: String, modifier: Modifier = Modifier
             )
         } else {
             Text(t("Tap to add"), fontSize = 12.sp, color = TextMuted)
+        }
+    }
+}
+
+/** The bill's signature: draw it with a finger or stylus, or use a photo of a signature or stamp. */
+@Composable
+private fun SignatureBox(modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    val v = Photos.version.intValue
+    val bmp = remember(v) { Photos.load(SIGNATURE, 300)?.asImageBitmap() }
+    var drawing by remember { mutableStateOf(false) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null && !Photos.save(ctx, SIGNATURE, uri)) toast(ctx, t("Couldn't read this picture"))
+    }
+    Column(
+        modifier.background(CardGray, RoundedCornerShape(12.dp)).padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.height(64.dp).fillMaxWidth().clickable { drawing = true }, contentAlignment = Alignment.Center) {
+            if (bmp != null) {
+                Image(bmp, t("Signature / stamp"), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            } else {
+                Icon(Icons.Default.Draw, null, tint = TextMuted)
+            }
+        }
+        Text(t("Signature / stamp"), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                t("Draw"), fontSize = 12.sp, color = Brand,
+                modifier = Modifier.clickable {
+                    drawing = true
+                }.padding(4.dp),
+            )
+            Text(
+                t("Photo"), fontSize = 12.sp, color = Brand,
+                modifier = Modifier.clickable {
+                    pick.launch("image/*")
+                }.padding(4.dp),
+            )
+            if (bmp != null) {
+                Text(
+                    t("Remove"), fontSize = 12.sp, color = OutRed,
+                    modifier = Modifier.clickable {
+                        Photos.delete(SIGNATURE)
+                    }.padding(4.dp),
+                )
+            }
+        }
+    }
+    if (drawing) {
+        SignaturePadDialog(onDismiss = { drawing = false }) { picture ->
+            if (!Photos.save(SIGNATURE, picture)) toast(ctx, t("Couldn't save the signature"))
+            drawing = false
         }
     }
 }
