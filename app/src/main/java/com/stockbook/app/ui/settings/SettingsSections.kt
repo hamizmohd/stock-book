@@ -64,10 +64,12 @@ internal class SettingsActions(
     val backupNow: () -> Unit,
     val backupPassword: () -> Unit,
     val restore: () -> Unit,
+    /** "Confirm it's you" in front of changes that could lock the owner out or hand the shop to someone else. */
+    val gate: OwnerGate,
 )
 
 /** Stores, categories, money, staff, reports and the other screens of the shop. */
-internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavController) {
+internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavController, gate: OwnerGate) {
     item { SectionTitle(t("Business")) }
     item {
         SettingRow(
@@ -103,7 +105,7 @@ internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavContro
         } else {
             tn(vm.shop.staff.size, "{0} staff member · own PIN and role", "{0} staff · each with own PIN and role")
         }
-        SettingRow(Icons.Default.Group, t("Staff & Roles"), staffSummary, { nav.navigate(Routes.STAFF) })
+        SettingRow(Icons.Default.Group, t("Staff & Roles"), staffSummary, { gate.then { nav.navigate(Routes.STAFF) } })
     }
     item {
         SettingRow(
@@ -148,7 +150,7 @@ internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavContro
                 Icons.Default.Wifi,
                 t("Sync shop phones"),
                 t("Use Stock Book on 2 or more phones on the same Wi-Fi"),
-                { nav.navigate(Routes.SYNC) },
+                { gate.then { nav.navigate(Routes.SYNC) } },
             )
         }
     }
@@ -252,9 +254,9 @@ internal fun LazyListScope.appSection(vm: SettingsViewModel, ctx: Context, a: Se
                 Icons.Default.Fingerprint,
                 t("Unlock with fingerprint"),
                 t("Owner can unlock with fingerprint instead of PIN"),
-                { vm.update { it.copy(bioUnlock = !it.bioUnlock) } },
+                { a.gate.then { vm.update { it.copy(bioUnlock = !it.bioUnlock) } } },
             ) {
-                Switch(s.bioUnlock, { v -> vm.update { it.copy(bioUnlock = v) } })
+                Switch(s.bioUnlock, { v -> a.gate.then { vm.update { it.copy(bioUnlock = v) } } })
             }
         }
     }
@@ -356,10 +358,12 @@ internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a:
             t("Share backup"),
             t("Send the full backup to WhatsApp, Gmail, Drive…"),
             {
-                shareFile(ctx, "application/zip", "Share backup") {
-                    val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
-                    val zip = AutoBackup.fullZip(ctx.container.backup)
-                    File(dir, "StockBook_backup_${fileStamp()}.zip").apply { writeBytes(zip) }
+                a.gate.then {
+                    shareFile(ctx, "application/zip", t("Share backup")) {
+                        val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
+                        val zip = AutoBackup.fullZip(ctx.container.backup)
+                        File(dir, "StockBook_backup_${fileStamp()}.zip").apply { writeBytes(zip) }
+                    }
                 }
             },
         )

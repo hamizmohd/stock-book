@@ -103,18 +103,20 @@ fun SettingsTab(nav: NavController) {
             .onSuccess { restoreBytes = it }.onFailure { toast(ctx, t("Could not read file")) }
     }
 
+    val gate = rememberOwnerGate()
     val actions =
         SettingsActions(
             language = { langDlg = true },
             currency = { currencyDlg = true },
-            pin = { pinDlg = true },
+            pin = { gate.then { pinDlg = true } },
             printer = { printerDlg = true },
             askNotify = { notifyPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS) },
-            autoBackups = { autoList = true },
-            chooseFolder = { folderPicker.launch(null) },
-            backupNow = { backupLauncher.launch("StockBook_backup_${fileStamp()}.zip") },
-            backupPassword = { backupPwDlg = true },
-            restore = { restoreLauncher.launch(arrayOf("*/*")) },
+            autoBackups = { gate.then { autoList = true } },
+            chooseFolder = { gate.then { folderPicker.launch(null) } },
+            backupNow = { gate.then { backupLauncher.launch("StockBook_backup_${fileStamp()}.zip") } },
+            backupPassword = { gate.then { backupPwDlg = true } },
+            restore = { gate.then { restoreLauncher.launch(arrayOf("*/*")) } },
+            gate = gate,
         )
 
     var search by rememberSaveable { mutableStateOf("") }
@@ -163,7 +165,7 @@ fun SettingsTab(nav: NavController) {
                     }
                 }
             }
-            businessSection(vm, nav)
+            businessSection(vm, nav, gate)
             appSection(vm, ctx, actions)
             backupSection(vm, ctx, actions)
             helpSection(ctx)

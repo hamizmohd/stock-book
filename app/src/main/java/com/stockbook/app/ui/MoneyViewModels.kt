@@ -147,6 +147,16 @@ class LockViewModel(
     /** The owner got in another way (fingerprint). */
     fun ownerIn() = logIn(null)
 
+    /** The owner can get back in with the backup password after forgetting the PIN (only when one is set). */
+    val canResetPin: Boolean get() = shop.settings.pin.isNotEmpty() && shop.settings.backupKey.isNotBlank()
+
+    /** Forgot PIN, step 2: after the backup password proved it is the owner, sets the new PIN and logs in. */
+    fun setNewPin(pin: String) {
+        settings.update { it.copy(pin = Pins.hash(pin)) }
+        Pins.recordSuccess(settings)
+        logIn(null)
+    }
+
     /** Checks a 4-digit PIN and logs in on a match; a wrong PIN counts towards the wait. */
     fun check(typed: String): Unlock {
         val match = shop.staff.firstOrNull { Pins.matches(typed, it.pin) }

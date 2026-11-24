@@ -77,24 +77,24 @@ class PinSecurityTest {
 
     @Test fun wrongGuessesAreSlowedDown() {
         val t0 = 1_000_000L
-        repeat(4) { Pins.recordFailure(testShop.settingsRepo, t0) }
-        assertEquals(0L, Pins.waitMs(testShop.settingsRepo, t0)) // 4 wrong: no wait yet
-        Pins.recordFailure(testShop.settingsRepo, t0)
-        assertEquals(30_000L, Pins.waitMs(testShop.settingsRepo, t0)) // 5th wrong: 30 s
-        repeat(5) { Pins.recordFailure(testShop.settingsRepo, t0 + 31_000) }
-        assertEquals(60_000L, Pins.waitMs(testShop.settingsRepo, t0 + 31_000)) // 10th wrong: 60 s
-        repeat(40) { Pins.recordFailure(testShop.settingsRepo, t0) }
-        assertTrue(Pins.waitMs(testShop.settingsRepo, t0) <= 15 * 60_000L) // never more than 15 min
+        repeat(4) { Pins.recordFailure(testShop.settingsRepo, t0, t0) }
+        assertEquals(0L, Pins.waitMs(testShop.settingsRepo, t0, t0)) // 4 wrong: no wait yet
+        Pins.recordFailure(testShop.settingsRepo, t0, t0)
+        assertEquals(30_000L, Pins.waitMs(testShop.settingsRepo, t0, t0)) // 5th wrong: 30 s
+        repeat(5) { Pins.recordFailure(testShop.settingsRepo, t0 + 31_000, t0 + 31_000) }
+        assertEquals(60_000L, Pins.waitMs(testShop.settingsRepo, t0 + 31_000, t0 + 31_000)) // 10th wrong: 60 s
+        repeat(40) { Pins.recordFailure(testShop.settingsRepo, t0, t0) }
+        assertTrue(Pins.waitMs(testShop.settingsRepo, t0, t0) <= 15 * 60_000L) // never more than 15 min
         Pins.recordSuccess(testShop.settingsRepo)
-        assertEquals(0L, Pins.waitMs(testShop.settingsRepo, t0))
+        assertEquals(0L, Pins.waitMs(testShop.settingsRepo, t0, t0))
         assertEquals(0, testShop.settings.pinFails)
         // trying all 10,000 PINs now takes days instead of minutes
         var t = 0L
         var fails = 0
         testShop.updateSettings { it.copy(pinFails = 0, pinLockUntil = 0) }
         repeat(10_000) {
-            t += Pins.waitMs(testShop.settingsRepo, t) + 1_000
-            Pins.recordFailure(testShop.settingsRepo, t)
+            t += Pins.waitMs(testShop.settingsRepo, t, t) + 1_000
+            Pins.recordFailure(testShop.settingsRepo, t, t)
             fails++
         }
         assertTrue("all PINs in ${t / 3_600_000} h", t > 7 * 24 * 3_600_000L)

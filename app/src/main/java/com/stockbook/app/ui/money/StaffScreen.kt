@@ -119,16 +119,20 @@ fun StaffScreen(nav: NavController) {
             }
         }
     }
-    edit?.let { s -> StaffDialog(s, vm) { edit = null } }
+    val gate = rememberOwnerGate()
+    edit?.let { s -> StaffDialog(s, vm, gate) { edit = null } }
     del?.let { s ->
-        ConfirmDialog("Remove ${s.name}?", "They will no longer be able to open the app.", "Remove", onDismiss = {
-            del = null
-        }) { vm.delete(s) }
+        ConfirmDialog(
+            t("Remove {0}?", s.name),
+            t("They will no longer be able to open the app."),
+            t("Remove"),
+            onDismiss = { del = null },
+        ) { gate.then { vm.delete(s) } }
     }
 }
 
 @Composable
-private fun StaffDialog(s: Staff, vm: StaffViewModel, onDismiss: () -> Unit) {
+private fun StaffDialog(s: Staff, vm: StaffViewModel, gate: OwnerGate, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(s.name) }
     // A stored PIN is a hash: start empty when editing; leaving it empty keeps the old PIN.
     var pin by remember { mutableStateOf(if (Pins.isHashed(s.pin)) "" else s.pin) }
@@ -138,7 +142,7 @@ private fun StaffDialog(s: Staff, vm: StaffViewModel, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         containerColor = Color.White,
         shape = RoundedCornerShape(20.dp),
-        title = { Text(if (s.name.isEmpty()) "Add Staff" else "Edit Staff", fontWeight = FontWeight.Bold) },
+        title = { Text(t(if (s.name.isEmpty()) "Add Staff" else "Edit Staff"), fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field(name, { name = it }, t("Staff name *"))
@@ -178,8 +182,8 @@ private fun StaffDialog(s: Staff, vm: StaffViewModel, onDismiss: () -> Unit) {
                 enabled =
                 name.isNotBlank() && (pin.length == 4 || (pin.isEmpty() && Pins.isHashed(s.pin))) && !pinTaken,
                 onClick = {
-                    vm.save(s, name, pin, role)
                     onDismiss()
+                    gate.then { vm.save(s, name, pin, role) }
                 },
             ) { Text(t("Save")) }
         },

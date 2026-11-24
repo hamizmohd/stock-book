@@ -29,6 +29,8 @@ Both files are git-ignored. **Back them up** (pen drive + password manager). Los
 gradlew.bat bundleRelease
 ```
 Upload `app/build/outputs/bundle/release/app-release.aab`. (`gradlew.bat assembleRelease` makes an APK for sharing directly with shops.)
+Without `keystore.properties` the release build is left **unsigned** (`app-release-unsigned.apk`, which phones refuse to
+install) instead of being signed with this PC's debug key, which could never be updated by the real key later.
 Every new upload needs a higher `versionCode` in `app/build.gradle.kts`.
 
 ## 3. Play Console account

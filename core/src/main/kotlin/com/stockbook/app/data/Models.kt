@@ -607,6 +607,12 @@ data class Settings(
     /** Wrong PINs in a row, and the time until which the lock screen makes you wait. */
     val pinFails: Int = 0,
     val pinLockUntil: Long = 0,
+    /**
+     * The current wait's length and when it started on the phone's uptime clock (which the user can't set), so moving
+     * the phone's date forward doesn't end the wait. See Pins.waitMs.
+     */
+    val pinLockMs: Long = 0,
+    val pinLockStart: Long = 0,
     /** The owner closed the "Get started" checklist. */
     val hideGettingStarted: Boolean = false,
     /** Sale bills' own prefix (e.g. "GM/"); blank = S-. See [BillNumbers]. */
@@ -644,6 +650,7 @@ data class Settings(
             if (salePrefix.isNotEmpty()) put("salePrefix", salePrefix)
             if (yearlyNumbers) put("yearlyNumbers", true)
             if (!showBalanceOnBill) put("showBalanceOnBill", false)
+            if (pinLockMs != 0L) put("pinLockMs", pinLockMs).put("pinLockStart", pinLockStart)
         }
 
     companion object {
@@ -695,6 +702,8 @@ data class Settings(
             salePrefix = o.optString("salePrefix"),
             yearlyNumbers = o.optBoolean("yearlyNumbers", false),
             showBalanceOnBill = o.optBoolean("showBalanceOnBill", true),
+            pinLockMs = o.optLong("pinLockMs", 0),
+            pinLockStart = o.optLong("pinLockStart", 0),
         )
     }
 }

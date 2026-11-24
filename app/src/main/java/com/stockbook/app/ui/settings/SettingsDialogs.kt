@@ -116,15 +116,38 @@ internal fun PrinterDialog(onDismiss: () -> Unit) {
     )
 }
 
-/** Sets, changes or removes the password that locks backup files. */
+/** The backup password set now, asked before it is changed or removed. */
+@Composable
+private fun CurrentBackupPasswordField(value: String, wrong: Boolean, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value,
+        onChange,
+        label = { Text(t("Current backup password")) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        visualTransformation = PasswordVisualTransformation(),
+        singleLine = true,
+        isError = wrong,
+        supportingText = { if (wrong) Text(t("Wrong backup password")) },
+    )
+}
+
+/** Sets, changes or removes the password that locks backup files (changing or removing needs the current one). */
 @Composable
 internal fun BackupPasswordDialog(onDismiss: () -> Unit) {
     val vm = settingsViewModel()
     val ctx = LocalContext.current
     val hasKey = vm.settings.backupKey.isNotBlank()
+    var current by remember { mutableStateOf("") }
+    var currentWrong by remember { mutableStateOf(false) }
     var pw by remember { mutableStateOf("") }
     var again by remember { mutableStateOf("") }
     val mismatch = again.isNotEmpty() && again != pw
+
+    // Changing or removing a backup password needs the current one: otherwise someone could set their own and the
+    // owner's next backups (and this phone's data file) would be locked with a password the owner doesn't know.
+    fun currentOk(): Boolean = (!hasKey || BackupCrypto.matches(current, vm.settings.backupKey)).also {
+        currentWrong = !it
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(t("Backup password")) },
@@ -134,6 +157,12 @@ internal fun BackupPasswordDialog(onDismiss: () -> Unit) {
                     t("New backups are locked with this password. Without it they can't be restored, so keep it safe."),
                     fontSize = 13.sp,
                 )
+                if (hasKey) {
+                    CurrentBackupPasswordField(current, currentWrong) {
+                        current = it
+                        currentWrong = false
+                    }
+                }
                 OutlinedTextField(
                     pw,
                     { pw = it },
@@ -156,8 +185,9 @@ internal fun BackupPasswordDialog(onDismiss: () -> Unit) {
         },
         confirmButton = {
             TextButton(
-                enabled = pw.length >= BackupCrypto.MIN_PASSWORD && pw == again,
+                enabled = pw.length >= BackupCrypto.MIN_PASSWORD && pw == again && (!hasKey || current.isNotEmpty()),
                 onClick = {
+                    if (!currentOk()) return@TextButton
                     vm.update { it.copy(backupKey = BackupCrypto.newStoredKey(pw)) }
                     // The data file on this phone is encrypted too, under the same password (see BackupHost.setDataEncryption).
                     vm.setDataEncryption(true)
@@ -169,7 +199,8 @@ internal fun BackupPasswordDialog(onDismiss: () -> Unit) {
         dismissButton = {
             Row {
                 if (hasKey) {
-                    TextButton(onClick = {
+                    TextButton(enabled = current.isNotEmpty(), onClick = {
+                        if (!currentOk()) return@TextButton
                         vm.update { it.copy(backupKey = "") }
                         vm.setDataEncryption(false)
                         toast(ctx, t("Backup password removed"))
@@ -238,15 +269,17 @@ internal fun PinSetupDialog(onDismiss: () -> Unit) {
     var confirm by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (hasPin) "App Lock" else "Set PIN Lock") },
+        title = { Text(t(if (hasPin) "App Lock" else "Set PIN Lock")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    if (hasPin) {
-                        "Enter a new 4-digit PIN to change it, or remove the lock."
-                    } else {
-                        "The app will ask for this PIN every time it opens."
-                    },
+                    t(
+                        if (hasPin) {
+                            "Enter a new 4-digit PIN to change it, or remove the lock."
+                        } else {
+                            "The app will ask for this PIN every time it opens."
+                        },
+                    ),
                 )
                 OutlinedTextField(
                     pin,

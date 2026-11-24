@@ -16,9 +16,13 @@ class Session {
     /** Kept here (not in saved UI state) so a restarted app always asks for the PIN again. */
     var unlocked by mutableStateOf(false)
 
+    /** When the owner last confirmed it was them, on the phone's uptime clock (null = not since unlocking). */
+    var confirmedAt: Long? = null
+
     fun lock() {
         user = null
         unlocked = false
+        confirmedAt = null
     }
 
     val role: Role get() = user?.role ?: Role.OWNER
