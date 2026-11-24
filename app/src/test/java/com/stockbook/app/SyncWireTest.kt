@@ -61,6 +61,64 @@ class SyncWireTest {
         )
     }
 
+    /** Opens a raw connection and sends the plain hello with a real key, as a phone would. */
+    private fun rawHello(): Socket {
+        val sock = Socket("127.0.0.1", Sync.PORT).apply { soTimeout = 5_000 }
+        val key = java.security.KeyPairGenerator.getInstance("EC").apply {
+            initialize(java.security.spec.ECGenParameterSpec("secp256r1"))
+        }.generateKeyPair()
+        val hello = JSONObject().put("magic", "SB-SYNC-3")
+            .put("pub", java.util.Base64.getEncoder().encodeToString(key.public.encoded)).toString().toByteArray()
+        val out = DataOutputStream(sock.getOutputStream())
+        out.writeInt(hello.size)
+        out.write(hello)
+        out.flush()
+        val inp = java.io.DataInputStream(sock.getInputStream())
+        inp.readFully(ByteArray(inp.readInt())) // the main phone's own hello
+        return sock
+    }
+
+    /** True when the main phone hung up on [sock] (rather than leaving it waiting). */
+    private fun hungUp(sock: Socket): Boolean = try {
+        sock.getInputStream().read() == -1
+    } catch (e: java.net.SocketTimeoutException) {
+        false
+    } catch (e: java.io.IOException) {
+        true // reset by the other end
+    }
+
+    @Test fun aHugeMessageBeforeTheCodeIsCheckedEndsTheConnectionAtOnce() {
+        startMain("QRSTU34567")
+        rawHello().use { sock ->
+            // Says 150 MB are coming, before proving the pairing code: the main phone must not wait for (or hold) them.
+            DataOutputStream(sock.getOutputStream()).apply {
+                writeInt(150_000_000)
+                flush()
+            }
+            // The main phone reads its settings on the main thread, so keep that running while waiting.
+            assertTrue("the main phone hung up at once", background { hungUp(sock) }.getOrThrow())
+        }
+        // And it keeps serving phones that know the code.
+        testShop.updateSettings { it.copy(lastSync = 1, peerClock = 0) }
+        val r = background { runBlocking { Sync.syncWith(testShop, "127.0.0.1", "QRSTU34567") } }
+        assertTrue("sync after the attack: ${r.exceptionOrNull()}", r.isSuccess)
+    }
+
+    @Test fun onlyTwoPhonesAreServedAtOnce() {
+        startMain("VWXYZ45678")
+        val idle = List(Sync.MAX_CONNECTIONS) { rawHello() }
+        Thread.sleep(200)
+        Socket("127.0.0.1", Sync.PORT).use { extra ->
+            extra.soTimeout = 3_000
+            assertTrue("a third connection is closed straight away", hungUp(extra))
+        }
+        idle.forEach { it.close() }
+        Thread.sleep(300)
+        testShop.updateSettings { it.copy(lastSync = 1, peerClock = 0) }
+        val r = background { runBlocking { Sync.syncWith(testShop, "127.0.0.1", "VWXYZ45678") } }
+        assertTrue("sync once the others left: ${r.exceptionOrNull()}", r.isSuccess)
+    }
+
     @Test fun rightCodeSyncs() {
         startMain("HJKMN65432")
         testShop.updateSettings { it.copy(lastSync = 1, peerClock = 0) } // not a fresh phone: two-way merge

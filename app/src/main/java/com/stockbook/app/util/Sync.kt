@@ -11,6 +11,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
@@ -31,6 +32,7 @@ import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
 import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
+import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import javax.crypto.Cipher
@@ -112,16 +114,36 @@ object Sync {
 
     // ---------- main phone ----------
 
-    /** Wrong pairing codes in a row; after 5 the main phone stops answering for a while (stops code guessing). */
-    private val failures = java.util.concurrent.atomic.AtomicInteger(0)
+    /**
+     * Wrong pairing codes in a row from one phone (by its Wi-Fi address); after 5 that phone is turned away for 10
+     * minutes (stops code guessing). Other phones keep syncing, so one stranger can't block the whole shop.
+     */
+    private class Guard(var failures: Int = 0, var lockedUntil: Long = 0)
 
-    @Volatile private var lockedUntil = 0L
+    private val guards = ConcurrentHashMap<String, Guard>()
+
+    /**
+     * Size limits for one message. Before the other phone has proved it knows the pairing code only small messages
+     * are read (a stranger can't make this phone hold hundreds of MB); after that, a year of a busy shop fits easily.
+     */
+    const val HANDSHAKE_BYTES = 16 * 1024
+    const val HANDSHAKE_TEXT = 64L * 1024
+    const val DATA_BYTES = 48 * 1024 * 1024
+    const val DATA_TEXT = 160L * 1024 * 1024
+
+    /** Phones served at the same time; more connections are closed at once. */
+    const val MAX_CONNECTIONS = 2
+
+    /** Time allowed to finish the handshake and prove the code; the data exchange after it gets a minute. */
+    const val HANDSHAKE_TIMEOUT_MS = 10_000
+    const val DATA_TIMEOUT_MS = 60_000
+
+    private val slots = Semaphore(MAX_CONNECTIONS)
 
     fun startServer(host: SyncHost) {
         if (serverRunning || starting) return
         starting = true
-        failures.set(0)
-        lockedUntil = 0 // a (new) pairing code starts with a clean slate
+        guards.clear() // a (new) pairing code starts with a clean slate
         // A main phone set up by an older version still has a 6-digit code: it gets a new, longer one.
         if (!isValidCode(host.settings.syncCode)) host.updateSettings { it.copy(syncCode = newPairingCode()) }
         // Opening a network port is not allowed on the screen thread.
@@ -137,9 +159,17 @@ object Sync {
             server = ss
             while (!ss.isClosed) {
                 val s = runCatching { ss.accept() }.getOrNull() ?: break
+                if (!slots.tryAcquire()) {
+                    runCatching { s.close() } // already serving the most phones at once
+                    continue
+                }
                 launch {
-                    runCatching { serve(host, s) }
-                    runCatching { s.close() }
+                    try {
+                        runCatching { serve(host, s) }
+                    } finally {
+                        runCatching { s.close() }
+                        slots.release()
+                    }
                 }
             }
         }
@@ -154,7 +184,8 @@ object Sync {
     }
 
     private suspend fun serve(host: SyncHost, s: Socket) {
-        s.soTimeout = 60_000
+        s.soTimeout = HANDSHAKE_TIMEOUT_MS
+        val guard = guards.getOrPut(s.inetAddress?.hostAddress ?: "?") { Guard() }
         val inp = DataInputStream(s.getInputStream())
         val out = DataOutputStream(s.getOutputStream())
         val hello = JSONObject(readPlain(inp))
@@ -164,7 +195,7 @@ object Sync {
             if (magic.startsWith("SB-SYNC-")) writePlain(out, JSONObject().put("error", UPDATE_BOTH).toString())
             return
         }
-        if (System.currentTimeMillis() < lockedUntil) {
+        if (System.currentTimeMillis() < synchronized(guard) { guard.lockedUntil }) {
             writePlain(out, JSONObject().put("error", "too many wrong codes, try again in 10 minutes").toString())
             return
         }
@@ -174,17 +205,20 @@ object Sync {
         val ch = Channel(inp, out, pair, theirPub, client = false)
 
         val code = onMain { host.settings.syncCode }
-        val proof = JSONObject(ch.read()).optString("proof")
+        val proof = JSONObject(ch.read(HANDSHAKE_BYTES, HANDSHAKE_TEXT)).optString("proof")
         if (code.isBlank() || !ch.proves("client", code, proof)) {
             delay(1_000) // slow down guessing
-            if (failures.incrementAndGet() >= 5) {
-                lockedUntil = System.currentTimeMillis() + 10 * 60_000L
-                failures.set(0)
+            synchronized(guard) {
+                if (++guard.failures >= 5) {
+                    guard.lockedUntil = System.currentTimeMillis() + 10 * 60_000L
+                    guard.failures = 0
+                }
             }
             ch.write(JSONObject().put("error", "wrong code").toString())
             return
         }
-        failures.set(0)
+        synchronized(guard) { guard.failures = 0 }
+        s.soTimeout = DATA_TIMEOUT_MS
         ch.write(JSONObject().put("ok", true).put("proof", ch.proof("server", code)).toString())
 
         val req = JSONObject(ch.read())
@@ -234,7 +268,7 @@ object Sync {
 
             // Both sides show they know the pairing code before any shop data is sent.
             ch.write(JSONObject().put("proof", ch.proof("client", pin)).toString())
-            val welcome = JSONObject(ch.read())
+            val welcome = JSONObject(ch.read(HANDSHAKE_BYTES, HANDSHAKE_TEXT))
             welcome.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
             if (!ch.proves(
                     "server",
@@ -367,16 +401,17 @@ object Sync {
             out.flush()
         }
 
-        fun read(): String {
+        /** Reads one message of at most [maxBytes] on the wire and [maxText] unpacked; a bigger one ends the connection. */
+        fun read(maxBytes: Int = DATA_BYTES, maxText: Long = DATA_TEXT): String {
             val n = inp.readInt()
-            require(n in 29..200_000_000) { "bad size" }
+            require(n in 29..maxBytes) { "bad size" }
             val b = ByteArray(n)
             inp.readFully(b)
             val c = Cipher.getInstance("AES/GCM/NoPadding").apply {
                 init(Cipher.DECRYPT_MODE, readKey, GCMParameterSpec(128, b, 0, 12))
                 updateAAD(aad(received++, !client))
             }
-            return gunzip(c.doFinal(b, 12, n - 12))
+            return gunzip(c.doFinal(b, 12, n - 12), maxText)
         }
     }
 
@@ -396,9 +431,8 @@ object Sync {
         return String(b, Charsets.UTF_8)
     }
 
-    private fun gunzip(b: ByteArray): String {
-        // Read at most 400 MB of unpacked data: a tiny "zip bomb" can't exhaust memory.
-        val limit = 400L * 1024 * 1024
+    private fun gunzip(b: ByteArray, limit: Long): String {
+        // Unpack at most [limit] bytes: a tiny "zip bomb" can't exhaust memory.
         val out = ByteArrayOutputStream()
         GZIPInputStream(b.inputStream()).use { z ->
             val buf = ByteArray(64 * 1024)
