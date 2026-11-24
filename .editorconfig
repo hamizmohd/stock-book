@@ -16,6 +16,12 @@ ktlint_function_naming_ignore_when_annotated_with = Composable
 # packages; everything else is imported by name.
 ij_kotlin_packages_to_use_import_on_demand = androidx.compose.**,com.stockbook.app.**,org.junit.Assert.*
 
+# These rules split short calls and sums over many lines (e.g. "(n shr" / "16)"), which made code harder to read.
+# A call stays on one line when it fits; IntelliJ's own formatter decides the rest.
+ktlint_standard_argument-list-wrapping = disabled
+ktlint_standard_binary-expression-wrapping = disabled
+ktlint_standard_chain-method-continuation = disabled
+
 # Translation tables: each line is one English phrase and its translation. The English text must match the
 # screens exactly, so phrases are kept whole on one line (and stay searchable) even when longer than 120 characters.
 [app/src/main/java/com/stockbook/app/util/{Hindi,Marathi,Gujarati,Tamil,Telugu,Kannada,Malayalam}.kt]

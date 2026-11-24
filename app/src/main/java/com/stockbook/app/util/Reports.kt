@@ -537,10 +537,7 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
         "gstr1", "gstpurchase" -> {
             val sale = key == "gstr1"
             val types = if (sale) {
-                listOf(
-                    EntryType.SALE,
-                    EntryType.SALES_RETURN,
-                )
+                listOf(EntryType.SALE, EntryType.SALES_RETURN)
             } else {
                 listOf(EntryType.PURCHASE, EntryType.PURCHASE_RETURN)
             }

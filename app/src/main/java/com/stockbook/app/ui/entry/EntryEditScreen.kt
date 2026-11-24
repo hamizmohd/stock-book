@@ -232,9 +232,7 @@ fun EntryEditScreen(
         val it = vm.shop.item(ls.itemId) ?: return@mapNotNull null
         EntryLine(
             it.id, it.name,
-            lineQtyPrimary(
-                ls,
-            ),
+            lineQtyPrimary(ls),
             linePricePrimary(ls), ls.gst, it.unit, num(ls.disc).coerceIn(0.0, 100.0),
             if (it.trackBatch) ls.batch.trim() else "", if (it.trackBatch) ls.expiry else 0L,
             ls.cess,

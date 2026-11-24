@@ -159,10 +159,7 @@ fun StoreSwitcher(onManage: () -> Unit) {
             shop.stores.forEach { s ->
                 DropdownMenuItem(
                     text = {
-                        Text(
-                            s.name,
-                            fontWeight = if (s.id == shop.storeId) FontWeight.Bold else FontWeight.Normal,
-                        )
+                        Text(s.name, fontWeight = if (s.id == shop.storeId) FontWeight.Bold else FontWeight.Normal)
                     },
                     leadingIcon = { if (s.id == shop.storeId) Icon(Icons.Default.Check, null, tint = Brand) },
                     onClick = {

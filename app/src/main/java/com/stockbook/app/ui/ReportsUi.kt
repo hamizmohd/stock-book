@@ -118,10 +118,7 @@ fun ReportScreen(nav: NavController, key: String) {
                         },
                     )
                     DropdownMenuItem(text = { Text(t("Share Excel (CSV)")) }, leadingIcon = {
-                        Icon(
-                            Icons.Default.TableChart,
-                            null,
-                        )
+                        Icon(Icons.Default.TableChart, null)
                     }, onClick = {
                         close()
                         shareFile(ctx, "text/csv") { reportCsv(ctx, r) }

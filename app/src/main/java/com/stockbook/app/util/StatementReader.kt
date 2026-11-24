@@ -151,10 +151,7 @@ object StatementReader {
 
     private fun cleanHtml(s: String) =
         s.replace(Regex("<br\\s*/?>", RegexOption.IGNORE_CASE), " ").replace(Regex("<[^>]+>"), "")
-            .replace(
-                "&nbsp;",
-                " ",
-            ).replace(
+            .replace("&nbsp;", " ").replace(
                 "&amp;",
                 "&",
             ).replace("&lt;", "<").replace("&gt;", ">").replace("&#39;", "'").replace("&quot;", "\"")

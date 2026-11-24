@@ -42,11 +42,7 @@ fun SyncScreen(nav: NavController) {
                         fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    Text(
-                        t("Pairing code: {0}", ui.pairingCode),
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    Text(t("Pairing code: {0}", ui.pairingCode), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Text(
                         t("Enter these on the other phones. Keep Stock Book open on this phone while others sync."),
                         fontSize = 12.sp,

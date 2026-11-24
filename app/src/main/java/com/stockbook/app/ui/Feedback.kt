@@ -107,11 +107,7 @@ fun CrashReportDialog() {
             },
             confirmButton = {
                 TextButton(onClick = {
-                    shareText(
-                        ctx,
-                        r,
-                        t("Send error report"),
-                    )
+                    shareText(ctx, r, t("Send error report"))
                     CrashLog.file(ctx).delete()
                     report = null
                 }) { Text(t("Send report")) }

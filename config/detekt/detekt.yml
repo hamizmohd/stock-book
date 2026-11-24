@@ -1,0 +1,37 @@
+# detekt: complexity, long functions and long parameter lists (gradlew detekt; CI runs it next to ktlint).
+# Problems that were already there are listed in baseline.xml; only new ones fail the build. Fix one, then
+# regenerate the baseline with gradlew detektBaseline so it can't come back.
+# Formatting is ktlint's job, so detekt's own style rules about layout are off.
+
+complexity:
+  LongParameterList:
+    # Compose screens and rows take their data and callbacks as parameters on purpose.
+    ignoreAnnotated: ['Composable']
+    functionThreshold: 7
+    constructorThreshold: 8
+  LongMethod:
+    threshold: 80
+  TooManyFunctions:
+    active: false
+
+naming:
+  # Screens are grouped in folders (ui/settings, ui/entry, ...) but keep the package com.stockbook.app.ui, so a screen
+  # moving between folders changes no imports.
+  InvalidPackageDeclaration:
+    active: false
+  FunctionNaming:
+    # Compose functions start with a capital letter.
+    ignoreAnnotated: ['Composable']
+
+style:
+  # dp and sp sizes, colours and limits read better as numbers where they are used.
+  MagicNumber:
+    active: false
+  # Compose and the app's own packages are imported with wildcards (see .editorconfig).
+  WildcardImport:
+    active: false
+  # ktlint checks line length (120) and keeps translation tables whole.
+  MaxLineLength:
+    active: false
+  ReturnCount:
+    max: 4

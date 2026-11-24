@@ -34,10 +34,7 @@ internal fun RoundOffRow(roundOff: Paise) {
     if (kotlin.math.abs(roundOff.rupees()) <= 0.004) return
     Row {
         Text(t("Round Off"), Modifier.weight(1f), color = TextMuted)
-        Text(
-            (if (roundOff > Paise.ZERO) "+ " else "- ") + money(kotlin.math.abs(roundOff.rupees())),
-            color = TextMuted,
-        )
+        Text((if (roundOff > Paise.ZERO) "+ " else "- ") + money(kotlin.math.abs(roundOff.rupees())), color = TextMuted)
     }
 }
 

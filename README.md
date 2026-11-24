@@ -164,6 +164,8 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 UI conventions: every colour is a named token in `ui/components/Theme.kt`; money on cards uses `AmountText` (shrinks instead of wrapping); counted phrases use `tn()` for correct singular/plural; screens are capped at 720 dp wide on tablets (`ReadableWidth`).
 
 Code style: `gradlew ktlintCheck` (CI runs it; `gradlew ktlintFormat` fixes most problems). Lines are at most 120 characters.
+`gradlew detekt` checks complexity and long functions; problems already in the code are listed in
+`config/detekt/baseline.xml`, so only new ones fail.
 
 Each test class runs in its own JVM (`forkEvery = 1`) so one heavy UI test can't starve the others of memory.
 

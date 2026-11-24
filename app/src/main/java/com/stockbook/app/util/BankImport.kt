@@ -56,15 +56,9 @@ object BankImport {
                 fun idx(k: String) =
                     o.optString(k).let { n -> if (n.isBlank()) -1 else headers.indexOfFirst { it.equals(n, true) } }
                 Mapping(
-                    idx(
-                        "date",
-                    ),
-                    idx(
-                        "desc",
-                    ),
-                    idx(
-                        "ref",
-                    ),
+                    idx("date"),
+                    idx("desc"),
+                    idx("ref"),
                     idx("debit"), idx("credit"), idx("amount"), idx("drcr"), idx("balance"), o.optString("dateFormat"),
                 )
                     .takeIf { it.valid }

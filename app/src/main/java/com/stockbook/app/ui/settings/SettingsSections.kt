@@ -72,9 +72,7 @@ internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavContro
     item {
         SettingRow(
             Icons.Default.Store,
-            t(
-                "Manage Stores / Godowns",
-            ),
+            t("Manage Stores / Godowns"),
             tn(vm.shop.stores.size, "{0} store", "{0} stores"),
             {
                 nav.navigate(Routes.STORES)
@@ -84,9 +82,7 @@ internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavContro
     item {
         SettingRow(
             Icons.Default.Category,
-            t(
-                "Manage Categories",
-            ),
+            t("Manage Categories"),
             tn(vm.shop.categories.size, "{0} category", "{0} categories"),
             {
                 nav.navigate(Routes.CATEGORIES)
@@ -105,20 +101,14 @@ internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavContro
         val staffSummary = if (vm.shop.staff.isEmpty()) {
             t("Give each staff member their own PIN and role")
         } else {
-            tn(
-                vm.shop.staff.size,
-                "{0} staff member · own PIN and role",
-                "{0} staff · each with own PIN and role",
-            )
+            tn(vm.shop.staff.size, "{0} staff member · own PIN and role", "{0} staff · each with own PIN and role")
         }
         SettingRow(Icons.Default.Group, t("Staff & Roles"), staffSummary, { nav.navigate(Routes.STAFF) })
     }
     item {
         SettingRow(
             Icons.Default.Assessment,
-            t(
-                "Reports",
-            ),
+            t("Reports"),
             t("Stock, sales, profit, party & day book reports"),
             {
                 nav.navigate(Routes.REPORTS)
@@ -165,9 +155,7 @@ internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavContro
     item {
         SettingRow(
             Icons.AutoMirrored.Filled.ReceiptLong,
-            t(
-                "Bill Settings",
-            ),
+            t("Bill Settings"),
             t("Business details, bank / UPI and footer on bills"),
             {
                 nav.navigate(Routes.BUSINESS)
@@ -225,9 +213,7 @@ internal fun LazyListScope.appSection(vm: SettingsViewModel, ctx: Context, a: Se
     item {
         SettingRow(
             Icons.Default.NotificationsActive,
-            t(
-                "Low stock alerts",
-            ),
+            t("Low stock alerts"),
             t("Phone notification when an item runs low"),
             {
                 // canNotify() is always true before Android 13, so the permission is only asked for where it exists.
@@ -276,9 +262,7 @@ internal fun LazyListScope.appSection(vm: SettingsViewModel, ctx: Context, a: Se
         item {
             SettingRow(
                 Icons.AutoMirrored.Filled.Logout,
-                t(
-                    "Lock app now",
-                ),
+                t("Lock app now"),
                 t("Ask for PIN again (switch user)"),
                 {
                     vm.lock()
@@ -354,9 +338,7 @@ internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a:
     item {
         SettingRow(
             Icons.Default.History,
-            t(
-                "Restore automatic backup",
-            ),
+            t("Restore automatic backup"),
             t("Last 7 daily backups on this phone"),
             a.autoBackups,
         )
@@ -372,9 +354,7 @@ internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a:
     item {
         SettingRow(
             Icons.Default.Share,
-            t(
-                "Share backup",
-            ),
+            t("Share backup"),
             t("Send the full backup to WhatsApp, Gmail, Drive…"),
             {
                 shareFile(ctx, "application/zip", "Share backup") {
@@ -416,9 +396,7 @@ internal fun LazyListScope.helpSection(ctx: Context) {
     item {
         SettingRow(
             Icons.Default.Feedback,
-            t(
-                "Send feedback",
-            ),
+            t("Send feedback"),
             t("Report a problem or ask for a feature on WhatsApp or email"),
             {
                 sendFeedback(ctx)
@@ -428,9 +406,7 @@ internal fun LazyListScope.helpSection(ctx: Context) {
     item {
         SettingRow(
             Icons.Default.Star,
-            t(
-                "Rate Stock Book",
-            ),
+            t("Rate Stock Book"),
             t("Tell other shop owners what you think on Play Store"),
             {
                 rateApp(ctx)

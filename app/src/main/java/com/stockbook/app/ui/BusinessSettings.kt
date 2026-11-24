@@ -247,10 +247,7 @@ fun StoresScreen(nav: NavController) {
                         ),
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
-                            agree,
-                            { agree = it },
-                        )
+                        Checkbox(agree, { agree = it })
                         Text(t("I agree to delete the store and its data permanently"), fontSize = 13.sp)
                     }
                 }

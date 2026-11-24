@@ -71,12 +71,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                     parsed = r.parsed
                     toast(
                         ctx,
-                        tn(
-                            r.parsed.rows.size,
-                            "Read {1} statement: {0} row",
-                            "Read {1} statement: {0} rows",
-                            r.format,
-                        ),
+                        tn(r.parsed.rows.size, "Read {1} statement: {0} row", "Read {1} statement: {0} rows", r.format),
                     )
                 }
 
@@ -130,20 +125,10 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                             Text(t("Run auto-match again"))
                         }, leadingIcon = { Icon(Icons.Default.AutoFixHigh, null) }, onClick = {
                             close()
-                            toast(
-                                ctx,
-                                tn(
-                                    vm.autoMatch(),
-                                    "{0} more line matched",
-                                    "{0} more lines matched",
-                                ),
-                            )
+                            toast(ctx, tn(vm.autoMatch(), "{0} more line matched", "{0} more lines matched"))
                         })
                         DropdownMenuItem(text = { Text(t("Remove imported statement")) }, leadingIcon = {
-                            Icon(
-                                Icons.Default.Delete,
-                                null,
-                            )
+                            Icon(Icons.Default.Delete, null)
                         }, onClick = {
                             close()
                             confirmClear = true
@@ -157,11 +142,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                 onClick = { if (!reading) picker.launch(arrayOf("*/*")) },
                 icon = {
                     if (reading) {
-                        CircularProgressIndicator(
-                            Modifier.size(18.dp),
-                            color = Color.White,
-                            strokeWidth = 2.dp,
-                        )
+                        CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
                     } else {
                         Icon(Icons.Default.UploadFile, null)
                     }

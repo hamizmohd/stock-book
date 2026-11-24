@@ -169,6 +169,43 @@ tasks.register<JavaExec>("ktlintFormat") {
     args = listOf("-F") + ktlintSources
 }
 
+// ---------- static analysis (detekt) ----------
+// gradlew detekt checks complexity, long functions and long parameter lists (rules in config/detekt/detekt.yml).
+// Problems already in the code are listed in config/detekt/baseline.xml; only new ones fail. After fixing old ones,
+// gradlew detektBaseline writes the list again. Run from the project root, like ktlint.
+val detektCli = configurations.create("detekt")
+
+dependencies {
+    detektCli("io.gitlab.arturbosch.detekt:detekt-cli:1.23.8")
+}
+
+val detektArgs =
+    listOf(
+        "--input", "app/src/main/java,core/src/main/kotlin",
+        "--config", "config/detekt/detekt.yml",
+        "--build-upon-default-config",
+        "--jvm-target", "17",
+        "--baseline", "config/detekt/baseline.xml",
+    )
+
+tasks.register<JavaExec>("detekt") {
+    group = "verification"
+    description = "Checks complexity and size of the code (new problems only)."
+    workingDir = rootDir
+    classpath = detektCli
+    mainClass.set("io.gitlab.arturbosch.detekt.cli.Main")
+    args = detektArgs
+}
+
+tasks.register<JavaExec>("detektBaseline") {
+    group = "verification"
+    description = "Lists the problems detekt finds today, so only new ones fail."
+    workingDir = rootDir
+    classpath = detektCli
+    mainClass.set("io.gitlab.arturbosch.detekt.cli.Main")
+    args = detektArgs + "--create-baseline"
+}
+
 // StorageTest times opening a year of data, which spreads over every CPU core: next to other test JVMs it takes
 // twice as long. It runs on its own once the other tests are done (testDebugUnitTest starts it), with the same
 // classes, classpath and memory, so its time limits keep their meaning.

@@ -158,9 +158,7 @@ class StoreAssetsTest {
             testShop.saveEntry(
                 Entry(
                     type = EntryType.PURCHASE, storeId = testShop.storeId, partyId = sup.id, date = now - 9 * day,
-                    lines = listOf(
-                        l(rice, 10.0, 1450.0),
-                    ),
+                    lines = listOf(l(rice, 10.0, 1450.0)),
                     paid = Paise.of(10000.0),
                     igst = true, accountId = BANK_ACCOUNT, mode = "UPI",
                 ),

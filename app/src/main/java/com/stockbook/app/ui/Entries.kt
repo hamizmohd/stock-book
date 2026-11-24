@@ -65,10 +65,7 @@ fun EntriesTab(nav: NavController) {
                         ).forEach { (k, v) ->
                         DropdownMenuItem(text = { Text(v) }, leadingIcon = {
                             if (typeFilter == k) {
-                                Icon(
-                                    Icons.Default.Check,
-                                    null,
-                                )
+                                Icon(Icons.Default.Check, null)
                             }
                         }, onClick = {
                             vm.onEvent(EntriesEvent.Filter(k))
@@ -94,11 +91,7 @@ fun EntriesTab(nav: NavController) {
             )
         }
         if (list.isEmpty()) {
-            EmptyState(
-                Icons.Default.Receipt,
-                t("No transaction added"),
-                t("Change the date filter or add a new entry"),
-            )
+            EmptyState(Icons.Default.Receipt, t("No transaction added"), t("Change the date filter or add a new entry"))
         }
         LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
             items(list, key = { it.id }) { e -> EntryRow(e) { nav.navigate(Routes.entryView(e.id)) } }

@@ -441,11 +441,7 @@ fun billPdf(shop: ShopQueries, ctx: Context, e: Entry): File {
             }
             p.row(cells, weights, rightFrom = 2)
             if (l.serials.isNotBlank()) {
-                p.text(
-                    "     Serial / IMEI: " + l.serialList.joinToString(", "),
-                    8f,
-                    color = Color.DKGRAY,
-                )
+                p.text("     Serial / IMEI: " + l.serialList.joinToString(", "), 8f, color = Color.DKGRAY)
             }
         }
         p.space(6f)

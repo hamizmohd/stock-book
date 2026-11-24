@@ -324,9 +324,7 @@ object TallyExport {
                 (if (l.billWise) "<ISBILLWISEON>Yes</ISBILLWISEON>" else "") +
                 (
                     if (l.gstin.isNotBlank()) {
-                        "<PARTYGSTIN>${x(
-                            l.gstin,
-                        )}</PARTYGSTIN><GSTREGISTRATIONTYPE>Regular</GSTREGISTRATIONTYPE>"
+                        "<PARTYGSTIN>${x(l.gstin)}</PARTYGSTIN><GSTREGISTRATIONTYPE>Regular</GSTREGISTRATIONTYPE>"
                     } else {
                         ""
                     }
@@ -418,10 +416,7 @@ object EInvoice {
                     .put("SlNo", "${i + 1}").put("PrdDesc", l.name).put("IsServc", "N").put("HsnCd", item?.hsn ?: "")
                     .put("Qty", r2(l.qty)).put("Unit", UQC[l.unit.uppercase()] ?: "OTH").put("UnitPrice", r2(l.price))
                     .put("TotAmt", tot).put("Discount", disc).put("AssAmt", ass).put("GstRt", l.gst)
-                    .put(
-                        "IgstAmt",
-                        igst,
-                    ).put(
+                    .put("IgstAmt", igst).put(
                         "CgstAmt",
                         half,
                     ).put("SgstAmt", half).put("CesRt", l.cess).put("CesAmt", r2(l.cessAmt.rupees()))
@@ -475,10 +470,7 @@ object EInvoice {
                     "AssVal",
                     r2(e.subtotal.rupees()),
                 ).put("CgstVal", r2(cg)).put("SgstVal", r2(sg)).put("IgstVal", r2(ig))
-                    .put(
-                        "CesVal",
-                        r2(e.cess.rupees()),
-                    ).put(
+                    .put("CesVal", r2(e.cess.rupees())).put(
                         "Discount",
                         r2(e.discount.rupees()),
                     ).put("OthChrg", r2(e.charges.rupees())).put("RndOffAmt", r2(e.roundOff.rupees()))

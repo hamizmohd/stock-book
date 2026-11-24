@@ -110,10 +110,7 @@ internal fun MappingDialog(
                 }
                 if (skipped > 0) {
                     Text(
-                        t(
-                            "{0} rows without a date or amount will be skipped (headers, totals, blank lines).",
-                            skipped,
-                        ),
+                        t("{0} rows without a date or amount will be skipped (headers, totals, blank lines).", skipped),
                         fontSize = 12.sp,
                         color = TextMuted,
                     )
@@ -130,10 +127,7 @@ internal fun MappingDialog(
                     ctx,
                     t("{0} new lines", added) + (
                         if (lines.size > added) {
-                            ", " + t(
-                                "{0} already imported",
-                                lines.size - added,
-                            )
+                            ", " + t("{0} already imported", lines.size - added)
                         } else {
                             ""
                         }

@@ -311,12 +311,7 @@ class SyncClockTest {
         later()
         assertEquals(
             1,
-            testShop.applyChanges(
-                put(
-                    testShop.party("p1")!!.copy(phone = "edited there"),
-                    real + tick + 10 * 60_000,
-                ),
-            ),
+            testShop.applyChanges(put(testShop.party("p1")!!.copy(phone = "edited there"), real + tick + 10 * 60_000)),
         )
         assertEquals("edited there", testShop.party("p1")!!.phone)
     }

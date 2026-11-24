@@ -96,31 +96,20 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         } else {
                             toast(ctx, t("Printing…"))
                             ThermalPrinter.send(vm.shop, ctx, ThermalPrinter.receipt(vm.shop, e)) { err ->
-                                toast(
-                                    ctx,
-                                    err ?: "Printed",
-                                )
+                                toast(ctx, err ?: "Printed")
                             }
                         }
                     }, Modifier.weight(1f).height(52.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
                         Icon(Icons.Default.Print, null, Modifier.size(20.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(
-                            t("Print"),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Text(t("Print"), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     OutlinedButton(
                         onClick = { openFile(ctx, "application/pdf") { billPdf(vm.shop, ctx, e) } },
                         Modifier.weight(1f).height(52.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp),
                     ) {
-                        Icon(
-                            Icons.Default.PictureAsPdf,
-                            null,
-                            Modifier.size(20.dp),
-                        )
+                        Icon(Icons.Default.PictureAsPdf, null, Modifier.size(20.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(t("PDF"), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -131,11 +120,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                     ) {
                         Icon(Icons.Default.Share, null, Modifier.size(20.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(
-                            t("Share"),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Text(t("Share"), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -171,14 +156,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         )
                     }
                     ui.linked?.let {
-                        Text(
-                            t(
-                                "Against {0}",
-                                "${it.type.label} ${it.numberStr}",
-                            ),
-                            fontSize = 12.sp,
-                            color = TextMuted,
-                        )
+                        Text(t("Against {0}", "${it.type.label} ${it.numberStr}"), fontSize = 12.sp, color = TextMuted)
                     }
                     party?.let { p ->
                         Spacer(Modifier.height(8.dp))
@@ -235,11 +213,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                             }
                         } else {
                             Row {
-                                Text(
-                                    t("Account"),
-                                    Modifier.weight(1f),
-                                    color = TextMuted,
-                                )
+                                Text(t("Account"), Modifier.weight(1f), color = TextMuted)
                                 Text(
                                     (vm.accountName(e.accountId) ?: "") + if (e.mode != "Cash") {
                                         " · ${e.mode}"
@@ -281,11 +255,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         }
                         if (kotlin.math.abs(e.roundOff.rupees()) > 0.004) {
                             Row {
-                                Text(
-                                    t("Round Off"),
-                                    Modifier.weight(1f),
-                                    color = TextMuted,
-                                )
+                                Text(t("Round Off"), Modifier.weight(1f), color = TextMuted)
                                 Text(
                                     (if (e.roundOff > Paise.ZERO) "+ " else "- ") +
                                         money(kotlin.math.abs(e.roundOff.rupees())),
@@ -293,11 +263,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                             }
                         }
                         Row(Modifier.padding(top = 6.dp)) {
-                            Text(
-                                t("Grand Total"),
-                                Modifier.weight(1f),
-                                fontWeight = FontWeight.Bold,
-                            )
+                            Text(t("Grand Total"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
                             Text(money(e.billTotal.rupees()), fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         }
                         if (e.type.tracksPayment) {
@@ -311,11 +277,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                                 Text(money(e.paid.rupees()))
                             }
                             Row {
-                                Text(
-                                    t("Balance due"),
-                                    Modifier.weight(1f),
-                                    fontWeight = FontWeight.SemiBold,
-                                )
+                                Text(t("Balance due"), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                                 Text(
                                     money(e.due.rupees()),
                                     fontWeight = FontWeight.SemiBold,

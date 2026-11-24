@@ -191,10 +191,7 @@ object Sync {
         private fun aad(n: Int, fromClient: Boolean) = byteArrayOf(
             if (fromClient) 1 else 2,
             (n shr 24).toByte(),
-            (
-                n shr
-                    16
-                ).toByte(),
+            (n shr 16).toByte(),
             (n shr 8).toByte(),
             n.toByte(),
         )
@@ -352,10 +349,7 @@ class SyncService(private val shop: SyncHost) {
         val magic = hello.optString("magic")
         if (magic != Sync.MAGIC) {
             // An older (or newer) Stock Book: tell it plainly instead of just hanging up.
-            if (magic.startsWith(
-                    "SB-SYNC-",
-                )
-            ) {
+            if (magic.startsWith("SB-SYNC-")) {
                 Sync.writePlain(out, JSONObject().put("error", Sync.UPDATE_BOTH).toString())
             }
             return
@@ -441,12 +435,7 @@ class SyncService(private val shop: SyncHost) {
             ch.write(JSONObject().put("proof", ch.proof("client", pin)).toString())
             val welcome = JSONObject(ch.read(Sync.HANDSHAKE_BYTES, Sync.HANDSHAKE_TEXT))
             welcome.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
-            if (!ch.proves(
-                    "server",
-                    pin,
-                    welcome.optString("proof"),
-                )
-            ) {
+            if (!ch.proves("server", pin, welcome.optString("proof"))) {
                 error("the other phone does not know the pairing code")
             }
 

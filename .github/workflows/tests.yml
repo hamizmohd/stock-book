@@ -19,7 +19,7 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
       - name: Code style (ktlint)
-        run: ./gradlew ktlintCheck --console=plain
+        run: ./gradlew ktlintCheck detekt --console=plain
       - name: Unit tests with coverage gate, lint, debug and release builds
         run: ./gradlew koverVerifyAll koverHtmlReportAll lintDebug assembleDebug assembleRelease -Pstockbook.testForks=2 --continue --console=plain
       - name: Keep the coverage report

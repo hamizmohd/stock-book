@@ -110,12 +110,7 @@ fun PartyDetailScreen(nav: NavController, id: String) {
                             // Tablets without a phone or SMS app have nothing to open these: do nothing instead of crashing.
                             AssistChip(onClick = {
                                 runCatching {
-                                    ctx.startActivity(
-                                        Intent(
-                                            Intent.ACTION_DIAL,
-                                            "tel:${p.phone}".toUri(),
-                                        ),
-                                    )
+                                    ctx.startActivity(Intent(Intent.ACTION_DIAL, "tel:${p.phone}".toUri()))
                                 }
                             }, label = {
                                 Text(t("Call"))

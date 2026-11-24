@@ -53,8 +53,6 @@ import com.stockbook.app.util.utcPickToLocal
 fun rememberScanner(onResult: (String) -> Unit): () -> Unit {
     val launcher = rememberLauncherForActivityResult(ScanContract()) { r -> r.contents?.let(onResult) }
     return {
-        launcher.launch(
-            ScanOptions().setPrompt("Scan item barcode").setBeepEnabled(true).setOrientationLocked(false),
-        )
+        launcher.launch(ScanOptions().setPrompt("Scan item barcode").setBeepEnabled(true).setOrientationLocked(false))
     }
 }

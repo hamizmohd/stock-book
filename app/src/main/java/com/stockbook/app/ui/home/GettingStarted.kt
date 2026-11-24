@@ -49,11 +49,7 @@ import com.stockbook.app.util.Period
 internal class SetupStep(val title: String, val hint: String, val done: Boolean, val open: () -> Unit)
 
 internal fun gettingStartedSteps(progress: SetupProgress, nav: NavController, openSheet: (String) -> Unit) = listOf(
-    SetupStep(
-        t("Add your shop details"),
-        t("Name, address, GSTIN and UPI for your bills"),
-        progress.shopDetails,
-    ) {
+    SetupStep(t("Add your shop details"), t("Name, address, GSTIN and UPI for your bills"), progress.shopDetails) {
         nav.navigate(Routes.BUSINESS)
     },
     SetupStep(t("Add your first item"), t("Or import your item list from Excel"), progress.item) {
@@ -62,11 +58,7 @@ internal fun gettingStartedSteps(progress: SetupProgress, nav: NavController, op
     SetupStep(t("Add a customer or supplier"), t("To track who owes you and whom you owe"), progress.party) {
         nav.navigate(Routes.partyEdit())
     },
-    SetupStep(
-        t("Make your first bill"),
-        t("Stock Out → Sale"),
-        progress.sale,
-    ) { openSheet("out") },
+    SetupStep(t("Make your first bill"), t("Stock Out → Sale"), progress.sale) { openSheet("out") },
 )
 
 /** Short checklist for a new shop. Disappears once every step is done, or when the owner hides it. */

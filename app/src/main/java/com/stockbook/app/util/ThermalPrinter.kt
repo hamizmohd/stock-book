@@ -106,9 +106,7 @@ object ThermalPrinter {
                     r.isEmpty() -> l.take(width)
 
                     l.length + r.length + 1 > width -> (
-                        l.take(
-                            (width - r.length - 1).coerceAtLeast(0),
-                        ) + " " + r
+                        l.take((width - r.length - 1).coerceAtLeast(0)) + " " + r
                         ).takeLast(width)
 
                     else -> l + " ".repeat(width - l.length - r.length) + r
