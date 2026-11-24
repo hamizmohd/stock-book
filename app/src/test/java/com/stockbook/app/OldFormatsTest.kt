@@ -38,6 +38,31 @@ class OldFormatsTest {
         assertEquals("backup", expected, summary())
     }
 
+    /**
+     * Upgrading: version 3.0's files open, are saved again in today's format (a new snapshot, then more journal
+     * lines), and open again with exactly the same numbers.
+     */
+    @Test fun oldDataFilesSavedInTodaysFormatReloadWithTheSameNumbers() {
+        if (System.getenv("FIXTURE_RECORD") == "1") return
+        val expected = File(fixtures, "expected.txt").readText().replace("\r\n", "\n")
+        val dir = Files.createTempDirectory("upgrade").toFile()
+        listOf("stockbook.json", "stockbook.log").forEach { File(fixtures, it).copyTo(File(dir, it)) }
+        testShop.reopen(dir)
+        // Saved again: the whole shop as a new snapshot in today's format; the old journal is emptied.
+        testShop.restore(testShop.toJson().toString())
+        testShop.flush()
+        val header = JSONObject(File(dir, "stockbook.json").readText().substringBefore('\n'))
+        assertEquals("today's snapshot format", 3, header.optInt("version"))
+        testShop.reopen(dir)
+        assertEquals("after saving in today's format", expected, summary())
+        // And a change saved on top goes to the journal and survives one more restart without moving the numbers.
+        testShop.saveItem(testShop.item("i1")!!.copy(location = "Shelf 2"))
+        testShop.flush()
+        testShop.reopen(dir)
+        assertEquals("Shelf 2", testShop.item("i1")!!.location)
+        assertEquals("after one more save", expected, summary())
+    }
+
     private fun record() {
         val dir = Files.createTempDirectory("rec").toFile()
         testShop.reopen(dir)

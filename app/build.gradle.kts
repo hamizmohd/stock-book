@@ -64,6 +64,9 @@ android {
                 // Override with -Pstockbook.testForks=N (CI uses 2; use 1 on a machine with little memory).
                 it.maxParallelForks = providers.gradleProperty("stockbook.testForks").orNull?.toInt()
                     ?: minOf((Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4), testForksForMemory())
+                // -Pstockbook.recordMissing=true: TranslationsTest writes its lists of untranslated phrases again.
+                val record = providers.gradleProperty("stockbook.recordMissing").getOrElse("")
+                it.systemProperty("stockbook.recordMissing", record)
                 // Timing tests that use every core run alone afterwards (see testDebugTimingTests below).
                 if (it.name == "testDebugUnitTest") {
                     it.filter.excludeTestsMatching(timingTestClasses)
