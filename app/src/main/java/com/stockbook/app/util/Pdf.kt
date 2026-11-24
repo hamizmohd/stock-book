@@ -167,7 +167,7 @@ class PdfWriter {
         if (page == null) newPage()
         page?.let { doc.finishPage(it) }
         val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
-        val f = File(dir, name)
+        val f = File(dir, safeFileName(name))
         f.outputStream().use { doc.writeTo(it) }
         doc.close()
         return f
@@ -518,6 +518,12 @@ private fun words(n: Long): String = when {
     n < 10000000 -> (words(n / 100000) + " Lakh " + words(n % 100000)).trim()
     else -> (words(n / 10000000) + " Crore " + words(n % 10000000)).trim()
 }
+
+/**
+ * [name] usable as a file name: a bill number such as "GM/25-26/14" holds "/", which would be read as folders, so
+ * characters a file name can't have become "-".
+ */
+fun safeFileName(name: String): String = name.replace(Regex("""[/\\:*?"<>|]"""), "-")
 
 /** An amount owed on a bill; below zero it is money paid in advance ("Advance ₹200.00"). */
 fun dueText(v: Double, english: Boolean = false): String = when {

@@ -133,8 +133,11 @@ fun BusinessScreen(nav: NavController) {
                 Text(t("Bill numbers"), fontWeight = FontWeight.SemiBold)
                 Field(
                     f.salePrefix,
-                    { edit { c -> c.copy(salePrefix = BillNumbers.cleanPrefix(it)) } },
+                    // Kept as typed (changing the text while typing confuses some keyboards); tidied when saved,
+                    // and the next number below shows it tidied.
+                    { v -> edit { c -> c.copy(salePrefix = v.take(12)) } },
                     t("Sale bill prefix (optional, e.g. GM/)"),
+                    capitals = true,
                 )
                 CheckRow(
                     f.yearlyNumbers,

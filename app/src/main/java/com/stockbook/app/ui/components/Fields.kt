@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,6 +75,8 @@ fun Field(
     trailing: @Composable (() -> Unit)? = null,
     error: String? = null,
     prefix: String? = null,
+    /** Opens the keyboard in capitals (codes, prefixes); what is typed is kept as typed. */
+    capitals: Boolean = false,
 ) {
     OutlinedTextField(
         value = value, onValueChange = onChange, label = { Text(label) }, modifier = modifier,
@@ -84,6 +87,7 @@ fun Field(
                 phone -> KeyboardType.Phone
                 else -> KeyboardType.Text
             },
+            capitalization = if (capitals) KeyboardCapitalization.Characters else KeyboardCapitalization.None,
         ),
         trailingIcon = trailing, isError = error != null,
         supportingText = error?.let { { Text(it) } },
