@@ -728,7 +728,8 @@ fun EntryEditScreen(
                 } else {
                     lines.add(
                         newLine(vm.shop, p.item, p.qty, type, partyObj, p.price).also {
-                            it.short = true
+                            // Only a finished line folds; one still missing something stays open until Done.
+                            it.short = !needsInput(p.item, it, type)
                             it.foldable = true
                         },
                     )

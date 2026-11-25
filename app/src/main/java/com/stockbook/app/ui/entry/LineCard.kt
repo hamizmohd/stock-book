@@ -41,7 +41,7 @@ private fun lineAmounts(ls: LineState): Pair<Double, Double> {
 }
 
 /** Something on this line still has to be filled in, so it can't be folded into a short row. */
-private fun needsInput(item: Item, ls: LineState, type: EntryType): Boolean {
+internal fun needsInput(item: Item, ls: LineState, type: EntryType): Boolean {
     val serials = ls.serials.split(',', '\n').count { it.isNotBlank() }
     return num(ls.qty) <= 0 || num(ls.price) <= 0 ||
         (item.trackBatch && type.stockSign != 0 && ls.batch.isBlank()) ||

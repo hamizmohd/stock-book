@@ -96,5 +96,17 @@ class PickedLinesTest {
         showLine("Pili")
         qtyBoxes().assertCountEquals(1)
         rule.onAllNodesWithContentDescription("Done").assertCountEquals(0)
+
+        // Typing the price digit by digit keeps the editor open (it folded after the "1" of "10" on a phone).
+        val price = rule.onNode(hasSetTextAction() and hasText("Price/", substring = true))
+        price.performTextInput("1")
+        rule.waitForIdle()
+        price.performTextInput("0")
+        rule.waitForIdle()
+        qtyBoxes().assertCountEquals(1)
+        rule.onNodeWithContentDescription("Done").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("1 PCS × ₹10.00", substring = true).assertExists()
+        qtyBoxes().assertCountEquals(0)
     }
 }
