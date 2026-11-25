@@ -73,6 +73,9 @@ private fun savedLine(item: Item, l: EntryLine): LineState {
     return LineState(item, qty, price, l.gst, useSec, l.discPct, l.batch, l.expiry, l.cess, l.serials, incl)
 }
 
+/** One item chosen in the picker: how many, and the price typed for it (null = the usual price). */
+internal class PickedItem(val item: Item, val qty: Double, val price: Double?)
+
 internal class LineState(
     item: Item,
     qty: Double,
@@ -693,12 +696,13 @@ fun EntryEditScreen(
                 nav.navigate(Routes.itemEdit())
             },
         ) { picked ->
-            picked.forEach { (it, q) ->
-                val existing = lines.firstOrNull { l -> l.itemId == it.id }
-                if (existing != null && !it.trackBatch) {
-                    existing.qty = (num(existing.qty) + q).q()
+            picked.forEach { p ->
+                val existing = lines.firstOrNull { l -> l.itemId == p.item.id }
+                if (existing != null && !p.item.trackBatch) {
+                    existing.qty = (num(existing.qty) + p.qty).q()
+                    p.price?.let { existing.price = it.exact() }
                 } else {
-                    lines.add(newLine(vm.shop, it, q, type, partyObj))
+                    lines.add(newLine(vm.shop, p.item, p.qty, type, partyObj, p.price))
                 }
             }
         }
@@ -750,13 +754,20 @@ fun EntryEditScreen(
 }
 
 /** New bill line with default price, GST and (for batch items going out) the earliest-expiring batch. */
-private fun newLine(shop: ShopQueries, i: Item, qty: Double, type: EntryType, party: Party?): LineState {
+private fun newLine(
+    shop: ShopQueries,
+    i: Item,
+    qty: Double,
+    type: EntryType,
+    party: Party?,
+    price: Double? = null,
+): LineState {
     // Composition dealers can't charge GST on sales.
     val noTax = type.isTransfer || type == EntryType.STOCK_IN || type == EntryType.STOCK_OUT ||
         (shop.settings.composition && type.priceKind == PriceKind.SALE)
     val fefo = if (i.trackBatch && type.stockSign < 0) shop.batches(i).firstOrNull { it.qty > 0.0001 } else null
     return LineState(
-        i, qty, defaultPrice(shop, i, type, party), if (noTax) 0.0 else i.gst, false, 0.0, fefo?.name ?: "",
+        i, qty, price ?: defaultPrice(shop, i, type, party), if (noTax) 0.0 else i.gst, false, 0.0, fefo?.name ?: "",
         fefo?.expiry ?: 0L,
         if (noTax) 0.0 else i.cess,
     )
