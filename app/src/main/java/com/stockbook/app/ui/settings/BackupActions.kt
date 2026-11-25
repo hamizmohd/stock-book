@@ -66,7 +66,7 @@ fun rememberBackupActions(): BackupActions {
                 }
             }) { r ->
                 r.onSuccess { bills ->
-                    AutoBackup.markSafe(ctx.container.backup)
+                    AutoBackup.markChecked(ctx.container.backup, uri)
                     toast(ctx, tn(bills, "Backup saved and checked: {0} bill", "Backup saved and checked: {0} bills"))
                 }.onFailure { toast(ctx, t("Backup failed: {0}", it.message ?: "")) }
             }

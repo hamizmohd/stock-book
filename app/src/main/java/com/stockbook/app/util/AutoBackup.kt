@@ -45,6 +45,23 @@ object AutoBackup {
         shop.updateSettings { it.copy(lastSafeBackup = now, backupProblemAt = 0) }
     }
 
+    /**
+     * The phone's own storage (Downloads, internal storage, SD card, photos): a copy there is lost with the phone, so
+     * it doesn't count as a copy off the phone. Google Drive, OneDrive, a PC over USB and the like do.
+     */
+    private val ON_PHONE = setOf(
+        "com.android.externalstorage.documents",
+        "com.android.providers.downloads.documents",
+        "com.android.providers.media.documents",
+    )
+
+    fun isOffPhone(uri: Uri): Boolean = uri.authority !in ON_PHONE
+
+    /** A backup was written to [uri] and checked: a copy off the phone if [uri] is somewhere else, else just fine. */
+    fun markChecked(shop: BackupHost, uri: Uri) {
+        if (isOffPhone(uri)) markSafe(shop) else shop.updateSettings { it.copy(backupProblemAt = 0) }
+    }
+
     /** The daily backup to the chosen folder failed or couldn't be read back: Home says so until one works. */
     fun markProblem(shop: BackupHost, now: Long = System.currentTimeMillis()) {
         shop.updateSettings { it.copy(backupProblemAt = now) }
@@ -111,7 +128,7 @@ object AutoBackup {
                 val back = ctx.contentResolver.openInputStream(doc)?.use { it.readBytes() }
                 check(back != null && back.contentEquals(bytes)) { "the copy in the folder differs" }
                 verify(back, shop.settings.backupKey)
-                markSafe(shop)
+                markChecked(shop, tree)
             }.onFailure {
                 markProblem(shop)
                 err = "Couldn't write to your backup folder. Choose it again in Settings."
