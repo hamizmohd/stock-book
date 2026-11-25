@@ -82,6 +82,8 @@ fun HomeScreen(nav: NavController) {
         Triple("Settings", Icons.Outlined.Settings, Icons.Default.Settings),
     )
     Scaffold(
+        // The Entries tab's Sale / Purchase bar sits in the middle; the other tabs' single button at the end.
+        floatingActionButtonPosition = if (tab == 3) FabPosition.Center else FabPosition.End,
         topBar = {
             HomeBar(
                 title = {
@@ -179,7 +181,12 @@ fun HomeScreen(nav: NavController) {
                     nav.navigate(Routes.partyEdit())
                 }
 
-                tab == 3 && vm.canCreateAny -> fab(t("New Entry"), Icons.Default.Add) { sheet = "all" }
+                tab == 3 && vm.canCreateAny -> EntryQuickActions(
+                    canSale = vm.access.canCreate(EntryType.SALE),
+                    canPurchase = vm.access.canCreate(EntryType.PURCHASE),
+                    onType = { nav.navigate(Routes.entryEdit(type = it.name)) },
+                    onMore = { sheet = "all" },
+                )
 
                 else -> {}
             }
@@ -394,4 +401,58 @@ private fun greeting(isOwner: Boolean, ownerFirstName: String): String {
         },
     )
     return if (isOwner && ownerFirstName.isNotEmpty()) "$g, $ownerFirstName" else g
+}
+
+/**
+ * The Entries tab's bottom bar: Sale and Purchase in one tap (most bills are one of the two), and a round button for
+ * every other kind of entry. Only what the logged-in person may make is shown; with neither, just the round button.
+ */
+@Composable
+private fun EntryQuickActions(
+    canSale: Boolean,
+    canPurchase: Boolean,
+    onType: (EntryType) -> Unit,
+    onMore: () -> Unit,
+) {
+    // The bar shares the screen's width, so long words (Tamil, Malayalam) shorten with "…" instead of being cut.
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (canSale) {
+            QuickActionButton(t("Sale"), Icons.Default.NorthEast, InGreen, Modifier.weight(1f)) {
+                onType(EntryType.SALE)
+            }
+        }
+        if (canPurchase) {
+            QuickActionButton(t("Purchase"), Icons.Default.SouthWest, Marigold, Modifier.weight(1f)) {
+                onType(EntryType.PURCHASE)
+            }
+        }
+        FloatingActionButton(
+            onClick = onMore,
+            containerColor = Brand,
+            contentColor = Color.White,
+            shape = CircleShape,
+            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
+        ) { Icon(Icons.Default.Add, t("New Entry")) }
+    }
+}
+
+@Composable
+private fun QuickActionButton(text: String, icon: ImageVector, color: Color, modifier: Modifier, onClick: () -> Unit) {
+    ExtendedFloatingActionButton(
+        onClick = onClick,
+        // TalkBack reads this even while the button is still growing in and its text isn't shown.
+        modifier = modifier.semantics { contentDescription = text },
+        icon = { Icon(icon, null) },
+        text = {
+            Text(text, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
+        containerColor = color,
+        contentColor = Color.White,
+        shape = CircleShape,
+        elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
+    )
 }

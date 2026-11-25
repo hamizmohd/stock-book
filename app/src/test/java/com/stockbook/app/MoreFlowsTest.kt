@@ -122,7 +122,7 @@ class MoreFlowsTest {
 
     @Test fun doubleTapOnSaveMakesOneEntry() {
         tab("Entries")
-        click("New Entry")
+        clickDesc("New Entry")
         click("Expense", last = true)
         type("Amount paid *", "99")
         val save = rule.onAllNodesWithText("Save", useUnmergedTree = true).fetchSemanticsNodes().firstNotNullOf { st ->
@@ -142,7 +142,7 @@ class MoreFlowsTest {
 
     @Test fun cashToBankTransfer() {
         tab("Entries")
-        click("New Entry")
+        clickDesc("New Entry")
         click("Cash / Bank Transfer", last = true)
         type("Amount to move *", "500")
         click("Save")

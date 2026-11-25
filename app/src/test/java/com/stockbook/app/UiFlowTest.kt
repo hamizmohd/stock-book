@@ -104,6 +104,14 @@ class UiFlowTest {
         rule.runOnUiThread { target.config[SemanticsActions.OnClick].action!!.invoke() }
         rule.waitForIdle()
     }
+
+    /** The round button on the Entries tab that opens every kind of entry (labelled "New Entry" for TalkBack). */
+    private fun newEntry() {
+        step("click New Entry")
+        rule.onAllNodesWithContentDescription("New Entry").onFirst().performClick()
+        rule.waitForIdle()
+    }
+
     private fun scrollTo(text: String, substring: Boolean = false) {
         rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(text, substring = substring))
         rule.waitForIdle()
@@ -183,7 +191,7 @@ class UiFlowTest {
     @Test fun quickSaleAndBackAsksBeforeLosingTheBill() {
         val salesBefore = testShop.entries.count { it.type == EntryType.SALE }
         tab("Entries")
-        click("New Entry")
+        newEntry()
         click("Sale", last = true)
         // A new bill offers its items right away: one tap adds one.
         click("Rice Bag")
@@ -227,7 +235,7 @@ class UiFlowTest {
             )
         for (t in types) {
             tab("Entries")
-            click("New Entry")
+            newEntry()
             click(t, last = true) // the option in the sheet, not an entry in the list behind it
             assertTrue("editor for $t", exists("Save"))
             back()

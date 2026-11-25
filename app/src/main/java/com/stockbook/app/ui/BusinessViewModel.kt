@@ -44,6 +44,7 @@ data class BusinessForm(
     val taxSummary: Boolean = true,
     val showMrp: Boolean = false,
     val copies: Int = 1,
+    val color: Int = 0,
 ) {
     /** The settings with this form applied: text trimmed, GSTIN in capitals, numbers checked. */
     fun applyTo(s: Settings): Settings = s.copy(
@@ -73,6 +74,7 @@ data class BusinessForm(
         showTaxSummary = taxSummary,
         showMrpOnBill = showMrp,
         billCopies = copies.coerceIn(1, 3),
+        billColor = color and 0xFFFFFF,
     )
 
     companion object {
@@ -80,7 +82,7 @@ data class BusinessForm(
             s.businessName, s.ownerName, s.phone, s.email, s.address, s.gstin, s.state, s.city, s.pincode, s.upi,
             s.bankDetails, s.billFooter, s.billTheme, s.roundOff, s.composition, s.compositionRate.q(), s.loyalty,
             s.pointsPer100.q(), s.pointValue.q(), s.salePrefix, s.yearlyNumbers, s.showBalanceOnBill,
-            s.billTerms, s.showTaxSummary, s.showMrpOnBill, s.billCopies,
+            s.billTerms, s.showTaxSummary, s.showMrpOnBill, s.billCopies, s.billColor,
         )
     }
 }

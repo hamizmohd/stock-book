@@ -48,6 +48,24 @@ class PdfWriter {
         fill.color = c
     }
 
+    /** Colour of the thin lines under table rows and [rule]. */
+    fun lineColor(c: Int) {
+        linePaint.color = c
+    }
+
+    /** Bold headings (12 pt and up) in a serif face, for the Elegant design. */
+    var serifHeadings = false
+
+    /** When set, [highlight] draws this colour behind the next line (the grand total in the Bold design). */
+    var totalFill: Int? = null
+
+    /** A coloured strip behind the next [height] points of text, if [totalFill] is set. */
+    fun highlight(height: Float) {
+        val c = totalFill ?: return
+        ensure(height + 4)
+        canvas.drawRect(m - 4, y - 2, w - m + 4, y + height, Paint().apply { color = c })
+    }
+
     private fun newPage() {
         page?.let { doc.finishPage(it) }
         pageNo++
@@ -111,7 +129,11 @@ class PdfWriter {
         paint.textSize = size
         paint.color = color
         paint.textAlign = align
-        paint.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        paint.typeface = when {
+            bold && serifHeadings && size >= 12f -> SERIF_BOLD
+            bold -> Typeface.DEFAULT_BOLD
+            else -> Typeface.DEFAULT
+        }
     }
 
     fun row(
@@ -180,9 +202,10 @@ class PdfWriter {
     }
 }
 
-/** Business name, address and logo at the top of bills and reports, in the chosen bill design. */
+/** Business name, address and logo at the top of bills and reports, in the chosen bill design and colour. */
 fun PdfWriter.businessHeader(shop: ShopQueries) {
     val s = shop.settings
+    val style = BillStyle.of(s)
     val lines = listOfNotNull(
         s.address.ifBlank { null },
         listOf(s.city, s.pincode).filter { it.isNotBlank() }.joinToString(" - ").ifBlank { null },
@@ -190,28 +213,112 @@ fun PdfWriter.businessHeader(shop: ShopQueries) {
         s.gstin.takeIf { it.isNotBlank() }?.let { "GSTIN: $it" },
     )
     val logo = runCatching { Photos.load(LOGO, 400) }.getOrNull()
-    val modern = s.billTheme == "modern"
-    val simple = s.billTheme == "simple"
-    ensure(90f)
+    style.applyTo(this)
+    ensure(100f)
     val top = y
-    val headH = 22f + lines.size * 15f
-    if (modern) {
-        band(0f, top + headH + 8f, BRAND)
-        shadeColor(Color.rgb(219, 228, 255))
-    } else {
-        shadeColor(if (simple) Color.rgb(242, 242, 242) else Color.rgb(235, 237, 252))
-    }
+    val headH = (if (style.design == "bold") 30f else 22f) + lines.size * 15f
+    if (style.band) band(0f, top + headH + 8f, style.accent)
+    if (style.design == "stripe") band(0f, 10f, style.accent)
     if (logo != null) {
         imageBox(logo, 64f, maxOf(48f, headH - 6f), left = true, top = top)
         indent = 74f
     }
-    val c = if (modern) Color.WHITE else Color.BLACK
-    text(s.businessName.ifBlank { "My Business" }, if (simple) 14f else 16f, bold = true, color = c)
-    lines.forEach { text(it, 9f, color = if (modern) Color.rgb(225, 232, 255) else Color.DKGRAY) }
+    val align = if (style.centred && logo == null) Paint.Align.CENTER else Paint.Align.LEFT
+    text(s.businessName.ifBlank { "My Business" }, style.nameSize, bold = true, align = align, color = style.nameColor)
+    lines.forEach { text(it, 9f, align = align, color = style.detailColor) }
     indent = 0f
     if (logo != null && y < top + 54f) y = top + 54f
-    if (modern) space(10f) else rule()
+    style.underHeader(this)
 }
+
+/**
+ * How bills look: the design chosen in Bill Settings and its brand colour ([Settings.billColor], or the design's own
+ * blue). Classic, Modern and Simple are the first three; Bold (a deep colour band and a coloured total), Elegant
+ * (serif headings, centred name, fine coloured lines), Minimal (no shading, hairlines, lots of white space), Retail
+ * (big centred name in colour, coloured total), Wholesale (compact, grey grid look) and Stripe (a colour strip along
+ * the top) came later. Reports use the same header.
+ */
+internal class BillStyle(val design: String, val accent: Int) {
+    val band = design == "modern" || design == "bold"
+    val centred = design == "elegant" || design == "retail"
+    val nameSize = when (design) {
+        "bold" -> 20f
+        "retail" -> 18f
+        "wholesale" -> 13f
+        "simple", "minimal" -> 14f
+        else -> 16f
+    }
+    val nameColor = when {
+        band -> Color.WHITE
+        design in setOf("classic", "simple", "wholesale") -> Color.BLACK
+        else -> accent
+    }
+    val detailColor = if (band) tint(Color.WHITE, accent, 0.15f) else Color.DKGRAY
+
+    /** Table-header shading, row lines, heading face and the total's highlight. */
+    fun applyTo(p: PdfWriter) {
+        p.shadeColor(
+            when (design) {
+                "simple" -> Color.rgb(242, 242, 242)
+                "wholesale" -> Color.rgb(228, 228, 228)
+                "minimal" -> Color.WHITE
+                "bold" -> tint(Color.WHITE, accent, 0.78f)
+                "retail" -> tint(Color.WHITE, accent, 0.84f)
+                else -> tint(Color.WHITE, accent, 0.88f)
+            },
+        )
+        p.lineColor(
+            when (design) {
+                "elegant", "stripe" -> tint(Color.WHITE, accent, 0.55f)
+                "wholesale" -> Color.rgb(165, 165, 170)
+                "minimal" -> Color.rgb(225, 225, 225)
+                else -> Color.rgb(200, 200, 210)
+            },
+        )
+        p.serifHeadings = design == "elegant"
+        p.totalFill = if (design == "bold" || design == "retail") tint(Color.WHITE, accent, 0.82f) else null
+    }
+
+    /** What closes the header: room under the band, a double fine line, white space or a plain line. */
+    fun underHeader(p: PdfWriter) {
+        when (design) {
+            "modern", "bold" -> p.space(10f)
+
+            "elegant" -> {
+                p.rule()
+                p.rule()
+            }
+
+            "minimal" -> p.space(8f)
+
+            else -> p.rule()
+        }
+    }
+
+    companion object {
+        val DESIGNS = listOf(
+            "classic", "modern", "simple", "bold", "elegant", "minimal", "retail", "wholesale", "stripe",
+        )
+
+        fun of(s: Settings) = BillStyle(s.billTheme.takeIf { it in DESIGNS } ?: "classic", accentOf(s.billColor))
+
+        /** The bill colour as an Android colour: 0xRRGGBB, or the designs' own blue when none was chosen. */
+        private fun accentOf(rgb: Int): Int =
+            if (rgb == 0) BRAND else Color.rgb(rgb shr 16 and 255, rgb shr 8 and 255, rgb and 255)
+
+        /** [c] moved [amount] (0..1) of the way towards [white]: tint(WHITE, c, 0.88) is a pale version of c. */
+        fun tint(white: Int, c: Int, amount: Float): Int {
+            fun mix(a: Int, b: Int) = (b + (a - b) * amount).toInt().coerceIn(0, 255)
+            return Color.rgb(
+                mix(Color.red(white), Color.red(c)),
+                mix(Color.green(white), Color.green(c)),
+                mix(Color.blue(white), Color.blue(c)),
+            )
+        }
+    }
+}
+
+private val SERIF_BOLD: Typeface by lazy { Typeface.create(Typeface.SERIF, Typeface.BOLD) }
 
 const val LOGO = "_logo"
 const val SIGNATURE = "_signature"
@@ -496,6 +603,7 @@ private fun drawBill(p: PdfWriter, shop: ShopQueries, e: Entry, copyLabel: Strin
             )
         }
         p.rule()
+        p.highlight(16f)
         p.pair("Grand Total", money(e.billTotal.rupees()), 12f, bold = true)
         p.text("In words: ${amountInWords(e.billTotal.rupees())}", 9f)
         if (e.type.tracksPayment) {

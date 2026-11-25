@@ -638,6 +638,8 @@ data class Settings(
     val showMrpOnBill: Boolean = false,
     /** Copies of each sale bill: 1, or 2-3 marked Original / Duplicate / Triplicate. */
     val billCopies: Int = 1,
+    /** The bill's brand colour as 0xRRGGBB (header, table headers, total); 0 = the design's own blue. */
+    val billColor: Int = 0,
     /** The owner closed the "Get started" checklist. */
     val hideGettingStarted: Boolean = false,
     /** Sale bills' own prefix (e.g. "GM/"); blank = S-. See [BillNumbers]. */
@@ -682,6 +684,7 @@ data class Settings(
             if (!showTaxSummary) put("showTaxSummary", false)
             if (showMrpOnBill) put("showMrpOnBill", true)
             if (billCopies != 1) put("billCopies", billCopies)
+            if (billColor != 0) put("billColor", billColor)
         }
 
     companion object {
@@ -741,6 +744,7 @@ data class Settings(
             showTaxSummary = o.optBoolean("showTaxSummary", true),
             showMrpOnBill = o.optBoolean("showMrpOnBill", false),
             billCopies = o.optInt("billCopies", 1).coerceIn(1, 3),
+            billColor = o.optInt("billColor", 0) and 0xFFFFFF,
         )
     }
 }

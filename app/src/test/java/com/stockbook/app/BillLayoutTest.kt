@@ -2,6 +2,8 @@ package com.stockbook.app
 
 import com.stockbook.app.data.*
 import com.stockbook.app.data.repo.SampleBill
+import com.stockbook.app.ui.parseHexColor
+import com.stockbook.app.util.BillStyle
 import com.stockbook.app.util.copyLabels
 import com.stockbook.app.util.taxRows
 import org.json.JSONObject
@@ -46,6 +48,33 @@ class BillLayoutTest {
         assertEquals(listOf(null), copyLabels(three, Entry(type = EntryType.PURCHASE)))
         assertEquals(listOf(null), copyLabels(three, Entry(type = EntryType.PAYMENT_IN)))
         assertEquals(listOf(null), copyLabels(Settings(), Entry(type = EntryType.SALE)))
+    }
+
+    @Test fun designsAndBrandColour() {
+        val blue = android.graphics.Color.rgb(26, 86, 219)
+        assertEquals("no colour chosen: the designs' own blue", blue, BillStyle.of(Settings()).accent)
+        val teal = BillStyle.of(Settings(billColor = 0x0F766E, billTheme = "bold"))
+        assertEquals(android.graphics.Color.rgb(0x0F, 0x76, 0x6E), teal.accent)
+        assertTrue("Bold has a colour band", teal.band)
+        val unknown = BillStyle.of(Settings(billTheme = "x"))
+        assertEquals("an unknown design falls back to Classic", "classic", unknown.design)
+        assertEquals(9, BillStyle.DESIGNS.size)
+        assertTrue("Retail is centred", BillStyle.of(Settings(billTheme = "retail")).centred)
+        assertEquals(
+            "Wholesale keeps the name black",
+            android.graphics.Color.BLACK,
+            BillStyle.of(Settings(billTheme = "wholesale", billColor = 0x0F766E)).nameColor,
+        )
+        val elegant = BillStyle.of(Settings(billTheme = "elegant", billColor = 0x9F1239))
+        assertEquals("Elegant writes the name in the brand colour", elegant.accent, elegant.nameColor)
+        val pale = BillStyle.tint(android.graphics.Color.WHITE, blue, 0.88f)
+        assertTrue("table headers are a pale tint", android.graphics.Color.red(pale) > 200)
+        assertEquals(0x1A56DB, parseHexColor("#1a56db"))
+        assertEquals(0x1A56DB, parseHexColor("1A56DB"))
+        assertEquals(null, parseHexColor("#1A56D"))
+        assertEquals(null, parseHexColor("#GGGGGG"))
+        assertEquals(0x0F766E, Settings.from(Settings(billColor = 0x0F766E).toJson()).billColor)
+        assertTrue(!Settings().toJson().has("billColor"))
     }
 
     @Test fun newFieldsSurviveSaving() {

@@ -121,7 +121,9 @@ class LanguageScanTest(private val code: String) {
 
     private fun click(en: String, last: Boolean = false, substring: Boolean = false): Boolean {
         val label = tr(en)
+        // By its text, or by its label for buttons that only show an icon (the Entries tab's round "New Entry").
         val nodes = rule.onAllNodesWithText(label, substring = substring, useUnmergedTree = true).fetchSemanticsNodes()
+            .ifEmpty { rule.onAllNodesWithContentDescription(label, useUnmergedTree = true).fetchSemanticsNodes() }
         val target = (if (last) nodes.reversed() else nodes).firstNotNullOfOrNull { s ->
             var n: SemanticsNode? = s
             while (n != null && !n.config.contains(SemanticsActions.OnClick)) n = n.parent
