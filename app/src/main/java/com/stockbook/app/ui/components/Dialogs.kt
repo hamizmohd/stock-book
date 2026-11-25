@@ -59,13 +59,13 @@ fun ConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title, fontWeight = FontWeight.Bold) },
-        text = { Text(text, color = TextMuted) },
+        title = { Text(t(title), fontWeight = FontWeight.Bold) },
+        text = { Text(t(text), color = TextMuted) },
         confirmButton = {
             TextButton(onClick = {
                 onConfirm()
                 onDismiss()
-            }) { Text(confirm, color = OutRed, fontWeight = FontWeight.Bold) }
+            }) { Text(t(confirm), color = OutRed, fontWeight = FontWeight.Bold) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel"), color = Ink) } },
         containerColor = Color.White,

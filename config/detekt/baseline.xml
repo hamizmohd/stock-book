@@ -38,8 +38,8 @@
     <ID>CyclomaticComplexMethod:MappingDialog.kt$@Composable internal fun MappingDialog( p: BankImport.Parsed, account: Account, onImport: (mapJson: String, lines: List&lt;BankLine&gt;) -&gt; Pair&lt;Int, Int&gt;, onDismiss: () -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:PartyDetailScreen.kt$@Composable fun PartyDetailScreen(nav: NavController, id: String)</ID>
     <ID>CyclomaticComplexMethod:PartyEditScreen.kt$@Composable fun PartyEditScreen(nav: NavController, id: String)</ID>
-    <ID>CyclomaticComplexMethod:Pdf.kt$private fun billPdfInEnglish(shop: ShopQueries, ctx: Context, e: Entry): File</ID>
     <ID>CyclomaticComplexMethod:Pdf.kt$fun billTitle(shop: ShopQueries, e: Entry): String</ID>
+    <ID>CyclomaticComplexMethod:Pdf.kt$private fun billPdfInEnglish(shop: ShopQueries, ctx: Context, e: Entry): File</ID>
     <ID>CyclomaticComplexMethod:Photos.kt$Photos$fun save(ctx: Context, itemId: String, uri: Uri): Boolean</ID>
     <ID>CyclomaticComplexMethod:Reports.kt$fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: String): Report</ID>
     <ID>CyclomaticComplexMethod:SettingsTab.kt$@Composable fun SettingsTab(nav: NavController)</ID>
@@ -86,7 +86,7 @@
     <ID>LongMethod:Reports.kt$fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: String): Report</ID>
     <ID>LongMethod:SettingsSections.kt$internal fun LazyListScope.appSection(vm: SettingsViewModel, ctx: Context, a: SettingsActions)</ID>
     <ID>LongMethod:SettingsSections.kt$internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a: SettingsActions)</ID>
-    <ID>LongMethod:SettingsSections.kt$internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavController)</ID>
+    <ID>LongMethod:SettingsSections.kt$internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavController, gate: OwnerGate)</ID>
     <ID>LongMethod:SettingsTab.kt$@Composable fun SettingsTab(nav: NavController)</ID>
     <ID>LongMethod:StaffScreen.kt$@Composable fun StaffScreen(nav: NavController)</ID>
     <ID>LongMethod:StatementReader.kt$StatementReader.Xls$private fun biff(w: ByteArray): List&lt;List&lt;String&gt;&gt;</ID>
@@ -97,7 +97,7 @@
     <ID>LongParameterList:Dashboard.kt$Dashboard$( val items: List&lt;Item&gt;, val entries: List&lt;Entry&gt;, val stockValue: Double, val saleValue: Double, val inQty: Double, val outQty: Double, val sales: Double, val purchase: Double, val profit: Double, val low: List&lt;Item&gt;, val recent: List&lt;Entry&gt;, )</ID>
     <ID>LongParameterList:EntryEditScreen.kt$LineState$( item: Item, qty: Double, price: Double, gst: Double, useSec: Boolean, disc: Double = 0.0, batch: String = "", expiry: Long = 0, cess: Double = 0.0, serials: String = "", incl: Boolean = false, )</ID>
     <ID>LongParameterList:EntryRepository.kt$EntryRepository$( private val state: ShopState.Writer, private val policy: () -&gt; AccessPolicy, private val refuse: (allowed: Boolean, action: String) -&gt; SaveResult.Denied?, private val deny: (reason: String) -&gt; SaveResult.Denied, private val audit: AuditRepository, private val avgCost: () -&gt; Map&lt;String, Double&gt;, private val describe: Describe, private val save: () -&gt; Unit, )</ID>
-    <ID>LongParameterList:SettingsSections.kt$SettingsActions$( val language: () -&gt; Unit, val currency: () -&gt; Unit, val pin: () -&gt; Unit, val printer: () -&gt; Unit, /** Asks for the notification permission (Android 13 and later). */ val askNotify: () -&gt; Unit, val autoBackups: () -&gt; Unit, val chooseFolder: () -&gt; Unit, val backupNow: () -&gt; Unit, val backupPassword: () -&gt; Unit, val restore: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:SettingsSections.kt$SettingsActions$( val language: () -&gt; Unit, val currency: () -&gt; Unit, val pin: () -&gt; Unit, val printer: () -&gt; Unit, /** Asks for the notification permission (Android 13 and later). */ val askNotify: () -&gt; Unit, val autoBackups: () -&gt; Unit, val chooseFolder: () -&gt; Unit, val backupNow: () -&gt; Unit, val backupPassword: () -&gt; Unit, val restore: () -&gt; Unit, /** "Confirm it's you" in front of changes that could lock the owner out or hand the shop to someone else. */ val gate: OwnerGate, )</ID>
     <ID>LoopWithTooManyJumpStatements:BillRules.kt$BillRules$for</ID>
     <ID>LoopWithTooManyJumpStatements:StatementReader.kt$PdfStatement$for</ID>
     <ID>LoopWithTooManyJumpStatements:StatementReader.kt$StatementReader.Xls$for</ID>

@@ -20,7 +20,8 @@ android {
     }
 
     // Release signing: create keystore.properties next to settings.gradle.kts (see publish/PUBLISHING.md).
-    // It is git-ignored; never share it or the .jks file. Without it, release builds use the debug key (not accepted by Play).
+    // It is git-ignored; never share it or the .jks file. Without it, release builds are left unsigned (CI still checks
+    // that they build): a release signed with this PC's debug key could never be updated by the real one.
     val keyProps = Properties().apply {
         val f = rootProject.file("keystore.properties")
         if (f.exists()) f.inputStream().use { load(it) }
@@ -44,7 +45,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("upload")
         }
     }
     compileOptions {

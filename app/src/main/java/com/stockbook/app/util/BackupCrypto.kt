@@ -71,6 +71,13 @@ object BackupCrypto {
         }
     }
 
+    /** True if [password] is the backup password behind [storedKey] (made by [newStoredKey]); false if none is set. */
+    fun matches(password: String, storedKey: String): Boolean = runCatching {
+        if (storedKey.isBlank() || password.isEmpty()) return false
+        val (salt, key) = keyParts(storedKey)
+        java.security.MessageDigest.isEqual(derive(password, salt, ROUNDS), key)
+    }.getOrDefault(false)
+
     /** The salt and the derived key in a key made by [newStoredKey]. */
     fun keyParts(storedKey: String): Pair<ByteArray, ByteArray> {
         val (saltB64, keyB64) = storedKey.split(':', limit = 2)

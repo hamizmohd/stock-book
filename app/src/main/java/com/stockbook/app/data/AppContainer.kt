@@ -69,6 +69,9 @@ class AppContainer(
     /** Locks the app (back to the PIN screen). */
     fun lock() = data.session.lock()
 
+    /** "Confirm it's you" before sensitive settings. */
+    val ownerConfirm: OwnerConfirm by lazy { OwnerConfirm(settings, data.session) }
+
     // ---------- the app's own state while it starts ----------
 
     /** True once the shop's data is in memory (until then the app shows a spinner). */

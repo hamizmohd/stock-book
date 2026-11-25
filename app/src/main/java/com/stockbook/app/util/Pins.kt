@@ -12,7 +12,7 @@ import javax.crypto.spec.PBEKeySpec
  * PINs are never stored as typed: only a salted, slow hash ("p2:<rounds>:<salt>:<hash>", PBKDF2-HMAC-SHA256), so a
  * shared backup file doesn't reveal anyone's PIN at a glance. Wrong guesses on the lock screen are rate-limited:
  * after 5 wrong PINs the screen waits 30 s, doubling each further 5 wrong PINs (max 15 min); the count survives
- * restarting the app.
+ * restarting the app, and the wait is timed on the phone's uptime clock, so changing the date doesn't shorten it.
  *
  * What this does and doesn't protect: a 4-digit PIN has only 10,000 possibilities, so someone who has a copy of the
  * data file or a backup can still try them all on a computer; more rounds only make that slower (seconds became
@@ -88,24 +88,54 @@ object Pins {
 
     // ---------- wrong-guess limit ----------
 
-    /** Milliseconds to wait before the next PIN may be tried (0 = may try now). */
-    fun waitMs(settings: SettingsRepository, now: Long = System.currentTimeMillis()): Long = (
-        settings.current.pinLockUntil -
-            now
-        ).coerceAtLeast(0)
+    /** The longest wait after wrong PINs. */
+    const val MAX_WAIT_MS = 15 * 60_000L
 
-    fun recordFailure(settings: SettingsRepository, now: Long = System.currentTimeMillis()) {
-        val fails = settings.current.pinFails + 1
-        val lock = if (fails % 5 == 0) {
-            val rounds = fails / 5 // 1st round 30 s, then 60 s, 120 s … max 15 min
-            now + (30_000L shl (rounds - 1).coerceAtMost(5)).coerceAtMost(15 * 60_000L)
-        } else {
-            settings.current.pinLockUntil
+    /**
+     * The phone's uptime clock (time since it was switched on, counting sleep), which the user can't set. Plain JVM
+     * tests have no Android clock and use the JVM's steady clock instead.
+     */
+    fun uptime(): Long = runCatching { android.os.SystemClock.elapsedRealtime() }
+        .getOrElse { System.nanoTime() / 1_000_000 }
+
+    /**
+     * Milliseconds to wait before the next PIN may be tried (0 = may try now). Timed on the uptime clock ([up]), which
+     * the user can't change, so setting the date forward doesn't end the wait. After a restart of the phone the
+     * uptime clock starts again from 0; then the date ([now]) is used, never longer than the wait itself.
+     */
+    fun waitMs(settings: SettingsRepository, now: Long = System.currentTimeMillis(), up: Long = uptime()): Long {
+        val s = settings.current
+        val byDate = s.pinLockUntil - now
+        val left = when {
+            s.pinLockUntil == 0L -> 0L
+
+            // A wait started by an older version.
+            s.pinLockMs == 0L -> byDate.coerceAtMost(MAX_WAIT_MS)
+
+            up >= s.pinLockStart -> s.pinLockStart + s.pinLockMs - up
+
+            // The phone restarted since.
+            else -> byDate.coerceAtMost(s.pinLockMs)
         }
-        settings.update { it.copy(pinFails = fails, pinLockUntil = lock) }
+        return left.coerceAtLeast(0)
+    }
+
+    fun recordFailure(settings: SettingsRepository, now: Long = System.currentTimeMillis(), up: Long = uptime()) {
+        val fails = settings.current.pinFails + 1
+        if (fails % 5 == 0) {
+            val rounds = fails / 5 // 1st round 30 s, then 60 s, 120 s … max 15 min
+            val wait = (30_000L shl (rounds - 1).coerceAtMost(5)).coerceAtMost(MAX_WAIT_MS)
+            settings.update {
+                it.copy(pinFails = fails, pinLockUntil = now + wait, pinLockMs = wait, pinLockStart = up)
+            }
+        } else {
+            settings.update { it.copy(pinFails = fails) }
+        }
     }
 
     fun recordSuccess(settings: SettingsRepository) {
-        if (settings.current.pinFails != 0) settings.update { it.copy(pinFails = 0, pinLockUntil = 0) }
+        if (settings.current.pinFails != 0 || settings.current.pinLockUntil != 0L) {
+            settings.update { it.copy(pinFails = 0, pinLockUntil = 0, pinLockMs = 0, pinLockStart = 0) }
+        }
     }
 }
