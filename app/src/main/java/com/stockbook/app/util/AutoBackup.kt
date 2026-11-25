@@ -39,6 +39,11 @@ object AutoBackup {
         scope.launch(Dispatchers.IO) { runCatching { write(shop, app, make()) } }
     }
 
+    /** A copy of the shop has just left this phone (see Settings.lastSafeBackup). */
+    fun markSafe(shop: BackupHost, now: Long = System.currentTimeMillis()) {
+        shop.updateSettings { it.copy(lastSafeBackup = now) }
+    }
+
     /** The backup as it goes into a file: locked with the backup password if the owner set one. */
     fun protect(shop: BackupHost, plain: ByteArray): ByteArray =
         shop.settings.backupKey.takeIf { it.isNotBlank() }?.let { BackupCrypto.lock(plain, it) } ?: plain
@@ -74,7 +79,8 @@ object AutoBackup {
                 )
                 val doc = DocumentsContract.createDocument(ctx.contentResolver, parent, "application/json", name)
                     ?: error("could not create file")
-                ctx.contentResolver.openOutputStream(doc)?.use { it.write(bytes) }
+                ctx.contentResolver.openOutputStream(doc)?.use { it.write(bytes) } ?: error("could not open file")
+                markSafe(shop)
             }.onFailure { err = "Couldn't write to your backup folder. Choose it again in Settings." }
         }
         return err

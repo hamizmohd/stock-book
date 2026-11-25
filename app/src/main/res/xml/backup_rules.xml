@@ -6,5 +6,6 @@
         <include domain="file" path="stockbook.enc" />
         <include domain="file" path="stockbook.enc.log" />
         <include domain="file" path="stockbook.key" />
-    <include domain="file" path="images/" />
+    <!-- Item photos are left out: Google stops backing up an app above 25 MB without telling anyone, and photos can
+         pass that long before the shop's data does. Full backups (.zip) carry the photos. -->
 </full-backup-content>

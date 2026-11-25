@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12+: Google Drive backup and phone-to-phone transfer both carry the data file and item photos. -->
+<!-- Android 12+: Google Drive backup carries the data file; phone-to-phone transfer also the item photos. -->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="file" path="stockbook.json" />
@@ -7,7 +7,8 @@
         <include domain="file" path="stockbook.enc" />
         <include domain="file" path="stockbook.enc.log" />
         <include domain="file" path="stockbook.key" />
-        <include domain="file" path="images/" />
+        <!-- Item photos are left out: Google stops backing up an app above 25 MB without telling anyone, and photos
+             can pass that long before the shop's data does. Full backups (.zip) and phone transfer carry them. -->
     </cloud-backup>
     <device-transfer>
         <include domain="file" path="stockbook.json" />

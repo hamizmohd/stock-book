@@ -1,0 +1,105 @@
+package com.stockbook.app.ui
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.stockbook.app.container
+import com.stockbook.app.util.AutoBackup
+import com.stockbook.app.util.fileStamp
+import com.stockbook.app.util.makeInBackground
+import com.stockbook.app.util.t
+import com.stockbook.app.util.toast
+
+/**
+ * The two ways a copy of the shop leaves this phone: saving a full backup where the owner picks (Google Drive, a pen
+ * drive…) and choosing a folder that daily backups also go to. Used by the Settings tab and the reminder on Home.
+ */
+class BackupActions(val saveNow: () -> Unit, val chooseFolder: () -> Unit)
+
+@Composable
+fun rememberBackupActions(): BackupActions {
+    val ctx = LocalContext.current
+    val vm = settingsViewModel()
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        runCatching {
+            ctx.contentResolver.takePersistableUriPermission(
+                uri,
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+        }
+        vm.update { it.copy(backupFolder = uri.toString(), autoBackup = true) }
+        makeInBackground(ctx, { AutoBackup.runNow(ctx.container.backup, ctx) }) { err ->
+            toast(ctx, err ?: t("Backup folder set. Backed up now."))
+        }
+    }
+    val saveLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+            uri ?: return@rememberLauncherForActivityResult
+            // Zipping a year of data takes a while: off the main thread. A failure says what went wrong.
+            makeInBackground(ctx, {
+                runCatching {
+                    ctx.contentResolver.openOutputStream(uri)?.use {
+                        it.write(AutoBackup.fullZip(ctx.container.backup))
+                    } ?: error("could not open the file")
+                }
+            }) { r ->
+                r.onSuccess {
+                    AutoBackup.markSafe(ctx.container.backup)
+                    toast(ctx, t("Full backup saved"))
+                }.onFailure { toast(ctx, t("Backup failed: {0}", it.message ?: "")) }
+            }
+        }
+    return BackupActions(
+        saveNow = { saveLauncher.launch("StockBook_backup_${fileStamp()}.zip") },
+        chooseFolder = { folderPicker.launch(null) },
+    )
+}
+
+/** From the reminder on Home: why a copy off the phone matters, and the two ways to make one. */
+@Composable
+fun KeepShopSafeDialog(backup: BackupActions, gate: OwnerGate, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color.White,
+        shape = RoundedCornerShape(20.dp),
+        title = { Text(t("Keep your shop safe"), fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    t(
+                        "Your bills and stock are kept on this phone. If it is lost or broken they go with it, so keep a copy somewhere else.",
+                    ),
+                    fontSize = 13.sp,
+                )
+                Button(onClick = {
+                    onDismiss()
+                    gate.then(backup.chooseFolder)
+                }, Modifier.fillMaxWidth()) { Text(t("Choose a backup folder (e.g. Google Drive)")) }
+                Text(t("Then a backup goes there every day by itself."), fontSize = 12.sp, color = TextMuted)
+                OutlinedButton(onClick = {
+                    onDismiss()
+                    gate.then(backup.saveNow)
+                }, Modifier.fillMaxWidth()) { Text(t("Save a full backup now")) }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Later")) } },
+    )
+}
