@@ -105,6 +105,70 @@ class BackupSafetyTest {
         seeOnHome("All clear. Nothing needs you right now.")
     }
 
+    @Test fun everyBackupIsOpenedAndCheckedLikeARestore() {
+        rule.runOnUiThread {
+            testShop.saveItem(Item(storeId = testShop.storeId, name = "Rice", openingStock = 5.0))
+            testShop.saveEntry(
+                Entry(
+                    type = EntryType.STOCK_IN,
+                    storeId = testShop.storeId,
+                    lines = listOf(EntryLine(testShop.items.first().id, "Rice", 1.0, 10.0, 0.0, "PCS")),
+                ),
+            )
+        }
+        val plain = testShop.toJson().toString().toByteArray()
+        assertEquals("a plain .json backup", 1, AutoBackup.verify(plain, ""))
+        assertEquals("a full .zip backup", 1, AutoBackup.verify(AutoBackup.fullZip(testShop), ""))
+        val key = BackupCrypto.newStoredKey("secret1")
+        val locked = BackupCrypto.lock(plain, key)
+        assertEquals("locked with the backup password", 1, AutoBackup.verify(locked, key))
+        val otherKey = BackupCrypto.newStoredKey("secret2")
+        assertTrue(runCatching { AutoBackup.verify(locked, otherKey) }.isFailure)
+        assertTrue("damaged", runCatching { AutoBackup.verify(locked.copyOf(locked.size - 5), key) }.isFailure)
+        assertTrue("not a backup", runCatching { AutoBackup.verify("hello".toByteArray(), "") }.isFailure)
+        assertTrue("other JSON", runCatching { AutoBackup.verify("{\"a\":1}".toByteArray(), "") }.isFailure)
+    }
+
+    @Test fun aFailedDailyBackupIsShownAtOnceUntilOneWorks() {
+        rule.runOnUiThread {
+            testShop.saveItem(Item(storeId = testShop.storeId, name = "Rice", openingStock = 5.0))
+            testShop.updateSettings { it.copy(backupFolder = "content://no.such.provider/tree/x") }
+            AutoBackup.markSafe(testShop)
+            // The folder can't be written: the error is returned and kept for Home.
+            assertTrue(AutoBackup.runNow(testShop, rule.activity) != null)
+        }
+        rule.waitForIdle()
+        assertTrue(testShop.settings.backupProblemAt > 0)
+        assertTrue(BackupAdvice.failed(testShop.settings))
+        seeOnHome("Daily backup to your folder failed")
+        rule.onAllNodesWithText("Last backup off this phone", substring = true).assertCountEquals(0)
+
+        rule.runOnUiThread { AutoBackup.markSafe(testShop) }
+        rule.waitForIdle()
+        assertFalse(BackupAdvice.failed(testShop.settings))
+        showAttention()
+        rule.onAllNodesWithText("Daily backup to your folder failed").assertCountEquals(0)
+        assertFalse("no folder, no alert", BackupAdvice.failed(Settings(backupProblemAt = 5)))
+    }
+
+    @Test fun aCopyOnThePhoneItselfIsNotACopyOffThePhone() {
+        fun uri(s: String) = android.net.Uri.parse(s)
+        val downloads = uri("content://com.android.providers.downloads.documents/document/42")
+        val drive = uri("content://com.google.android.apps.docs.storage/document/acc%3D1%3Bdoc%3D9")
+        assertFalse(AutoBackup.isOffPhone(downloads))
+        val phoneFolder = uri("content://com.android.externalstorage.documents/tree/primary%3ADownload")
+        assertFalse(AutoBackup.isOffPhone(phoneFolder))
+        assertTrue(AutoBackup.isOffPhone(drive))
+        rule.runOnUiThread {
+            AutoBackup.markProblem(testShop, 5)
+            AutoBackup.markChecked(testShop, downloads)
+        }
+        assertEquals("a checked copy clears the alert", 0L, testShop.settings.backupProblemAt)
+        assertEquals("but Downloads isn't off the phone", 0L, testShop.settings.lastSafeBackup)
+        rule.runOnUiThread { AutoBackup.markChecked(testShop, drive) }
+        assertTrue(testShop.settings.lastSafeBackup > 0)
+    }
+
     @Test fun staffAreNotAskedToBackUp() {
         rule.runOnUiThread {
             testShop.saveItem(Item(storeId = testShop.storeId, name = "Rice", openingStock = 5.0))

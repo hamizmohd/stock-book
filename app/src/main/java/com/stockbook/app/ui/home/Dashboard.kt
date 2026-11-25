@@ -429,7 +429,13 @@ private fun backupReminders(): List<Attention> {
     if (safeDialog) KeepShopSafeDialog(backup, gate) { safeDialog = false }
     if (passwordDialog) BackupPasswordDialog { passwordDialog = false }
     return buildList {
-        if (BackupAdvice.needsBackup(s, hasData)) {
+        if (BackupAdvice.failed(s)) {
+            add(
+                Attention(t("Daily backup to your folder failed"), OutRed, Icons.Default.CloudOff) {
+                    safeDialog = true
+                },
+            )
+        } else if (BackupAdvice.needsBackup(s, hasData)) {
             val days = BackupAdvice.daysSinceSafeBackup(s)
             val text = if (days == null) {
                 t("No copy of your shop off this phone yet")

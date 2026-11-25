@@ -23,6 +23,7 @@ import com.stockbook.app.util.AutoBackup
 import com.stockbook.app.util.fileStamp
 import com.stockbook.app.util.makeInBackground
 import com.stockbook.app.util.t
+import com.stockbook.app.util.tn
 import com.stockbook.app.util.toast
 
 /**
@@ -52,17 +53,21 @@ fun rememberBackupActions(): BackupActions {
     val saveLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
             uri ?: return@rememberLauncherForActivityResult
-            // Zipping a year of data takes a while: off the main thread. A failure says what went wrong.
+            // Zipping a year of data takes a while: off the main thread. The file is read back and opened like a
+            // restore would, so a backup that could never be restored is noticed now. A failure says what went wrong.
             makeInBackground(ctx, {
                 runCatching {
-                    ctx.contentResolver.openOutputStream(uri)?.use {
-                        it.write(AutoBackup.fullZip(ctx.container.backup))
-                    } ?: error("could not open the file")
+                    val shop = ctx.container.backup
+                    val zip = AutoBackup.fullZip(shop)
+                    ctx.contentResolver.openOutputStream(uri)?.use { it.write(zip) } ?: error("could not open the file")
+                    val back = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    check(back != null && back.contentEquals(zip)) { "the saved copy differs" }
+                    AutoBackup.verify(back, shop.settings.backupKey)
                 }
             }) { r ->
-                r.onSuccess {
-                    AutoBackup.markSafe(ctx.container.backup)
-                    toast(ctx, t("Full backup saved"))
+                r.onSuccess { bills ->
+                    AutoBackup.markChecked(ctx.container.backup, uri)
+                    toast(ctx, tn(bills, "Backup saved and checked: {0} bill", "Backup saved and checked: {0} bills"))
                 }.onFailure { toast(ctx, t("Backup failed: {0}", it.message ?: "")) }
             }
         }

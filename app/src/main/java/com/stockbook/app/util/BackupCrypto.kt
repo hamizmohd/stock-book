@@ -54,7 +54,21 @@ object BackupCrypto {
     }
 
     /** Decrypts a backup made by [lock]. Throws [WrongPassword] for a wrong password or a damaged file. */
-    fun unlock(locked: ByteArray, password: String): ByteArray {
+    fun unlock(locked: ByteArray, password: String): ByteArray = open(locked) { salt, rounds ->
+        derive(password, salt, rounds)
+    }
+
+    /**
+     * Decrypts a backup made by [lock] with the key kept in the settings ([newStoredKey]), without asking for the
+     * password: used to check a backup just written. Throws [WrongPassword] if it was locked with another password.
+     */
+    fun unlockWithKey(locked: ByteArray, storedKey: String): ByteArray = open(locked) { salt, _ ->
+        val (keySalt, key) = keyParts(storedKey)
+        if (!salt.contentEquals(keySalt)) throw WrongPassword()
+        key
+    }
+
+    private fun open(locked: ByteArray, keyFor: (salt: ByteArray, rounds: Int) -> ByteArray): ByteArray {
         require(isLocked(locked)) { "Not a locked backup" }
         val buf = ByteBuffer.wrap(locked, MAGIC.size, locked.size - MAGIC.size)
         val salt = ByteArray(16).also { buf.get(it) }
@@ -63,7 +77,7 @@ object BackupCrypto {
         val nonce = ByteArray(12).also { buf.get(it) }
         val body = ByteArray(buf.remaining()).also { buf.get(it) }
         val c = Cipher.getInstance("AES/GCM/NoPadding")
-        c.init(Cipher.DECRYPT_MODE, SecretKeySpec(derive(password, salt, rounds), "AES"), GCMParameterSpec(128, nonce))
+        c.init(Cipher.DECRYPT_MODE, SecretKeySpec(keyFor(salt, rounds), "AES"), GCMParameterSpec(128, nonce))
         return try {
             c.doFinal(body)
         } catch (e: AEADBadTagException) {
