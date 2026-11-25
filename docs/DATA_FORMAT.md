@@ -73,4 +73,6 @@ One JSON object per line:
 - A full backup is a `.zip` holding `stockbook.json` (same layout) and `images/*.jpg`.
 - Restore accepts either. It replaces everything on the phone.
 
-Backups are not encrypted (see `SECURITY.md`).
+- Each automatic backup is read back after it is written; a failure is shown on Home.
+
+With a backup password set, backups are locked with AES-256-GCM; without one they are plain JSON (see `SECURITY.md`).
