@@ -66,6 +66,7 @@ internal fun TransportFields(d: TransportDraft, onChange: (TransportDraft) -> Un
             { onChange(TransportDraft(d.vehicleNo, d.distance, d.transporter, it)) },
             t("LR no."),
             Modifier.weight(1f),
+            capitals = true,
         )
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -74,6 +75,7 @@ internal fun TransportFields(d: TransportDraft, onChange: (TransportDraft) -> Un
             { onChange(TransportDraft(it, d.distance, d.transporter, d.lrNo)) },
             t("Vehicle no."),
             Modifier.weight(1.3f),
+            capitals = true,
         )
         Field(d.distance, { v ->
             if (v.all(Char::isDigit) && v.length <= 4) onChange(TransportDraft(d.vehicleNo, v, d.transporter, d.lrNo))
