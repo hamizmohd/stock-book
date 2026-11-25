@@ -92,25 +92,27 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 | `data/storage/` | Reading and writing the data files: plain, encrypted (while a backup password is set), or in memory for tests |
 | `MainActivity.kt` | Screen routes (navigation) |
 | `ui/components/` | Shared widgets by kind: `Theme.kt` (colours, theme), `Bars.kt`, `Cards.kt`, `Fields.kt`, `Dialogs.kt` (dialogs, date picker), `Scanner.kt`, `Rows.kt` |
-| `ui/home/` | Bottom tabs, Stock dashboard, entry type picker, item/entry rows |
+| `ui/home/` | Bottom tabs, Stock dashboard (with backup reminders), entry type picker, item/entry rows; the Entries tab's Sale · New Entry · Purchase bar |
 | `ui/items/` | Items list, add/edit item (photo, units, batches, IMEI, sizes/colours, raw materials) |
 | `ui/ItemDetail.kt` | Item page (stock, bills); its serials, variants, production and batches cards are in `ui/items/ItemDetailCards.kt`, and categories and copying items between stores in `ui/items/` |
 | `ui/parties/` | Parties list, add/edit party, party page (statement, reminders), one file each |
 | `ui/Entries.kt` | Entries list tab |
-| `ui/entry/` | Entry editor (sale, purchase, returns, transfer, orders, payments), its totals and party pieces (`BillTotals.kt`) and the item picker |
+| `ui/entry/` | Entry editor (sale, purchase, returns, transfer, orders, payments), its totals, party and transport pieces (`BillTotals.kt`) and the full-screen item picker (`ItemPickerDialog.kt`: tick many items, quantity and price for each) |
 | `ui/EntryView.kt` | Bill screen: print, PDF, share, convert order → bill |
-| `ui/settings/` | Settings tab (with search; its groups of rows in `SettingsSections.kt`), printer, PIN lock, backup/restore, help |
-| `ui/BusinessSettings.kt` | Business & bill settings (logo, signature, design, GST scheme, loyalty) and stores |
+| `ui/settings/` | Settings tab (with search; its groups of rows in `SettingsSections.kt`), printer, PIN lock, backup/restore and the "keep your shop safe" backup steps (`BackupActions.kt`), help |
+| `ui/BusinessSettings.kt` | Business & bill settings (logo, signature, 9 bill designs with any colour, tax summary, MRP column, terms, copies, GST scheme, loyalty) and stores |
 | `ui/ReportsUi.kt` | Reports list, one report, and the table that scrolls sideways when wide |
-| `util/Pdf.kt` | PDF bill and PDF writer, share/open helpers |
+| `util/Pdf.kt` | PDF bill (copies, transport, MRP, tax summary, terms) and PDF writer, the nine designs (`LOOKS`, `BillStyle`), share/open helpers |
 | `util/Reports.kt` | All reports, PDF and CSV export |
 | `util/Format.kt` | Number, money and date formatting, date ranges |
 | `data/Session.kt` | Who is logged in (owner or staff), one per shop (`ShopData.session`); the role rules are `AccessPolicy` in `:core` |
-| `ui/money/` | Cash & Bank screen, Staff & Roles screen, lock screen with staff PINs and fingerprint |
+| `data/OwnerConfirm.kt`, `ui/components/OwnerGate.kt` | "Confirm it's you": the owner PIN (or backup password) asked again before sensitive settings, kept for 2 minutes |
+| `util/Pins.kt` | Salted PIN hashes and the wait after wrong guesses (on the phone's uptime clock, so changing the date doesn't skip it) |
+| `ui/money/` | Cash & Bank screen, Staff & Roles screen, lock screen with staff PINs, fingerprint and "Forgot PIN?" (backup password) |
 | `util/Extras.kt` | Low stock notifications, UPI QR code, Excel/CSV item import |
 | `util/Photos.kt` | Item photos (saved in app storage, resized) |
 | `util/ThermalPrinter.kt` | Bluetooth ESC/POS thermal receipt printing (58 / 80 mm) |
-| `util/AutoBackup.kt` | Automatic daily backup to phone + chosen folder |
+| `util/AutoBackup.kt`, `util/BackupAdvice.kt` | Automatic daily backup to phone + chosen folder, each copy read back to check it; when to remind the owner (no copy off the phone, no backup password, last backup failed) |
 | `util/BankImport.kt` | Bank statement column guessing, dates, amounts and auto-matching |
 | `util/StatementReader.kt` | Reads statements in any format: CSV/TXT, Excel .xlsx and .xls, web .xls, PDF (incl. password) |
 | `util/PdfText.kt` | PDF text extraction (PdfBox for Android) |
@@ -120,12 +122,12 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 | `util/Labels.kt` | Barcode label sheets (Code 128, A4 3×8) |
 | `util/Sync.kt`, `ui/SyncScreen.kt` | Phone-to-phone sync on the shop Wi-Fi (pairing code, encrypted connection, newer edit wins, deletes carry over, clashing bill numbers renumbered). All phones must run the same app version |
 | `ui/tools/` | Barcode labels, price lists, activity log & recycle bin screens, one file each |
-| `util/Marathi.kt`, `Gujarati.kt`, `Tamil.kt`, `Telugu.kt`, `Kannada.kt`, `Malayalam.kt` | Regional languages for the main screens (rest falls back to English) |
+| `util/Marathi.kt`, `Gujarati.kt`, `Tamil.kt`, `Telugu.kt`, `Kannada.kt`, `Malayalam.kt` | Regional languages; every screen is translated (`LanguageScanTest` fails on leftover English) |
 | `publish/store/` | Play Store icon, feature graphic and screenshots (made by `StoreAssetsTest`) |
 | `ui/Ca.kt` | "Send to CA" screen: Tally, e-invoice JSON, Excel exports for a period |
 | `util/I18n.kt`, `util/Hindi.kt` | Language switch: `t("English text")` returns Hindi from the `HINDI` map when Hindi is chosen |
 | `ui/Feedback.kt` | Crash log + "send report" dialog, Send feedback, Rate app |
-| `res/xml/backup_rules.xml`, `data_extraction_rules.xml` | What Android's automatic Google backup includes (data + photos) |
+| `res/xml/backup_rules.xml`, `data_extraction_rules.xml` | What Android's automatic Google backup includes (shop data; item photos are left out to stay under the size limit) |
 | `publish/` | Play Store guide, privacy policy, store listing (EN/HI), Data safety answers, shop test plan |
 | `demo/stockbook-demo.html` | Browser demo of the app (open it in any browser) |
 
@@ -136,7 +138,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 - **Package / app id:** `namespace` and `applicationId` in `app/build.gradle.kts` (also move the
   source folders to match). Change this before publishing; it can't change afterwards.
 - **Units and GST rates offered:** `DEFAULT_UNITS` and `GST_RATES` in `data/Models.kt`
-- **Bill layout:** `billPdf()` in `util/Pdf.kt`
+- **Bill layout:** `drawBill()` in `util/Pdf.kt`; the nine designs are the `LOOKS` table and `BillStyle` next to it
 
 ## Tests
 
@@ -152,7 +154,12 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 - `RandomOpsTest` – property test: 3 × 1,200 random actions (every bill type, edits, deletes, restores, transfers, production, restarts); after each batch stock, party, cash and bank balances must equal a from-scratch recount, every voucher and the trial balance must balance, the balance sheet must tally, and the data on disk must equal memory
 - `MonkeyTest`, `MonkeyTest2` – 6 × 500 random taps, odd text and Back presses on the real app; any crash fails with the last 25 actions to reproduce it
 - `EdgeInputTest` – odd numbers (NaN, Infinity, 1e400, Indian-script digits), paise rounding, lakh grouping, control characters in Tally XML, CSV formula injection, reversed date ranges, broken backups, deleting things in use
-- `PinSecurityTest` – PINs stored only as salted PBKDF2 hashes, old plain PINs converted, guessing slowed down (all 10,000 PINs take over a week)
+- `PinSecurityTest` – PINs stored only as salted PBKDF2 hashes, old plain PINs converted, guessing slowed down (all 10,000 PINs take over a week), and the wait can't be skipped by changing the clock
+- `OwnerConfirmTest`, `OwnerConfirmScreenTest` – sensitive settings ask for the owner PIN again; Forgot PIN with the backup password
+- `BackupSafetyTest` – backup reminders, a failed backup shown on Home, each backup read back, a copy on the phone not counted as safe
+- `BillLayoutTest` – bill copies, tax summary rows, MRP column, transport details, and every pair of the nine designs differing in at least two ways
+- `ItemPickerTest`, `EntryQuickActionsTest` – picking many items with quantities and prices, "Discard selected items?", the Sale · New Entry · Purchase bar
+- `LanguageScanTest`, `LanguageModesTest`, `TranslationsTest` – every screen in all seven regional languages checked for leftover English
 - `RulesAndRolesTest` – staff roles enforced where data changes (not only by hidden buttons), every bill rule, and id lookups staying correct and fast with 20,000 bills
 - `SyncClockTest` – two phones with wrong clocks: a later edit wins whatever the clocks say, the clock survives a restart, equal stamps resolve the same on both phones, large merges stay quick
 - `SyncWireTest` – sync over a real socket: wrong code refused and locked out, right code syncs, zip bomb rejected

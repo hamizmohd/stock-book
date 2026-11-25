@@ -4,6 +4,30 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## Unreleased
 
+### Added (bills, 25 Nov)
+- Nine bill designs (Classic, Modern, Simple, Bold, Elegant, Minimal, Retail, Wholesale, Stripe), each with its own
+  table header, lines, title and total style, in any colour: 12 ready colours or your own hex code.
+- Tax summary by GST rate under the items (on by default), an MRP column, terms & conditions, and transport
+  details (transporter and LR no.) on the bill.
+- Original / Duplicate / Triplicate: up to three labelled copies in one PDF.
+- Entries tab: Sale and Purchase buttons with a round New Entry button between them.
+- Item picker on the bill is full-screen: tick many items, type a quantity (decimals like 0.6 allowed) and price
+  for each; Back asks "Discard selected items?" when quantities were typed.
+
+### Added (security and backups, 24–25 Nov)
+- "Confirm it's you": the owner PIN (or backup password) is asked again before the owner PIN, staff, backup
+  password, sync, restore and other sensitive settings; one confirmation lasts 2 minutes.
+- Forgot PIN? on the lock screen: set a new PIN with the backup password.
+- The wait after wrong PINs can no longer be skipped by changing the phone's date.
+- Home reminds the owner when the shop has no backup off the phone, no backup password, or the last backup
+  failed. Every automatic backup is read back to check it; a copy left on the phone itself doesn't count.
+- Item photos are left out of Android's Google backup so it stays under the size limit (Stock Book backup files
+  still include them).
+- Release builds without the upload key are made unsigned instead of failing.
+
+### Changed (languages, 24 Nov)
+- Every screen is translated into all seven regional languages; `LanguageScanTest` fails on leftover English.
+
 ### Added (Bill Settings, 24 Nov)
 - Draw the bill's signature with a finger or stylus: smooth pen-like ink (thinner where the hand moves fast, or
   following a stylus's pressure), thin/medium/bold pen, black or blue ink, Undo and Clear; blank space is trimmed.

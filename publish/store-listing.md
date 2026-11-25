@@ -20,6 +20,8 @@ STOCK & GODOWNS
 GST BILLING
 • Tax invoice with CGST/SGST or IGST, HSN, discounts, MRP, wholesale prices
 • UPI QR code on the bill, amount in words, PDF bill on WhatsApp
+• Tax summary by GST rate, MRP column, terms & conditions, transport details (transporter, LR no.)
+• Original / Duplicate / Triplicate copies in one PDF
 • Bluetooth thermal printer (58 mm / 80 mm)
 
 PARTIES & PAYMENTS
@@ -42,13 +44,14 @@ ACCOUNTS
 MORE FOR YOUR SHOP
 • Sizes & colours, serial no. / IMEI, barcode label printing
 • Price lists, credit limits, loyalty points, reorder suggestions, production (bill of materials)
-• Your logo and signature on bills, 3 bill designs, round off
+• Your logo and signature on bills, 9 bill designs in any colour, round off
 
 SAFE & SIMPLE
 • PIN / fingerprint lock, staff with their own PIN and role
+• Owner PIN asked again before changing important settings; forgot PIN? Reset it with your backup password
 • Activity log and recycle bin: see every change, restore deleted bills
 • Use 2+ phones in the shop (same Wi-Fi sync, no internet needed)
-• Automatic Google Drive backup and full backup with photos
+• Automatic Google Drive backup, checked after every save, with a reminder on Home when the shop isn't safe
 • 8 languages: English, Hindi, Marathi, Gujarati, Tamil, Telugu, Kannada, Malayalam
 
 Note: Stock Book helps you prepare GST data; file returns on the GST portal or through your CA.
@@ -59,6 +62,7 @@ Stock Book दुकानों, थोक व्यापारियों, �
 
 • स्टॉक आया / गया, खरीद, बिक्री, वापसी, डिलीवरी चालान, कई गोदाम
 • GST बिल (CGST/SGST या IGST), UPI QR कोड, WhatsApp पर PDF बिल, थर्मल प्रिंटर
+• 9 बिल डिज़ाइन अपने रंग में, टैक्स सारांश, MRP, नियम व शर्तें, ट्रांसपोर्ट विवरण, ओरिजिनल / डुप्लीकेट कॉपी
 • पार्टी का उधार, बकाया बिल, WhatsApp पर याद दिलाएँ
 • नकद और बैंक, खर्च, बैंक स्टेटमेंट से अपने-आप मिलान
 • बैच और एक्सपायरी, कम स्टॉक की सूचना, बारकोड

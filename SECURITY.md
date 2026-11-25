@@ -13,8 +13,12 @@ Stock Book keeps a shop's books on the owner's phone. There is no server and no 
 
 | Threat | Protection |
 |---|---|
-| Staff using the shared phone do more than their role allows | Roles are checked where data is changed (`Db`), not only by hiding buttons |
+| Staff using the shared phone do more than their role allows | Roles are checked where data is changed (the repositories in `data/repo/`), not only by hiding buttons |
 | Someone picks up the phone and opens the app | PIN lock; wrong guesses are slowed (30 s after 5, doubling, up to 15 min) and the count survives a restart |
+| Someone who learns a staff PIN, or finds the phone unlocked, changes the owner PIN, staff, backup password, sync or restores a backup | "Confirm it's you": the owner PIN (or the backup password) is asked again before these settings; one confirmation lasts 2 minutes |
+| Changing the phone's date or time to skip the wait after wrong PINs | The wait runs on the phone's uptime clock, which the date setting doesn't move; a restart restarts the full wait |
+| The owner forgets the PIN and is locked out of the books | "Forgot PIN?" on the lock screen: the backup password (checked against the stored key) lets the owner set a new PIN |
+| A backup silently fails or is unreadable when it is needed | Each automatic backup is read back after writing; a failure is shown on Home until a good backup is made. Home also reminds the owner when no copy is off the phone or no backup password is set |
 | A backup or the data file reveals PINs at a glance | PINs are stored only as salted PBKDF2-HMAC-SHA256 hashes (100,000 rounds) |
 | Someone on the shop Wi-Fi reads sync traffic | Each connection uses ECDH (P-256) and AES-256-GCM; the pairing code is never sent |
 | Someone on the Wi-Fi alters sync traffic | AES-GCM authentication; message number and direction are authenticated, so messages can't be replayed or reflected |
@@ -39,3 +43,7 @@ Stock Book keeps a shop's books on the owner's phone. There is no server and no 
 - **Clocks.** Edits made on two phones between syncs are settled by each phone's clock. The sync screen warns when
   the clocks differ by more than a minute.
 - **No remote wipe or remote lock.**
+- **Item photos are not in Android's automatic Google backup** (they could push it over the size limit and stop the
+  whole backup). A Stock Book backup file includes them.
+- **Release builds are only signed when the upload key is present** (`keystore.properties`, never in git); without it
+  `assembleRelease` makes an unsigned APK instead of failing, so CI can build it.

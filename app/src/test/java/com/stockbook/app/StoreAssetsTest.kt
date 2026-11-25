@@ -101,6 +101,9 @@ class StoreAssetsTest {
                     city = "Indore", pincode = "452002", gstin = "23AAAPG1234K1Z9", upi = "guptamart@upi",
                     address = "12 Sadar Bazaar, Indore",
                     lowStockAlert = false, autoBackup = false,
+                    // A shop that keeps its backups: Home's "keep your shop safe" reminders don't show in the shots.
+                    lastSafeBackup = System.currentTimeMillis(),
+                    backupKey = com.stockbook.app.util.BackupCrypto.newStoredKey("sample-shop"),
                 )
             }
             testShop.session.user = null
