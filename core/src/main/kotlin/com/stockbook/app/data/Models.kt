@@ -459,6 +459,10 @@ data class Entry(
     /** E-way bill: vehicle number and distance in km. */
     val vehicleNo: String = "",
     val distanceKm: Int = 0,
+
+    /** Transport details printed on the bill: the transporter's name and the lorry receipt (LR / GR) number. */
+    val transporter: String = "",
+    val lrNo: String = "",
     /** The text in front of the number when the bill was made in the owner's own series ([BillNumbers]); "" = S-, P-… */
     val series: String = "",
 ) {
@@ -500,13 +504,16 @@ data class Entry(
         .put("remark", remark).put("linkId", linkId ?: "").put("otherStoreId", otherStoreId ?: "")
         .put("createdAt", createdAt).put("accountId", accountId).put("toAccountId", toAccountId ?: "")
         .put("category", category).put("igst", igst).put("dueDate", dueDate).put("createdBy", createdBy)
-        .apply {
-            if (!roundOff.isZero) put("roundOff", roundOff.rupees())
-            if (pointsUsed != 0.0) put("pointsUsed", pointsUsed)
-            if (vehicleNo.isNotEmpty()) put("vehicleNo", vehicleNo)
-            if (distanceKm != 0) put("distanceKm", distanceKm)
-            if (series.isNotEmpty()) put("series", series)
-        }
+        .apply { putOptional(this) }
+
+    /** Fields added later, written only when set, so older files and backups stay exactly as they were. */
+    private fun putOptional(o: JSONObject) {
+        if (!roundOff.isZero) o.put("roundOff", roundOff.rupees())
+        if (pointsUsed != 0.0) o.put("pointsUsed", pointsUsed)
+        listOf("vehicleNo" to vehicleNo, "transporter" to transporter, "lrNo" to lrNo, "series" to series)
+            .filter { it.second.isNotEmpty() }.forEach { (k, v) -> o.put(k, v) }
+        if (distanceKm != 0) o.put("distanceKm", distanceKm)
+    }
 
     companion object {
         fun from(o: JSONObject): Entry {
@@ -545,6 +552,8 @@ data class Entry(
                 pointsUsed = o.optDouble("pointsUsed", 0.0),
                 vehicleNo = o.optString("vehicleNo"),
                 distanceKm = o.optInt("distanceKm", 0),
+                transporter = o.optString("transporter"),
+                lrNo = o.optString("lrNo"),
                 series = o.optString("series"),
             )
         }
@@ -621,6 +630,16 @@ data class Settings(
     val lastSafeBackup: Long = 0,
     /** When the daily backup to the chosen folder last failed, or its check found it unreadable. 0 = fine. */
     val backupProblemAt: Long = 0,
+    /** Terms & conditions printed in their own section on sale bills (one per line). */
+    val billTerms: String = "",
+    /** A tax summary (by HSN and GST rate) under the items on bills with GST. */
+    val showTaxSummary: Boolean = true,
+    /** An MRP column on bills (for items that have an MRP). */
+    val showMrpOnBill: Boolean = false,
+    /** Copies of each sale bill: 1, or 2-3 marked Original / Duplicate / Triplicate. */
+    val billCopies: Int = 1,
+    /** The bill's brand colour as 0xRRGGBB (header, table headers, total); 0 = the design's own blue. */
+    val billColor: Int = 0,
     /** The owner closed the "Get started" checklist. */
     val hideGettingStarted: Boolean = false,
     /** Sale bills' own prefix (e.g. "GM/"); blank = S-. See [BillNumbers]. */
@@ -661,6 +680,11 @@ data class Settings(
             if (pinLockMs != 0L) put("pinLockMs", pinLockMs).put("pinLockStart", pinLockStart)
             if (lastSafeBackup != 0L) put("lastSafeBackup", lastSafeBackup)
             if (backupProblemAt != 0L) put("backupProblemAt", backupProblemAt)
+            if (billTerms.isNotEmpty()) put("billTerms", billTerms)
+            if (!showTaxSummary) put("showTaxSummary", false)
+            if (showMrpOnBill) put("showMrpOnBill", true)
+            if (billCopies != 1) put("billCopies", billCopies)
+            if (billColor != 0) put("billColor", billColor)
         }
 
     companion object {
@@ -716,6 +740,11 @@ data class Settings(
             pinLockStart = o.optLong("pinLockStart", 0),
             lastSafeBackup = o.optLong("lastSafeBackup", 0),
             backupProblemAt = o.optLong("backupProblemAt", 0),
+            billTerms = o.optString("billTerms"),
+            showTaxSummary = o.optBoolean("showTaxSummary", true),
+            showMrpOnBill = o.optBoolean("showMrpOnBill", false),
+            billCopies = o.optInt("billCopies", 1).coerceIn(1, 3),
+            billColor = o.optInt("billColor", 0) and 0xFFFFFF,
         )
     }
 }

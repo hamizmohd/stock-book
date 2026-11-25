@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -28,6 +29,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -110,11 +113,7 @@ fun BusinessScreen(nav: NavController) {
 
                 Spacer(Modifier.height(6.dp))
                 Text(t("Bill design"), fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("classic" to "Classic", "modern" to "Modern", "simple" to "Simple").forEach { (k, l) ->
-                        FilterChip(f.theme == k, { edit { c -> c.copy(theme = k) } }, { Text(t(l)) })
-                    }
-                }
+                BillDesignPicker(f, ::edit)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     BrandImage(LOGO, t("Logo"), Modifier.weight(1f))
                     SignatureBox(Modifier.weight(1f))
@@ -128,6 +127,7 @@ fun BusinessScreen(nav: NavController) {
                     t("Show old balance on bills"),
                     t("Bills for a party show what they owed before and the total due after the bill"),
                 )
+                BillLayoutOptions(f, ::edit)
 
                 Spacer(Modifier.height(6.dp))
                 Text(t("Bill numbers"), fontWeight = FontWeight.SemiBold)
@@ -191,6 +191,84 @@ fun BusinessScreen(nav: NavController) {
             edit { c -> c.copy(state = it) }
         }
     }
+}
+
+/** The nine bill designs and the brand colour (12 ready ones or any #RRGGBB). The preview shows the result. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BillDesignPicker(f: BusinessForm, edit: ((BusinessForm) -> BusinessForm) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        BILL_DESIGNS.forEach { (k, l) -> FilterChip(f.theme == k, { edit { c -> c.copy(theme = k) } }, { Text(t(l)) }) }
+    }
+    Text(t("Bill colour"), fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        BILL_COLORS.forEach { rgb ->
+            val picked = f.color == rgb || (rgb == DEFAULT_BILL_COLOR && f.color == 0)
+            Box(
+                Modifier.size(34.dp).clip(CircleShape).background(Color(0xFF000000 or rgb.toLong()))
+                    .border(if (picked) 3.dp else 0.dp, Ink, CircleShape)
+                    .clickable { edit { c -> c.copy(color = if (rgb == DEFAULT_BILL_COLOR) 0 else rgb) } }
+                    .semantics { contentDescription = "#%06X".format(rgb) },
+                contentAlignment = Alignment.Center,
+            ) { if (picked) Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
+        }
+    }
+    var hex by remember(f.color) { mutableStateOf(if (f.color == 0) "" else "#%06X".format(f.color)) }
+    Field(hex, { v ->
+        hex = v.take(7)
+        parseHexColor(hex)?.let { rgb -> edit { c -> c.copy(color = rgb) } }
+    }, t("Custom colour (e.g. #1A56DB)"), capitals = true)
+}
+
+/** The designs, as stored in the settings and as shown. */
+private val BILL_DESIGNS = listOf(
+    "classic" to "Classic",
+    "modern" to "Modern",
+    "simple" to "Simple",
+    "bold" to "Bold",
+    "elegant" to "Elegant",
+    "minimal" to "Minimal",
+    "retail" to "Retail",
+    "wholesale" to "Wholesale",
+    "stripe" to "Stripe",
+)
+
+/** The designs' own blue; choosing it stores 0 (no custom colour). */
+private const val DEFAULT_BILL_COLOR = 0x1A56DB
+
+/** Ready colours: blue, indigo, teal, green, olive, orange, red, maroon, purple, brown, slate, black. */
+private val BILL_COLORS = listOf(
+    DEFAULT_BILL_COLOR, 0x3730A3, 0x0F766E, 0x15803D, 0x4D7C0F, 0xC2410C,
+    0xB91C1C, 0x9F1239, 0x7E22CE, 0x92400E, 0x334155, 0x111827,
+)
+
+/** "#1A56DB" or "1a56db" as 0xRRGGBB; null until it is a full 6-digit colour. */
+internal fun parseHexColor(s: String): Int? = s.trim().removePrefix("#").takeIf { it.length == 6 }?.toIntOrNull(16)
+
+/** Tax summary, MRP column, copies to print and terms & conditions. */
+@Composable
+private fun BillLayoutOptions(f: BusinessForm, edit: ((BusinessForm) -> BusinessForm) -> Unit) {
+    CheckRow(
+        f.taxSummary,
+        { edit { c -> c.copy(taxSummary = it) } },
+        t("Tax summary on bills"),
+        t("Taxable value and GST for each HSN code and rate, under the items"),
+    )
+    CheckRow(
+        f.showMrp,
+        { edit { c -> c.copy(showMrp = it) } },
+        t("MRP column on bills"),
+        t("For items that have an MRP"),
+    )
+    Text(t("Copies of each sale bill"), fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(1 to "1", 2 to "2 (Original + Duplicate)", 3 to "3 (+ Triplicate)").forEach { (n, l) ->
+            FilterChip(f.copies == n, { edit { c -> c.copy(copies = n) } }, { Text(t(l), fontSize = 12.sp) })
+        }
+    }
+    Field(f.terms, {
+        edit { c -> c.copy(terms = it) }
+    }, t("Terms & conditions (one per line)"), singleLine = false, minLines = 3)
 }
 
 @Composable

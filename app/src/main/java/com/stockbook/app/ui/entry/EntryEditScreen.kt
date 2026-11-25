@@ -253,6 +253,9 @@ fun EntryEditScreen(
     var pointsTxt by remember { mutableStateOf((editing?.pointsUsed ?: 0.0).field()) }
     var vehicleNo by remember { mutableStateOf(editing?.vehicleNo ?: "") }
     var distance by remember { mutableStateOf(editing?.distanceKm?.takeIf { it > 0 }?.toString() ?: "") }
+    var transporter by remember { mutableStateOf(editing?.transporter ?: "") }
+    var lrNo by remember { mutableStateOf(editing?.lrNo ?: "") }
+    var showTransport by remember { mutableStateOf(false) }
     var confirmCredit by remember { mutableStateOf<Double?>(null) }
     // The owner has agreed to go over the credit limit; "Save & View" is remembered while a question is on screen.
     var creditOk by remember { mutableStateOf(false) }
@@ -285,6 +288,7 @@ fun EntryEditScreen(
         igst = vm.shop.isInterState(partyObj), dueDate = dueDate,
         createdBy = editing?.createdBy ?: vm.userName,
         pointsUsed = pointsUsed, vehicleNo = vehicleNo.trim().uppercase(), distanceKm = distance.toIntOrNull() ?: 0,
+        transporter = transporter.trim(), lrNo = lrNo.trim().uppercase(),
     )
     // Round the grand total to the nearest rupee (bills, not stock vouchers).
     val rounds = settings.roundOff && !type.isTransfer && type != EntryType.STOCK_IN && type != EntryType.STOCK_OUT
@@ -617,9 +621,20 @@ fun EntryEditScreen(
                             Text(t("Grand Total"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
                             Text(money(draft.billTotal.rupees()), fontWeight = FontWeight.Bold)
                         }
-                        if (type == EntryType.SALE && (draft.billTotal >= Paise(5000000L) || vehicleNo.isNotBlank())) {
+                        if (type == EntryType.SALE || type == EntryType.DELIVERY_CHALLAN) {
+                            val d = TransportDraft(vehicleNo, distance, transporter, lrNo)
+                            val eway = type == EntryType.SALE && draft.billTotal >= Paise(5000000L)
                             Spacer(Modifier.height(6.dp))
-                            EwayBillFields(vehicleNo, { vehicleNo = it }, distance, { distance = it })
+                            if (eway || showTransport || !d.isEmpty) {
+                                TransportFields(d, {
+                                    vehicleNo = it.vehicleNo
+                                    distance = it.distance
+                                    transporter = it.transporter
+                                    lrNo = it.lrNo
+                                }, eway)
+                            } else {
+                                TextButton(onClick = { showTransport = true }) { Text(t("Add transport details ›")) }
+                            }
                         }
                         if (type.tracksPayment) {
                             PaymentFields(

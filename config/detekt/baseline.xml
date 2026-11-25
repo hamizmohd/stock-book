@@ -39,7 +39,7 @@
     <ID>CyclomaticComplexMethod:PartyDetailScreen.kt$@Composable fun PartyDetailScreen(nav: NavController, id: String)</ID>
     <ID>CyclomaticComplexMethod:PartyEditScreen.kt$@Composable fun PartyEditScreen(nav: NavController, id: String)</ID>
     <ID>CyclomaticComplexMethod:Pdf.kt$fun billTitle(shop: ShopQueries, e: Entry): String</ID>
-    <ID>CyclomaticComplexMethod:Pdf.kt$private fun billPdfInEnglish(shop: ShopQueries, ctx: Context, e: Entry): File</ID>
+    <ID>CyclomaticComplexMethod:Pdf.kt$private fun drawBill(p: PdfWriter, shop: ShopQueries, e: Entry, copyLabel: String?)</ID>
     <ID>CyclomaticComplexMethod:Photos.kt$Photos$fun save(ctx: Context, itemId: String, uri: Uri): Boolean</ID>
     <ID>CyclomaticComplexMethod:Reports.kt$fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: String): Report</ID>
     <ID>CyclomaticComplexMethod:SettingsTab.kt$@Composable fun SettingsTab(nav: NavController)</ID>
@@ -82,7 +82,7 @@
     <ID>LongMethod:MappingDialog.kt$@Composable internal fun MappingDialog( p: BankImport.Parsed, account: Account, onImport: (mapJson: String, lines: List&lt;BankLine&gt;) -&gt; Pair&lt;Int, Int&gt;, onDismiss: () -&gt; Unit, )</ID>
     <ID>LongMethod:PartyDetailScreen.kt$@Composable fun PartyDetailScreen(nav: NavController, id: String)</ID>
     <ID>LongMethod:PartyEditScreen.kt$@Composable fun PartyEditScreen(nav: NavController, id: String)</ID>
-    <ID>LongMethod:Pdf.kt$private fun billPdfInEnglish(shop: ShopQueries, ctx: Context, e: Entry): File</ID>
+    <ID>LongMethod:Pdf.kt$private fun drawBill(p: PdfWriter, shop: ShopQueries, e: Entry, copyLabel: String?)</ID>
     <ID>LongMethod:Reports.kt$fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: String): Report</ID>
     <ID>LongMethod:SettingsSections.kt$internal fun LazyListScope.appSection(vm: SettingsViewModel, ctx: Context, a: SettingsActions)</ID>
     <ID>LongMethod:SettingsSections.kt$internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a: SettingsActions)</ID>
