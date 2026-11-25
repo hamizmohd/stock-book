@@ -708,6 +708,8 @@ val TAMIL: Map<String, String> = mapOf(
     "Quantity" to "அளவு",
     "Total amount" to "மொத்தத் தொகை",
     "In bill" to "பில்லில்",
+    "Discard selected items?" to "தேர்ந்தெடுத்த பொருட்களைக் கைவிடவா?",
+    "The quantities you typed will be lost." to "நீங்கள் உள்ளிட்ட அளவுகள் போய்விடும்.",
     "Stock Out" to "சரக்கு செலவு",
     "Sale, return, remove" to "விற்பனை, திருப்பம், நீக்கு",
     "Cash in Hand" to "கையிருப்பு பணம்",

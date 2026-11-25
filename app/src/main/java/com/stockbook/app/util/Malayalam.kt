@@ -703,6 +703,8 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Quantity" to "അളവ്",
     "Total amount" to "ആകെ തുക",
     "In bill" to "ബില്ലിൽ",
+    "Discard selected items?" to "തിരഞ്ഞെടുത്ത ഇനങ്ങൾ ഒഴിവാക്കണോ?",
+    "The quantities you typed will be lost." to "നിങ്ങൾ നൽകിയ അളവുകൾ നഷ്ടപ്പെടും.",
     "Stock Out" to "സ്റ്റോക്ക് പോയി",
     "Sale, return, remove" to "വിൽപ്പന, തിരിച്ചു നൽകൽ, നീക്കൽ",
     "Cash in Hand" to "കൈയിലുള്ള പണം",

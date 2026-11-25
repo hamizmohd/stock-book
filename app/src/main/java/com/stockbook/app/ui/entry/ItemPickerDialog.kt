@@ -62,14 +62,23 @@ internal fun ItemPickerDialog(
     }
     val filtered = all.filter { q.isBlank() || it.name.contains(q, true) || it.barcode.contains(q) }
     fun usual(i: Item) = defaultPrice(shop, i, type, party)
-    val picked = all.mapNotNull { i ->
-        val n = num(qty[i.id] ?: "")
-        if (n > 0) PickedItem(i, n, price[i.id]?.takeIf { it.isNotBlank() }?.let { num(it) }) else null
-    }
+    val picked = picked(all, qty, price)
     val total = picked.sumOf { it.qty * (it.price ?: usual(it.item)) }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    // Back (or the arrow) with quantities typed asks first: one tap shouldn't throw away a long list.
+    var askDiscard by remember { mutableStateOf(false) }
+    val leave = { if (picked.isEmpty()) onDismiss() else askDiscard = true }
+    if (askDiscard) {
+        ConfirmDialog(
+            t("Discard selected items?"),
+            t("The quantities you typed will be lost."),
+            t("Discard"),
+            onDismiss = { askDiscard = false },
+            onConfirm = onDismiss,
+        )
+    }
+    Dialog(onDismissRequest = leave, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxSize().background(Color.White).imePadding()) {
-            PickerTopBar(q, { q = it }, scan, onDismiss, onAddItem)
+            PickerTopBar(q, { q = it }, scan, leave, onAddItem)
             if (all.isEmpty()) {
                 Text(
                     t("No items available. Please add items in this store."),
@@ -98,6 +107,13 @@ internal fun ItemPickerDialog(
         }
     }
 }
+
+/** The items with a quantity typed, with the price typed for them (null when left at the usual price). */
+private fun picked(all: List<Item>, qty: Map<String, String>, price: Map<String, String>): List<PickedItem> =
+    all.mapNotNull { i ->
+        val n = num(qty[i.id] ?: "")
+        if (n > 0) PickedItem(i, n, price[i.id]?.takeIf { it.isNotBlank() }?.let { num(it) }) else null
+    }
 
 /** This store's items, those used most on this kind of bill in the last 30 days first, then by name. */
 @Composable

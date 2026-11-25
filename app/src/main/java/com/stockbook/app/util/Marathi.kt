@@ -702,6 +702,8 @@ val MARATHI: Map<String, String> = mapOf(
     "Quantity" to "नग",
     "Total amount" to "एकूण रक्कम",
     "In bill" to "बिलात",
+    "Discard selected items?" to "निवडलेले आयटम सोडायचे?",
+    "The quantities you typed will be lost." to "तुम्ही टाकलेले नग जातील.",
     "Stock Out" to "स्टॉक गेला",
     "Sale, return, remove" to "विक्री, परतावा, काढा",
     "Cash in Hand" to "हातातील रोख",

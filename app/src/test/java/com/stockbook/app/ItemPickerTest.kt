@@ -82,6 +82,30 @@ class ItemPickerTest {
         assertEquals(true, closed)
     }
 
+    @Test fun goingBackWithQuantitiesTypedAsksFirst() {
+        box(1).performTextInput("3")
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Discard selected items?").assertExists()
+        rule.onNodeWithText("Cancel").performClick()
+        rule.waitForIdle()
+        assertEquals("still open, quantity kept", false, closed)
+        rule.onNodeWithText("₹30.00").assertExists()
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Discard").performClick()
+        rule.waitForIdle()
+        assertEquals(true, closed)
+        assertNull("nothing added", result)
+    }
+
+    @Test fun goingBackWithNothingTypedJustCloses() {
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.waitForIdle()
+        rule.onAllNodesWithText("Discard selected items?").assertCountEquals(0)
+        assertEquals(true, closed)
+    }
+
     @Test fun onlyNumbersCanBeTypedAndSearchNarrowsTheList() {
         box(1).performTextInput("1.5.0x")
         rule.waitForIdle()

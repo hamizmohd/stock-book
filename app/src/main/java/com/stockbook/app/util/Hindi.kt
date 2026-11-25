@@ -546,6 +546,8 @@ val HINDI: Map<String, String> = mapOf(
     "Quantity" to "मात्रा",
     "Total amount" to "कुल रकम",
     "In bill" to "बिल में",
+    "Discard selected items?" to "चुने गए आइटम छोड़ दें?",
+    "The quantities you typed will be lost." to "आपकी डाली गई मात्राएँ हट जाएँगी।",
     "Stock Out" to "स्टॉक गया",
     "Stock Summary" to "स्टॉक सारांश",
     "Stock Summary (at present)" to "स्टॉक सारांश (अभी)",

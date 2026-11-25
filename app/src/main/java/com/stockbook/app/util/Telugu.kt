@@ -706,6 +706,8 @@ val TELUGU: Map<String, String> = mapOf(
     "Quantity" to "పరిమాణం",
     "Total amount" to "మొత్తం",
     "In bill" to "బిల్‌లో",
+    "Discard selected items?" to "ఎంచుకున్న ఐటెమ్‌లను వదిలేయాలా?",
+    "The quantities you typed will be lost." to "మీరు నమోదు చేసిన పరిమాణాలు పోతాయి.",
     "Stock Out" to "స్టాక్ పోయింది",
     "Sale, return, remove" to "అమ్మకం, వాపసు, తీసివేయి",
     "Cash in Hand" to "చేతిలో నగదు",

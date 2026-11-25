@@ -704,6 +704,8 @@ val KANNADA: Map<String, String> = mapOf(
     "Quantity" to "ಪ್ರಮಾಣ",
     "Total amount" to "ಒಟ್ಟು ಮೊತ್ತ",
     "In bill" to "ಬಿಲ್‌ನಲ್ಲಿ",
+    "Discard selected items?" to "ಆಯ್ದ ಐಟಂಗಳನ್ನು ಬಿಡಬೇಕೇ?",
+    "The quantities you typed will be lost." to "ನೀವು ಹಾಕಿದ ಪ್ರಮಾಣಗಳು ಹೋಗುತ್ತವೆ.",
     "Stock Out" to "ಸ್ಟಾಕ್ ಹೋಯಿತು",
     "Sale, return, remove" to "ಮಾರಾಟ, ಹಿಂತಿರುಗಿಸು, ತೆಗೆ",
     "Cash in Hand" to "ಕೈಯಲ್ಲಿರುವ ನಗದು",

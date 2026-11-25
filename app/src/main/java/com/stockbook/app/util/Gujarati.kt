@@ -701,6 +701,8 @@ val GUJARATI: Map<String, String> = mapOf(
     "Quantity" to "જથ્થો",
     "Total amount" to "કુલ રકમ",
     "In bill" to "બિલમાં",
+    "Discard selected items?" to "પસંદ કરેલી આઇટમ છોડી દેવી છે?",
+    "The quantities you typed will be lost." to "તમે લખેલો જથ્થો જતો રહેશે.",
     "Stock Out" to "સ્ટોક ગયો",
     "Sale, return, remove" to "વેચાણ, પરત, કાઢો",
     "Cash in Hand" to "હાથ પર રોકડ",
