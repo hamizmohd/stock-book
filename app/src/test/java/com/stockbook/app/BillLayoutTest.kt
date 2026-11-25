@@ -4,6 +4,7 @@ import com.stockbook.app.data.*
 import com.stockbook.app.data.repo.SampleBill
 import com.stockbook.app.ui.parseHexColor
 import com.stockbook.app.util.BillStyle
+import com.stockbook.app.util.LOOKS
 import com.stockbook.app.util.copyLabels
 import com.stockbook.app.util.taxRows
 import org.json.JSONObject
@@ -75,6 +76,20 @@ class BillLayoutTest {
         assertEquals(null, parseHexColor("#GGGGGG"))
         assertEquals(0x0F766E, Settings.from(Settings(billColor = 0x0F766E).toJson()).billColor)
         assertTrue(!Settings().toJson().has("billColor"))
+    }
+
+    @Test fun everyDesignLooksClearlyDifferent() {
+        assertEquals(BillStyle.DESIGNS.toSet(), LOOKS.keys)
+        fun traits(n: String) = LOOKS.getValue(n).let {
+            listOf(it.headerFill, it.headerText, it.lines, it.title, it.total, it.extras)
+        }
+        for (a in BillStyle.DESIGNS) {
+            for (b in BillStyle.DESIGNS) {
+                if (a >= b) continue
+                val differences = traits(a).zip(traits(b)).count { (x, y) -> x != y }
+                assertTrue("$a and $b differ in only $differences ways", differences >= 2)
+            }
+        }
     }
 
     @Test fun newFieldsSurviveSaving() {

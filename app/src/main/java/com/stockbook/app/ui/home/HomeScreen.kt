@@ -404,8 +404,8 @@ private fun greeting(isOwner: Boolean, ownerFirstName: String): String {
 }
 
 /**
- * The Entries tab's bottom bar: Sale and Purchase in one tap (most bills are one of the two), and a round button for
- * every other kind of entry. Only what the logged-in person may make is shown; with neither, just the round button.
+ * The Entries tab's bottom bar: Sale and Purchase in one tap (most bills are one of the two), with a round button for
+ * every other kind of entry between them. Only what the logged-in person may make is shown; with neither, just the round button.
  */
 @Composable
 private fun EntryQuickActions(
@@ -425,11 +425,7 @@ private fun EntryQuickActions(
                 onType(EntryType.SALE)
             }
         }
-        if (canPurchase) {
-            QuickActionButton(t("Purchase"), Icons.Default.SouthWest, Marigold, Modifier.weight(1f)) {
-                onType(EntryType.PURCHASE)
-            }
-        }
+        // The round "every other kind" button sits between the two.
         FloatingActionButton(
             onClick = onMore,
             containerColor = Brand,
@@ -437,22 +433,34 @@ private fun EntryQuickActions(
             shape = CircleShape,
             elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
         ) { Icon(Icons.Default.Add, t("New Entry")) }
+        if (canPurchase) {
+            QuickActionButton(t("Purchase"), Icons.Default.SouthWest, Marigold, Modifier.weight(1f)) {
+                onType(EntryType.PURCHASE)
+            }
+        }
     }
 }
 
 @Composable
 private fun QuickActionButton(text: String, icon: ImageVector, color: Color, modifier: Modifier, onClick: () -> Unit) {
-    ExtendedFloatingActionButton(
+    // A pill with less padding than a standard extended button, so "Purchase" fits on a 360 dp phone.
+    FloatingActionButton(
         onClick = onClick,
         // TalkBack reads this even while the button is still growing in and its text isn't shown.
         modifier = modifier.semantics { contentDescription = text },
-        icon = { Icon(icon, null) },
-        text = {
-            Text(text, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        },
         containerColor = color,
         contentColor = Color.White,
         shape = CircleShape,
         elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
-    )
+    ) {
+        Row(
+            Modifier.padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(text, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
 }
