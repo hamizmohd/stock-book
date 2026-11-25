@@ -31,7 +31,8 @@ object AutoBackup {
     fun runIfDue(shop: BackupHost, ctx: Context, scope: CoroutineScope) {
         val s = shop.settings
         if (!s.autoBackup) return
-        if (System.currentTimeMillis() - s.lastAutoBackup < 20L * 3600 * 1000) return
+        // Once a day; after a failed one, at every start until it works again.
+        if (s.backupProblemAt == 0L && System.currentTimeMillis() - s.lastAutoBackup < 20L * 3600 * 1000) return
         // Big shops have tens of MB of data: serialize and write off the main thread.
         val make = shop.snapshotMaker()
         val app = ctx.applicationContext
@@ -39,9 +40,35 @@ object AutoBackup {
         scope.launch(Dispatchers.IO) { runCatching { write(shop, app, make()) } }
     }
 
-    /** A copy of the shop has just left this phone (see Settings.lastSafeBackup). */
+    /** A copy of the shop has just left this phone and was checked (see Settings.lastSafeBackup). */
     fun markSafe(shop: BackupHost, now: Long = System.currentTimeMillis()) {
-        shop.updateSettings { it.copy(lastSafeBackup = now) }
+        shop.updateSettings { it.copy(lastSafeBackup = now, backupProblemAt = 0) }
+    }
+
+    /** The daily backup to the chosen folder failed or couldn't be read back: Home says so until one works. */
+    fun markProblem(shop: BackupHost, now: Long = System.currentTimeMillis()) {
+        shop.updateSettings { it.copy(backupProblemAt = now) }
+    }
+
+    /**
+     * Checks a backup file as it was written: opens it like a restore would (with the backup password's key if it is
+     * locked), reads the shop's data and returns the number of bills in it. Throws if it can't be opened or read, so
+     * a backup that could never be restored is noticed now, not when it is needed.
+     */
+    fun verify(file: ByteArray, storedKey: String): Int {
+        val bytes = if (BackupCrypto.isLocked(file)) BackupCrypto.unlockWithKey(file, storedKey) else file
+        val json = if (bytes.size > 2 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) {
+            ZipInputStream(bytes.inputStream()).use { z ->
+                generateSequence { z.nextEntry }.firstOrNull { it.name == "stockbook.json" }
+                    ?: error("No data in this backup")
+                z.readBytes().toString(Charsets.UTF_8)
+            }
+        } else {
+            bytes.toString(Charsets.UTF_8)
+        }
+        val o = org.json.JSONObject(json)
+        check(o.has("settings") || o.has("items") || o.has("entries")) { "Not a Stock Book backup" }
+        return o.optJSONArray("entries")?.length() ?: 0
     }
 
     /** The backup as it goes into a file: locked with the backup password if the owner set one. */
@@ -80,8 +107,15 @@ object AutoBackup {
                 val doc = DocumentsContract.createDocument(ctx.contentResolver, parent, "application/json", name)
                     ?: error("could not create file")
                 ctx.contentResolver.openOutputStream(doc)?.use { it.write(bytes) } ?: error("could not open file")
+                // Read it back from the folder and open it like a restore would: only then is it a real copy.
+                val back = ctx.contentResolver.openInputStream(doc)?.use { it.readBytes() }
+                check(back != null && back.contentEquals(bytes)) { "the copy in the folder differs" }
+                verify(back, shop.settings.backupKey)
                 markSafe(shop)
-            }.onFailure { err = "Couldn't write to your backup folder. Choose it again in Settings." }
+            }.onFailure {
+                markProblem(shop)
+                err = "Couldn't write to your backup folder. Choose it again in Settings."
+            }
         }
         return err
     }

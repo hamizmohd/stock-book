@@ -23,6 +23,12 @@ object BackupAdvice {
         return days >= STALE_DAYS
     }
 
+    /**
+     * The daily backup to the chosen folder failed, or the copy couldn't be read back: say so at once (the app tries
+     * again at every start until one works).
+     */
+    fun failed(s: Settings): Boolean = s.backupProblemAt != 0L && s.backupFolder.isNotBlank()
+
     /** Remind to set a backup password: the shop has data and none is set (so backups and the data file are open). */
     fun needsPassword(s: Settings, hasData: Boolean): Boolean = hasData && s.backupKey.isBlank()
 }

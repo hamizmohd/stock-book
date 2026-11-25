@@ -619,6 +619,8 @@ data class Settings(
      * they are lost with the phone.
      */
     val lastSafeBackup: Long = 0,
+    /** When the daily backup to the chosen folder last failed, or its check found it unreadable. 0 = fine. */
+    val backupProblemAt: Long = 0,
     /** The owner closed the "Get started" checklist. */
     val hideGettingStarted: Boolean = false,
     /** Sale bills' own prefix (e.g. "GM/"); blank = S-. See [BillNumbers]. */
@@ -658,6 +660,7 @@ data class Settings(
             if (!showBalanceOnBill) put("showBalanceOnBill", false)
             if (pinLockMs != 0L) put("pinLockMs", pinLockMs).put("pinLockStart", pinLockStart)
             if (lastSafeBackup != 0L) put("lastSafeBackup", lastSafeBackup)
+            if (backupProblemAt != 0L) put("backupProblemAt", backupProblemAt)
         }
 
     companion object {
@@ -712,6 +715,7 @@ data class Settings(
             pinLockMs = o.optLong("pinLockMs", 0),
             pinLockStart = o.optLong("pinLockStart", 0),
             lastSafeBackup = o.optLong("lastSafeBackup", 0),
+            backupProblemAt = o.optLong("backupProblemAt", 0),
         )
     }
 }
