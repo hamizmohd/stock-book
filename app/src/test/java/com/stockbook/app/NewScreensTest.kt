@@ -136,6 +136,12 @@ class NewScreensTest {
         show { PriceListsScreen(it) }
         see("Hotels")
         see("1 items")
+        tap("Hotels")
+        tap("Customers")
+        see("Search customers")
+        see("Add new customer")
+        rule.onAllNodesWithContentDescription("Back").onLast().performClick() // the editor, over the list
+        rule.waitForIdle()
         show { SyncScreen(it) }
         see("Make this the main phone")
         show { CaExportScreen(it) }

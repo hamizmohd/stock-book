@@ -3,6 +3,8 @@ package com.stockbook.app
 import com.stockbook.app.data.Audit
 import com.stockbook.app.data.Item
 import com.stockbook.app.data.Party
+import com.stockbook.app.data.PartyType
+import com.stockbook.app.data.PriceList
 import com.stockbook.app.data.Role
 import com.stockbook.app.data.SaveResult
 import com.stockbook.app.data.ShopState
@@ -71,6 +73,27 @@ class ToolsViewModelsTest {
         assertEquals(1, row.parties)
         assertEquals(mapOf("a" to 40.0), row.list.prices)
         assertEquals(listOf("Oil", "Soap"), vm.editorItems("").map { it.name })
+    }
+
+    @Test fun priceListPicksItsCustomersAndAddsNewOnes() {
+        w.parties += Party(id = "p2", name = "Anand Store", phone = "98765")
+        w.parties += Party(id = "p3", name = "Bharat Traders", type = PartyType.SUPPLIER)
+        val vm = PriceListsViewModel(queries, parties)
+        val pl = PriceList(id = "pl2", name = "Retailers")
+        parties.savePriceList(pl)
+        assertEquals("customers only, A to Z", listOf("Anand Store", "Hotel Sun"), vm.customers("").map { it.name })
+        assertEquals(listOf("Anand Store"), vm.customers("987").map { it.name })
+
+        // Hotel Sun moves over from Hotels; Anand Store joins.
+        vm.save(pl, emptyMap(), setOf("p1", "p2"))
+        assertEquals(setOf("p1", "p2"), vm.members("pl2"))
+        assertEquals("Retailers", vm.listName(parties.all.single { it.id == "p1" }.priceListId))
+
+        // Unticked goes back to normal prices; a new customer is added straight onto the list.
+        vm.save(pl, emptyMap(), setOf("p2"))
+        assertEquals(null, parties.all.single { it.id == "p1" }.priceListId)
+        val added = vm.addCustomer("Chetan Kirana", "", "pl2")
+        assertEquals(setOf("p2", added.id), vm.members("pl2"))
     }
 
     @Test fun activitySearchesAndOnlyOwnersAndAdminsMayRestore() {

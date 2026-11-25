@@ -8,6 +8,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.stockbook.app.data.Audit
 import com.stockbook.app.data.Item
+import com.stockbook.app.data.Party
+import com.stockbook.app.data.PartyType
 import com.stockbook.app.data.PriceList
 import com.stockbook.app.data.SaveResult
 import com.stockbook.app.data.ledger.ShopQueries
@@ -103,6 +105,37 @@ class PriceListsViewModel(private val shop: ShopQueries, private val parties: Pa
         parties.savePriceList(pl.copy(prices = typed.filterValues { it > 0 }))
 
     fun delete(id: String): SaveResult = parties.deletePriceList(id)
+
+    /** Customers for the price list editor, A to Z, filtered by [query] (name or phone). */
+    fun customers(query: String): List<Party> = shop.parties
+        .filter { it.type == PartyType.CUSTOMER }
+        .filter { query.isBlank() || it.name.contains(query, true) || it.phone.contains(query.trim()) }
+        .sortedBy { it.name.lowercase() }
+
+    /** The parties on price list [id] now. */
+    fun members(id: String): Set<String> = shop.parties.filter { it.priceListId == id }.map { it.id }.toSet()
+
+    /** The name of price list [id], or null. */
+    fun listName(id: String?): String? = shop.priceLists.firstOrNull { it.id == id }?.name
+
+    /** Adds a new customer straight onto price list [listId]. */
+    fun addCustomer(name: String, phone: String, listId: String): Party =
+        Party(name = name, phone = phone, priceListId = listId).also { parties.save(it) }
+
+    /**
+     * Saves the prices and which parties use this list: [members] move onto it (from normal prices or another list),
+     * parties no longer ticked go back to normal prices.
+     */
+    fun save(pl: PriceList, typed: Map<String, Double>, members: Set<String>): SaveResult {
+        val saved = save(pl, typed)
+        if (saved != SaveResult.Ok) return saved
+        shop.parties.forEach { p ->
+            val on = p.id in members
+            if (on && p.priceListId != pl.id) parties.save(p.copy(priceListId = pl.id))
+            if (!on && p.priceListId == pl.id) parties.save(p.copy(priceListId = null))
+        }
+        return SaveResult.Ok
+    }
 }
 
 // ======================= Activity log & recycle bin =======================
