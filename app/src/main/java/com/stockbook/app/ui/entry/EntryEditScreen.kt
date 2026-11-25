@@ -109,6 +109,15 @@ internal class LineState(
 
     /** The typed price already includes GST. */
     var incl by mutableStateOf(incl)
+
+    /**
+     * Shown as one short row (name, qty × price, amount) instead of the full editor: lines added from the item picker
+     * already have their quantity and price. Tapping the row opens the editor again.
+     */
+    var short by mutableStateOf(false)
+
+    /** Came from the item picker, so the editor offers Done to fold it back into a short row. */
+    var foldable = false
 }
 
 @Composable
@@ -717,7 +726,12 @@ fun EntryEditScreen(
                     existing.qty = (num(existing.qty) + p.qty).q()
                     p.price?.let { existing.price = it.exact() }
                 } else {
-                    lines.add(newLine(vm.shop, p.item, p.qty, type, partyObj, p.price))
+                    lines.add(
+                        newLine(vm.shop, p.item, p.qty, type, partyObj, p.price).also {
+                            it.short = true
+                            it.foldable = true
+                        },
+                    )
                 }
             }
         }

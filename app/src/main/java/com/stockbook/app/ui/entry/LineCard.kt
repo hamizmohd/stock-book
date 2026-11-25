@@ -33,10 +33,29 @@ import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 
+/** The line's amount before tax and its tax, after the line discount. */
+private fun lineAmounts(ls: LineState): Pair<Double, Double> {
+    val gross = num(ls.qty) * num(ls.price) * (1 - num(ls.disc).coerceIn(0.0, 100.0) / 100)
+    val taxable = if (ls.incl) gross / (1 + (ls.gst + ls.cess) / 100) else gross
+    return taxable to taxable * (ls.gst + ls.cess) / 100
+}
+
+/** Something on this line still has to be filled in, so it can't be folded into a short row. */
+private fun needsInput(item: Item, ls: LineState, type: EntryType): Boolean {
+    val serials = ls.serials.split(',', '\n').count { it.isNotBlank() }
+    return num(ls.qty) <= 0 || num(ls.price) <= 0 ||
+        (item.trackBatch && type.stockSign != 0 && ls.batch.isBlank()) ||
+        (item.trackSerial && type.stockSign != 0 && serials.toDouble() != num(ls.qty))
+}
+
 @Composable
 internal fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType, onRemove: () -> Unit) {
-    val shop = LocalContext.current.container.shop
     val unit = if (ls.useSec && item.hasSecUnit) item.secUnit else item.unit
+    if (ls.short && !needsInput(item, ls, type)) {
+        ShortLine(item, ls, unit, onRemove)
+        return
+    }
+    val shop = LocalContext.current.container.shop
     InfoCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -46,6 +65,9 @@ internal fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType,
                     fontSize = 12.sp,
                     color = if (isLow(item, stock)) OutRed else TextMuted,
                 )
+            }
+            if (ls.foldable && !needsInput(item, ls, type)) {
+                IconButton(onClick = { ls.short = true }) { Icon(Icons.Default.Check, t("Done"), tint = Brand) }
             }
             IconButton(onClick = onRemove) { Icon(Icons.Default.Close, t("Remove"), tint = TextMuted) }
         }
@@ -84,9 +106,7 @@ internal fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType,
                 }, label = { Text(item.secUnit) })
             }
             Spacer(Modifier.weight(1f))
-            val gross = num(ls.qty) * num(ls.price) * (1 - num(ls.disc).coerceIn(0.0, 100.0) / 100)
-            val taxable = if (ls.incl) gross / (1 + (ls.gst + ls.cess) / 100) else gross
-            val tax = taxable * (ls.gst + ls.cess) / 100
+            val (taxable, tax) = lineAmounts(ls)
             Column(horizontalAlignment = Alignment.End) {
                 Text(money(taxable + tax), fontWeight = FontWeight.SemiBold)
                 if (ls.gst > 0) {
@@ -184,6 +204,28 @@ internal fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType,
         }
         if (num(ls.qty) <= 0) {
             Text(t("Quantity can't be empty, this item will not be saved"), fontSize = 11.sp, color = OutRed)
+        }
+    }
+}
+
+/** A line already filled in from the item picker: name, qty × price and amount; tap it (or the pencil) to change it. */
+@Composable
+private fun ShortLine(item: Item, ls: LineState, unit: String, onRemove: () -> Unit) {
+    val (taxable, tax) = lineAmounts(ls)
+    val details = buildList {
+        add("${num(ls.qty).q()} $unit × ${money(num(ls.price))}")
+        if (num(ls.disc) > 0) add(t("after {0}% discount", num(ls.disc).q()))
+        if (ls.gst > 0) add(t("incl. {0}% GST", ls.gst.q()))
+    }.joinToString(" · ")
+    InfoCard(Modifier.fillMaxWidth().clickable { ls.short = false }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(item.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(details, fontSize = 12.sp, color = TextMuted)
+            }
+            Text(money(taxable + tax), fontWeight = FontWeight.SemiBold)
+            IconButton(onClick = { ls.short = false }) { Icon(Icons.Default.Edit, t("Edit"), tint = Brand) }
+            IconButton(onClick = onRemove) { Icon(Icons.Default.Close, t("Remove"), tint = TextMuted) }
         }
     }
 }
