@@ -128,6 +128,7 @@ fun BusinessScreen(nav: NavController) {
                     t("Show old balance on bills"),
                     t("Bills for a party show what they owed before and the total due after the bill"),
                 )
+                BillLayoutOptions(f, ::edit)
 
                 Spacer(Modifier.height(6.dp))
                 Text(t("Bill numbers"), fontWeight = FontWeight.SemiBold)
@@ -191,6 +192,32 @@ fun BusinessScreen(nav: NavController) {
             edit { c -> c.copy(state = it) }
         }
     }
+}
+
+/** Tax summary, MRP column, copies to print and terms & conditions. */
+@Composable
+private fun BillLayoutOptions(f: BusinessForm, edit: ((BusinessForm) -> BusinessForm) -> Unit) {
+    CheckRow(
+        f.taxSummary,
+        { edit { c -> c.copy(taxSummary = it) } },
+        t("Tax summary on bills"),
+        t("Taxable value and GST for each HSN code and rate, under the items"),
+    )
+    CheckRow(
+        f.showMrp,
+        { edit { c -> c.copy(showMrp = it) } },
+        t("MRP column on bills"),
+        t("For items that have an MRP"),
+    )
+    Text(t("Copies of each sale bill"), fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(1 to "1", 2 to "2 (Original + Duplicate)", 3 to "3 (+ Triplicate)").forEach { (n, l) ->
+            FilterChip(f.copies == n, { edit { c -> c.copy(copies = n) } }, { Text(t(l), fontSize = 12.sp) })
+        }
+    }
+    Field(f.terms, {
+        edit { c -> c.copy(terms = it) }
+    }, t("Terms & conditions (one per line)"), singleLine = false, minLines = 3)
 }
 
 @Composable

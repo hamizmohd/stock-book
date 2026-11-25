@@ -38,19 +38,45 @@ internal fun RoundOffRow(roundOff: Paise) {
     }
 }
 
-/** Vehicle number and distance for the e-way bill (sales above Rs 50,000). Distance takes up to 4 digits. */
+/** What the transport section of a bill holds: printed on the bill; vehicle and distance also go to the e-way bill. */
+internal class TransportDraft(val vehicleNo: String, val distance: String, val transporter: String, val lrNo: String) {
+    val isEmpty: Boolean get() = vehicleNo.isBlank() && distance.isBlank() && transporter.isBlank() && lrNo.isBlank()
+}
+
+/**
+ * Transport details: transporter, LR number, vehicle number and distance. Printed on the bill; vehicle and distance
+ * are also needed for the e-way bill (sales above Rs 50,000). Distance takes up to 4 digits.
+ */
 @Composable
-internal fun EwayBillFields(
-    vehicleNo: String,
-    onVehicleNo: (String) -> Unit,
-    distance: String,
-    onDistance: (String) -> Unit,
-) {
-    Text(t("E-way bill details (needed above ₹50,000)"), fontSize = 13.sp, color = TextMuted)
+internal fun TransportFields(d: TransportDraft, onChange: (TransportDraft) -> Unit, ewayNeeded: Boolean) {
+    Text(
+        t(if (ewayNeeded) "E-way bill details (needed above ₹50,000)" else "Transport details"),
+        fontSize = 13.sp,
+        color = TextMuted,
+    )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Field(vehicleNo, onVehicleNo, t("Vehicle no."), Modifier.weight(1.3f))
-        Field(distance, { v ->
-            if (v.all(Char::isDigit) && v.length <= 4) onDistance(v)
+        Field(
+            d.transporter,
+            { onChange(TransportDraft(d.vehicleNo, d.distance, it, d.lrNo)) },
+            t("Transporter"),
+            Modifier.weight(1.3f),
+        )
+        Field(
+            d.lrNo,
+            { onChange(TransportDraft(d.vehicleNo, d.distance, d.transporter, it)) },
+            t("LR no."),
+            Modifier.weight(1f),
+        )
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Field(
+            d.vehicleNo,
+            { onChange(TransportDraft(it, d.distance, d.transporter, d.lrNo)) },
+            t("Vehicle no."),
+            Modifier.weight(1.3f),
+        )
+        Field(d.distance, { v ->
+            if (v.all(Char::isDigit) && v.length <= 4) onChange(TransportDraft(d.vehicleNo, v, d.transporter, d.lrNo))
         }, t("Distance km"), Modifier.weight(1f), number = true)
     }
 }

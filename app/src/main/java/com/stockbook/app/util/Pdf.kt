@@ -14,7 +14,10 @@ import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Paise
 import com.stockbook.app.data.PriceKind
+import com.stockbook.app.data.Settings
+import com.stockbook.app.data.gstHalves
 import com.stockbook.app.data.ledger.ShopQueries
+import com.stockbook.app.data.sumOfPaise
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -59,6 +62,9 @@ class PdfWriter {
         canvas.drawText("Page $pageNo", w - m, h - 14f, paint)
         onNewPage?.invoke()
     }
+
+    /** Starts a new page now (each copy of a bill begins on its own page). */
+    fun pageBreak() = newPage()
 
     fun ensure(space: Float) {
         if (page == null || y + space > h - m) newPage()
@@ -340,10 +346,28 @@ fun rate(v: Double): String {
 /** Builds the bill / voucher PDF for an entry (in English, whatever language the screens are in). */
 fun billPdf(shop: ShopQueries, ctx: Context, e: Entry): File = inEnglish { billPdfInEnglish(shop, ctx, e) }
 
-private fun billPdfInEnglish(shop: ShopQueries, ctx: Context, e: Entry): File {
-    val p = PdfWriter()
+private fun billPdfInEnglish(shop: ShopQueries, ctx: Context, e: Entry): File =
+    drawBillCopies(shop, e).finish(ctx, "${e.numberStr}_${fileStamp()}.pdf")
+
+/** The bill drawn in each of its copies, each starting on its own page; not yet written to a file. */
+internal fun drawBillCopies(shop: ShopQueries, e: Entry): PdfWriter = PdfWriter().also { p ->
+    copyLabels(shop.settings, e).forEachIndexed { i, label ->
+        if (i > 0) p.pageBreak()
+        drawBill(p, shop, e, label)
+    }
+}
+
+/** The copies to print: one (no label), or Original / Duplicate / Triplicate for sales and delivery challans. */
+internal fun copyLabels(s: Settings, e: Entry): List<String?> {
+    val forGoods = e.type == EntryType.SALE || e.type == EntryType.DELIVERY_CHALLAN
+    if (!forGoods || s.billCopies <= 1) return listOf(null)
+    return listOf("ORIGINAL FOR RECIPIENT", "DUPLICATE FOR TRANSPORTER", "TRIPLICATE FOR SUPPLIER").take(s.billCopies)
+}
+
+private fun drawBill(p: PdfWriter, shop: ShopQueries, e: Entry, copyLabel: String?) {
     val party = shop.party(e.partyId)
     p.businessHeader(shop)
+    copyLabel?.let { p.text(it, 8f, bold = true, align = Paint.Align.RIGHT, color = Color.DKGRAY) }
     p.text(billTitle(shop, e), 13f, bold = true, align = Paint.Align.CENTER)
     if (e.type == EntryType.SALE && shop.settings.composition) {
         p.text(
@@ -376,6 +400,7 @@ private fun billPdfInEnglish(shop: ShopQueries, ctx: Context, e: Entry): File {
         )
             .filter { it.isNotBlank() }.forEach { p.text(it, 9f) }
     }
+    transportBlock(p, e)
     p.space(6f)
 
     if (e.type.noItems) {
@@ -409,7 +434,11 @@ private fun billPdfInEnglish(shop: ShopQueries, ctx: Context, e: Entry): File {
         val showTax = e.lines.any { it.gst > 0 }
         val showDisc = e.lines.any { it.discPct > 0 }
         val showCess = e.lines.any { it.cess > 0 }
-        val headers = mutableListOf("#", "Item", "Qty", "Rate").apply {
+        val mrp = mrpColumn(shop, e)
+        val headers = mutableListOf("#", "Item").apply {
+            if (mrp != null) add("MRP")
+            add("Qty")
+            add("Rate")
             if (showDisc) add("Disc%")
             if (showTax) {
                 add("GST%")
@@ -418,7 +447,10 @@ private fun billPdfInEnglish(shop: ShopQueries, ctx: Context, e: Entry): File {
             if (showCess) add("Cess")
             add("Amount")
         }
-        val weights = mutableListOf(0.4f, 3.2f, 1.1f, 1.1f).apply {
+        val weights = mutableListOf(0.4f, if (mrp != null) 2.6f else 3.2f).apply {
+            if (mrp != null) add(0.9f)
+            add(1.1f)
+            add(1.1f)
             if (showDisc) add(0.7f)
             if (showTax) {
                 add(0.7f)
@@ -432,7 +464,10 @@ private fun billPdfInEnglish(shop: ShopQueries, ctx: Context, e: Entry): File {
             val expiry = if (l.expiry > 0) " Exp " + l.expiry.dateStr() else ""
             val hsn = (shop.item(l.itemId)?.hsn?.takeIf { it.isNotBlank() }?.let { " (HSN $it)" } ?: "") +
                 (if (l.batch.isNotBlank()) " [Batch ${l.batch}$expiry]" else "")
-            val cells = mutableListOf("${i + 1}", l.name + hsn, "${l.qty.q()} ${l.unit}", rate(l.price)).apply {
+            val cells = mutableListOf("${i + 1}", l.name + hsn).apply {
+                if (mrp != null) add(mrp[i])
+                add("${l.qty.q()} ${l.unit}")
+                add(rate(l.price))
                 if (showDisc) add(if (l.discPct > 0) l.discPct.q() else "")
                 if (showTax) {
                     add(l.gst.q())
@@ -446,6 +481,7 @@ private fun billPdfInEnglish(shop: ShopQueries, ctx: Context, e: Entry): File {
                 p.text("     Serial / IMEI: " + l.serialList.joinToString(", "), 8f, color = Color.DKGRAY)
             }
         }
+        taxSummary(p, shop, e)
         p.space(6f)
         p.pair("Total Quantity", e.totalQty.q())
         p.pair("Taxable Amount", money(e.subtotal.rupees()))
@@ -493,6 +529,7 @@ private fun billPdfInEnglish(shop: ShopQueries, ctx: Context, e: Entry): File {
             }
         }
     }
+    termsBlock(p, s, e)
     p.space(16f)
     if (s.billFooter.isNotBlank()) p.text(s.billFooter, 9f, align = Paint.Align.CENTER, color = Color.DKGRAY)
     p.text("For ${s.businessName.ifBlank { "My Business" }}", 9f, align = Paint.Align.RIGHT)
@@ -502,7 +539,94 @@ private fun billPdfInEnglish(shop: ShopQueries, ctx: Context, e: Entry): File {
         p.space(42f)
     } ?: p.space(18f)
     p.text("Authorised Signatory", 8f, align = Paint.Align.RIGHT, color = Color.DKGRAY)
-    return p.finish(ctx, "${e.numberStr}_${fileStamp()}.pdf")
+}
+
+/** Vehicle, transporter, LR number and distance, when any of them is filled in. */
+private fun transportBlock(p: PdfWriter, e: Entry) {
+    if (listOf(e.vehicleNo, e.transporter, e.lrNo).all { it.isBlank() } && e.distanceKm <= 0) return
+    p.space(4f)
+    p.text("Transport", 9f, color = Color.DKGRAY)
+    val left = listOfNotNull(
+        e.transporter.takeIf { it.isNotBlank() }?.let { "Transporter: $it" },
+        e.vehicleNo.takeIf { it.isNotBlank() }?.let { "Vehicle No: $it" },
+    )
+    val right = listOfNotNull(
+        e.lrNo.takeIf { it.isNotBlank() }?.let { "LR No: $it" },
+        e.distanceKm.takeIf { it > 0 }?.let { "Distance: $it km" },
+    )
+    for (i in 0 until maxOf(left.size, right.size)) p.pair(left.getOrElse(i) { "" }, right.getOrElse(i) { "" }, 9f)
+}
+
+/** Each line's MRP as printed (blank where the item has none), or null when the column is off or no item has one. */
+private fun mrpColumn(shop: ShopQueries, e: Entry): List<String>? {
+    if (!shop.settings.showMrpOnBill) return null
+    val mrps = e.lines.map { l -> shop.item(l.itemId)?.mrp ?: 0.0 }
+    if (mrps.none { it > 0 }) return null
+    return mrps.map { if (it > 0) rate(it) else "" }
+}
+
+/** One row of the tax summary: lines with the same HSN code and GST rate added up. */
+internal class TaxRow(val hsn: String, val gst: Double, val taxable: Paise, val tax: Paise, val cess: Paise)
+
+/** The bill's lines grouped by HSN code and GST rate, for the tax summary (lines without GST left out). */
+internal fun taxRows(shop: ShopQueries, e: Entry): List<TaxRow> = e.lines.filter { it.gst > 0 || it.cess > 0 }
+    .groupBy { (shop.item(it.itemId)?.hsn ?: "").trim() to it.gst }
+    .map { (k, ls) ->
+        TaxRow(k.first, k.second, ls.sumOfPaise { it.amount }, ls.sumOfPaise { it.tax }, ls.sumOfPaise { it.cessAmt })
+    }
+    .sortedWith(compareBy({ it.gst }, { it.hsn }))
+
+/**
+ * The tax summary under the items: taxable value and tax for each HSN code and GST rate, split into CGST + SGST (or
+ * IGST for another state), with totals. Shown on bills with GST when turned on in Bill Settings.
+ */
+private fun taxSummary(p: PdfWriter, shop: ShopQueries, e: Entry) {
+    if (!shop.settings.showTaxSummary || e.tax <= Paise.ZERO) return
+    val rows = taxRows(shop, e)
+    val showCess = rows.any { it.cess > Paise.ZERO }
+    val f = { v: Paise -> "%.2f".format(java.util.Locale.US, v.rupees()) }
+    fun split(tax: Paise): List<String> = if (e.igst) {
+        listOf(f(tax))
+    } else {
+        gstHalves(tax.rupees()).let { (c, s) ->
+            listOf("%.2f".format(java.util.Locale.US, c), "%.2f".format(java.util.Locale.US, s))
+        }
+    }
+    val headers = listOf("HSN/SAC", "Taxable", "GST%") + (if (e.igst) listOf("IGST") else listOf("CGST", "SGST")) +
+        (if (showCess) listOf("Cess") else emptyList()) + "Total Tax"
+    val weights = listOf(1.4f, 1.3f, 0.7f) + (if (e.igst) listOf(1.2f) else listOf(1.1f, 1.1f)) +
+        (if (showCess) listOf(1f) else emptyList()) + 1.2f
+    p.space(8f)
+    p.text("Tax Summary", 9f, bold = true)
+    p.row(headers, weights, rightFrom = 1, bold = true, shade = true)
+    rows.forEach { r ->
+        p.row(
+            listOf(r.hsn.ifBlank { "-" }, f(r.taxable), r.gst.q()) + split(r.tax) +
+                (if (showCess) listOf(f(r.cess)) else emptyList()) + f(r.tax + r.cess),
+            weights,
+            rightFrom = 1,
+        )
+    }
+    val taxable = rows.sumOfPaise { it.taxable }
+    val tax = rows.sumOfPaise { it.tax }
+    val cess = rows.sumOfPaise { it.cess }
+    p.row(
+        listOf("Total", f(taxable), "") + split(tax) + (if (showCess) listOf(f(cess)) else emptyList()) + f(tax + cess),
+        weights,
+        rightFrom = 1,
+        bold = true,
+    )
+}
+
+/** Terms & conditions from Bill Settings, on sale bills, quotations and orders. */
+private fun termsBlock(p: PdfWriter, s: Settings, e: Entry) {
+    val forSale = e.type == EntryType.SALE || e.type == EntryType.QUOTATION || e.type == EntryType.SALES_ORDER ||
+        e.type == EntryType.DELIVERY_CHALLAN
+    val lines = s.billTerms.lines().map { it.trim() }.filter { it.isNotEmpty() }
+    if (!forSale || lines.isEmpty()) return
+    p.space(8f)
+    p.text("Terms & Conditions", 9f, bold = true)
+    lines.forEachIndexed { i, l -> p.text("${i + 1}. $l", 8.5f) }
 }
 
 private val ONES =
