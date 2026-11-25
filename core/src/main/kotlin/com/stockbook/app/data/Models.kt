@@ -613,6 +613,12 @@ data class Settings(
      */
     val pinLockMs: Long = 0,
     val pinLockStart: Long = 0,
+    /**
+     * When a copy of the shop last left this phone: a full backup saved where the owner chose (e.g. Google Drive), or
+     * the daily backup written to the chosen backup folder. 0 = never. Daily backups on the phone itself don't count:
+     * they are lost with the phone.
+     */
+    val lastSafeBackup: Long = 0,
     /** The owner closed the "Get started" checklist. */
     val hideGettingStarted: Boolean = false,
     /** Sale bills' own prefix (e.g. "GM/"); blank = S-. See [BillNumbers]. */
@@ -651,6 +657,7 @@ data class Settings(
             if (yearlyNumbers) put("yearlyNumbers", true)
             if (!showBalanceOnBill) put("showBalanceOnBill", false)
             if (pinLockMs != 0L) put("pinLockMs", pinLockMs).put("pinLockStart", pinLockStart)
+            if (lastSafeBackup != 0L) put("lastSafeBackup", lastSafeBackup)
         }
 
     companion object {
@@ -704,6 +711,7 @@ data class Settings(
             showBalanceOnBill = o.optBoolean("showBalanceOnBill", true),
             pinLockMs = o.optLong("pinLockMs", 0),
             pinLockStart = o.optLong("pinLockStart", 0),
+            lastSafeBackup = o.optLong("lastSafeBackup", 0),
         )
     }
 }

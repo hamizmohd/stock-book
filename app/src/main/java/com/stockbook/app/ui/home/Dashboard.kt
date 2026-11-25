@@ -337,7 +337,7 @@ internal fun AttentionCard(nav: NavController, lowCount: Int) {
     val vm = homeViewModel()
     val overdue by remember { derivedStateOf { vm.overdue() } }
     val expiring by remember { derivedStateOf { vm.expiring(30) } }
-    val rows = buildList {
+    val rows = backupReminders() + buildList {
         if (lowCount > 0) {
             add(
                 Attention(
@@ -408,6 +408,42 @@ internal fun AttentionCard(nav: NavController, lowCount: Int) {
                 Text(r.text, Modifier.weight(1f), color = Ink, fontWeight = FontWeight.Medium)
                 Icon(Icons.Default.ChevronRight, null, tint = IconMuted)
             }
+        }
+    }
+}
+
+/**
+ * For the owner, while the shop has data: keep a copy off this phone (none yet, or none for [BackupAdvice.STALE_DAYS]
+ * days) and set a backup password (which also encrypts the data on the phone). Both ask "Confirm it's you" first.
+ */
+@Composable
+private fun backupReminders(): List<Attention> {
+    val app = LocalContext.current.container
+    if (!app.policy().canSettings) return emptyList()
+    val s = app.settings.current
+    val hasData = app.shop.items.isNotEmpty() || app.shop.entries.isNotEmpty()
+    val gate = rememberOwnerGate()
+    val backup = rememberBackupActions()
+    var safeDialog by remember { mutableStateOf(false) }
+    var passwordDialog by remember { mutableStateOf(false) }
+    if (safeDialog) KeepShopSafeDialog(backup, gate) { safeDialog = false }
+    if (passwordDialog) BackupPasswordDialog { passwordDialog = false }
+    return buildList {
+        if (BackupAdvice.needsBackup(s, hasData)) {
+            val days = BackupAdvice.daysSinceSafeBackup(s)
+            val text = if (days == null) {
+                t("No copy of your shop off this phone yet")
+            } else {
+                tn(days, "Last backup off this phone: {0} day ago", "Last backup off this phone: {0} days ago")
+            }
+            add(Attention(text, Marigold, Icons.Default.CloudUpload) { safeDialog = true })
+        }
+        if (BackupAdvice.needsPassword(s, hasData)) {
+            add(
+                Attention(t("Set a backup password to lock your data"), Marigold, Icons.Default.Lock) {
+                    gate.then { passwordDialog = true }
+                },
+            )
         }
     }
 }

@@ -67,36 +67,7 @@ fun SettingsTab(nav: NavController) {
     var backupPwDlg by remember { mutableStateOf(false) }
     var printerDlg by remember { mutableStateOf(false) }
     var autoList by remember { mutableStateOf(false) }
-    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        uri ?: return@rememberLauncherForActivityResult
-        runCatching {
-            ctx.contentResolver.takePersistableUriPermission(
-                uri,
-                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                    android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-            )
-        }
-        vm.update { it.copy(backupFolder = uri.toString(), autoBackup = true) }
-        makeInBackground(ctx, { AutoBackup.runNow(ctx.container.backup, ctx) }) { err ->
-            toast(ctx, err ?: "Backup folder set. Backed up now.")
-        }
-    }
-
-    val backupLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-            uri ?: return@rememberLauncherForActivityResult
-            // Zipping a year of data takes a while: off the main thread. A failure says what went wrong.
-            makeInBackground(ctx, {
-                runCatching {
-                    ctx.contentResolver.openOutputStream(uri)?.use {
-                        it.write(AutoBackup.fullZip(ctx.container.backup))
-                    }
-                }
-            }) { r ->
-                r.onSuccess { toast(ctx, t("Full backup saved")) }
-                    .onFailure { toast(ctx, t("Backup failed: {0}", it.message ?: "")) }
-            }
-        }
+    val backup = rememberBackupActions()
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
         runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } }
@@ -112,8 +83,8 @@ fun SettingsTab(nav: NavController) {
             printer = { printerDlg = true },
             askNotify = { notifyPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS) },
             autoBackups = { gate.then { autoList = true } },
-            chooseFolder = { gate.then { folderPicker.launch(null) } },
-            backupNow = { gate.then { backupLauncher.launch("StockBook_backup_${fileStamp()}.zip") } },
+            chooseFolder = { gate.then(backup.chooseFolder) },
+            backupNow = { gate.then(backup.saveNow) },
             backupPassword = { gate.then { backupPwDlg = true } },
             restore = { gate.then { restoreLauncher.launch(arrayOf("*/*")) } },
             gate = gate,
