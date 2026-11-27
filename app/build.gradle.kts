@@ -58,6 +58,9 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.maxHeapSize = "2g"
+                // Robolectric downloads android-all jars itself at test runtime. Use the canonical Maven Central
+                // endpoint Gradle already uses; repo1 can fail independently in CI after Gradle deps resolved.
+                it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
                 // Each test class in a fresh JVM: one heavy UI test can't starve the others of memory.
                 it.forkEvery = 1
                 // Test classes run side by side: half the CPU cores, at most 4, and no more than memory allows
