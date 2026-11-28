@@ -123,6 +123,9 @@ class StaffClient {
                     "Owner phone could not be verified"
                 }
                 channel.write(request.toString())
+                // Saving and flushing the owner's journal can take longer than a catalogue request.
+                // Keep the same requestId on retry if the reply is lost.
+                if (request.optString("op") == "sale") socket.soTimeout = 30_000
                 val response = JSONObject(channel.read(2 * 1024 * 1024, 8L * 1024 * 1024))
                 if (response.has("error")) {
                     if (response.optBoolean("retry")) error(response.getString("error"))
