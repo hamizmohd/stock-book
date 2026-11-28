@@ -38,10 +38,16 @@ fun StaffDevicesScreen(nav: NavController) {
             Text(
                 "Keep this phone and StockBook open on the same Wi-Fi. Invitations expire in 5 minutes; access lasts up to 8 hours and ends when this app restarts. Changing or removing staff invalidates access.",
             )
+            if (app.shop.settings.pin.isBlank()) {
+                Text("Set an Owner PIN in Settings → App Lock before approving a staff phone.")
+            }
+            if (app.shop.staff.isEmpty()) {
+                Text("Add a staff member in Staff & Roles before approving a phone.")
+            }
             Text("Address: ${Sync.localIp() ?: "Connect to Wi-Fi"}")
             Field(device, { device = it }, "Staff phone name")
             app.shop.staff.forEach { staff ->
-                Button(enabled = !busy && device.isNotBlank(), onClick = {
+                Button(enabled = !busy && device.isNotBlank() && app.shop.settings.pin.isNotBlank(), onClick = {
                     gate.then {
                         scope.launch {
                             busy = true

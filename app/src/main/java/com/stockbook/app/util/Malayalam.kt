@@ -644,7 +644,7 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Sales, sales returns, quotations and payment in only. No purchase prices" to "വിൽപ്പന, വിൽപ്പന തിരിച്ചുവരവ്, ക്വട്ടേഷൻ, ലഭിച്ച പേയ്മെന്റ് മാത്രം. വാങ്ങൽ വിലകൾ ഇല്ല",
     "Select a party to keep the balance due, or take full payment" to "ബാക്കി നിലനിർത്താൻ പാർട്ടി തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ മുഴുവൻ പണവും വാങ്ങുക",
     "Stock Book v1.0 • Your data is stored only on this phone. Take regular backups." to "Stock Book v1.0 • നിങ്ങളുടെ ഡാറ്റ ഈ ഫോണിൽ മാത്രമാണ്. പതിവായി ബാക്കപ്പ് എടുക്കുക.",
-    "Stock Book v{0} • Your data is on this phone and in your Google backup. Take regular backups." to "Stock Book v{0} • നിങ്ങളുടെ ഡാറ്റ ഈ ഫോണിലും നിങ്ങളുടെ Google ബാക്കപ്പിലുമുണ്ട്. പതിവായി ബാക്കപ്പ് എടുക്കുക.",
+    "Stock Book v{0} • Your data is on this phone. Keep a verified backup off the phone." to "Stock Book v{0} • നിങ്ങളുടെ ഡാറ്റ ഈ ഫോണിലുണ്ട്. പരിശോധിച്ച ബാക്കപ്പ് പകർപ്പ് ഫോണിന് പുറത്തു സൂക്ഷിക്കുക.",
     "Stock is valued at average purchase cost. Figures are as on today, from the first entry." to "സ്റ്റോക്കിന്റെ മൂല്യം ശരാശരി വാങ്ങൽ ചെലവിലാണ്. കണക്കുകൾ ആദ്യ എൻട്രി മുതൽ ഇന്നുവരെയുള്ളതാണ്.",
     "Syncs every minute while the app is open. Last sync: {0}" to "ആപ്പ് തുറന്നിരിക്കുമ്പോൾ ഓരോ മിനിറ്റിലും സിങ്ക് ചെയ്യും. അവസാന സിങ്ക്: {0}",
     "TallyPrime XML, e-invoice JSON for the GST portal, Excel files" to "TallyPrime XML, GST പോർട്ടലിനുള്ള e-invoice JSON, Excel ഫയലുകൾ",

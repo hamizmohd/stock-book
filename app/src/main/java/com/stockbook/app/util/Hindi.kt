@@ -669,8 +669,8 @@ val HINDI: Map<String, String> = mapOf(
         "WhatsApp या ईमेल से समस्या बताएँ या नई सुविधा माँगें",
     "Rate Stock Book" to "Stock Book को रेटिंग दें",
     "Tell other shop owners what you think on Play Store" to "Play Store पर दूसरे दुकानदारों को अपनी राय बताएँ",
-    "Stock Book v{0} • Your data is on this phone and in your Google backup. Take regular backups." to
-        "Stock Book v{0} • आपका डेटा इस फ़ोन और आपके Google बैकअप में है। नियमित बैकअप लें।",
+    "Stock Book v{0} • Your data is on this phone. Keep a verified backup off the phone." to
+        "Stock Book v{0} • आपका डेटा इस फ़ोन पर है। जाँची हुई बैकअप कॉपी फ़ोन से अलग रखें।",
     "Sorry, Stock Book closed unexpectedly" to "माफ़ कीजिए, Stock Book अचानक बंद हो गया",
     "An error report was saved. Sending it helps fix the problem. It contains no business data." to
         "एक त्रुटि रिपोर्ट सेव हुई है। इसे भेजने से समस्या ठीक करने में मदद मिलेगी। इसमें आपका व्यापार डेटा नहीं है।",

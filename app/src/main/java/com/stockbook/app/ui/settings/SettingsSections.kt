@@ -420,7 +420,7 @@ internal fun LazyListScope.helpSection(ctx: Context) {
         HorizontalDivider()
         Text(
             t(
-                "Stock Book v{0} • Your data is on this phone and in your Google backup. Take regular backups.",
+                "Stock Book v{0} • Your data is on this phone. Keep a verified backup off the phone.",
                 appVersion(ctx),
             ),
             fontSize = 12.sp,

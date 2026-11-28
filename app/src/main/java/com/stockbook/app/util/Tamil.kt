@@ -649,7 +649,7 @@ val TAMIL: Map<String, String> = mapOf(
     "Sales, sales returns, quotations and payment in only. No purchase prices" to "விற்பனை, விற்பனை திருப்பம், விலைப்புள்ளி மற்றும் பெற்ற பணம் மட்டும். கொள்முதல் விலை இல்லை",
     "Select a party to keep the balance due, or take full payment" to "நிலுவையை வைக்க பார்ட்டியைத் தேர்ந்தெடுங்கள், அல்லது முழுப் பணத்தையும் வாங்குங்கள்",
     "Stock Book v1.0 • Your data is stored only on this phone. Take regular backups." to "Stock Book v1.0 • உங்கள் தரவு இந்த போனில் மட்டுமே உள்ளது. தொடர்ந்து காப்புப்பிரதி எடுங்கள்.",
-    "Stock Book v{0} • Your data is on this phone and in your Google backup. Take regular backups." to "Stock Book v{0} • உங்கள் தரவு இந்த போனிலும் உங்கள் Google காப்புப்பிரதியிலும் உள்ளது. தொடர்ந்து காப்புப்பிரதி எடுங்கள்.",
+    "Stock Book v{0} • Your data is on this phone. Keep a verified backup off the phone." to "Stock Book v{0} • உங்கள் தரவு இந்த போனில் உள்ளது. சரிபார்த்த காப்புப்பிரதியை போனுக்கு வெளியே வைத்திருங்கள்.",
     "Stock is valued at average purchase cost. Figures are as on today, from the first entry." to "ஸ்டாக் சராசரி கொள்முதல் விலையில் மதிப்பிடப்படுகிறது. எண்ணிக்கைகள் முதல் பதிவிலிருந்து இன்று வரை.",
     "Syncs every minute while the app is open. Last sync: {0}" to "ஆப் திறந்திருக்கும்போது ஒவ்வொரு நிமிடமும் ஒத்திசைக்கும். கடைசி ஒத்திசைவு: {0}",
     "TallyPrime XML, e-invoice JSON for the GST portal, Excel files" to "TallyPrime XML, GST போர்ட்டலுக்கான e-invoice JSON, Excel கோப்புகள்",

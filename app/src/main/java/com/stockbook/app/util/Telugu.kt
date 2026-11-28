@@ -647,7 +647,7 @@ val TELUGU: Map<String, String> = mapOf(
     "Sales, sales returns, quotations and payment in only. No purchase prices" to "అమ్మకాలు, అమ్మకపు వాపసులు, కొటేషన్లు మరియు వచ్చిన చెల్లింపులు మాత్రమే. కొనుగోలు ధరలు లేవు",
     "Select a party to keep the balance due, or take full payment" to "బకాయి ఉంచడానికి పార్టీని ఎంచుకోండి, లేదా పూర్తి చెల్లింపు తీసుకోండి",
     "Stock Book v1.0 • Your data is stored only on this phone. Take regular backups." to "Stock Book v1.0 • మీ డేటా ఈ ఫోన్‌లో మాత్రమే ఉంది. క్రమం తప్పకుండా బ్యాకప్ తీసుకోండి.",
-    "Stock Book v{0} • Your data is on this phone and in your Google backup. Take regular backups." to "Stock Book v{0} • మీ డేటా ఈ ఫోన్‌లో మరియు మీ Google బ్యాకప్‌లో ఉంది. క్రమం తప్పకుండా బ్యాకప్ తీసుకోండి.",
+    "Stock Book v{0} • Your data is on this phone. Keep a verified backup off the phone." to "Stock Book v{0} • మీ డేటా ఈ ఫోన్‌లో ఉంది. తనిఖీ చేసిన బ్యాకప్ కాపీని ఫోన్‌కు బయట ఉంచండి.",
     "Stock is valued at average purchase cost. Figures are as on today, from the first entry." to "స్టాక్ విలువ సగటు కొనుగోలు ధరపై ఉంది. అంకెలు మొదటి ఎంట్రీ నుండి ఈ రోజు వరకు.",
     "Syncs every minute while the app is open. Last sync: {0}" to "యాప్ తెరిచి ఉన్నప్పుడు ప్రతి నిమిషం సింక్ అవుతుంది. చివరి సింక్: {0}",
     "TallyPrime XML, e-invoice JSON for the GST portal, Excel files" to "TallyPrime XML, GST పోర్టల్ కోసం e-invoice JSON, Excel ఫైల్‌లు",

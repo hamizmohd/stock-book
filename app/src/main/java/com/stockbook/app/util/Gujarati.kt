@@ -642,7 +642,7 @@ val GUJARATI: Map<String, String> = mapOf(
     "Sales, sales returns, quotations and payment in only. No purchase prices" to "ફક્ત વેચાણ, વેચાણ પરત, ભાવપત્રક અને ચૂકવણી જમા. ખરીદ ભાવ નહીં",
     "Select a party to keep the balance due, or take full payment" to "બાકી રાખવા પાર્ટી પસંદ કરો, કે પૂરી ચૂકવણી લો",
     "Stock Book v1.0 • Your data is stored only on this phone. Take regular backups." to "Stock Book v1.0 • તમારો ડેટા ફક્ત આ ફોન પર છે. નિયમિત બેકઅપ લો.",
-    "Stock Book v{0} • Your data is on this phone and in your Google backup. Take regular backups." to "Stock Book v{0} • તમારો ડેટા આ ફોન પર અને તમારા Google બેકઅપમાં છે. નિયમિત બેકઅપ લો.",
+    "Stock Book v{0} • Your data is on this phone. Keep a verified backup off the phone." to "Stock Book v{0} • તમારો ડેટા આ ફોન પર છે. ચકાસેલી બેકઅપ નકલ ફોનથી અલગ રાખો.",
     "Stock is valued at average purchase cost. Figures are as on today, from the first entry." to "સ્ટોકની કિંમત સરેરાશ ખરીદ કિંમતે છે. આંકડા પહેલી એન્ટ્રીથી આજ સુધીના છે.",
     "Syncs every minute while the app is open. Last sync: {0}" to "એપ ખુલ્લી હોય ત્યારે દર મિનિટે સિંક થાય છે. છેલ્લું સિંક: {0}",
     "TallyPrime XML, e-invoice JSON for the GST portal, Excel files" to "TallyPrime XML, GST પોર્ટલ માટે e-invoice JSON, Excel ફાઇલો",

@@ -645,7 +645,7 @@ val KANNADA: Map<String, String> = mapOf(
     "Sales, sales returns, quotations and payment in only. No purchase prices" to "ಮಾರಾಟ, ಮಾರಾಟ ವಾಪಸಾತಿ, ಕೊಟೇಶನ್ ಮತ್ತು ಬಂದ ಪಾವತಿ ಮಾತ್ರ. ಖರೀದಿ ಬೆಲೆ ಇಲ್ಲ",
     "Select a party to keep the balance due, or take full payment" to "ಬಾಕಿ ಇಡಲು ಪಾರ್ಟಿ ಆಯ್ಕೆಮಾಡಿ, ಅಥವಾ ಪೂರ್ಣ ಪಾವತಿ ಪಡೆಯಿರಿ",
     "Stock Book v1.0 • Your data is stored only on this phone. Take regular backups." to "Stock Book v1.0 • ನಿಮ್ಮ ಡೇಟಾ ಈ ಫೋನ್‌ನಲ್ಲಿ ಮಾತ್ರ ಇದೆ. ನಿಯಮಿತವಾಗಿ ಬ್ಯಾಕಪ್ ಮಾಡಿ.",
-    "Stock Book v{0} • Your data is on this phone and in your Google backup. Take regular backups." to "Stock Book v{0} • ನಿಮ್ಮ ಡೇಟಾ ಈ ಫೋನ್‌ನಲ್ಲಿ ಮತ್ತು ನಿಮ್ಮ Google ಬ್ಯಾಕಪ್‌ನಲ್ಲಿದೆ. ನಿಯಮಿತವಾಗಿ ಬ್ಯಾಕಪ್ ಮಾಡಿ.",
+    "Stock Book v{0} • Your data is on this phone. Keep a verified backup off the phone." to "Stock Book v{0} • ನಿಮ್ಮ ಡೇಟಾ ಈ ಫೋನ್‌ನಲ್ಲಿದೆ. ಪರಿಶೀಲಿಸಿದ ಬ್ಯಾಕಪ್ ಪ್ರತಿಯನ್ನು ಫೋನ್‌ನಿಂದ ಬೇರೆಡೆ ಇಡಿ.",
     "Stock is valued at average purchase cost. Figures are as on today, from the first entry." to "ಸ್ಟಾಕ್ ಮೌಲ್ಯ ಸರಾಸರಿ ಖರೀದಿ ವೆಚ್ಚದಲ್ಲಿದೆ. ಅಂಕಿಗಳು ಮೊದಲ ನಮೂದಿನಿಂದ ಇಂದಿನವರೆಗೆ.",
     "Syncs every minute while the app is open. Last sync: {0}" to "ಆ್ಯಪ್ ತೆರೆದಿರುವಾಗ ಪ್ರತಿ ನಿಮಿಷ ಸಿಂಕ್ ಆಗುತ್ತದೆ. ಕೊನೆಯ ಸಿಂಕ್: {0}",
     "TallyPrime XML, e-invoice JSON for the GST portal, Excel files" to "TallyPrime XML, GST ಪೋರ್ಟಲ್‌ಗಾಗಿ e-invoice JSON, Excel ಫೈಲ್‌ಗಳು",
