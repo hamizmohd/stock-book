@@ -2,6 +2,9 @@ package com.stockbook.app.util
 
 /** English → Malayalam for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val MALAYALAM: Map<String, String> = mapOf(
+    "Approve staff phones" to "ജീവനക്കാരുടെ ഫോണുകൾ അംഗീകരിക്കുക",
+    "Use this as a staff phone" to "ഇത് ജീവനക്കാരന്റെ ഫോണായി ഉപയോഗിക്കുക",
+    "Full shop sync is for owner-controlled phones. It shares all shop records and trusts incoming changes." to "മുഴുവൻ കടയുടെ സമന്വയം ഉടമയുടെ നിയന്ത്രണത്തിലുള്ള ഫോണുകൾക്കു മാത്രമാണ്. ഇത് കടയിലെ എല്ലാ രേഖകളും പങ്കിടുകയും വരുന്ന മാറ്റങ്ങൾ വിശ്വസിച്ച് സ്വീകരിക്കുകയും ചെയ്യുന്നു.",
     // ---- main screens ----
     "Add Item" to "ഇനം ചേർക്കുക",
     "Add Party" to "പാർട്ടി ചേർക്കുക",

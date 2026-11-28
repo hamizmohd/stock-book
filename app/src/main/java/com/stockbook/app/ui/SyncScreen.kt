@@ -29,6 +29,12 @@ fun SyncScreen(nav: NavController) {
         ) {
             Text(
                 t(
+                    "Full shop sync is for owner-controlled phones. It shares all shop records and trusts incoming changes.",
+                ),
+            )
+            Button(onClick = { nav.navigate("staffWorkspace") }) { Text(t("Use this as a staff phone")) }
+            Text(
+                t(
                     "Use Stock Book on 2 or more phones in the shop. Phones sync directly over the shop Wi-Fi – no internet or account needed. Bills made on any phone show on all of them.",
                 ),
                 fontSize = 13.sp,

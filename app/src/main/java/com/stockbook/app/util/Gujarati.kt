@@ -2,6 +2,9 @@ package com.stockbook.app.util
 
 /** English → Gujarati for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val GUJARATI: Map<String, String> = mapOf(
+    "Approve staff phones" to "કર્મચારીઓના ફોન મંજૂર કરો",
+    "Use this as a staff phone" to "આને કર્મચારીના ફોન તરીકે વાપરો",
+    "Full shop sync is for owner-controlled phones. It shares all shop records and trusts incoming changes." to "આખી દુકાનનું સિંક ફક્ત માલિકના નિયંત્રણવાળા ફોન માટે છે. તે દુકાનના બધા રેકોર્ડ શેર કરે છે અને આવતા ફેરફારો પર વિશ્વાસ કરે છે.",
     // ---- main screens ----
     "Add Item" to "વસ્તુ ઉમેરો",
     "Add Party" to "પાર્ટી ઉમેરો",

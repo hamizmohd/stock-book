@@ -2,6 +2,9 @@ package com.stockbook.app.util
 
 /** English → Telugu for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val TELUGU: Map<String, String> = mapOf(
+    "Approve staff phones" to "సిబ్బంది ఫోన్లను ఆమోదించండి",
+    "Use this as a staff phone" to "దీన్ని సిబ్బంది ఫోన్‌గా ఉపయోగించండి",
+    "Full shop sync is for owner-controlled phones. It shares all shop records and trusts incoming changes." to "పూర్తి దుకాణ సమకాలీకరణ యజమాని నియంత్రణలోని ఫోన్ల కోసం మాత్రమే. ఇది దుకాణంలోని అన్ని రికార్డులను పంచుకుంటుంది మరియు వచ్చే మార్పులను నమ్మి స్వీకరిస్తుంది.",
     // ---- main screens ----
     "Add Item" to "వస్తువు చేర్చు",
     "Add Party" to "పార్టీ చేర్చు",

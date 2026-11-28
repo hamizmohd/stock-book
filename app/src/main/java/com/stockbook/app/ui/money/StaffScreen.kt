@@ -94,6 +94,11 @@ fun StaffScreen(nav: NavController) {
                 }
             }
             item { SectionTitle(t("Roles")) }
+            item {
+                Button(onClick = { nav.navigate("staffDevices") }, modifier = Modifier.padding(16.dp)) {
+                    Text(t("Approve staff phones"))
+                }
+            }
             items(Role.entries.filter { it != Role.OWNER }) { r ->
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
                     Text(r.label, fontWeight = FontWeight.SemiBold)

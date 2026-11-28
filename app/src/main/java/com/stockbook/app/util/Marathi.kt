@@ -2,6 +2,9 @@ package com.stockbook.app.util
 
 /** English → Marathi for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val MARATHI: Map<String, String> = mapOf(
+    "Approve staff phones" to "कर्मचाऱ्यांचे फोन मंजूर करा",
+    "Use this as a staff phone" to "हा फोन कर्मचारी फोन म्हणून वापरा",
+    "Full shop sync is for owner-controlled phones. It shares all shop records and trusts incoming changes." to "संपूर्ण दुकानाचे सिंक फक्त मालकाच्या नियंत्रणातील फोनसाठी आहे. यात दुकानाच्या सर्व नोंदी सामायिक होतात आणि येणारे बदल विश्वासाने स्वीकारले जातात.",
     // ---- main screens ----
     "Add Item" to "वस्तू जोडा",
     "Add Party" to "पार्टी जोडा",

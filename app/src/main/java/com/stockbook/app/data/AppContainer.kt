@@ -71,6 +71,17 @@ class AppContainer(
 
     /** "Confirm it's you" before sensitive settings. */
     val ownerConfirm: OwnerConfirm by lazy { OwnerConfirm(settings, data.session) }
+    val staffWorkspace by lazy {
+        com.stockbook.app.data.sync.StaffWorkspace(shop, entries, {
+            data.session.isOwner && data.session.unlocked && !ownerConfirm.needed
+        })
+    }
+    val staffConnection by lazy {
+        com.stockbook.app.data.sync.StaffConnection(staffWorkspace) {
+            data.flush()
+            check(data.saveError == null) { "Storage error; ask the owner to check whether the bill was saved" }
+        }
+    }
 
     // ---------- the app's own state while it starts ----------
 

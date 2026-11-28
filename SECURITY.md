@@ -7,6 +7,28 @@ Please do not open a public issue for a security problem. Use GitHub's "Report a
 
 ## Threat model
 
+### Connected staff workspace
+
+Staff phones use Settings → Sync shop phones → Use this as a staff phone. The owner creates an invitation under
+Staff & Roles → Approve staff phones, after owner confirmation. This uses a separate encrypted protocol on port
+47652; its credentials cannot authenticate to full shop sync.
+
+Each invitation is assigned to one staff record and store, expires unused after five minutes, and binds to the
+first authenticated device public key. A bound session lasts at most eight hours. Grants and client keys live only
+in memory: restarting either app requires a new invitation. Changing/removing staff or revoking a grant denies
+subsequent requests. Approved information can still be photographed or copied; revocation cannot retract it.
+
+The current workspace supports stock viewing and cash sales of ordinary items. Roles without sale permission
+cannot create sales. Costs, bank records, customer history, staff PINs and settings are never serialized to the
+client. Batch/serial/production items and other workflows must be handled on the owner phone. Sale prices, tax,
+rounding, stock checks, identity and bill numbers are determined on the owner phone. Requests carry a retry ID
+to prevent duplicate bills after a lost response. Successful responses wait for the storage writer.
+
+Keep both apps open on the same Wi-Fi. No offline billing or background availability is promised. Staff displays
+refresh every five seconds and clear after a failed refresh; a request always checks authorization at the owner.
+Use a fresh installation for staff phones: this mode does not erase data previously copied by full shop sync.
+Never give staff the full shop sync pairing code. Full shop sync remains a trusted owner-device feature.
+
 Stock Book keeps a shop's books on the owner's phone. There is no server and no account.
 
 ### What is protected

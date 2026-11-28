@@ -149,6 +149,8 @@ fun App() {
             composable(Routes.ACTIVITY) { ActivityScreen(nav) }
             composable(Routes.ACCOUNTS) { AccountsScreen(nav) }
             composable(Routes.SYNC) { SyncScreen(nav) }
+            composable("staffDevices") { StaffDevicesScreen(nav) }
+            composable("staffWorkspace") { StaffWorkspaceScreen { nav.popBackStack() } }
             composable(Routes.STORES) { StoresScreen(nav) }
             composable(Routes.CATEGORIES) { CategoriesScreen(nav) }
             composable(Routes.REPORTS) { ReportsScreen(nav) }

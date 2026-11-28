@@ -1,0 +1,78 @@
+package com.stockbook.app.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+import com.stockbook.app.container
+import com.stockbook.app.data.sync.StaffWorkspace
+import com.stockbook.app.util.Sync
+import kotlinx.coroutines.launch
+
+@Composable
+fun StaffDevicesScreen(nav: NavController) {
+    val app = LocalContext.current.container
+    val scope = rememberCoroutineScope()
+    val gate = rememberOwnerGate()
+    var grants by remember { mutableStateOf(emptyList<StaffWorkspace.Grant>()) }
+    var message by remember { mutableStateOf("") }
+    var device by remember { mutableStateOf("") }
+    var invitation by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    Scaffold(topBar = { BackBar("Staff phones", { nav.back() }) }) { pad ->
+        Column(
+            Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                "Approve a phone for stock viewing and cash sales in the selected store. Sales require a role that allows sales. Bank records, costs, reports and staff PINs are never sent.",
+            )
+            Text(
+                "Keep this phone and StockBook open on the same Wi-Fi. Invitations expire in 5 minutes; access lasts up to 8 hours and ends when this app restarts. Changing or removing staff invalidates access.",
+            )
+            Text("Address: ${Sync.localIp() ?: "Connect to Wi-Fi"}")
+            Field(device, { device = it }, "Staff phone name")
+            app.shop.staff.forEach { staff ->
+                Button(enabled = !busy && device.isNotBlank(), onClick = {
+                    gate.then {
+                        scope.launch {
+                            busy = true
+                            runCatching {
+                                app.staffConnection.start()
+                                app.staffWorkspace.approve(staff.id, device)
+                            }.onSuccess {
+                                invitation = "${it.id}:${it.code}"
+                                grants = app.staffWorkspace.list()
+                                message = "Give this invitation only to ${staff.name}'s phone."
+                            }.onFailure { message = it.message ?: "Could not approve device" }
+                            busy = false
+                        }
+                    }
+                }) { Text("Approve for ${staff.name}") }
+            }
+            if (invitation.isNotBlank()) SelectionContainer { Text(invitation) }
+            Text(message)
+            TextButton(onClick = {
+                gate.then { grants = app.staffWorkspace.list() }
+            }) { Text("Refresh approved devices") }
+            grants.forEach { grant ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("${grant.deviceName} — ${grant.staff.name}", Modifier.weight(1f))
+                    TextButton(onClick = {
+                        gate.then {
+                            app.staffWorkspace.revoke(grant.id)
+                            grants = app.staffWorkspace.list()
+                            invitation = ""
+                        }
+                    }) { Text("Revoke") }
+                }
+            }
+        }
+    }
+}
