@@ -47,6 +47,10 @@ class AppContainer(
     /** This phone's own key (Android Keystore), which locks the data file's key while a backup password is set. */
     val deviceKey: DeviceKey = KeystoreDeviceKey(),
 ) {
+    init {
+        data.session.staffRecords = { data.staff }
+    }
+
     val shop: ShopQueries get() = data.queries
     val settings: SettingsRepository get() = data.settingsRepo
     val items: ItemRepository get() = data.itemsRepo
@@ -216,6 +220,10 @@ class AppContainer(
         // No PIN and no staff: open straight away. Setting a PIN later takes effect on the next start or "Lock app now".
         if (!data.lockEnabled) data.session.unlocked = true
         AutoBackup.runIfDue(backup, app, appScope)
+        // Older paired phones had no local series ID. Give each installation one before it makes another bill.
+        if (settings.current.syncPeer.isNotBlank() && settings.current.deviceId.isBlank()) {
+            data.updateSettings { it.copy(deviceId = java.util.UUID.randomUUID().toString()) }
+        }
         val st = settings.current
         if (st.syncCode.isNotBlank() && st.syncPeer.isBlank()) syncService.startServer()
         if (st.syncPeer.isNotBlank()) syncService.startAuto()

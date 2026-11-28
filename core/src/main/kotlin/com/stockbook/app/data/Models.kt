@@ -452,6 +452,8 @@ data class Entry(
     val dueDate: Long = 0,
     /** Name of the staff member who added it (blank = owner). */
     val createdBy: String = "",
+    /** Stable staff identity; older entries have no ID and remain owner-editable. */
+    val createdById: String = "",
     /** Added to make the total a whole rupee (between -0.50 and +0.50). */
     val roundOff: Paise = Paise.ZERO,
     /** Loyalty points redeemed on this bill (their value is part of [discount]). */
@@ -513,6 +515,7 @@ data class Entry(
         listOf("vehicleNo" to vehicleNo, "transporter" to transporter, "lrNo" to lrNo, "series" to series)
             .filter { it.second.isNotEmpty() }.forEach { (k, v) -> o.put(k, v) }
         if (distanceKm != 0) o.put("distanceKm", distanceKm)
+        if (createdById.isNotEmpty()) o.put("createdById", createdById)
     }
 
     companion object {
@@ -548,6 +551,7 @@ data class Entry(
                 igst = o.optBoolean("igst", false),
                 dueDate = o.optLong("dueDate", 0),
                 createdBy = o.optString("createdBy"),
+                createdById = o.optString("createdById"),
                 roundOff = Paise.of(o.optDouble("roundOff", 0.0)),
                 pointsUsed = o.optDouble("pointsUsed", 0.0),
                 vehicleNo = o.optString("vehicleNo"),

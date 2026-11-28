@@ -557,6 +557,8 @@ class ShopData(
     /** Records changed on this phone (or received from others) after [since], for sending to another phone. */
     override fun changesSince(since: Long): JSONObject = merger.changesSince(since)
 
+    override fun pendingCount(since: Long): Int = merger.pendingCount(since)
+
     /** Merges changes from another phone ([SyncMerger.applyChanges]). Returns how many records changed here. */
     override fun applyChanges(o: JSONObject, force: Boolean): Int = merger.applyChanges(o, force)
 

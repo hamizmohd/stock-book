@@ -286,6 +286,9 @@ class SyncService(private val shop: SyncHost) {
     var clockSkewMs by mutableStateOf<Long?>(null)
         private set
 
+    var lastAutoError by mutableStateOf<String?>(null)
+        private set
+
     /**
      * Wrong pairing codes in a row from one phone (by its Wi-Fi address); after 5 that phone is turned away for 10
      * minutes (stops code guessing). Other phones keep syncing, so one stranger can't block the whole shop.
@@ -476,7 +479,8 @@ class SyncService(private val shop: SyncHost) {
                 runCatching {
                     val s = onMain { shop.settings }
                     if (s.syncPeer.isNotBlank() && Sync.isValidCode(s.syncCode)) syncWith(s.syncPeer, s.syncCode)
-                }
+                }.onSuccess { lastAutoError = null }
+                    .onFailure { lastAutoError = it.message ?: "Automatic sync failed" }
                 delay(60_000)
             }
         }

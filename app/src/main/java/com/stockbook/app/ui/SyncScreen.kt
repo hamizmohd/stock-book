@@ -91,6 +91,10 @@ fun SyncScreen(nav: NavController) {
                     fontWeight = FontWeight.Medium,
                 )
             }
+            if (ui.isOther) {
+                Text(t("Changes waiting to sync: {0}", ui.pending))
+                ui.autoError?.let { Text(t("Automatic sync failed: {0}", it), color = OutRed) }
+            }
             ui.skipped.takeIf { it > 0 }?.let { n ->
                 Text(
                     tn(

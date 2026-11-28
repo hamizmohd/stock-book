@@ -2,6 +2,8 @@ package com.stockbook.app.util
 
 /** English → Kannada for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val KANNADA: Map<String, String> = mapOf(
+    "Changes waiting to sync: {0}" to "ಸಿಂಕ್‌ಗಾಗಿ ಕಾಯುತ್ತಿರುವ ಬದಲಾವಣೆಗಳು: {0}",
+    "Automatic sync failed: {0}" to "ಸ್ವಯಂ ಸಿಂಕ್ ವಿಫಲವಾಗಿದೆ: {0}",
     "Approve staff phones" to "ಸಿಬ್ಬಂದಿಯ ಫೋನ್‌ಗಳನ್ನು ಅನುಮೋದಿಸಿ",
     "Use this as a staff phone" to "ಇದನ್ನು ಸಿಬ್ಬಂದಿಯ ಫೋನ್ ಆಗಿ ಬಳಸಿ",
     "Full shop sync is for owner-controlled phones. It shares all shop records and trusts incoming changes." to "ಪೂರ್ಣ ಅಂಗಡಿ ಸಿಂಕ್ ಮಾಲೀಕರ ನಿಯಂತ್ರಣದಲ್ಲಿರುವ ಫೋನ್‌ಗಳಿಗೆ ಮಾತ್ರ. ಇದು ಅಂಗಡಿಯ ಎಲ್ಲಾ ದಾಖಲೆಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳುತ್ತದೆ ಮತ್ತು ಬರುವ ಬದಲಾವಣೆಗಳನ್ನು ನಂಬಿ ಸ್ವೀಕರಿಸುತ್ತದೆ.",

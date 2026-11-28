@@ -77,4 +77,12 @@ class SyncMergerTest {
         assertEquals(1, all.getJSONArray("puts").length())
         assertEquals("items", all.getJSONArray("puts").getJSONObject(0).getString("t"))
     }
+
+    @Test fun pendingCountExcludesChangesJustReceivedFromTheMainPhone() {
+        stamps["items/local"] = longArrayOf(wall + 1, wall + 1)
+        tombs["items/deleted-here"] = longArrayOf(wall + 2, wall + 2)
+        assertEquals(2, merger.pendingCount(wall))
+        merger.applyChanges(changes(listOf(put(Item(id = "received", name = "Soap"), wall - 10))))
+        assertEquals(2, merger.pendingCount(wall))
+    }
 }

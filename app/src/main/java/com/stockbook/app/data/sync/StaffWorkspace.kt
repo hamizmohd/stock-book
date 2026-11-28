@@ -90,11 +90,14 @@ class StaffWorkspace(
             "items",
             JSONArray().apply {
                 shop.items.filter { it.storeId == grant.storeId }.forEach { item ->
-                    put(
-                        JSONObject().put("id", item.id).put("name", item.name).put("unit", item.unit)
-                            .put("stock", shop.stockOf(item.id)).put("price", item.salePrice)
-                            .put("canSell", !item.trackBatch && !item.trackSerial && item.bom.isEmpty()),
-                    )
+                    val canSell = AccessPolicy(grant.staff.role).canCreate(EntryType.SALE)
+                    val record = JSONObject().put("id", item.id).put("name", item.name).put("unit", item.unit)
+                        .put("stock", shop.stockOf(item.id))
+                    if (canSell) {
+                        record.put("price", item.salePrice)
+                            .put("canSell", !item.trackBatch && !item.trackSerial && item.bom.isEmpty())
+                    }
+                    put(record)
                 }
             },
         )
@@ -106,7 +109,10 @@ class StaffWorkspace(
         receipts[entryId]?.let { return JSONObject(it) }
         shop.entries.firstOrNull { it.id == entryId }?.let { return receipt(it) }
         val lines = saleLines(grant, request)
-        val base = Entry(id = entryId, storeId = grant.storeId, lines = lines, createdBy = grant.staff.name)
+        val base = Entry(
+            id = entryId, storeId = grant.storeId, lines = lines, createdBy = grant.staff.name,
+            createdById = grant.staff.id,
+        )
         val draft = if (shop.settings.roundOff) {
             base.copy(roundOff = Paise.of(kotlin.math.round(base.rawTotal.rupees()) - base.rawTotal.rupees()))
         } else {

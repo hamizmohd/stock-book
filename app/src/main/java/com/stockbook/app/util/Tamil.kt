@@ -2,6 +2,8 @@ package com.stockbook.app.util
 
 /** English → Tamil for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val TAMIL: Map<String, String> = mapOf(
+    "Changes waiting to sync: {0}" to "ஒத்திசைக்க காத்திருக்கும் மாற்றங்கள்: {0}",
+    "Automatic sync failed: {0}" to "தானியங்கி ஒத்திசைவு தோல்வி: {0}",
     "Approve staff phones" to "பணியாளர் தொலைபேசிகளை அனுமதிக்கவும்",
     "Use this as a staff phone" to "இதைப் பணியாளர் தொலைபேசியாகப் பயன்படுத்தவும்",
     "Full shop sync is for owner-controlled phones. It shares all shop records and trusts incoming changes." to "முழுக் கடை ஒத்திசைவு உரிமையாளர் கட்டுப்பாட்டிலுள்ள தொலைபேசிகளுக்கு மட்டுமே. இது கடையின் எல்லாப் பதிவுகளையும் பகிர்ந்து, வரும் மாற்றங்களை நம்பி ஏற்கிறது.",

@@ -65,6 +65,19 @@ class StaffWorkspaceTest {
         )
     }
 
+    @Test fun viewerPhoneDoesNotReceiveSalePrices() {
+        val viewer = staff.copy(role = Role.VIEWER)
+        testShop.staffRepo.save(viewer)
+        val invite = workspace.approve(viewer.id, "Stock phone")
+        workspace.bind(invite.id, "viewer-key")
+        val reply = workspace.handle(invite.id, "viewer-key", JSONObject().put("op", "catalogue"))
+        assertFalse(reply.getBoolean("canSell"))
+        assertEquals(
+            setOf("id", "name", "unit", "stock"),
+            reply.getJSONArray("items").getJSONObject(0).keys().asSequence().toSet(),
+        )
+    }
+
     @Test fun revokedAndChangedStaffLoseAccess() {
         val first = grant()
         workspace.revoke(first.id)

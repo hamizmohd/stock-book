@@ -11,6 +11,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.stockbook.app.container
+import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.rules.AccessPolicy
 import com.stockbook.app.data.sync.StaffWorkspace
 import com.stockbook.app.util.Sync
 import kotlinx.coroutines.launch
@@ -63,7 +65,18 @@ fun StaffDevicesScreen(nav: NavController) {
             }) { Text("Refresh approved devices") }
             grants.forEach { grant ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("${grant.deviceName} — ${grant.staff.name}", Modifier.weight(1f))
+                    Column(Modifier.weight(1f)) {
+                        Text("${grant.deviceName} — ${grant.staff.name}")
+                        Text(
+                            "${grant.staff.role.label} · " +
+                                if (AccessPolicy(grant.staff.role).canCreate(EntryType.SALE)) {
+                                    "Stock and cash sales"
+                                } else {
+                                    "Stock viewing only"
+                                },
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                     TextButton(onClick = {
                         gate.then {
                             app.staffWorkspace.revoke(grant.id)

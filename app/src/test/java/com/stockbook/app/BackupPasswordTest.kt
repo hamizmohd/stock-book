@@ -55,6 +55,24 @@ class BackupPasswordTest {
         assertEquals(listOf("Ravi Traders"), testShop.parties.map { it.name })
     }
 
+    @Test fun replacementPhoneGetsItsOwnBillSeriesAndMustPairAgain() {
+        testShop.updateSettings {
+            it.copy(
+                deviceId = "aaaaaaaa-0000-0000-0000-000000000000", syncPeer = "192.168.1.3",
+                syncCode = "ABCDEFGH12", lastSync = 123, peerClock = 456,
+            )
+        }
+        val backup = testShop.toJson().toString().toByteArray()
+        emptyTheShop()
+        AutoBackup.restoreAny(testShop, backup)
+        assertEquals(listOf("Basmati Rice"), testShop.items.map { it.name })
+        assertNotEquals("aaaaaaaa-0000-0000-0000-000000000000", testShop.settings.deviceId)
+        assertTrue(testShop.settings.deviceId.isNotBlank())
+        assertEquals("", testShop.settings.syncPeer)
+        assertEquals("", testShop.settings.syncCode)
+        assertEquals(0L, testShop.settings.lastSync)
+    }
+
     @Test fun aDamagedLockedFileIsRefused() {
         val key = BackupCrypto.newStoredKey("secret1")
         val locked = BackupCrypto.lock("hello".toByteArray(), key)

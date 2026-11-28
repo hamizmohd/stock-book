@@ -10,7 +10,7 @@ import com.stockbook.app.data.Role
  *
  * [userName] is the logged-in staff member's name: operators may edit only the entries they made.
  */
-class AccessPolicy(val role: Role, val userName: String = "") {
+class AccessPolicy(val role: Role, val userName: String = "", val userId: String = "") {
     /** Create a new entry of type [t]. */
     fun canCreate(t: EntryType): Boolean = when (role) {
         Role.OWNER, Role.ADMIN -> true
@@ -23,7 +23,7 @@ class AccessPolicy(val role: Role, val userName: String = "") {
     fun canEdit(e: Entry): Boolean = when (role) {
         Role.OWNER, Role.ADMIN -> true
         Role.VIEWER -> false
-        else -> canCreate(e.type) && e.createdBy == userName
+        else -> canCreate(e.type) && if (userId.isNotEmpty()) e.createdById == userId else e.createdBy == userName
     }
 
     val canDelete: Boolean get() = role == Role.OWNER || role == Role.ADMIN

@@ -193,6 +193,14 @@ object AutoBackup {
         } else {
             shop.restore(bytes.toString(Charsets.UTF_8))
         }
+        // Pairing and bill-number identity belong to a phone, not to the shop backup. A replacement phone
+        // must pair again and receive its own series before creating bills.
+        shop.updateSettings {
+            it.copy(
+                deviceId = java.util.UUID.randomUUID().toString(), syncPeer = "", syncCode = "", lastSync = 0,
+                peerClock = 0,
+            )
+        }
         // The restored settings say whether the data file should be encrypted (a backup password came with it).
         shop.setDataEncryption(shop.settings.backupKey.isNotBlank())
     }

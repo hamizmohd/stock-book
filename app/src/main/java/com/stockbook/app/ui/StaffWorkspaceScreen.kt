@@ -27,7 +27,9 @@ data class StaffStock(
     val stock: Double,
     val price: Double,
     val sellable: Boolean,
-)
+) {
+    fun label(showPrice: Boolean): String = if (showPrice) "$name · $stock $unit · $price" else "$name · $stock $unit"
+}
 
 class StaffWorkspaceViewModel : ViewModel() {
     private val client = StaffClient()
@@ -78,7 +80,7 @@ class StaffWorkspaceViewModel : ViewModel() {
                     val item = array.getJSONObject(index)
                     StaffStock(
                         item.getString("id"), item.getString("name"), item.getString("unit"),
-                        item.getDouble("stock"), item.getDouble("price"), item.getBoolean("canSell"),
+                        item.getDouble("stock"), item.optDouble("price", 0.0), item.optBoolean("canSell", false),
                     )
                 }
                 canSell = result.getBoolean("canSell")
@@ -177,7 +179,7 @@ fun StaffWorkspaceScreen(onExit: () -> Unit) {
             }
             items(vm.items, key = { it.id }) { item ->
                 Column {
-                    Text("${item.name} · ${item.stock} ${item.unit} · ${item.price}")
+                    Text(item.label(vm.canSell))
                     if (vm.canSell && item.sellable) {
                         Field(vm.cart[item.id].orEmpty(), {
                             vm.quantity(item.id, it)

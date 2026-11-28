@@ -48,6 +48,7 @@ class RulesAndRolesTest {
         lines = listOf(line(rice, q)),
         paid = Paise.of(paid),
         createdBy = testShop.session.name,
+        createdById = testShop.session.user?.id.orEmpty(),
     )
 
     private fun login(role: Role, name: String = "Staff") {

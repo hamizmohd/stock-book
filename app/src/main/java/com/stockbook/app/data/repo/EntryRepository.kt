@@ -44,8 +44,13 @@ class EntryRepository(
     val all: List<Entry> get() = state.entries
 
     /** The series a new bill of [type] dated [date] is numbered in, from today's settings ([BillNumbers]). */
-    fun seriesFor(type: EntryType, date: Long = System.currentTimeMillis()): String =
-        BillNumbers.series(type, date, state.settings.salePrefix, state.settings.yearlyNumbers)
+    fun seriesFor(type: EntryType, date: Long = System.currentTimeMillis()): String {
+        val base = BillNumbers.series(type, date, state.settings.salePrefix, state.settings.yearlyNumbers)
+            .ifEmpty { type.prefix }
+        val settings = state.settings
+        val device = settings.deviceId.replace("-", "").take(12)
+        return if (device.length == 12) "$base$device/" else base
+    }
 
     /** The next free number among bills counted together under [key] ([Entry.seriesKey]). */
     fun nextIn(key: String): Int = (state.entries.filter { it.seriesKey == key }.maxOfOrNull { it.number } ?: 0) + 1
@@ -67,8 +72,13 @@ class EntryRepository(
     fun save(e: Entry): SaveResult {
         val old = state.entries.firstOrNull { it.id == e.id }
         // A new bill needs the right to make that kind of bill; changing one needs the right to edit that bill.
-        refuse(if (old == null) policy().canCreate(e.type) else policy().canEdit(old), "save ${e.type}")?.let {
+        val actor = policy()
+        val allowed = maySave(old, e, actor)
+        refuse(allowed, "save ${e.type}")?.let {
             return it
+        }
+        if (old == null && actor.userId.isNotEmpty() && e.createdById != actor.userId) {
+            return deny("Staff identity does not match the signed-in user")
         }
         val isNew = old == null
         val toSave = if (e.number == 0) numbered(e) else e
@@ -85,6 +95,13 @@ class EntryRepository(
         }
         save()
         return SaveResult.Ok
+    }
+
+    private fun maySave(old: Entry?, next: Entry, actor: AccessPolicy): Boolean = if (old == null) {
+        actor.canCreate(next.type)
+    } else {
+        actor.canEdit(old) && actor.canCreate(next.type) && old.type == next.type &&
+            old.createdBy == next.createdBy && old.createdById == next.createdById
     }
 
     /**
@@ -123,7 +140,13 @@ class EntryRepository(
      * name in the destination store and created there if missing.
      */
     fun saveTransfer(out: Entry): SaveResult {
-        refuse(policy().canCreate(EntryType.TRANSFER_OUT), "stock transfer")?.let { return it }
+        val actor = policy()
+        refuse(actor.canCreate(EntryType.TRANSFER_OUT) && actor.canCreate(EntryType.TRANSFER_IN), "stock transfer")
+            ?.let { return it }
+        if (state.entries.any { it.id == out.id }) return deny("An existing transfer cannot be added again")
+        if (actor.userId.isNotEmpty() && out.createdById != actor.userId) {
+            return deny("Staff identity does not match the signed-in user")
+        }
         val nothing = { deny(t("Nothing was transferred: the other store or the items no longer exist")) }
         val toStore = out.otherStoreId ?: return nothing()
         if (state.stores.none { it.id == toStore } || toStore == out.storeId) return nothing()
@@ -148,6 +171,8 @@ class EntryRepository(
             remark = out.remark,
             linkId = outE.id,
             otherStoreId = out.storeId,
+            createdBy = outE.createdBy,
+            createdById = outE.createdById,
         ).let(::numbered)
         state.entries.add(outE.copy(linkId = inE.id))
         state.entries.add(inE)
@@ -182,7 +207,10 @@ class EntryRepository(
      */
     fun produce(item: Item, qty: Double, date: Long = System.currentTimeMillis(), remark: String = ""): Entry? {
         if (item.bom.isEmpty() || qty <= 0) return null
-        if (refuse(policy().canCreate(EntryType.STOCK_IN), "production") != null) return null
+        val actor = policy()
+        if (refuse(actor.canCreate(EntryType.STOCK_IN) && actor.canCreate(EntryType.STOCK_OUT), "production") != null) {
+            return null
+        }
         val avg = avgCost()
         val raw = item.bom.mapNotNull { b ->
             state.items.firstOrNull { it.id == b.itemId }?.let { r ->
@@ -197,6 +225,8 @@ class EntryRepository(
             date = date,
             lines = raw,
             remark = "Used to make ${qty.q()} ${item.unit} ${item.name}$note",
+            createdBy = actor.userName,
+            createdById = actor.userId,
         ).let(::numbered)
         val inE = Entry(
             type = EntryType.STOCK_IN,
@@ -205,6 +235,8 @@ class EntryRepository(
             lines = listOf(EntryLine(item.id, item.name, qty, cost, 0.0, item.unit)),
             remark = "Production$note",
             linkId = outE.id,
+            createdBy = actor.userName,
+            createdById = actor.userId,
         ).let(::numbered)
         state.entries.add(outE.copy(linkId = inE.id))
         state.entries.add(inE)

@@ -31,6 +31,8 @@ data class SyncUiState(
     val clockOffMinutes: Long?,
     /** Changes from the other phone ignored because they were dated too far ahead. */
     val skipped: Int,
+    val pending: Int,
+    val autoError: String?,
 ) {
     val canSync: Boolean get() = !busy && !isMain && host.isNotBlank() && Sync.isValidCode(code)
 }
@@ -66,6 +68,8 @@ interface SyncNetwork {
     /** The other phone's clock minus ours, from the last sync, or null. */
     fun clockSkewMs(): Long?
 
+    fun lastAutoError(): String? = null
+
     companion object {
         /** The real sync over the shop Wi-Fi. */
         fun real(service: SyncService) = object : SyncNetwork {
@@ -82,6 +86,8 @@ interface SyncNetwork {
             override fun newPairingCode() = Sync.newPairingCode()
 
             override fun clockSkewMs() = service.clockSkewMs
+
+            override fun lastAutoError() = service.lastAutoError
         }
     }
 }
@@ -117,6 +123,8 @@ class SyncViewModel(private val shop: SyncHost, private val net: SyncNetwork) : 
                 clockOffMinutes = net.clockSkewMs()?.takeIf { kotlin.math.abs(it) > Sync.SKEW_WARN_MS }
                     ?.let { (kotlin.math.abs(it) + 30_000) / 60_000 },
                 skipped = shop.skippedFuture,
+                pending = if (s.syncPeer.isNotBlank()) shop.pendingCount(s.lastSync) else 0,
+                autoError = net.lastAutoError(),
             )
         }
 
@@ -156,8 +164,19 @@ class SyncViewModel(private val shop: SyncHost, private val net: SyncNetwork) : 
             run {
                 busy = false
                 r.onSuccess {
-                    if (shop.settings.syncPeer != h || shop.settings.syncCode != c) {
-                        shop.updateSettings { st -> st.copy(syncPeer = h, syncCode = c) }
+                    if (shop.settings.syncPeer != h || shop.settings.syncCode != c ||
+                        shop.settings.deviceId.isBlank()
+                    ) {
+                        shop.updateSettings { st ->
+                            st.copy(
+                                syncPeer = h, syncCode = c,
+                                deviceId = if (st.syncPeer.isBlank() || st.deviceId.isBlank()) {
+                                    java.util.UUID.randomUUID().toString()
+                                } else {
+                                    st.deviceId
+                                },
+                            )
+                        }
                     }
                     net.startAuto()
                     message = t("Synced: sent {0}, received {1} changes", it.sent, it.received)

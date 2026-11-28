@@ -34,6 +34,10 @@ internal class SyncMerger(
     fun noChanges(): JSONObject =
         JSONObject().put("now", clock().now()).put("puts", JSONArray()).put("dels", JSONArray())
 
+    /** Only edits made here are waiting to leave this phone; received edits are already on the main phone. */
+    fun pendingCount(since: Long): Int = stamps.values.count { it[0] == it[1] && it[1] > since } +
+        tombs.values.count { it[0] == it[1] && it[1] > since }
+
     /**
      * As [changesSince], in two steps: on the main thread a quick copy of the lists and stamps; the returned
      * function turns them into JSON on any thread (the slow part with a year of bills).

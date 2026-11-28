@@ -23,6 +23,7 @@ class EntryEditViewModel(
 ) : ViewModel() {
     /** The name stored as "made by" on a new bill ("" for the owner). */
     val userName: String get() = policy().userName
+    val userId: String get() = policy().userId
 
     /** The owner is using the app (only the owner may go over a party's credit limit). */
     val isOwner: Boolean get() = policy().role == Role.OWNER

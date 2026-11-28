@@ -38,6 +38,9 @@ interface SyncHost {
     /** An empty change set. */
     fun noChanges(): JSONObject
 
+    /** Local records not yet acknowledged by the main phone. */
+    fun pendingCount(since: Long): Int = 0
+
     /** Merges the other phone's changes; returns how many records changed here. */
     fun applyChanges(o: JSONObject, force: Boolean = false): Int
 

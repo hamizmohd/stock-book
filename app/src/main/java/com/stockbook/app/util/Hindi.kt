@@ -6,6 +6,8 @@ package com.stockbook.app.util
  * Please have a native speaker review: shop owners may prefer some English words (Stock, Bill, GST) as they are.
  */
 val HINDI: Map<String, String> = mapOf(
+    "Changes waiting to sync: {0}" to "सिंक की प्रतीक्षा में बदलाव: {0}",
+    "Automatic sync failed: {0}" to "स्वचालित सिंक विफल: {0}",
     "Approve staff phones" to "कर्मचारियों के फ़ोन मंज़ूर करें",
     "Use this as a staff phone" to "इसे कर्मचारी के फ़ोन के रूप में उपयोग करें",
     "Full shop sync is for owner-controlled phones. It shares all shop records and trusts incoming changes." to "पूरी दुकान का सिंक केवल मालिक के नियंत्रण वाले फ़ोन के लिए है। यह दुकान के सभी रिकॉर्ड साझा करता है और आने वाले बदलावों पर भरोसा करता है।",

@@ -12,6 +12,13 @@ import com.stockbook.app.data.rules.AccessPolicy
  */
 class Session {
     var user by mutableStateOf<Staff?>(null)
+    var staffRecords: (() -> List<Staff>)? = null
+
+    private val currentUser: Staff?
+        get() = user?.let { selected ->
+            staffRecords?.invoke()?.firstOrNull { it.id == selected.id }
+                ?: if (staffRecords == null) selected else null
+        }
 
     /** Kept here (not in saved UI state) so a restarted app always asks for the PIN again. */
     var unlocked by mutableStateOf(false)
@@ -25,12 +32,12 @@ class Session {
         confirmedAt = null
     }
 
-    val role: Role get() = user?.role ?: Role.OWNER
-    val name: String get() = user?.name ?: ""
+    val role: Role get() = if (user == null) Role.OWNER else currentUser?.role ?: Role.VIEWER
+    val name: String get() = currentUser?.name ?: ""
     val isOwner: Boolean get() = role == Role.OWNER
 
     /** The rules for the logged-in role ([AccessPolicy]). */
-    val policy: AccessPolicy get() = AccessPolicy(role, name)
+    val policy: AccessPolicy get() = AccessPolicy(role, name, if (staffRecords != null) currentUser?.id ?: "" else "")
 
     // One-line delegates, so existing callers keep working.
     fun canCreate(t: EntryType): Boolean = policy.canCreate(t)

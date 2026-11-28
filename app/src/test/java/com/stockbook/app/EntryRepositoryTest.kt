@@ -50,6 +50,21 @@ class EntryRepositoryTest {
 
     private fun line(qty: Double = 1.0) = EntryLine("rice", "Rice", qty, 50.0, 0.0, "KG")
 
+    @Test fun pairedPhonesUseSeparatePrintedBillSeries() {
+        val main = repo.seriesFor(EntryType.SALE)
+        state.settings = state.settings.copy(
+            syncPeer = "192.168.1.2", deviceId = "aaaaaaaa-0000-0000-0000-000000000000",
+        )
+        val first = repo.seriesFor(EntryType.SALE)
+        state.settings = state.settings.copy(syncPeer = "")
+        assertEquals("disconnecting keeps printed numbers in the same series", first, repo.seriesFor(EntryType.SALE))
+        state.settings = state.settings.copy(deviceId = "bbbbbbbb-0000-0000-0000-000000000000")
+        val second = repo.seriesFor(EntryType.SALE)
+        assertNotEquals(main, first)
+        assertNotEquals(first, second)
+        assertTrue(first.endsWith("/"))
+    }
+
     @Test fun billsAreNumberedPerTypeAndLogged() {
         repo.save(Entry(id = "s1", type = EntryType.SALE, storeId = "main", lines = listOf(line())))
         repo.save(Entry(id = "s2", type = EntryType.SALE, storeId = "main", lines = listOf(line())))

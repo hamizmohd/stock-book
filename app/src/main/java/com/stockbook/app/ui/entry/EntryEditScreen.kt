@@ -296,6 +296,7 @@ fun EntryEditScreen(
         category = if (type.usesCategory) category.trim().ifBlank { "Other" } else "",
         igst = vm.shop.isInterState(partyObj), dueDate = dueDate,
         createdBy = editing?.createdBy ?: vm.userName,
+        createdById = editing?.createdById ?: vm.userId,
         pointsUsed = pointsUsed, vehicleNo = vehicleNo.trim().uppercase(), distanceKm = distance.toIntOrNull() ?: 0,
         transporter = transporter.trim(), lrNo = lrNo.trim().uppercase(),
     )
