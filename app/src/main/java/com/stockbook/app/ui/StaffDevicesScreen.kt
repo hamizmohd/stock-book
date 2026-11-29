@@ -71,7 +71,7 @@ fun StaffDevicesScreen(nav: NavController) {
                                     invitation = it.text
                                     showManualCode = false
                                     message = t("Scan this on {0}'s phone within 5 minutes.", staff.name)
-                                }.onFailure { message = t(it.message ?: "Could not make an invitation") }
+                                }.onFailure { message = staffLinkMessage(it) }
                                 busy = false
                             }
                         }
@@ -96,7 +96,7 @@ fun StaffDevicesScreen(nav: NavController) {
             gate.then {
                 runCatching { app.staffLinks.remove(d.id) }
                     .onSuccess { message = t("Phone removed.") }
-                    .onFailure { message = t(it.message ?: "Could not remove the phone") }
+                    .onFailure { message = staffLinkMessage(it) }
             }
             removing = null
         }

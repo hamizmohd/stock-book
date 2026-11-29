@@ -77,3 +77,9 @@ For each record the edit with the larger `at` wins.
 - Both phones must run a version that speaks `SB-SYNC-3`. A main phone that gets another `SB-SYNC-` version replies
   `{"error": "... Update Stock Book on both phones."}`; a phone that gets no answer shows the same message. The key
   labels above still say `SB-SYNC-2`: the key derivation did not change in version 3, only the code length.
+
+## Linked staff phones
+
+Staff members' own phones use a separate protocol, `SB-STAFF-2` on port 47652 (`data/sync/StaffLink.kt`), with the
+same handshake and encryption as above but a per-phone device secret instead of the pairing code, and the same change
+sets passed through the owner phone's role checks (`StaffLinkRules`). See `docs/STAFF_PHONES.md`.

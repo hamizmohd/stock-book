@@ -144,7 +144,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 
 ## Tests
 
-`gradlew testDebugUnitTest` runs 353 tests in `app/src/test` and `gradlew :core:test` 29 tests of the business rules in
+`gradlew testDebugUnitTest` runs 382 tests in `app/src/test` and `gradlew :core:test` 29 tests of the business rules in
 `core/src/test` (plain JUnit, a few seconds); no phone needed:
 
 - `AppLogicTest` – stock, transfers, challans, GST/IGST, party balances, overdue, cash & bank, profit, batches, every report, CSV import, backup, staff permissions, bank matching, Tally XML balances, e-invoice JSON, Hindi coverage
@@ -161,6 +161,8 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 - `BackupSafetyTest` – backup reminders, a failed backup shown on Home, each backup read back, a copy on the phone not counted as safe
 - `BillLayoutTest` – bill copies, tax summary rows, MRP column, transport details, and every pair of the nine designs differing in at least two ways
 - `ItemPickerTest`, `EntryQuickActionsTest` – picking many items with quantities and prices, "Discard selected items?", the Sale · New Entry · Purchase bar
+- `PickedLinesTest` – items added from the picker show as one short row; a line still missing a price stays open until Done
+- `StaffLinkRulesTest`, `StaffLinkTest` – linked staff phones: what each role may send and see, joining with a one-use invitation that expires, syncing both ways over a real connection, refused changes undone, a new copy after a role change, removal wiping the phone
 - `LanguageScanTest`, `LanguageModesTest`, `TranslationsTest` – every screen in all seven regional languages checked for leftover English
 - `RulesAndRolesTest` – staff roles enforced where data changes (not only by hidden buttons), every bill rule, and id lookups staying correct and fast with 20,000 bills
 - `SyncClockTest` – two phones with wrong clocks: a later edit wins whatever the clocks say, the clock survives a restart, equal stamps resolve the same on both phones, large merges stay quick

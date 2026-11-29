@@ -15,6 +15,7 @@ import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.stockbook.app.container
 import com.stockbook.app.data.sync.StaffInvite
+import com.stockbook.app.data.sync.StaffLinkServer
 import com.stockbook.app.util.dateTimeStr
 import com.stockbook.app.util.t
 import kotlinx.coroutines.launch
@@ -42,7 +43,7 @@ fun StaffJoinScreen(onExit: () -> Unit) {
                     app.staffLink.startAuto()
                     // The app now opens on the staff member's own PIN.
                     app.lock()
-                }.onFailure { message = t(it.message ?: "Couldn't link this phone") }
+                }.onFailure { message = staffLinkMessage(it) }
             busy = false
         }
     }
@@ -53,7 +54,7 @@ fun StaffJoinScreen(onExit: () -> Unit) {
                     address = host
                     invitation = code
                     join(host, code)
-                }.onFailure { message = t(it.message ?: "Invalid staff QR code") }
+                }.onFailure { message = staffLinkMessage(it) }
         }
     }
     val hasShopRecords = hasOwnShop(shop)
@@ -104,6 +105,34 @@ fun StaffJoinScreen(onExit: () -> Unit) {
     }
 }
 
+/**
+ * What to show for a staff-phone problem: the reason the app gave (in the app's language), or, for anything else
+ * (no Wi-Fi, the owner phone switched off or out of the app), that the owner phone couldn't be reached.
+ */
+internal fun staffLinkMessage(e: Throwable): String {
+    val known = mapOf(
+        "Owner confirmation required" to t("Owner confirmation required"),
+        "Enter a device name" to t("Enter a device name"),
+        "Staff member no longer exists" to t("Staff member no longer exists"),
+        "Choose a staff member" to t("Choose a staff member"),
+        "Remove an old device first" to t("Remove an old device first"),
+        StaffLinkServer.EXPIRED to t("This invitation has expired. Ask the owner for a new one."),
+        StaffLinkServer.NOT_LINKED to t("This phone is not linked to the shop. Ask the owner for a new invitation."),
+        "This invitation was already used" to t("This invitation was already used"),
+        "Too many wrong codes, try again in 10 minutes" to t("Too many wrong codes, try again in 10 minutes"),
+        "Wrong code" to t("Wrong code"),
+        "This phone is not linked to a shop" to t("This phone is not linked to a shop"),
+        "Paste the owner's complete invitation" to t("Paste the owner's complete invitation"),
+        "The owner phone could not be verified" to t("The owner phone could not be verified"),
+        "Scan a StockBook staff invitation QR code" to t("Scan a StockBook staff invitation QR code"),
+        "Invalid owner phone address" to t("Invalid owner phone address"),
+        "Invalid staff invitation" to t("Invalid staff invitation"),
+        com.stockbook.app.util.Sync.UPDATE_BOTH to
+            t("The other phone has a different version of Stock Book. Update Stock Book on both phones."),
+    )
+    return known[e.message] ?: t("Couldn't reach the owner phone. Keep both phones on the shop Wi-Fi.")
+}
+
 /** This phone already has a shop of its own (records, full shop sync or linked staff phones): never link it. */
 private fun hasOwnShop(shop: com.stockbook.app.data.ledger.ShopQueries): Boolean =
     shop.items.isNotEmpty() || shop.entries.isNotEmpty() || shop.parties.isNotEmpty() || shop.staff.isNotEmpty() ||
@@ -132,19 +161,13 @@ fun LinkedShopCard() {
             fontSize = 13.sp,
             color = TextMuted,
         )
-        val problem = message ?: app.staffLink.lastError
-        if (problem != null) {
-            Text(
-                t("Couldn't reach the owner phone. Keep both phones on the shop Wi-Fi."),
-                fontSize = 13.sp,
-                color = OutRed,
-            )
-        }
+        val problem = message ?: app.staffLink.lastError?.let { staffLinkMessage(IllegalStateException(it)) }
+        if (problem != null) Text(problem, fontSize = 13.sp, color = OutRed)
         Spacer(Modifier.height(8.dp))
         OutlinedButton(onClick = {
             scope.launch {
                 busy = true
-                message = runCatching { app.staffLink.syncNow() }.exceptionOrNull()?.let { it.message ?: "" }
+                message = runCatching { app.staffLink.syncNow() }.exceptionOrNull()?.let(::staffLinkMessage)
                 busy = false
             }
         }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) t("Syncing…") else t("Sync now")) }
