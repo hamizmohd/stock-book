@@ -17,6 +17,7 @@ import com.stockbook.app.data.Staff
 import com.stockbook.app.data.StaffLink
 import com.stockbook.app.data.Store
 import com.stockbook.app.data.sync.StaffLinkRules
+import com.stockbook.app.data.sync.StaffLinkServer
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -182,6 +183,14 @@ class StaffLinkRulesTest {
         assertEquals("phone2", after.deviceId)
         assertEquals(link, after.staffLink)
         assertTrue(after.linkedDevices.isEmpty())
+    }
+
+    @Test fun eachPhoneGetsAShortBillSeriesOfItsOwn() {
+        assertEquals("RED", StaffLinkServer.seriesCode("Redmi", emptyList()))
+        assertEquals("RED2", StaffLinkServer.seriesCode("Redmi note", listOf("RED")))
+        assertEquals("RED3", StaffLinkServer.seriesCode("red", listOf("RED", "RED2")))
+        assertEquals("COU", StaffLinkServer.seriesCode("Counter 2", emptyList()))
+        assertEquals("PH", StaffLinkServer.seriesCode("  !! ", emptyList()))
     }
 
     @Test fun linkedPhonesAreSavedAndOldFilesStayTheSame() {

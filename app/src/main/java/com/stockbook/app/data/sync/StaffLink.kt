@@ -220,6 +220,7 @@ class StaffLinkServer(
             val device = LinkedDevice(
                 id = newId(), staffId = staff.id, name = invite.deviceName, secret = newSecret(), role = staff.role,
                 linkedAt = wall, lastSeen = wall,
+                series = seriesCode(invite.deviceName, host.settings.linkedDevices.map { it.series }),
             )
             host.updateSettings { it.copy(linkedDevices = it.linkedDevices + device) }
             host.saveNow()
@@ -227,7 +228,8 @@ class StaffLinkServer(
         }
         val changes = StaffLinkRules.outgoing(make(), staff)
         return JSONObject().put("ok", true).put("deviceId", device.first.id).put("secret", device.first.secret)
-            .put("staffId", staff.id).put("shop", device.second).put("changes", changes)
+            .put("staffId", staff.id).put("series", device.first.series).put("shop", device.second)
+            .put("changes", changes)
     }
 
     /** A linked phone syncs: take what its role allows, undo the rest, and send what changed for it. */
@@ -296,6 +298,16 @@ class StaffLinkServer(
         const val NOT_LINKED = "This phone is not linked to the shop. Ask the owner for a new invitation."
         const val EXPIRED = "This invitation has expired. Ask the owner for a new one."
 
+        /**
+         * A short code for a phone's bill numbers from its [name]: its first three letters or digits in capitals
+         * ("Redmi" -> "RED"), with a number added when [taken] already has it ("RED2"), so every phone ever linked
+         * keeps its own series and old bill numbers never clash.
+         */
+        fun seriesCode(name: String, taken: List<String>): String {
+            val base = name.uppercase().filter { it in 'A'..'Z' || it in '0'..'9' }.take(3).ifEmpty { "PH" }
+            return generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base$it" }.first { it !in taken }
+        }
+
         /** 30 characters from the pairing-code alphabet (about 150 bits); never shown on a screen. */
         fun newSecret(): String = Sync.newPairingCode() + Sync.newPairingCode() + Sync.newPairingCode()
     }
@@ -336,7 +348,8 @@ class StaffLinkClient(private val host: StaffLinkHost, private val onRemoved: ()
                         lastSync = 0, peerClock = 0, autoBackup = false,
                         staffLink = StaffLink(
                             deviceId = reply.getString("deviceId"), secret = reply.getString("secret"),
-                            staffId = reply.getString("staffId"), ownerAddress = address.trim(),
+                            staffId = reply.getString("staffId"), series = reply.optString("series"),
+                            ownerAddress = address.trim(),
                             shopName = reply.getJSONObject("shop").optString("businessName"), linkedAt = wall,
                             since = changes.optLong("now"), lastOkAt = wall, sent = host.noChanges().optLong("now"),
                         ),

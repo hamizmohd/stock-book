@@ -48,8 +48,15 @@ class EntryRepository(
         val base = BillNumbers.series(type, date, state.settings.salePrefix, state.settings.yearlyNumbers)
             .ifEmpty { type.prefix }
         val settings = state.settings
+        // A linked staff phone numbers its bills with the short code the owner phone gave it ("S-RED/1"); a phone
+        // paired by full shop sync uses its device id. Either way two phones never pick the same number.
+        val staffCode = settings.staffLink?.series.orEmpty()
         val device = settings.deviceId.replace("-", "").take(12)
-        return if (device.length == 12) "$base$device/" else base
+        return when {
+            staffCode.isNotEmpty() -> "$base$staffCode/"
+            device.length == 12 -> "$base$device/"
+            else -> base
+        }
     }
 
     /** The next free number among bills counted together under [key] ([Entry.seriesKey]). */

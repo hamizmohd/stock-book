@@ -110,7 +110,7 @@ fun LockScreen(onUnlock: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
                 Text(vm.businessName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    t(if (!vm.hasStaff) "Enter your PIN" else "Owner or staff: enter your PIN"),
+                    t(if (!vm.hasStaff || vm.isStaffPhone) "Enter your PIN" else "Owner or staff: enter your PIN"),
                     color = Color.White.copy(alpha = .8f),
                 )
                 Spacer(Modifier.height(20.dp))

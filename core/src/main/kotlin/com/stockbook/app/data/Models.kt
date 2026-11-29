@@ -864,12 +864,14 @@ data class LinkedDevice(
      * connects again, the owner phone can prove who it is and tell it to wipe its copy of the shop.
      */
     val removedAt: Long = 0,
+    /** The short code in this phone's bill numbers ("S-RED/1"); unique among every phone ever linked. */
+    val series: String = "",
 ) {
     val linked: Boolean get() = removedAt == 0L
 
     fun toJson(): JSONObject = JSONObject().put("id", id).put("staffId", staffId).put("name", name)
         .put("secret", secret).put("role", role.name).put("linkedAt", linkedAt).put("lastSeen", lastSeen)
-        .put("removedAt", removedAt)
+        .put("removedAt", removedAt).put("series", series)
 
     companion object {
         fun from(o: JSONObject) = LinkedDevice(
@@ -881,6 +883,7 @@ data class LinkedDevice(
             linkedAt = o.optLong("linkedAt"),
             lastSeen = o.optLong("lastSeen"),
             removedAt = o.optLong("removedAt"),
+            series = o.optString("series"),
         )
     }
 }
@@ -901,10 +904,12 @@ data class StaffLink(
     val lastOkAt: Long = 0,
     /** This phone's clock when it last sent its changes (what to send next time). */
     val sent: Long = 0,
+    /** The short code the owner phone gave this phone for its bill numbers ("S-RED/1"). */
+    val series: String = "",
 ) {
     fun toJson(): JSONObject = JSONObject().put("deviceId", deviceId).put("secret", secret).put("staffId", staffId)
         .put("ownerAddress", ownerAddress).put("shopName", shopName).put("linkedAt", linkedAt).put("since", since)
-        .put("lastOkAt", lastOkAt).put("sent", sent)
+        .put("lastOkAt", lastOkAt).put("sent", sent).put("series", series)
 
     companion object {
         fun from(o: JSONObject) = StaffLink(
@@ -917,6 +922,7 @@ data class StaffLink(
             since = o.optLong("since"),
             lastOkAt = o.optLong("lastOkAt"),
             sent = o.optLong("sent"),
+            series = o.optString("series"),
         )
     }
 }

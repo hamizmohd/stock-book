@@ -135,6 +135,9 @@ class LockViewModel(
     val businessName: String get() = shop.settings.businessName.ifBlank { "Stock Book" }
     val hasStaff: Boolean get() = shop.staff.isNotEmpty()
 
+    /** A linked staff phone: only its staff member can open it, never the owner. */
+    val isStaffPhone: Boolean get() = shop.settings.staffLink != null
+
     /** Fingerprint unlock is on and the owner has a PIN to fall back on. */
     val fingerprintOn: Boolean get() = shop.settings.bioUnlock && shop.settings.pin.isNotEmpty()
 
