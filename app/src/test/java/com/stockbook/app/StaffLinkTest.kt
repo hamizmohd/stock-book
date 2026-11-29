@@ -46,7 +46,7 @@ class StaffLinkTest {
             storeId = testShop.storeId, name = "Rice", salePrice = 100.0, purchasePrice = 42.0, openingStock = 10.0,
         )
         testShop.saveItem(rice)
-        server = StaffLinkServer(testShop, { ownerAllowed }, { time }, port).also { it.start() }
+        server = StaffLinkServer(testShop, { ownerAllowed }, { time }, port).also { runBlocking { it.start() } }
         phone = ShopData().apply {
             reopen(MemoryShopStorage())
             session.staffRecords = { staff }
@@ -133,7 +133,7 @@ class StaffLinkTest {
         assertEquals(8.0, phone.stockOf(rice.id), 0.0)
         // Still linked after the owner phone restarts its server (approval lasts until removed).
         server.stop()
-        server = StaffLinkServer(testShop, { ownerAllowed }, { time }, port).also { it.start() }
+        server = StaffLinkServer(testShop, { ownerAllowed }, { time }, port).also { runBlocking { it.start() } }
         assertEquals(SaveResult.Ok, phone.saveEntry(phoneSale(1.0)))
         sync()
         assertEquals(2, testShop.entries.count { it.type == EntryType.SALE })

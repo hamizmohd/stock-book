@@ -121,20 +121,21 @@ class StaffLinkServer(
      * (on some phones until the old listener has finished), so binding is tried for up to two seconds; after that
      * this throws [PORT_BUSY] instead of failing silently, which would only show up later as "couldn't reach".
      */
-    fun start() {
-        if (running) return
-        var ss: ServerSocket? = null
-        for (attempt in 1..BIND_ATTEMPTS) {
-            ss = runCatching {
-                ServerSocket().apply {
-                    reuseAddress = true
-                    bind(InetSocketAddress(port))
-                }
-            }.getOrNull()
-            if (ss != null) break
-            Thread.sleep(BIND_WAIT_MS)
+    suspend fun start() = withContext(Dispatchers.IO) {
+        if (running) return@withContext
+        var bound: ServerSocket? = null
+        repeat(BIND_ATTEMPTS) {
+            if (bound == null) {
+                bound = runCatching {
+                    ServerSocket().apply {
+                        reuseAddress = true
+                        bind(InetSocketAddress(port))
+                    }
+                }.getOrNull()
+                if (bound == null) delay(BIND_WAIT_MS)
+            }
         }
-        checkNotNull(ss) { PORT_BUSY }
+        val ss = checkNotNull(bound) { PORT_BUSY }
         server = ss
         scope.launch {
             while (!ss.isClosed) {

@@ -22,9 +22,7 @@ import com.stockbook.app.util.Sync
 import com.stockbook.app.util.dateTimeStr
 import com.stockbook.app.util.qrBitmap
 import com.stockbook.app.util.t
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Owner: link a staff member's own phone (docs/STAFF_PHONES.md). The phone stays linked until it is removed here,
@@ -65,7 +63,7 @@ fun StaffDevicesScreen(nav: NavController) {
                             scope.launch {
                                 busy = true
                                 runCatching {
-                                    withContext(Dispatchers.IO) { app.staffLinks.start() }
+                                    app.staffLinks.start()
                                     app.staffLinks.approve(staff.id, device)
                                 }.onSuccess {
                                     invitation = it.text
