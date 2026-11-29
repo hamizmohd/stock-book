@@ -790,6 +790,7 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Invalid owner phone address" to "ഉടമയുടെ ഫോൺ വിലാസം തെറ്റാണ്",
     "Invalid staff invitation" to "ജീവനക്കാരന്റെ ക്ഷണം തെറ്റാണ്",
     "The other phone has a different version of Stock Book. Update Stock Book on both phones." to "മറ്റേ ഫോണിൽ Stock Book-ന്റെ മറ്റൊരു പതിപ്പാണ്. രണ്ട് ഫോണുകളിലും Stock Book അപ്ഡേറ്റ് ചെയ്യുക.",
+    "Couldn't start the staff connection on this phone. Close and reopen Stock Book." to "ഈ ഫോണിൽ ജീവനക്കാരുടെ കണക്ഷൻ തുടങ്ങാനായില്ല. Stock Book അടച്ച് വീണ്ടും തുറക്കുക.",
     "Stock Out" to "സ്റ്റോക്ക് പോയി",
     "Sale, return, remove" to "വിൽപ്പന, തിരിച്ചു നൽകൽ, നീക്കൽ",
     "Cash in Hand" to "കൈയിലുള്ള പണം",

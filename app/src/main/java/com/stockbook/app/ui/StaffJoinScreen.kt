@@ -117,6 +117,8 @@ internal fun staffLinkMessage(e: Throwable): String {
         "Choose a staff member" to t("Choose a staff member"),
         "Remove an old device first" to t("Remove an old device first"),
         StaffLinkServer.EXPIRED to t("This invitation has expired. Ask the owner for a new one."),
+        StaffLinkServer.PORT_BUSY to
+            t("Couldn't start the staff connection on this phone. Close and reopen Stock Book."),
         StaffLinkServer.NOT_LINKED to t("This phone is not linked to the shop. Ask the owner for a new invitation."),
         "This invitation was already used" to t("This invitation was already used"),
         "Too many wrong codes, try again in 10 minutes" to t("Too many wrong codes, try again in 10 minutes"),

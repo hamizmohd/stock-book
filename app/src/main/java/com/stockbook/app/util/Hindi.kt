@@ -633,6 +633,7 @@ val HINDI: Map<String, String> = mapOf(
     "Invalid owner phone address" to "मालिक के फ़ोन का पता सही नहीं है",
     "Invalid staff invitation" to "कर्मचारी निमंत्रण सही नहीं है",
     "The other phone has a different version of Stock Book. Update Stock Book on both phones." to "दूसरे फ़ोन में Stock Book का अलग संस्करण है। दोनों फ़ोन में Stock Book अपडेट करें।",
+    "Couldn't start the staff connection on this phone. Close and reopen Stock Book." to "इस फ़ोन पर कर्मचारी कनेक्शन शुरू नहीं हो सका। Stock Book बंद करके फिर खोलें।",
     "Stock Out" to "स्टॉक गया",
     "Stock Summary" to "स्टॉक सारांश",
     "Stock Summary (at present)" to "स्टॉक सारांश (अभी)",

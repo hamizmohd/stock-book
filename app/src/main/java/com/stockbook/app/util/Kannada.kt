@@ -791,6 +791,7 @@ val KANNADA: Map<String, String> = mapOf(
     "Invalid owner phone address" to "ಮಾಲೀಕರ ಫೋನ್ ವಿಳಾಸ ತಪ್ಪಾಗಿದೆ",
     "Invalid staff invitation" to "ಸಿಬ್ಬಂದಿ ಆಹ್ವಾನ ತಪ್ಪಾಗಿದೆ",
     "The other phone has a different version of Stock Book. Update Stock Book on both phones." to "ಇನ್ನೊಂದು ಫೋನ್‌ನಲ್ಲಿ Stock Book ನ ಬೇರೆ ಆವೃತ್ತಿ ಇದೆ. ಎರಡೂ ಫೋನ್‌ಗಳಲ್ಲಿ Stock Book ಅಪ್‌ಡೇಟ್ ಮಾಡಿ.",
+    "Couldn't start the staff connection on this phone. Close and reopen Stock Book." to "ಈ ಫೋನ್‌ನಲ್ಲಿ ಸಿಬ್ಬಂದಿ ಸಂಪರ್ಕ ಪ್ರಾರಂಭಿಸಲಾಗಲಿಲ್ಲ. Stock Book ಮುಚ್ಚಿ ಮತ್ತೆ ತೆರೆಯಿರಿ.",
     "Stock Out" to "ಸ್ಟಾಕ್ ಹೋಯಿತು",
     "Sale, return, remove" to "ಮಾರಾಟ, ಹಿಂತಿರುಗಿಸು, ತೆಗೆ",
     "Cash in Hand" to "ಕೈಯಲ್ಲಿರುವ ನಗದು",

@@ -116,14 +116,25 @@ class StaffLinkServer(
         }
     }
 
+    /**
+     * Starts listening for staff phones (call off the main thread). A port just closed can stay busy for a moment
+     * (on some phones until the old listener has finished), so binding is tried for up to two seconds; after that
+     * this throws [PORT_BUSY] instead of failing silently, which would only show up later as "couldn't reach".
+     */
     fun start() {
         if (running) return
-        val ss = runCatching {
-            ServerSocket().apply {
-                reuseAddress = true
-                bind(InetSocketAddress(port))
-            }
-        }.getOrNull() ?: return
+        var ss: ServerSocket? = null
+        for (attempt in 1..BIND_ATTEMPTS) {
+            ss = runCatching {
+                ServerSocket().apply {
+                    reuseAddress = true
+                    bind(InetSocketAddress(port))
+                }
+            }.getOrNull()
+            if (ss != null) break
+            Thread.sleep(BIND_WAIT_MS)
+        }
+        checkNotNull(ss) { PORT_BUSY }
         server = ss
         scope.launch {
             while (!ss.isClosed) {
@@ -297,6 +308,9 @@ class StaffLinkServer(
         const val MAX_DEVICES = 20
         const val NOT_LINKED = "This phone is not linked to the shop. Ask the owner for a new invitation."
         const val EXPIRED = "This invitation has expired. Ask the owner for a new one."
+        const val PORT_BUSY = "Couldn't start the staff connection on this phone. Close and reopen Stock Book."
+        private const val BIND_ATTEMPTS = 20
+        private const val BIND_WAIT_MS = 100L
 
         /**
          * A short code for a phone's bill numbers from its [name]: its first three letters or digits in capitals

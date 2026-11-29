@@ -789,6 +789,7 @@ val MARATHI: Map<String, String> = mapOf(
     "Invalid owner phone address" to "मालकाच्या फोनचा पत्ता चुकीचा आहे",
     "Invalid staff invitation" to "कर्मचारी आमंत्रण चुकीचे आहे",
     "The other phone has a different version of Stock Book. Update Stock Book on both phones." to "दुसऱ्या फोनमध्ये Stock Book ची वेगळी आवृत्ती आहे. दोन्ही फोनमध्ये Stock Book अपडेट करा.",
+    "Couldn't start the staff connection on this phone. Close and reopen Stock Book." to "या फोनवर कर्मचारी कनेक्शन सुरू झाले नाही. Stock Book बंद करून पुन्हा उघडा.",
     "Stock Out" to "स्टॉक गेला",
     "Sale, return, remove" to "विक्री, परतावा, काढा",
     "Cash in Hand" to "हातातील रोख",

@@ -795,6 +795,7 @@ val TAMIL: Map<String, String> = mapOf(
     "Invalid owner phone address" to "உரிமையாளர் போன் முகவரி தவறானது",
     "Invalid staff invitation" to "பணியாளர் அழைப்பு தவறானது",
     "The other phone has a different version of Stock Book. Update Stock Book on both phones." to "மற்ற போனில் Stock Book-இன் வேறு பதிப்பு உள்ளது. இரண்டு போன்களிலும் Stock Book-ஐப் புதுப்பிக்கவும்.",
+    "Couldn't start the staff connection on this phone. Close and reopen Stock Book." to "இந்த போனில் பணியாளர் இணைப்பைத் தொடங்க முடியவில்லை. Stock Book-ஐ மூடி மீண்டும் திறக்கவும்.",
     "Stock Out" to "சரக்கு செலவு",
     "Sale, return, remove" to "விற்பனை, திருப்பம், நீக்கு",
     "Cash in Hand" to "கையிருப்பு பணம்",

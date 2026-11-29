@@ -793,6 +793,7 @@ val TELUGU: Map<String, String> = mapOf(
     "Invalid owner phone address" to "యజమాని ఫోన్ చిరునామా తప్పు",
     "Invalid staff invitation" to "సిబ్బంది ఆహ్వానం తప్పు",
     "The other phone has a different version of Stock Book. Update Stock Book on both phones." to "మరో ఫోన్‌లో Stock Book వేరే వెర్షన్ ఉంది. రెండు ఫోన్‌లలో Stock Book అప్‌డేట్ చేయండి.",
+    "Couldn't start the staff connection on this phone. Close and reopen Stock Book." to "ఈ ఫోన్‌లో సిబ్బంది కనెక్షన్ ప్రారంభించలేకపోయాం. Stock Book మూసి మళ్లీ తెరవండి.",
     "Stock Out" to "స్టాక్ పోయింది",
     "Sale, return, remove" to "అమ్మకం, వాపసు, తీసివేయి",
     "Cash in Hand" to "చేతిలో నగదు",

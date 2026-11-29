@@ -788,6 +788,7 @@ val GUJARATI: Map<String, String> = mapOf(
     "Invalid owner phone address" to "માલિકના ફોનનું સરનામું ખોટું છે",
     "Invalid staff invitation" to "કર્મચારી આમંત્રણ ખોટું છે",
     "The other phone has a different version of Stock Book. Update Stock Book on both phones." to "બીજા ફોનમાં Stock Book નું અલગ વર્ઝન છે. બંને ફોનમાં Stock Book અપડેટ કરો.",
+    "Couldn't start the staff connection on this phone. Close and reopen Stock Book." to "આ ફોન પર કર્મચારી કનેક્શન શરૂ ન થયું. Stock Book બંધ કરીને ફરી ખોલો.",
     "Stock Out" to "સ્ટોક ગયો",
     "Sale, return, remove" to "વેચાણ, પરત, કાઢો",
     "Cash in Hand" to "હાથ પર રોકડ",

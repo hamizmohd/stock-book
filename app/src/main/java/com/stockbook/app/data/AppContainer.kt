@@ -233,6 +233,7 @@ class AppContainer(
         if (st.syncPeer.isNotBlank()) syncService.startAuto()
         // Linked staff phones: the owner phone listens for them; a staff phone syncs with its owner phone.
         if (st.staffLink != null) staffLink.startAuto()
-        if (st.linkedDevices.any { it.linked }) appScope.launch(Dispatchers.IO) { staffLinks.start() }
+        // If the port can't be opened now, linking a phone (Staff phones) tries again and says why it can't.
+        if (st.linkedDevices.any { it.linked }) appScope.launch(Dispatchers.IO) { runCatching { staffLinks.start() } }
     }
 }
