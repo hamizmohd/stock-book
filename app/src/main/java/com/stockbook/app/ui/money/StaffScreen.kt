@@ -96,7 +96,7 @@ fun StaffScreen(nav: NavController) {
             item { SectionTitle(t("Roles")) }
             item {
                 Button(onClick = { nav.navigate("staffDevices") }, modifier = Modifier.padding(16.dp)) {
-                    Text(t("Approve staff phones"))
+                    Text(t("Staff phones"))
                 }
             }
             items(Role.entries.filter { it != Role.OWNER }) { r ->

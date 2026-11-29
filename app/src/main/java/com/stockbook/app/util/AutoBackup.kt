@@ -30,7 +30,8 @@ object AutoBackup {
 
     fun runIfDue(shop: BackupHost, ctx: Context, scope: CoroutineScope) {
         val s = shop.settings
-        if (!s.autoBackup) return
+        // A linked staff phone never backs up: its copy is the owner's data, kept on the owner phone.
+        if (!s.autoBackup || s.staffLink != null) return
         // Once a day; after a failed one, at every start until it works again.
         if (s.backupProblemAt == 0L && System.currentTimeMillis() - s.lastAutoBackup < 20L * 3600 * 1000) return
         // Big shops have tens of MB of data: serialize and write off the main thread.

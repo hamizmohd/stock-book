@@ -203,6 +203,7 @@ private fun StaffSettingsTab() {
         Modifier.fillMaxSize().background(Color.White).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        LinkedShopCard()
         InfoCard(Modifier.fillMaxWidth()) {
             Text(t("Logged in as"), fontSize = 13.sp, color = TextMuted)
             Text(vm.userName, fontWeight = FontWeight.Bold, fontSize = 20.sp)

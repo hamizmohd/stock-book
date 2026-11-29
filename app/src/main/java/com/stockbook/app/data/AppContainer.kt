@@ -19,6 +19,8 @@ import com.stockbook.app.data.storage.DataKeyFile
 import com.stockbook.app.data.storage.EncryptedShopStorage
 import com.stockbook.app.data.storage.FileShopStorage
 import com.stockbook.app.data.storage.ShopStorage
+import com.stockbook.app.data.sync.StaffLinkClient
+import com.stockbook.app.data.sync.StaffLinkServer
 import com.stockbook.app.data.sync.SyncHost
 import com.stockbook.app.util.AutoBackup
 import com.stockbook.app.util.DeviceKey
@@ -49,6 +51,8 @@ class AppContainer(
 ) {
     init {
         data.session.staffRecords = { data.staff }
+        // A staff phone is always its staff member, never the owner (docs/STAFF_PHONES.md).
+        data.session.linkedStaffId = { data.settings.staffLink?.staffId }
     }
 
     val shop: ShopQueries get() = data.queries
@@ -75,17 +79,17 @@ class AppContainer(
 
     /** "Confirm it's you" before sensitive settings. */
     val ownerConfirm: OwnerConfirm by lazy { OwnerConfirm(settings, data.session) }
-    val staffWorkspace by lazy {
-        com.stockbook.app.data.sync.StaffWorkspace(shop, entries, {
-            data.session.isOwner && data.session.unlocked && !ownerConfirm.needed
-        })
+
+    /** Owner phone: linking staff phones and the server they sync with (docs/STAFF_PHONES.md). */
+    val staffLinks: StaffLinkServer by lazy {
+        StaffLinkServer(data, { data.session.isOwner && data.session.unlocked && !ownerConfirm.needed })
     }
-    val staffConnection by lazy {
-        com.stockbook.app.data.sync.StaffConnection(staffWorkspace) {
-            data.flush()
-            check(data.saveError == null) { "Storage error; ask the owner to check whether the bill was saved" }
-        }
-    }
+
+    /** Staff phone: joining a shop and syncing with the owner phone. */
+    val staffLink: StaffLinkClient by lazy { StaffLinkClient(data) { data.session.lock() } }
+
+    /** This phone is a linked staff phone. */
+    val isStaffPhone: Boolean get() = data.settings.staffLink != null
 
     // ---------- the app's own state while it starts ----------
 
@@ -227,5 +231,8 @@ class AppContainer(
         val st = settings.current
         if (st.syncCode.isNotBlank() && st.syncPeer.isBlank()) syncService.startServer()
         if (st.syncPeer.isNotBlank()) syncService.startAuto()
+        // Linked staff phones: the owner phone listens for them; a staff phone syncs with its owner phone.
+        if (st.staffLink != null) staffLink.startAuto()
+        if (st.linkedDevices.any { it.linked }) appScope.launch(Dispatchers.IO) { staffLinks.start() }
     }
 }

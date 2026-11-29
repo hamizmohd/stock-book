@@ -14,10 +14,21 @@ class Session {
     var user by mutableStateOf<Staff?>(null)
     var staffRecords: (() -> List<Staff>)? = null
 
+    /**
+     * Staff phone (docs/STAFF_PHONES.md): the only staff member this phone can be used as. While set the phone is
+     * never the owner, whoever is or isn't signed in; with the staff record gone it can only view.
+     */
+    var linkedStaffId: (() -> String?)? = null
+
+    private val linkedId: String? get() = linkedStaffId?.invoke()
+
     private val currentUser: Staff?
-        get() = user?.let { selected ->
-            staffRecords?.invoke()?.firstOrNull { it.id == selected.id }
-                ?: if (staffRecords == null) selected else null
+        get() {
+            linkedId?.let { id -> return staffRecords?.invoke()?.firstOrNull { it.id == id } }
+            return user?.let { selected ->
+                staffRecords?.invoke()?.firstOrNull { it.id == selected.id }
+                    ?: if (staffRecords == null) selected else null
+            }
         }
 
     /** Kept here (not in saved UI state) so a restarted app always asks for the PIN again. */
@@ -32,12 +43,20 @@ class Session {
         confirmedAt = null
     }
 
-    val role: Role get() = if (user == null) Role.OWNER else currentUser?.role ?: Role.VIEWER
+    val role: Role get() = when {
+        linkedId != null -> currentUser?.role?.takeIf { it != Role.OWNER } ?: Role.VIEWER
+        user == null -> Role.OWNER
+        else -> currentUser?.role ?: Role.VIEWER
+    }
     val name: String get() = currentUser?.name ?: ""
     val isOwner: Boolean get() = role == Role.OWNER
 
     /** The rules for the logged-in role ([AccessPolicy]). */
-    val policy: AccessPolicy get() = AccessPolicy(role, name, if (staffRecords != null) currentUser?.id ?: "" else "")
+    val policy: AccessPolicy get() = AccessPolicy(
+        role,
+        name,
+        linkedId ?: if (staffRecords != null) currentUser?.id ?: "" else "",
+    )
 
     // One-line delegates, so existing callers keep working.
     fun canCreate(t: EntryType): Boolean = policy.canCreate(t)

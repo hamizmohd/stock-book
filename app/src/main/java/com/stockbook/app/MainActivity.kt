@@ -109,6 +109,7 @@ fun App() {
     RefusalNotice()
     LoadNoticeDialog()
     MakingFileNotice()
+    RemovedPhoneNotice()
     val nav = rememberNavController()
     fun strArgs(vararg names: String) = names.map { n ->
         navArgument(n) {
@@ -150,7 +151,7 @@ fun App() {
             composable(Routes.ACCOUNTS) { AccountsScreen(nav) }
             composable(Routes.SYNC) { SyncScreen(nav) }
             composable("staffDevices") { StaffDevicesScreen(nav) }
-            composable("staffWorkspace") { StaffWorkspaceScreen { nav.popBackStack() } }
+            composable("staffWorkspace") { StaffJoinScreen { nav.popBackStack() } }
             composable(Routes.STORES) { StoresScreen(nav) }
             composable(Routes.CATEGORIES) { CategoriesScreen(nav) }
             composable(Routes.REPORTS) { ReportsScreen(nav) }

@@ -58,7 +58,7 @@ import java.io.File
 class ShopData(
     /** Who is logged in (the owner when nobody is). */
     val session: Session = Session(),
-) : SyncHost,
+) : com.stockbook.app.data.sync.StaffLinkHost,
     BackupHost {
     /** Where the data is kept (files on the phone; memory in some tests). Set when the data is opened. */
     private var storage: ShopStorage? = null
@@ -576,6 +576,36 @@ class ShopData(
     override fun isEmptyShop(): Boolean = items.isEmpty() && entries.isEmpty() && parties.isEmpty()
 
     override fun noChanges(): JSONObject = merger.noChanges()
+
+    // ---------- linked staff phones (docs/STAFF_PHONES.md) ----------
+
+    override val staffMembers: List<Staff> get() = staff
+
+    override fun recordOf(table: String, id: String): Any? =
+        tableDefs.firstOrNull { it.name == table }?.let { t -> t.list().firstOrNull { t.id(it) == id } }
+
+    override fun localStamp(table: String, id: String): Long = merger.localStamp(table, id)
+
+    override fun observeStamp(at: Long) = merger.observe(at)
+
+    override fun restamp(table: String, id: String): JSONObject? = merger.restamp(table, id).also { rev++ }
+
+    override fun replaceAllWith(changes: JSONObject) {
+        val keep = settings
+        fromJson(JSONObject())
+        settings = keep
+        stamps.clear()
+        tombs.clear()
+        merger.applyChanges(changes, force = true)
+        journal.compactNext()
+        save()
+    }
+
+    override fun saveNow() {
+        save()
+        flush()
+        check(saveError == null) { "Couldn't save on this phone: $saveError" }
+    }
 
     /** After joining: drop this phone's own blank default store(s) now that the main phone's stores are here. */
     override fun dropEmptyLocalStores() {

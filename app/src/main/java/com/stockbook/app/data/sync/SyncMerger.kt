@@ -30,6 +30,45 @@ internal class SyncMerger(
     var skippedFuture by mutableIntStateOf(0)
         private set
 
+    /** The newest stamp this phone has for record [id] of [table] (an edit or a delete), or -1 if none. */
+    fun localStamp(table: String, id: String): Long {
+        val k = "$table/$id"
+        return maxOf(stamps[k]?.get(0) ?: -1, tombs[k]?.get(0) ?: -1)
+    }
+
+    /** Moves this phone's clock past [at] (unless [at] is too far ahead to believe), so the next stamp is newer. */
+    fun observe(at: Long) {
+        val hc = clock()
+        if (at <= hc.limit()) hc.observe(at)
+    }
+
+    /**
+     * Owner phone: stamps record [id] of [table] as changed now, without changing it, and returns the change to send:
+     * the record, or a delete if this phone doesn't have it. Used to undo a change a staff phone wasn't allowed to
+     * make; being newer than that change, it wins on the staff phone, and when the staff phone offers it back it is
+     * no newer than this copy, so it is not refused again.
+     */
+    fun restamp(table: String, id: String): JSONObject? {
+        val t = tables().firstOrNull { it.name == table } ?: return null
+        val now = clock().now()
+        val k = "$table/$id"
+        val obj = t.list().firstOrNull { t.id(it) == id }
+        return if (obj != null) {
+            val v = t.json(obj)
+            stamps[k] = longArrayOf(now, now)
+            tombs.remove(k)
+            val op = JSONObject().put("op", "put").put("t", table).put("at", now).put("seq", now).put("v", v)
+            journal(listOf(op.toString()))
+            JSONObject().put("t", table).put("at", now).put("v", v)
+        } else {
+            tombs[k] = longArrayOf(now, now)
+            stamps.remove(k)
+            val op = JSONObject().put("op", "del").put("t", table).put("id", id).put("at", now).put("seq", now)
+            journal(listOf(op.toString()))
+            JSONObject().put("t", table).put("id", id).put("at", now)
+        }
+    }
+
     /** An empty change set (nothing to send). */
     fun noChanges(): JSONObject =
         JSONObject().put("now", clock().now()).put("puts", JSONArray()).put("dels", JSONArray())
