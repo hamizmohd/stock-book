@@ -39,38 +39,31 @@ internal object StaffLinkRules {
         val policy = AccessPolicy(staff.role, staff.name, staff.id)
         val refused = ArrayList<Pair<String, String>>()
         var newest = 0L
-        val puts = JSONArray()
-        val dels = JSONArray()
-        changes.optJSONArray("puts")?.let { a ->
-            for (i in 0 until a.length()) {
-                val c = a.optJSONObject(i) ?: continue
-                val t = c.optString("t")
-                val v = c.optJSONObject("v") ?: continue
-                val id = v.optString("id")
-                if (mayPut(t, id, v, staff, policy, existing)) {
-                    puts.put(c)
-                } else {
-                    refused += t to id
-                    newest = maxOf(newest, c.optLong("at"))
-                }
-            }
+        fun refuse(c: JSONObject, t: String, id: String) {
+            refused += t to id
+            newest = maxOf(newest, c.optLong("at"))
         }
-        changes.optJSONArray("dels")?.let { a ->
-            for (i in 0 until a.length()) {
-                val c = a.optJSONObject(i) ?: continue
-                val t = c.optString("t")
-                val id = c.optString("id")
-                if (mayDelete(t, id, policy, existing)) {
-                    dels.put(c)
-                } else {
-                    refused += t to id
-                    newest = maxOf(newest, c.optLong("at"))
-                }
-            }
+        val puts = JSONArray()
+        // A record without content is no change at all: left out, not refused.
+        objects(changes.optJSONArray("puts")).filter { it.optJSONObject("v") != null }.forEach { c ->
+            val t = c.optString("t")
+            val v = c.getJSONObject("v")
+            val id = v.optString("id")
+            if (mayPut(t, id, v, staff, policy, existing)) puts.put(c) else refuse(c, t, id)
+        }
+        val dels = JSONArray()
+        objects(changes.optJSONArray("dels")).forEach { c ->
+            val t = c.optString("t")
+            val id = c.optString("id")
+            if (mayDelete(t, id, policy, existing)) dels.put(c) else refuse(c, t, id)
         }
         val accepted = JSONObject().put("now", changes.optLong("now")).put("puts", puts).put("dels", dels)
         return Checked(accepted, refused, newest)
     }
+
+    /** The objects in [a] (none for a missing array). */
+    private fun objects(a: JSONArray?): List<JSONObject> =
+        if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it) }
 
     private fun mayPut(
         t: String,
@@ -122,24 +115,17 @@ internal object StaffLinkRules {
     fun outgoing(changes: JSONObject, staff: Staff): JSONObject {
         val policy = AccessPolicy(staff.role, staff.name, staff.id)
         val puts = JSONArray()
-        changes.optJSONArray("puts")?.let { a ->
-            for (i in 0 until a.length()) {
-                val c = a.optJSONObject(i) ?: continue
-                val t = c.optString("t")
-                val v = c.optJSONObject("v") ?: continue
-                val shown = shownAs(t, v, staff, policy) ?: continue
+        objects(changes.optJSONArray("puts")).forEach { c ->
+            val t = c.optString("t")
+            c.optJSONObject("v")?.let { shownAs(t, it, staff, policy) }?.let { shown ->
                 puts.put(JSONObject().put("t", t).put("at", c.optLong("at")).put("v", shown))
             }
         }
         val dels = JSONArray()
-        changes.optJSONArray("dels")?.let { a ->
-            for (i in 0 until a.length()) {
-                val c = a.optJSONObject(i) ?: continue
-                val t = c.optString("t")
-                if (t in NEVER_SENT || (t == "staff" && c.optString("id") != staff.id)) continue
-                dels.put(c)
-            }
-        }
+        objects(changes.optJSONArray("dels")).filter { c ->
+            val t = c.optString("t")
+            t !in NEVER_SENT && (t != "staff" || c.optString("id") == staff.id)
+        }.forEach { dels.put(it) }
         return JSONObject().put("now", changes.optLong("now")).put("puts", puts).put("dels", dels)
     }
 

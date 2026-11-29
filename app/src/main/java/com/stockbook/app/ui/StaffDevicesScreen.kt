@@ -48,9 +48,7 @@ fun StaffDevicesScreen(nav: NavController) {
             Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(t("Link a staff member's own phone. It stays linked until you remove it."))
-            Text(t("Their phone shows only what their role allows."))
-            Text(t("Keep both phones on the same Wi-Fi to share changes."), fontSize = 13.sp, color = TextMuted)
+            StaffPhonesIntro()
             if (app.shop.settings.pin.isBlank()) {
                 Text(t("Set an Owner PIN in Settings → App Lock before linking a staff phone."), color = OutRed)
             }
@@ -85,29 +83,7 @@ fun StaffDevicesScreen(nav: NavController) {
                 StaffInvitationCard(address, invitation, showManualCode) { showManualCode = !showManualCode }
             }
             if (message.isNotBlank()) Text(message, color = TextMuted)
-            Text(t("Linked phones"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            if (linked.isEmpty()) Text(t("No phones linked yet"), color = TextMuted)
-            linked.forEach { d ->
-                val staff = app.shop.staff.firstOrNull { it.id == d.staffId }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("${d.name} — ${staff?.name ?: t("removed staff")}", fontWeight = FontWeight.Medium)
-                        Text(
-                            listOfNotNull(
-                                staff?.role?.label,
-                                if (d.lastSeen > d.linkedAt) {
-                                    t("Last synced {0}", d.lastSeen.dateTimeStr())
-                                } else {
-                                    t("Not synced yet")
-                                },
-                            ).joinToString(" · "),
-                            fontSize = 12.sp,
-                            color = TextMuted,
-                        )
-                    }
-                    TextButton(onClick = { removing = d }) { Text(t("Remove")) }
-                }
-            }
+            LinkedPhonesList(linked) { removing = it }
         }
     }
     removing?.let { d ->
@@ -123,6 +99,36 @@ fun StaffDevicesScreen(nav: NavController) {
                     .onFailure { message = t(it.message ?: "Could not remove the phone") }
             }
             removing = null
+        }
+    }
+}
+
+@Composable
+private fun StaffPhonesIntro() {
+    Text(t("Link a staff member's own phone. It stays linked until you remove it."))
+    Text(t("Their phone shows only what their role allows."))
+    Text(t("Keep both phones on the same Wi-Fi to share changes."), fontSize = 13.sp, color = TextMuted)
+}
+
+/** The linked phones, each with its staff member, role, last sync and Remove. */
+@Composable
+private fun LinkedPhonesList(linked: List<LinkedDevice>, remove: (LinkedDevice) -> Unit) {
+    val app = LocalContext.current.container
+    Text(t("Linked phones"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    if (linked.isEmpty()) Text(t("No phones linked yet"), color = TextMuted)
+    linked.forEach { d ->
+        val staff = app.shop.staff.firstOrNull { it.id == d.staffId }
+        val synced = if (d.lastSeen > d.linkedAt) {
+            t("Last synced {0}", d.lastSeen.dateTimeStr())
+        } else {
+            t("Not synced yet")
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("${d.name} — ${staff?.name ?: t("removed staff")}", fontWeight = FontWeight.Medium)
+                Text(listOfNotNull(staff?.role?.label, synced).joinToString(" · "), fontSize = 12.sp, color = TextMuted)
+            }
+            TextButton(onClick = { remove(d) }) { Text(t("Remove")) }
         }
     }
 }

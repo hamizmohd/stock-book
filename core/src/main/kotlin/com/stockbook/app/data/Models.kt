@@ -693,9 +693,14 @@ data class Settings(
             if (showMrpOnBill) put("showMrpOnBill", true)
             if (billCopies != 1) put("billCopies", billCopies)
             if (billColor != 0) put("billColor", billColor)
-            if (linkedDevices.isNotEmpty()) put("linkedDevices", JSONArray(linkedDevices.map { it.toJson() }))
-            staffLink?.let { put("staffLink", it.toJson()) }
+            putStaffPhones(this)
         }
+
+    /** Linked staff phones (owner phone) or the link to the owner (staff phone); written only when set. */
+    private fun putStaffPhones(o: JSONObject) {
+        if (linkedDevices.isNotEmpty()) o.put("linkedDevices", JSONArray(linkedDevices.map { it.toJson() }))
+        staffLink?.let { o.put("staffLink", it.toJson()) }
+    }
 
     companion object {
         fun from(o: JSONObject) = Settings(

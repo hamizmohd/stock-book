@@ -128,16 +128,17 @@ class StaffLinkServer(
         scope.launch {
             while (!ss.isClosed) {
                 val s = runCatching { ss.accept() }.getOrNull() ?: break
-                if (!slots.tryAcquire()) {
-                    runCatching { s.close() }
-                    continue
-                }
-                launch {
-                    try {
-                        s.use { runCatching { serve(it) } }
-                    } finally {
-                        slots.release()
+                if (slots.tryAcquire()) {
+                    launch {
+                        try {
+                            s.use { runCatching { serve(it) } }
+                        } finally {
+                            slots.release()
+                        }
                     }
+                } else {
+                    // Already serving the most phones at once.
+                    runCatching { s.close() }
                 }
             }
         }

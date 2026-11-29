@@ -56,8 +56,7 @@ fun StaffJoinScreen(onExit: () -> Unit) {
                 }.onFailure { message = t(it.message ?: "Invalid staff QR code") }
         }
     }
-    val hasShopRecords = shop.items.isNotEmpty() || shop.entries.isNotEmpty() || shop.parties.isNotEmpty() ||
-        shop.staff.isNotEmpty() || shop.settings.syncPeer.isNotBlank() || shop.settings.linkedDevices.isNotEmpty()
+    val hasShopRecords = hasOwnShop(shop)
     Scaffold(topBar = { BackBar(t("Use this as a staff phone"), onExit) }) { pad ->
         Column(
             Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()),
@@ -104,6 +103,11 @@ fun StaffJoinScreen(onExit: () -> Unit) {
         }
     }
 }
+
+/** This phone already has a shop of its own (records, full shop sync or linked staff phones): never link it. */
+private fun hasOwnShop(shop: com.stockbook.app.data.ledger.ShopQueries): Boolean =
+    shop.items.isNotEmpty() || shop.entries.isNotEmpty() || shop.parties.isNotEmpty() || shop.staff.isNotEmpty() ||
+        shop.settings.syncPeer.isNotBlank() || shop.settings.linkedDevices.isNotEmpty()
 
 /** Staff phone, Settings tab: which shop this phone is linked to, the last sync, and syncing now. */
 @Composable
