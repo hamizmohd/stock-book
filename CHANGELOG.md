@@ -4,6 +4,21 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## Unreleased
 
+### Added (25 Nov)
+- Price lists: an Items tab and a Customers tab. Customers lists every customer with search, a tick for who gets the
+  list (moving them from another list), and "Add new customer"; a new list opens on Customers.
+- Bills: items added from the item picker show as one short row (qty × price and amount) instead of the full editor;
+  the pencil opens it. A line still missing a price, quantity, batch or IMEI stays open until Done.
+
+### Changed (staff phones, 29 Nov)
+- Staff use their own phone with the normal app, showing only what their role allows. The owner links the phone
+  once with a QR code (Staff & Roles → Staff phones); it stays linked until the owner removes it or deletes the
+  staff member, and opens with the staff member's own PIN.
+- The staff phone keeps a copy of what its role may see, so it works when the owner phone is away; changes swap
+  whenever both are on the shop Wi-Fi (every minute, and within seconds of a new bill).
+- The owner phone checks every change against the role and undoes the rest; a role change sends a new copy; a
+  removed phone wipes its copy the next time it connects. Replaces the connected staff workspace.
+
 ### Added (bills, 25 Nov)
 - Nine bill designs (Classic, Modern, Simple, Bold, Elegant, Minimal, Retail, Wholesale, Stripe), each with its own
   table header, lines, title and total style, in any colour: 12 ready colours or your own hex code.

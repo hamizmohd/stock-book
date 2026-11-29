@@ -121,8 +121,8 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 | `util/Books.kt`, `ui/Accounts.kt` | Double-entry books: ledgers, trial balance, P&L, balance sheet |
 | `util/Labels.kt` | Barcode label sheets (Code 128, A4 3×8) |
 | `util/Sync.kt`, `ui/SyncScreen.kt` | Phone-to-phone sync on the shop Wi-Fi (pairing code, encrypted connection, newer edit wins, deletes carry over, clashing bill numbers renumbered). All phones must run the same app version |
-| `data/sync/StaffWorkspace.kt`, `StaffConnection.kt` | Separate connected staff access: owner-approved device invitations, explicit stock fields, server-validated cash sales and revocation. No full database replication to staff phones |
-| `ui/StaffDevicesScreen.kt`, `StaffWorkspaceScreen.kt` | Owner: Staff & Roles → Approve staff phones (set an owner PIN and add staff first). Staff: fresh installation → Sync shop phones → Use this as a staff phone. Both apps stay open on the same Wi-Fi |
+| `data/sync/StaffLink.kt`, `StaffLinkRules.kt` | Linked staff phones (docs/STAFF_PHONES.md): the owner phone's server and the staff phone's client; what each role may send (checked on the owner phone) and see |
+| `ui/StaffDevicesScreen.kt`, `StaffJoinScreen.kt` | Owner: Staff & Roles → Staff phones (link, list, remove). Staff phone: Settings → Sync shop phones → Use this as a staff phone; afterwards the normal app for the staff member's role |
 | `ui/tools/` | Barcode labels, price lists, activity log & recycle bin screens, one file each |
 | `util/Marathi.kt`, `Gujarati.kt`, `Tamil.kt`, `Telugu.kt`, `Kannada.kt`, `Malayalam.kt` | Regional languages; every screen is translated (`LanguageScanTest` fails on leftover English) |
 | `publish/store/` | Play Store icon, feature graphic and screenshots (made by `StoreAssetsTest`) |

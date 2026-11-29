@@ -7,27 +7,33 @@ Please do not open a public issue for a security problem. Use GitHub's "Report a
 
 ## Threat model
 
-### Connected staff workspace
+### Linked staff phones
 
-Staff phones use Settings → Sync shop phones → Use this as a staff phone. The owner creates an invitation under
-Staff & Roles → Approve staff phones, after owner confirmation. This uses a separate encrypted protocol on port
-47652; its credentials cannot authenticate to full shop sync.
+Staff use their own phone (docs/STAFF_PHONES.md). The owner links it under Staff & Roles → Staff phones, after
+"Confirm it's you" and only with an owner PIN set; the staff phone scans the QR code under Settings → Sync shop
+phones → Use this as a staff phone. This uses its own encrypted protocol on port 47652 (`SB-STAFF-2`), and its
+codes can't be used for full shop sync.
 
-Each invitation is assigned to one staff record and store, expires unused after five minutes, and binds to the
-first authenticated device public key. A bound session lasts at most eight hours. Grants and client keys live only
-in memory: restarting either app requires a new invitation. Changing/removing staff or revoking a grant denies
-subsequent requests. Approved information can still be photographed or copied; revocation cannot retract it.
+- **Invitation:** one staff member, one phone, valid for 5 minutes on the uptime clock, usable once. Joining gives the
+  phone its own 30-character device secret over the encrypted connection; the secret is never shown on screen, so
+  a photo of the QR code is useless afterwards. Every later connection proves the secret (same handshake as shop
+  sync: ECDH, AES-256-GCM, PBKDF2 proofs, 5 wrong codes from one address = 10 minutes' wait).
+- **What the phone gets:** only what the staff member's role may see. Never bank lines, the activity log, other
+  staff members, PINs, pairing codes, backup keys or linked-phone secrets; no account balances or expenses without
+  "see money"; no purchase prices or purchase-bill amounts without "see cost". Only bill and tax settings travel.
+- **What the owner phone takes:** every change is checked against the role, whatever the staff phone claims. Bills
+  must carry the staff member's id and be a kind their role may make (or edit); items, parties and price lists
+  follow "manage items" / "manage parties"; deletes need "delete". Stores, accounts, bank lines, staff and settings
+  are never taken from a staff phone. A refused change is undone on the phone.
+- **On the staff phone:** the app is always that staff member, never the owner, and opens with their own PIN. It
+  makes no backups. Its bills use its own number series.
+- **Removing:** the owner removes the phone (or deletes / changes the staff member). The phone can't sync again, and
+  the next time it connects it proves it is that phone, is told it was removed, and wipes its copy.
 
-The current workspace supports stock viewing and cash sales of ordinary items. Roles without sale permission
-cannot create sales. Costs, bank records, customer history, staff PINs and settings are never serialized to the
-client. Batch/serial/production items and other workflows must be handled on the owner phone. Sale prices, tax,
-rounding, stock checks, identity and bill numbers are determined on the owner phone. Requests carry a retry ID
-to prevent duplicate bills after a lost response. Successful responses wait for the storage writer.
-
-Keep both apps open on the same Wi-Fi. No offline billing or background availability is promised. Staff displays
-refresh every five seconds and clear after a failed refresh; a request always checks authorization at the owner.
-Use a fresh installation for staff phones: this mode does not erase data previously copied by full shop sync.
-Never give staff the full shop sync pairing code. Full shop sync remains a trusted owner-device feature.
+Limits: a staff phone keeps its copy while offline, so a lost staff phone exposes what that role could see until
+the owner removes it and it reconnects (a phone that never reconnects keeps its copy). Data on the staff phone is
+protected by the phone's own lock and the staff PIN, not encrypted by the app. Never give staff the full shop sync
+pairing code: full shop sync is for the owner's own phones and trusts every change.
 
 Stock Book keeps a shop's books on the owner's phone. There is no server and no account.
 
