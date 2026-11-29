@@ -652,6 +652,10 @@ data class Settings(
     val yearlyNumbers: Boolean = false,
     /** Bills for a party show what they owed before the bill and in total after it. */
     val showBalanceOnBill: Boolean = true,
+    /** Owner phone: the staff phones linked to this shop ([LinkedDevice], docs/STAFF_PHONES.md). */
+    val linkedDevices: List<LinkedDevice> = emptyList(),
+    /** Staff phone: the owner phone this phone is linked to ([StaffLink]); null on an owner phone. */
+    val staffLink: StaffLink? = null,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("state", state).put("city", city).put("pincode", pincode).put("language", language).put(
@@ -689,6 +693,8 @@ data class Settings(
             if (showMrpOnBill) put("showMrpOnBill", true)
             if (billCopies != 1) put("billCopies", billCopies)
             if (billColor != 0) put("billColor", billColor)
+            if (linkedDevices.isNotEmpty()) put("linkedDevices", JSONArray(linkedDevices.map { it.toJson() }))
+            staffLink?.let { put("staffLink", it.toJson()) }
         }
 
     companion object {
@@ -749,6 +755,10 @@ data class Settings(
             showMrpOnBill = o.optBoolean("showMrpOnBill", false),
             billCopies = o.optInt("billCopies", 1).coerceIn(1, 3),
             billColor = o.optInt("billColor", 0) and 0xFFFFFF,
+            linkedDevices = o.optJSONArray("linkedDevices")?.let { a ->
+                (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(LinkedDevice::from) }
+            } ?: emptyList(),
+            staffLink = o.optJSONObject("staffLink")?.let(StaffLink::from),
         )
     }
 }
@@ -829,3 +839,67 @@ fun toPaise(v: Double): Long = Math.round(paise(v) * 100.0)
 
 /** Rounds money to whole paise, half away from zero (tiny nudge so 2.675 becomes 2.68, not 2.67). */
 fun paise(v: Double): Double = if (!v.isFinite()) 0.0 else Math.round(v * 100.0 + (if (v >= 0) 1e-6 else -1e-6)) / 100.0
+
+/**
+ * Owner phone: one staff phone linked to this shop (docs/STAFF_PHONES.md). It stays linked until the owner removes it
+ * or the staff member is deleted. [secret] is what the phone proves on every connection (never shown on screen);
+ * [role] is the staff member's role when the phone last received a full copy, so a role change sends a new copy.
+ */
+data class LinkedDevice(
+    val id: String = newId(),
+    val staffId: String = "",
+    val name: String = "",
+    val secret: String = "",
+    val role: Role = Role.SALES,
+    val linkedAt: Long = 0,
+    /** When the phone last synced, on the owner phone's clock (0 = not since linking). */
+    val lastSeen: Long = 0,
+) {
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("staffId", staffId).put("name", name)
+        .put("secret", secret).put("role", role.name).put("linkedAt", linkedAt).put("lastSeen", lastSeen)
+
+    companion object {
+        fun from(o: JSONObject) = LinkedDevice(
+            id = o.optString("id"),
+            staffId = o.optString("staffId"),
+            name = o.optString("name"),
+            secret = o.optString("secret"),
+            role = runCatching { Role.valueOf(o.optString("role")) }.getOrDefault(Role.SALES),
+            linkedAt = o.optLong("linkedAt"),
+            lastSeen = o.optLong("lastSeen"),
+        )
+    }
+}
+
+/**
+ * Staff phone: the owner phone this phone is linked to. [deviceId] and [secret] identify this phone to the owner;
+ * [since] is the owner's clock at the last sync (what to ask for next time).
+ */
+data class StaffLink(
+    val deviceId: String = "",
+    val secret: String = "",
+    val staffId: String = "",
+    val ownerAddress: String = "",
+    val shopName: String = "",
+    val linkedAt: Long = 0,
+    val since: Long = 0,
+    /** When the last sync worked, on this phone's clock (0 = never). */
+    val lastOkAt: Long = 0,
+) {
+    fun toJson(): JSONObject = JSONObject().put("deviceId", deviceId).put("secret", secret).put("staffId", staffId)
+        .put("ownerAddress", ownerAddress).put("shopName", shopName).put("linkedAt", linkedAt).put("since", since)
+        .put("lastOkAt", lastOkAt)
+
+    companion object {
+        fun from(o: JSONObject) = StaffLink(
+            deviceId = o.optString("deviceId"),
+            secret = o.optString("secret"),
+            staffId = o.optString("staffId"),
+            ownerAddress = o.optString("ownerAddress"),
+            shopName = o.optString("shopName"),
+            linkedAt = o.optLong("linkedAt"),
+            since = o.optLong("since"),
+            lastOkAt = o.optLong("lastOkAt"),
+        )
+    }
+}
