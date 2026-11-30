@@ -303,6 +303,8 @@ fun EntryEditScreen(
     // The owner's own bill fields (Settings → Custom fields), e.g. PO number.
     val billFieldDefs = settings.fieldsOf(FieldKind.BILL)
     var billFields by remember { mutableStateOf(editing?.fields ?: copyOf?.fields ?: emptyMap()) }
+    // Photos kept with the bill (a copy starts without the old bill's photos).
+    var photos by remember { mutableStateOf(editing?.attachments ?: emptyList()) }
     var confirmCredit by remember { mutableStateOf<Double?>(null) }
     // The owner has agreed to go over the credit limit; "Save & View" is remembered while a question is on screen.
     var creditOk by remember { mutableStateOf(false) }
@@ -340,6 +342,7 @@ fun EntryEditScreen(
         fields = billFields.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() },
         proforma = proforma && type == EntryType.QUOTATION,
         reverseCharge = reverseCharge && type == EntryType.PURCHASE,
+        attachments = photos,
     )
     // Round the grand total to the nearest rupee (bills, not stock vouchers).
     val rounds = settings.roundOff && !type.isTransfer && type != EntryType.STOCK_IN && type != EntryType.STOCK_OUT
@@ -741,6 +744,11 @@ fun EntryEditScreen(
             if (settings.showRemark) {
                 item {
                     Field(remark, { remark = it }, t("Remark / note (optional)"), singleLine = false)
+                }
+            }
+            item {
+                InfoCard(Modifier.fillMaxWidth()) {
+                    AttachmentPicker(editing?.id ?: newEntryId, photos) { photos = it }
                 }
             }
             item { Spacer(Modifier.height(24.dp)) }

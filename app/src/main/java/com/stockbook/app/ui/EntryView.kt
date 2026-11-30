@@ -310,6 +310,10 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         Spacer(Modifier.height(8.dp))
                         Text(t("Remark: {0}", e.remark), fontSize = 13.sp)
                     }
+                    if (e.attachments.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        Thumbnails(e.attachments)
+                    }
                     party?.let {
                         Spacer(Modifier.height(8.dp))
                         Text(

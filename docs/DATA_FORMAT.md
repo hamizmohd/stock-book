@@ -28,6 +28,9 @@ Parties may have `shipAddress`; bills may have `proforma: true` (a quotation sen
 `PI-`) and `reverseCharge: true` (a purchase whose GST the shop pays; not part of the bill total). Written only when
 set.
 
+Bills may have `attachments`: names of photos in the `images` folder (without `.jpg`), kept with the bill (a supplier's
+invoice, a receipt). Written only when there are some.
+
 A bill line may have `free`: pieces given or got free (a scheme), in the primary unit; they move stock but not money.
 Written only when not zero.
 

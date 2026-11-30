@@ -847,6 +847,8 @@ val KANNADA: Map<String, String> = mapOf(
     "Show prices" to "ಬೆಲೆಗಳನ್ನು ತೋರಿಸಿ",
     "Only items in stock" to "ಸ್ಟಾಕ್‌ನಲ್ಲಿರುವ ವಸ್ತುಗಳು ಮಾತ್ರ",
     "Make PDF" to "PDF ಮಾಡಿ",
+    "Photos (supplier's bill, receipt)" to "ಫೋಟೋಗಳು (ಪೂರೈಕೆದಾರರ ಬಿಲ್, ರಸೀದಿ)",
+    "On another phone" to "ಇನ್ನೊಂದು ಫೋನ್‌ನಲ್ಲಿ",
     "Stock Out" to "ಸ್ಟಾಕ್ ಹೋಯಿತು",
     "Sale, return, remove" to "ಮಾರಾಟ, ಹಿಂತಿರುಗಿಸು, ತೆಗೆ",
     "Cash in Hand" to "ಕೈಯಲ್ಲಿರುವ ನಗದು",

@@ -846,6 +846,8 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Show prices" to "വിലകൾ കാണിക്കുക",
     "Only items in stock" to "സ്റ്റോക്കിലുള്ള സാധനങ്ങൾ മാത്രം",
     "Make PDF" to "PDF ഉണ്ടാക്കുക",
+    "Photos (supplier's bill, receipt)" to "ഫോട്ടോകൾ (വിതരണക്കാരന്റെ ബിൽ, രസീത്)",
+    "On another phone" to "മറ്റൊരു ഫോണിൽ",
     "Stock Out" to "സ്റ്റോക്ക് പോയി",
     "Sale, return, remove" to "വിൽപ്പന, തിരിച്ചു നൽകൽ, നീക്കൽ",
     "Cash in Hand" to "കൈയിലുള്ള പണം",

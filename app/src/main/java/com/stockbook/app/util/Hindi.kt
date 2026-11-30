@@ -689,6 +689,8 @@ val HINDI: Map<String, String> = mapOf(
     "Show prices" to "कीमतें दिखाएँ",
     "Only items in stock" to "सिर्फ़ स्टॉक वाले आइटम",
     "Make PDF" to "PDF बनाएँ",
+    "Photos (supplier's bill, receipt)" to "फ़ोटो (सप्लायर का बिल, रसीद)",
+    "On another phone" to "दूसरे फ़ोन पर",
     "Stock Out" to "स्टॉक गया",
     "Stock Summary" to "स्टॉक सारांश",
     "Stock Summary (at present)" to "स्टॉक सारांश (अभी)",

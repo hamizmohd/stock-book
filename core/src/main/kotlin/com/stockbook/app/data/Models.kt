@@ -496,6 +496,8 @@ data class Entry(
      * claims it back as input credit). The tax is shown and reported, but not part of what the supplier is owed.
      */
     val reverseCharge: Boolean = false,
+    /** Photos kept with the bill (a supplier's invoice, a receipt): names in the photos folder, without ".jpg". */
+    val attachments: List<String> = emptyList(),
 ) {
     /** What kind of bill this is, as shown: a proforma invoice is a quotation of its own name. */
     val kindLabel: String get() = if (proforma) Messages.current.translate("Proforma Invoice") else type.label
@@ -558,6 +560,7 @@ data class Entry(
         putFields(o, fields)
         if (proforma) o.put("proforma", true)
         if (reverseCharge) o.put("reverseCharge", true)
+        if (attachments.isNotEmpty()) o.put("attachments", JSONArray(attachments))
     }
 
     companion object {
@@ -604,6 +607,9 @@ data class Entry(
                 fields = fieldsFrom(o),
                 proforma = o.optBoolean("proforma", false),
                 reverseCharge = o.optBoolean("reverseCharge", false),
+                attachments = o.optJSONArray("attachments")?.let { a ->
+                    (0 until a.length()).mapNotNull { a.optString(it).ifBlank { null } }
+                } ?: emptyList(),
             )
         }
     }

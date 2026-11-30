@@ -4,6 +4,11 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## Unreleased
 
+### Added (photos on bills, 1 Dec)
+- Bills and expenses can keep up to 5 photos (the supplier's invoice, a receipt): Camera or Gallery in the bill
+  editor, thumbnails on the bill that open full size. They are shrunk and kept with the item photos, so a Stock Book
+  backup file has them; another phone shows "On another phone" in their place.
+
 ### Added (catalogue, 1 Dec)
 - Items → ⋮ → Share catalogue (PDF): your items with their photos and sale prices (MRP when higher), 8 to an A4
   page, to send on WhatsApp or e-mail. Choose a category, whether to show prices, and only items in stock. No

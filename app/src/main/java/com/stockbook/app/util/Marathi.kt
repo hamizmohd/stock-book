@@ -845,6 +845,8 @@ val MARATHI: Map<String, String> = mapOf(
     "Show prices" to "किमती दाखवा",
     "Only items in stock" to "फक्त स्टॉकमधील वस्तू",
     "Make PDF" to "PDF बनवा",
+    "Photos (supplier's bill, receipt)" to "फोटो (पुरवठादाराचे बिल, पावती)",
+    "On another phone" to "दुसऱ्या फोनवर",
     "Stock Out" to "स्टॉक गेला",
     "Sale, return, remove" to "विक्री, परतावा, काढा",
     "Cash in Hand" to "हातातील रोख",

@@ -851,6 +851,8 @@ val TAMIL: Map<String, String> = mapOf(
     "Show prices" to "விலைகளைக் காட்டு",
     "Only items in stock" to "ஸ்டாக்கில் உள்ள பொருட்கள் மட்டும்",
     "Make PDF" to "PDF உருவாக்கு",
+    "Photos (supplier's bill, receipt)" to "புகைப்படங்கள் (சப்ளையர் பில், ரசீது)",
+    "On another phone" to "வேறு போனில்",
     "Stock Out" to "சரக்கு செலவு",
     "Sale, return, remove" to "விற்பனை, திருப்பம், நீக்கு",
     "Cash in Hand" to "கையிருப்பு பணம்",

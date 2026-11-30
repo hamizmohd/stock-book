@@ -844,6 +844,8 @@ val GUJARATI: Map<String, String> = mapOf(
     "Show prices" to "ભાવ બતાવો",
     "Only items in stock" to "ફક્ત સ્ટોકમાં હોય તે વસ્તુઓ",
     "Make PDF" to "PDF બનાવો",
+    "Photos (supplier's bill, receipt)" to "ફોટા (સપ્લાયરનું બિલ, રસીદ)",
+    "On another phone" to "બીજા ફોન પર",
     "Stock Out" to "સ્ટોક ગયો",
     "Sale, return, remove" to "વેચાણ, પરત, કાઢો",
     "Cash in Hand" to "હાથ પર રોકડ",

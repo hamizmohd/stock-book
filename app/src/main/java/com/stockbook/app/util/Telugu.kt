@@ -849,6 +849,8 @@ val TELUGU: Map<String, String> = mapOf(
     "Show prices" to "ధరలు చూపండి",
     "Only items in stock" to "స్టాక్‌లో ఉన్న వస్తువులు మాత్రమే",
     "Make PDF" to "PDF తయారు చేయండి",
+    "Photos (supplier's bill, receipt)" to "ఫోటోలు (సరఫరాదారు బిల్లు, రసీదు)",
+    "On another phone" to "మరో ఫోన్‌లో",
     "Stock Out" to "స్టాక్ పోయింది",
     "Sale, return, remove" to "అమ్మకం, వాపసు, తీసివేయి",
     "Cash in Hand" to "చేతిలో నగదు",
