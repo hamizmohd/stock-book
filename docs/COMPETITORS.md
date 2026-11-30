@@ -13,8 +13,8 @@ Ranked by value for an Indian shop, then by how many apps have it. Status: To do
 
 | # | Feature | Why it matters | Seen in | Status |
 |---|---|---|---|---|
-| 1 | Faster billing: the party's last price and the last sale prices while adding an item, profit shown while billing, make a copy of a bill | Saves time and mistakes on every bill | Vyapar, StoDo | Building |
-| 2 | Stock-taking: count the shelf (by scanning or typing), see the differences, then set stock to the count in one step | Monthly or yearly stock checks; today only Stock In/Out adjustments | StoDo, Vyapar, BillBook | To do |
+| 1 | Faster billing: the party's last price and the last sale prices while adding an item, profit shown while billing, make a copy of a bill | Saves time and mistakes on every bill | Vyapar, StoDo | Done (30 Nov) |
+| 2 | Stock-taking: count the shelf (by scanning or typing), see the differences, then set stock to the count in one step | Monthly or yearly stock checks; today only Stock In/Out adjustments | StoDo, Vyapar, BillBook | Done (30 Nov) |
 | 3 | Custom fields for items, parties and bills (size, colour, brand, drug licence no., PO no.), shown on bills, in search and in Excel | Garments, pharmacy, hardware need more than name and unit | StoDo, BillBook, Vyapar | To do |
 | 4 | Free quantity on bill lines (scheme items: stock goes out, no charge) | Common with distributors' schemes | Vyapar | To do |
 | 5 | GST extras: party shipping address, proforma invoice, reverse charge on purchases, TCS / TDS | Complete GST bills for bigger traders | Vyapar, BillBook | To do |

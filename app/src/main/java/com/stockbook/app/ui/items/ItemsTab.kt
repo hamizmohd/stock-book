@@ -127,6 +127,14 @@ fun ItemsTab(nav: NavController) {
                 )
                 if (ui.canManage) {
                     DropdownMenuItem(
+                        text = { Text(t("Stock count")) },
+                        leadingIcon = { Icon(Icons.Default.Checklist, null) },
+                        onClick = {
+                            close()
+                            nav.navigate(Routes.STOCK_COUNT)
+                        },
+                    )
+                    DropdownMenuItem(
                         text = { Text(t("Price lists")) },
                         leadingIcon = { Icon(Icons.Default.Sell, null) },
                         onClick = {

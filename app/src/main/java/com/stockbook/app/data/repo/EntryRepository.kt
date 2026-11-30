@@ -251,4 +251,52 @@ class EntryRepository(
         save()
         return inE
     }
+
+    /**
+     * Stock-taking: makes the app's stock match what was counted. [counted] is item id -> quantity found, [stock] the
+     * app's stock now. What was found over the app's stock goes in as one Stock In, what was missing goes out as one
+     * Stock Out, both at average cost (so the stock value and average cost stay right) and noted [note]. Items not
+     * counted, counted as they are, or tracked by batch or serial number (adjusted on the item's page) are left alone.
+     * Returns the bills made (none when nothing differs), or null when this user may not adjust stock.
+     */
+    fun applyCount(
+        counted: Map<String, Double>,
+        stock: Map<String, Double>,
+        date: Long = System.currentTimeMillis(),
+        note: String = "",
+    ): List<Entry>? {
+        val actor = policy()
+        val allowed = actor.canCreate(EntryType.STOCK_IN) && actor.canCreate(EntryType.STOCK_OUT)
+        if (refuse(allowed, "stock count") != null) return null
+        val avg = avgCost()
+        val byId = state.items.associateBy { it.id }
+        val changes = counted.mapNotNull { (id, found) ->
+            val item = byId[id]?.takeIf { !it.trackBatch && !it.trackSerial } ?: return@mapNotNull null
+            val diff = found - (stock[id] ?: 0.0)
+            if (kotlin.math.abs(diff) < 1e-9) null else item to diff
+        }
+        val made = changes.groupBy { (item, diff) -> item.storeId to (diff > 0) }.map { (key, list) ->
+            val (storeId, more) = key
+            Entry(
+                type = if (more) EntryType.STOCK_IN else EntryType.STOCK_OUT,
+                storeId = storeId,
+                date = date,
+                lines = list.sortedBy { it.first.name.lowercase() }.map { (item, diff) ->
+                    val cost = avg[item.id] ?: item.purchasePrice
+                    EntryLine(item.id, item.name, kotlin.math.abs(diff), cost, 0.0, item.unit)
+                },
+                remark = "Stock count" + if (note.isNotBlank()) " · $note" else "",
+                createdBy = actor.userName,
+                createdById = actor.userId,
+            ).let(::numbered)
+        }
+        if (made.isEmpty()) return emptyList()
+        made.forEach { e ->
+            state.entries.add(e)
+            val what = if (e.type == EntryType.STOCK_IN) "found over the stock" else "missing"
+            audit.log("add", e, "Stock count: ${e.lines.size} item(s) $what")
+        }
+        save()
+        return made
+    }
 }

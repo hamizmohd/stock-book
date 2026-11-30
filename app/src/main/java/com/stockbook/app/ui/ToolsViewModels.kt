@@ -189,3 +189,119 @@ class ActivityViewModel(
     /** Puts a deleted bill back; false if its party or items are gone. */
     fun restore(a: Audit): Boolean = audit.restoreDeleted(a)
 }
+
+// ======================= Stock count (stock-taking) =======================
+
+/** One item on the count: the app's stock, what was counted (as typed, blank = not counted yet) and the difference. */
+data class CountRow(val item: Item, val inApp: Double, val counted: String) {
+    val found: Double? get() = counted.trim().replace(',', '.').toDoubleOrNull()
+    val diff: Double get() = found?.minus(inApp) ?: 0.0
+    val differs: Boolean get() = found != null && kotlin.math.abs(diff) >= 1e-9
+}
+
+enum class CountFilter { ALL, NOT_COUNTED, DIFFERENT }
+
+data class StockCountUiState(
+    val query: String,
+    val filter: CountFilter,
+    val rows: List<CountRow>,
+    val counted: Int,
+    val total: Int,
+    /** Items counted over / under the app's stock, and their value at average cost. */
+    val more: Int,
+    val moreValue: Double,
+    val less: Int,
+    val lessValue: Double,
+    /** Batch- or serial-tracked items left out of the count (adjusted on the item's page). */
+    val leftOut: Int,
+    val canApply: Boolean,
+)
+
+/**
+ * Stock-taking (docs/COMPETITORS.md): count the shelf, typing quantities or scanning a piece at a time, see the
+ * differences, then make the app's stock match in one step ([com.stockbook.app.data.repo.EntryRepository.applyCount]).
+ * The counts are kept in [saved], so a count in progress survives the phone closing the app in the background.
+ */
+class StockCountViewModel(
+    private val shop: ShopQueries,
+    private val entries: com.stockbook.app.data.repo.EntryRepository,
+    private val policy: () -> AccessPolicy,
+    private val saved: androidx.lifecycle.SavedStateHandle,
+) : ViewModel() {
+    private val counts = mutableStateMapOf<String, String>().apply { putAll(decode(saved[KEY] ?: "")) }
+    private var query by mutableStateOf("")
+    private var filter by mutableStateOf(CountFilter.ALL)
+
+    private fun countable(): List<Item> = shop.storeItems().filter { !it.trackBatch && !it.trackSerial }
+
+    val state: StockCountUiState
+        get() {
+            val stock = shop.stockMap()
+            val avg = shop.avgCostMap()
+            val all = countable().sortedBy { it.name.lowercase() }
+                .map { CountRow(it, stock[it.id] ?: 0.0, counts[it.id] ?: "") }
+            val shown = all.filter {
+                (query.isBlank() || it.item.name.contains(query, true) || it.item.barcode.contains(query)) &&
+                    when (filter) {
+                        CountFilter.ALL -> true
+                        CountFilter.NOT_COUNTED -> it.found == null
+                        CountFilter.DIFFERENT -> it.differs
+                    }
+            }
+            fun value(r: CountRow) = kotlin.math.abs(r.diff) * (avg[r.item.id] ?: r.item.purchasePrice)
+            val more = all.filter { it.differs && it.diff > 0 }
+            val less = all.filter { it.differs && it.diff < 0 }
+            val p = policy()
+            return StockCountUiState(
+                query, filter, shown, all.count { it.found != null }, all.size,
+                more.size, more.sumOf(::value), less.size, less.sumOf(::value),
+                shop.storeItems().count { it.trackBatch || it.trackSerial },
+                p.canCreate(com.stockbook.app.data.EntryType.STOCK_IN) &&
+                    p.canCreate(com.stockbook.app.data.EntryType.STOCK_OUT),
+            )
+        }
+
+    fun search(text: String) {
+        query = text
+    }
+
+    fun show(f: CountFilter) {
+        filter = f
+    }
+
+    fun setCount(itemId: String, text: String) {
+        if (text.isBlank()) counts.remove(itemId) else counts[itemId] = text
+        keep()
+    }
+
+    /** A scanned barcode counts one more piece of its item; returns the item, or null if no counted item has it. */
+    fun scanned(code: String): Item? {
+        val item = countable().firstOrNull { it.barcode == code.trim() } ?: return null
+        val now = counts[item.id]?.replace(',', '.')?.toDoubleOrNull() ?: 0.0
+        setCount(item.id, (now + 1).let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() })
+        return item
+    }
+
+    /** Makes the stock match the count; returns how many bills were saved, or null if not allowed. */
+    fun apply(note: String): Int? {
+        val found = counts.mapNotNull { (id, text) ->
+            text.replace(',', '.').toDoubleOrNull()?.let { id to it }
+        }.toMap()
+        val made = entries.applyCount(found, shop.stockMap(), note = note) ?: return null
+        counts.clear()
+        keep()
+        return made.size
+    }
+
+    private fun keep() {
+        saved[KEY] = counts.entries.joinToString("\n") { "${it.key}\t${it.value}" }
+    }
+
+    private companion object {
+        const val KEY = "counts"
+
+        fun decode(s: String): Map<String, String> = s.lineSequence().mapNotNull { line ->
+            line.split('\t').takeIf { it.size == 2 }?.let { it[0] to it[1] }
+        }.toMap()
+    }
+}

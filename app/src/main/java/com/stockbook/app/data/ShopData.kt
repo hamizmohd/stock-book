@@ -844,6 +844,10 @@ class ShopData(
     fun produce(item: Item, qty: Double, date: Long = System.currentTimeMillis(), remark: String = ""): Entry? =
         entriesRepo.produce(item, qty, date, remark)
 
+    /** Stock-taking ([EntryRepository.applyCount]): Stock In / Stock Out so the stock matches what was counted. */
+    fun applyCount(counted: Map<String, Double>, note: String = ""): List<Entry>? =
+        entriesRepo.applyCount(counted, queries.stockMap(), note = note)
+
     // ---------- lookups and cached totals ([ShopQueries]) ----------
 
     /** Lookups by id and totals cached per data revision. */

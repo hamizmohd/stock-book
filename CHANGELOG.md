@@ -4,6 +4,13 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## Unreleased
 
+### Added (stock count, 30 Nov)
+- Items → ⋮ → Stock count: type what is on the shelf or scan each piece (every scan counts one), see what differs
+  (filters: not counted, different), then Apply count: one Stock In of what was found over and one Stock Out of
+  what was missing, at average cost, both in the activity log. Items not counted are left alone; items with batches
+  or serial numbers are adjusted on their own page. A count in progress survives the app being closed in the
+  background. Only the owner and admins can apply it.
+
 ### Added (faster billing, 30 Nov)
 - While adding an item to a bill: the party's last price for it and the item's latest different prices (sale prices
   on sale bills, purchase prices on purchase bills) show as chips under the price; tap one to use it.
