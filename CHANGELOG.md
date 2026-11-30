@@ -4,6 +4,15 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## Unreleased
 
+### Fixed (big shops: sync and staff phones, 30 Nov)
+- Syncing shop phones and linking a staff phone sent the whole shop as one message, built in memory several times
+  over on both phones: a busy shop's first sync (or a new staff phone) ran out of memory, or went over the 160 MB
+  message limit, after a year or two. Changes now go in pieces of about 1 MB and are merged as they arrive; four
+  years of a busy shop go to a new phone or a staff phone inside a 384 MB heap (tested both ways).
+- A sync cut short keeps what arrived and the next sync finishes it; a staff phone's copy cut short changes nothing.
+- Sync protocol `SB-SYNC-4` and staff phones `SB-STAFF-3`: update Stock Book on all the shop's phones together (an
+  older phone is told to update).
+
 ### Fixed (big shops, 30 Nov)
 - A busy shop (100 bills a day) could run out of the phone's memory after about a year: opening, saving and
   backups each held the whole shop in memory several times over (about 380 MB at one year, over 2 GB at four).

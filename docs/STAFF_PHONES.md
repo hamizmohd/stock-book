@@ -59,5 +59,7 @@ its copy (it can't be wiped remotely); its data stops changing and it can't send
 
 - Not a cloud: the staff phone and owner phone must be on the same Wi-Fi to swap changes.
 - A removed phone that is never switched on again near the shop keeps the copy it had.
+- When a staff member's role changes, their phone briefly holds its old copy and the new one together (the new copy
+  is swapped in only when all of it has arrived). For four years of a busy shop that is about 300 MB for a moment.
 - Stock and credit checks on a staff phone use its last copy; the owner phone takes the bill even if, meanwhile,
   another phone sold the last piece (stock can then go below zero, as with full shop sync).

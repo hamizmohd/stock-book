@@ -11,7 +11,7 @@ Please do not open a public issue for a security problem. Use GitHub's "Report a
 
 Staff use their own phone (docs/STAFF_PHONES.md). The owner links it under Staff & Roles → Staff phones, after
 "Confirm it's you" and only with an owner PIN set; the staff phone scans the QR code under Settings → Sync shop
-phones → Use this as a staff phone. This uses its own encrypted protocol on port 47652 (`SB-STAFF-2`), and its
+phones → Use this as a staff phone. This uses its own encrypted protocol on port 47652 (`SB-STAFF-3`), and its
 codes can't be used for full shop sync.
 
 - **Invitation:** one staff member, one phone, valid for 5 minutes on the uptime clock, usable once. Joining gives the
