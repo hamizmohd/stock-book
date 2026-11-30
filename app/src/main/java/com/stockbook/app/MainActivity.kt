@@ -57,6 +57,7 @@ object Routes {
     const val LABELS = "labels"
     const val STOCK_COUNT = "stockCount"
     const val CUSTOM_FIELDS = "customFields"
+    const val ATTENDANCE = "attendance"
     const val PRICE_LISTS = "priceLists"
     const val ACTIVITY = "activity"
     const val ACCOUNTS = "accounts"
@@ -158,6 +159,7 @@ fun App() {
             composable(Routes.LABELS) { LabelsScreen(nav) }
             composable(Routes.STOCK_COUNT) { StockCountScreen(nav) }
             composable(Routes.CUSTOM_FIELDS) { CustomFieldsScreen(nav) }
+            composable(Routes.ATTENDANCE) { AttendanceScreen(nav) }
             composable(Routes.PRICE_LISTS) { PriceListsScreen(nav) }
             composable(Routes.ACTIVITY) { ActivityScreen(nav) }
             composable(Routes.ACCOUNTS) { AccountsScreen(nav) }

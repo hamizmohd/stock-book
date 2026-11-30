@@ -1,6 +1,7 @@
 package com.stockbook.app.data.sync
 
 import com.stockbook.app.data.Account
+import com.stockbook.app.data.Attendance
 import com.stockbook.app.data.Audit
 import com.stockbook.app.data.BankLine
 import com.stockbook.app.data.Category
@@ -22,7 +23,7 @@ internal class SyncTable(
     val from: (JSONObject) -> Any,
 )
 
-/** The shop's ten tables in the order they are written to the data file, the journal and sync. */
+/** The shop's eleven tables in the order they are written to the data file, the journal and sync. */
 internal fun shopTables(state: ShopState.Writer): List<SyncTable> = listOf(
     table("stores", { state.stores }, Store::id, Store::toJson) { Store.from(it) },
     table("categories", { state.categories }, Category::id, Category::toJson) { Category.from(it) },
@@ -34,6 +35,7 @@ internal fun shopTables(state: ShopState.Writer): List<SyncTable> = listOf(
     table("bankLines", { state.bankLines }, BankLine::id, BankLine::toJson) { BankLine.from(it) },
     table("priceLists", { state.priceLists }, PriceList::id, PriceList::toJson) { PriceList.from(it) },
     table("audits", { state.audits }, Audit::id, Audit::toJson) { Audit.from(it) },
+    table("attendance", { state.attendance }, Attendance::id, Attendance::toJson) { Attendance.from(it) },
 )
 
 @Suppress("UNCHECKED_CAST")

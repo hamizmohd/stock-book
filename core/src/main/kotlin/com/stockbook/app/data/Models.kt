@@ -191,8 +191,20 @@ enum class Role(val en: String, val enDescription: String) {
     val description: String get() = Messages.current.translate(enDescription)
 }
 
-data class Staff(val id: String = newId(), val name: String = "", val pin: String = "", val role: Role = Role.SALES) {
+data class Staff(
+    val id: String = newId(),
+    val name: String = "",
+    val pin: String = "",
+    val role: Role = Role.SALES,
+    /** Salary: a month's pay, or a day's pay when [dailyWage]; 0 = none set. */
+    val salary: Double = 0.0,
+    val dailyWage: Boolean = false,
+) {
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("pin", pin).put("role", role.name)
+        .apply {
+            if (salary != 0.0) put("salary", salary)
+            if (dailyWage) put("dailyWage", true)
+        }
 
     companion object {
         fun from(o: JSONObject) = Staff(
@@ -200,6 +212,30 @@ data class Staff(val id: String = newId(), val name: String = "", val pin: Strin
             o.optString("name"),
             o.optString("pin"),
             runCatching { Role.valueOf(o.optString("role")) }.getOrDefault(Role.SALES),
+            o.optDouble("salary", 0.0),
+            o.optBoolean("dailyWage", false),
+        )
+    }
+}
+
+/** How a staff member was on a day: present, half a day, absent, or on paid leave. */
+enum class Presence(val code: String) { PRESENT("P"), HALF("H"), ABSENT("A"), LEAVE("L") }
+
+/**
+ * A staff member's attendance on one [day] (yyyyMMdd). One record per person per day ([id]), so marking the day
+ * again replaces it, also when two phones mark it.
+ */
+data class Attendance(val staffId: String, val day: Int, val presence: Presence) {
+    val id: String get() = "$staffId-$day"
+
+    fun toJson(): JSONObject =
+        JSONObject().put("id", id).put("staffId", staffId).put("day", day).put("p", presence.code)
+
+    companion object {
+        fun from(o: JSONObject) = Attendance(
+            o.optString("staffId"),
+            o.optInt("day"),
+            Presence.entries.firstOrNull { it.code == o.optString("p") } ?: Presence.PRESENT,
         )
     }
 }
@@ -498,6 +534,8 @@ data class Entry(
     val reverseCharge: Boolean = false,
     /** Photos kept with the bill (a supplier's invoice, a receipt): names in the photos folder, without ".jpg". */
     val attachments: List<String> = emptyList(),
+    /** An expense paid to a staff member (salary, advance): their staff id. */
+    val paidTo: String? = null,
 ) {
     /** What kind of bill this is, as shown: a proforma invoice is a quotation of its own name. */
     val kindLabel: String get() = if (proforma) Messages.current.translate("Proforma Invoice") else type.label
@@ -561,6 +599,7 @@ data class Entry(
         if (proforma) o.put("proforma", true)
         if (reverseCharge) o.put("reverseCharge", true)
         if (attachments.isNotEmpty()) o.put("attachments", JSONArray(attachments))
+        paidTo?.let { o.put("paidTo", it) }
     }
 
     companion object {
@@ -610,6 +649,7 @@ data class Entry(
                 attachments = o.optJSONArray("attachments")?.let { a ->
                     (0 until a.length()).mapNotNull { a.optString(it).ifBlank { null } }
                 } ?: emptyList(),
+                paidTo = o.optString("paidTo").ifBlank { null },
             )
         }
     }

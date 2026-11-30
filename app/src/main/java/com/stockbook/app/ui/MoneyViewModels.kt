@@ -100,7 +100,14 @@ class StaffViewModel(private val shop: ShopQueries, private val staff: StaffRepo
      * Saves [s] with [name], [role] and the typed [pin]. A stored PIN is a hash: an empty [pin] keeps the old one;
      * a new one is stored hashed.
      */
-    fun save(s: Staff, name: String, pin: String, role: Role): SaveResult = staff.save(
+    fun save(
+        s: Staff,
+        name: String,
+        pin: String,
+        role: Role,
+        salary: Double = s.salary,
+        dailyWage: Boolean = s.dailyWage,
+    ): SaveResult = staff.save(
         s.copy(
             name = name.trim(),
             pin = if (pin.isEmpty() ||
@@ -111,6 +118,8 @@ class StaffViewModel(private val shop: ShopQueries, private val staff: StaffRepo
                 Pins.hash(pin)
             },
             role = role,
+            salary = salary,
+            dailyWage = dailyWage,
         ),
     )
 
@@ -184,5 +193,47 @@ class LockViewModel(
                 Unlock.WRONG
             }
         }
+    }
+}
+
+// ======================= Attendance & salary =======================
+
+/**
+ * Attendance & salary (Staff & Roles → Attendance & salary): marks for a day, each staff member's month
+ * ([com.stockbook.app.data.Payroll]), and paying them (an expense paid to them).
+ */
+class AttendanceViewModel(
+    private val shop: ShopQueries,
+    private val staff: StaffRepository,
+    private val entries: com.stockbook.app.data.repo.EntryRepository,
+    private val policy: () -> com.stockbook.app.data.rules.AccessPolicy,
+) : ViewModel() {
+    val list: List<Staff> get() = shop.staff
+    val canMark: Boolean get() = policy().canSeeMoney
+
+    fun presence(staffId: String, day: Int): com.stockbook.app.data.Presence? =
+        staff.attendance.firstOrNull { it.staffId == staffId && it.day == day }?.presence
+
+    fun mark(staffId: String, day: Int, p: com.stockbook.app.data.Presence?): SaveResult = staff.mark(staffId, day, p)
+
+    fun month(s: Staff, year: Int, month: Int): com.stockbook.app.data.Payroll.Month =
+        com.stockbook.app.data.Payroll.month(s, staff.attendance, shop.entries, year, month)
+
+    /**
+     * Pays [s] [amount] from [accountId] for [year]/[month]: an expense "Salary", dated today, or the month's last
+     * day when paying for a month already over (so it counts in that month).
+     */
+    fun pay(s: Staff, amount: Double, accountId: String, year: Int, month: Int, monthName: String): SaveResult {
+        val range = com.stockbook.app.data.Payroll.monthRange(year, month)
+        val now = System.currentTimeMillis()
+        val p = policy()
+        return entries.save(
+            com.stockbook.app.data.Entry(
+                type = com.stockbook.app.data.EntryType.EXPENSE, storeId = shop.storeId,
+                date = minOf(now, range.last), paid = com.stockbook.app.data.Paise.of(amount), accountId = accountId,
+                category = "Salary", remark = "Salary $monthName · ${s.name}", paidTo = s.id,
+                createdBy = p.userName, createdById = p.userId,
+            ),
+        )
     }
 }

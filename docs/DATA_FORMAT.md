@@ -20,7 +20,8 @@ instead of the whole shop failing to open.
 
 ## Tables
 
-`stores`, `categories`, `items`, `parties`, `entries`, `accounts`, `staff`, `bankLines`, `priceLists`, `audits`.
+`stores`, `categories`, `items`, `parties`, `entries`, `accounts`, `staff`, `bankLines`, `priceLists`, `audits`,
+`attendance` (one record per staff member per day, id `<staffId>-<yyyyMMdd>`, `p` = P / H / A / L).
 Each record is a JSON object with an `id`. The fields are the `toJson()` / `from()` pairs in `data/Models.kt`;
 a missing field takes the default in `from()`, which is how older files keep loading.
 
@@ -30,6 +31,9 @@ set.
 
 Bills may have `attachments`: names of photos in the `images` folder (without `.jpg`), kept with the bill (a supplier's
 invoice, a receipt). Written only when there are some.
+
+Staff may have `salary` (a month's pay, or a day's with `dailyWage: true`); an expense paid to a staff member has
+`paidTo` (their id). Written only when set.
 
 A bill line may have `free`: pieces given or got free (a scheme), in the primary unit; they move stock but not money.
 Written only when not zero.

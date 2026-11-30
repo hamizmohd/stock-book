@@ -44,6 +44,7 @@ object AutoBackup {
     /** The tables a version-3 backup may hold (as in the data file). */
     private val TABLES = setOf(
         "stores", "categories", "items", "parties", "entries", "accounts", "staff", "bankLines", "priceLists", "audits",
+        "attendance",
     )
 
     fun dir(ctx: Context): File = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "backups")

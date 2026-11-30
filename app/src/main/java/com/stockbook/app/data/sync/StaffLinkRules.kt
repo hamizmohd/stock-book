@@ -19,10 +19,10 @@ import org.json.JSONObject
  */
 internal object StaffLinkRules {
     /** Tables a staff phone never changes, whatever its role. */
-    private val OWNER_ONLY = setOf("stores", "accounts", "staff", "bankLines")
+    private val OWNER_ONLY = setOf("stores", "accounts", "staff", "bankLines", "attendance")
 
     /** Tables a staff phone never receives. */
-    private val NEVER_SENT = setOf("bankLines", "audits")
+    private val NEVER_SENT = setOf("bankLines", "audits", "attendance")
 
     /** Bills that are only about money: hidden from roles that can't see the shop's money. */
     private val MONEY_ONLY = setOf(EntryType.EXPENSE, EntryType.INCOME, EntryType.CONTRA)

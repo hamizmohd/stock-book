@@ -7,7 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 
 /**
- * The shop's records in memory: ten lists and the settings, as Compose snapshot state so screens update when they
+ * The shop's records in memory: eleven lists and the settings, as Compose snapshot state so screens update when they
  * change. Everyone can read them; only the holder of the [Writer] can change them. The code that builds the
  * repositories asks for the writer once ([writer]) and hands it to the repositories, the sync merge and restore.
  */
@@ -22,6 +22,7 @@ class ShopState {
     private val _bankLines = mutableStateListOf<BankLine>()
     private val _priceLists = mutableStateListOf<PriceList>()
     private val _audits = mutableStateListOf<Audit>()
+    private val _attendance = mutableStateListOf<Attendance>()
 
     val stores: List<Store> get() = _stores
     val categories: List<Category> get() = _categories
@@ -33,6 +34,7 @@ class ShopState {
     val bankLines: List<BankLine> get() = _bankLines
     val priceLists: List<PriceList> get() = _priceLists
     val audits: List<Audit> get() = _audits
+    val attendance: List<Attendance> get() = _attendance
 
     var settings: Settings by mutableStateOf(Settings())
         private set
@@ -79,6 +81,7 @@ class ShopState {
         val bankLines: SnapshotStateList<BankLine> get() = _bankLines
         val priceLists: SnapshotStateList<PriceList> get() = _priceLists
         val audits: SnapshotStateList<Audit> get() = _audits
+        val attendance: SnapshotStateList<Attendance> get() = _attendance
 
         var settings: Settings
             get() = this@ShopState.settings

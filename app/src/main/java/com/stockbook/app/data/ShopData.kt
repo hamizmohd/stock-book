@@ -483,6 +483,7 @@ class ShopData(
         .put("bankLines", JSONArray().apply { bankLines.forEach { put(it.toJson()) } })
         .put("priceLists", JSONArray().apply { priceLists.forEach { put(it.toJson()) } })
         .put("audits", JSONArray().apply { audits.forEach { put(it.toJson()) } })
+        .put("attendance", JSONArray().apply { state.attendance.forEach { put(it.toJson()) } })
 
     private fun <T> JSONObject.list(key: String, f: (JSONObject) -> T): List<T> {
         val a = optJSONArray(key) ?: return emptyList()
@@ -501,6 +502,7 @@ class ShopData(
         val bl = o.list("bankLines", BankLine::from)
         val pl = o.list("priceLists", PriceList::from)
         val au = o.list("audits", Audit::from)
+        val at = o.list("attendance", Attendance::from)
         settings = s
         w.stores.replace(st)
         w.categories.replace(c)
@@ -512,6 +514,7 @@ class ShopData(
         w.bankLines.replace(bl)
         w.priceLists.replace(pl)
         w.audits.replace(au)
+        w.attendance.replace(at)
     }
 
     /** The settings and the ten tables from data read off storage or out of a backup. */
@@ -529,6 +532,7 @@ class ShopData(
         w.bankLines.replace(l("bankLines"))
         w.priceLists.replace(l("priceLists"))
         w.audits.replace(l("audits"))
+        w.attendance.replace(l("attendance"))
     }
 
     /** Replace everything with a backup (its whole text). Throws if it is not a valid backup. */

@@ -95,8 +95,9 @@ fun StaffScreen(nav: NavController) {
             }
             item { SectionTitle(t("Roles")) }
             item {
-                Button(onClick = { nav.navigate("staffDevices") }, modifier = Modifier.padding(16.dp)) {
-                    Text(t("Staff phones"))
+                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { nav.navigate("staffDevices") }) { Text(t("Staff phones")) }
+                    OutlinedButton(onClick = { nav.navigate(Routes.ATTENDANCE) }) { Text(t("Attendance & salary")) }
                 }
             }
             items(Role.entries.filter { it != Role.OWNER }) { r ->
@@ -142,6 +143,8 @@ private fun StaffDialog(s: Staff, vm: StaffViewModel, gate: OwnerGate, onDismiss
     // A stored PIN is a hash: start empty when editing; leaving it empty keeps the old PIN.
     var pin by remember { mutableStateOf(if (Pins.isHashed(s.pin)) "" else s.pin) }
     var role by remember { mutableStateOf(s.role) }
+    var salary by remember { mutableStateOf(if (s.salary > 0) s.salary.field() else "") }
+    var daily by remember { mutableStateOf(s.dailyWage) }
     val pinTaken = remember(pin) { vm.pinTaken(pin, s.id) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -165,6 +168,13 @@ private fun StaffDialog(s: Staff, vm: StaffViewModel, gate: OwnerGate, onDismiss
                         if (pinTaken) Text(t("This PIN is already used"))
                     }, modifier = Modifier.fillMaxWidth(),
                 )
+                Field(
+                    salary,
+                    { salary = it },
+                    if (daily) t("Wage per day (optional)") else t("Salary per month (optional)"),
+                    number = true,
+                )
+                CheckRow(daily, { daily = it }, t("Paid per day worked"))
                 Text(t("Role"), fontWeight = FontWeight.SemiBold)
                 Role.entries.filter { it != Role.OWNER }.forEach { r ->
                     Row(
@@ -188,7 +198,7 @@ private fun StaffDialog(s: Staff, vm: StaffViewModel, gate: OwnerGate, onDismiss
                 name.isNotBlank() && (pin.length == 4 || (pin.isEmpty() && Pins.isHashed(s.pin))) && !pinTaken,
                 onClick = {
                     onDismiss()
-                    gate.then { vm.save(s, name, pin, role) }
+                    gate.then { vm.save(s, name, pin, role, num(salary).coerceAtLeast(0.0), daily) }
                 },
             ) { Text(t("Save")) }
         },

@@ -4,6 +4,15 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## Unreleased
 
+### Added (staff attendance and salary, 1 Dec)
+- Staff & Roles → Attendance & salary: mark each staff member present, half day, absent or on paid leave for a day;
+  see their month (days paid, earned, paid, still due or paid in advance), pay them (an expense "Salary" paid to
+  them, from cash or bank; paying for a month already over is dated its last day) and share a payslip PDF.
+- A monthly salary is paid for every day except absences (half a day off counts half), so only absences need
+  marking; a daily wage is paid for the days marked worked. Set either in Edit Staff.
+- Attendance is a new table in the data file (kept, synced between owner phones and backed up like the others);
+  staff phones never receive or change it.
+
 ### Added (repeat bills, 1 Dec)
 - A bill or expense can repeat every week or every month (the Repeat button on the bill): when the app opens, the
   copies due are made, each a new bill dated its day (catching up if the app wasn't opened); monthly bills keep
