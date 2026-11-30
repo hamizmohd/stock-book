@@ -145,7 +145,15 @@ fun EntryEditScreen(
 
     // A copy of a bill: a new bill, dated today with the next number, filled in like that one but not linked to it.
     val copyOf = remember { if (editId.isBlank()) vm.shop.entry(copyId) else null }
-    val type = editing?.type ?: runCatching { EntryType.valueOf(typeName) }.getOrDefault(EntryType.SALE)
+    // "PROFORMA" opens a quotation sent as a proforma invoice (numbered PI-).
+    val proforma = editing?.proforma ?: copyOf?.proforma ?: (typeName == "PROFORMA")
+    val type = editing?.type ?: if (typeName == "PROFORMA") {
+        EntryType.QUOTATION
+    } else {
+        runCatching { EntryType.valueOf(typeName) }.getOrDefault(EntryType.SALE)
+    }
+    val kindLabel = if (proforma) t("Proforma Invoice") else type.label
+    var reverseCharge by remember { mutableStateOf(editing?.reverseCharge ?: copyOf?.reverseCharge ?: false) }
     val storeId = editing?.storeId ?: vm.shop.storeId
     val settings = vm.shop.settings
 
@@ -330,6 +338,8 @@ fun EntryEditScreen(
         pointsUsed = pointsUsed, vehicleNo = vehicleNo.trim().uppercase(), distanceKm = distance.toIntOrNull() ?: 0,
         transporter = transporter.trim(), lrNo = lrNo.trim().uppercase(),
         fields = billFields.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() },
+        proforma = proforma && type == EntryType.QUOTATION,
+        reverseCharge = reverseCharge && type == EntryType.PURCHASE,
     )
     // Round the grand total to the nearest rupee (bills, not stock vouchers).
     val rounds = settings.roundOff && !type.isTransfer && type != EntryType.STOCK_IN && type != EntryType.STOCK_OUT
@@ -418,11 +428,11 @@ fun EntryEditScreen(
             BackBar(
                 t(
                     if (editing != null) "Edit {0}" else "New {0}",
-                    if (type == EntryType.TRANSFER_OUT) t("Stock Transfer") else type.label,
+                    if (type == EntryType.TRANSFER_OUT) t("Stock Transfer") else kindLabel,
                 ),
                 { if (changed && !saving) confirmLeave = true else nav.back() },
                 subtitle =
-                (editing?.numberStr ?: vm.nextNumberStr(type, date)) + "  •  " +
+                (editing?.numberStr ?: vm.nextNumberStr(type, date, proforma)) + "  •  " +
                     (vm.shop.store(storeId)?.name?.let(::t) ?: ""),
             )
         },
@@ -648,6 +658,14 @@ fun EntryEditScreen(
                         Row {
                             Text(t("Taxable amount"), Modifier.weight(1f))
                             Text(money(draft.subtotal.rupees()))
+                        }
+                        if (type == EntryType.PURCHASE && draft.tax + draft.cess > Paise.ZERO) {
+                            CheckRow(
+                                reverseCharge,
+                                { reverseCharge = it },
+                                t("Reverse charge"),
+                                t("The supplier charges no GST: you pay it to the government and claim it back."),
+                            )
                         }
                         taxSplit(draft).forEach { (k, v) ->
                             Row {

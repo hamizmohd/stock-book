@@ -53,7 +53,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
 
     Scaffold(
         topBar = {
-            BackBar(e.type.label + " " + e.numberStr, { nav.back() }) {
+            BackBar(e.kindLabel + " " + e.numberStr, { nav.back() }) {
                 if (ui.canEdit) {
                     IconButton(onClick = {
                         nav.navigate(Routes.entryEdit(id = e.id))

@@ -34,7 +34,8 @@ class EntryEditViewModel(
     fun nextNumber(type: EntryType): Int = entries.nextNumber(type)
 
     /** The number a new bill would get, as shown in the bar (e.g. "GM/25-26/14"). */
-    fun nextNumberStr(type: EntryType, date: Long): String = entries.nextNumberStr(type, date)
+    fun nextNumberStr(type: EntryType, date: Long, proforma: Boolean = false): String =
+        entries.nextNumberStr(type, date, proforma)
 
     /** Saves the bill, or both halves of a new stock transfer. False if refused (the reason is shown on screen). */
     fun save(draft: Entry, transfer: Boolean): Boolean =

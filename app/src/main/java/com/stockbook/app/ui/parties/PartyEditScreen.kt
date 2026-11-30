@@ -55,6 +55,7 @@ fun PartyEditScreen(nav: NavController, id: String) {
     var opening by rememberSaveable { mutableStateOf(abs(base.openingBalance.rupees()).field()) }
     var openingReceive by rememberSaveable { mutableStateOf(base.openingBalance.v >= 0) }
     var address by rememberSaveable { mutableStateOf(base.address) }
+    var shipAddress by rememberSaveable { mutableStateOf(base.shipAddress) }
     var gstin by rememberSaveable { mutableStateOf(base.gstin) }
     var state by rememberSaveable { mutableStateOf(base.state) }
     var pan by rememberSaveable { mutableStateOf(base.pan) }
@@ -74,7 +75,7 @@ fun PartyEditScreen(nav: NavController, id: String) {
     var showDetails by rememberSaveable { mutableStateOf(existing != null) }
     val formNow = listOf<Any?>(
         name, phone, type, opening, openingReceive, address, gstin, state, pan, creditDays, wholesale, creditLimit,
-        priceList, city, pincode, fieldValues,
+        priceList, city, pincode, fieldValues, shipAddress,
     )
     val formAtStart = remember { formNow }
     val leave = discardGuard(changed = formNow != formAtStart) { nav.back() }
@@ -119,6 +120,7 @@ fun PartyEditScreen(nav: NavController, id: String) {
                 wholesale = wholesale,
                 creditLimit = Paise.of(num(creditLimit).coerceAtLeast(0.0)), priceListId = priceList.ifBlank { null },
                 fields = fieldValues.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() },
+                shipAddress = shipAddress.trim(),
             ),
         )
         when (result) {
@@ -191,6 +193,13 @@ fun PartyEditScreen(nav: NavController, id: String) {
             MoreDetailsButton(showDetails) { showDetails = !showDetails }
             if (showDetails) {
                 Field(address, { address = it }, t("Billing address"), singleLine = false, minLines = 2)
+                Field(
+                    shipAddress,
+                    { shipAddress = it },
+                    t("Shipping address (if different)"),
+                    singleLine = false,
+                    minLines = 2,
+                )
                 Field(gstin, { gstin = it }, t("GSTIN (optional)"))
                 PickField(t("State"), state.ifBlank { t("Select state (for IGST)") }) { pickState = true }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

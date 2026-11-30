@@ -339,6 +339,8 @@ data class Party(
     val priceListId: String? = null,
     /** The owner's own fields ([CustomField] id -> value), e.g. drug licence no. */
     val fields: Map<String, String> = emptyMap(),
+    /** Where goods go when not to [address] ("Ship to" on bills and the e-way bill); blank = the billing address. */
+    val shipAddress: String = "",
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("creditLimit", creditLimit.rupees()).put("priceListId", priceListId ?: "")
@@ -351,7 +353,10 @@ data class Party(
             "pan",
             pan,
         ).put("city", city).put("pincode", pincode).put("creditDays", creditDays).put("wholesale", wholesale)
-        .apply { putFields(this, fields) }
+        .apply {
+            putFields(this, fields)
+            if (shipAddress.isNotEmpty()) put("shipAddress", shipAddress)
+        }
 
     companion object {
         fun from(o: JSONObject) = Party(
@@ -372,6 +377,7 @@ data class Party(
             creditLimit = Paise.of(o.optDouble("creditLimit", 0.0)),
             priceListId = o.optString("priceListId").ifBlank { null },
             fields = fieldsFrom(o),
+            shipAddress = o.optString("shipAddress"),
         )
     }
 }
@@ -483,7 +489,17 @@ data class Entry(
     val series: String = "",
     /** The owner's own fields ([CustomField] id -> value), e.g. PO number. */
     val fields: Map<String, String> = emptyMap(),
+    /** A quotation sent as a proforma invoice (numbered PI-, titled "Proforma Invoice"). */
+    val proforma: Boolean = false,
+    /**
+     * A purchase under reverse charge: the supplier doesn't charge GST, the shop pays it to the government (and
+     * claims it back as input credit). The tax is shown and reported, but not part of what the supplier is owed.
+     */
+    val reverseCharge: Boolean = false,
 ) {
+    /** What kind of bill this is, as shown: a proforma invoice is a quotation of its own name. */
+    val kindLabel: String get() = if (proforma) Messages.current.translate("Proforma Invoice") else type.label
+
     /** Bills sharing this count together: the series, or the kind of bill's own prefix. */
     val seriesKey: String get() = series.ifEmpty { type.prefix }
 
@@ -497,7 +513,14 @@ data class Entry(
     val cess: Paise = lines.sumOfPaise { it.cessAmt }
 
     /** Total before round-off. Everything here is whole paise, so the sums are exact. */
-    val rawTotal: Paise get() = if (type.noItems) Paise.ZERO else subtotal + tax + cess - discount + charges
+    val rawTotal: Paise get() = when {
+        type.noItems -> Paise.ZERO
+
+        // Reverse charge: the GST is the shop's to pay to the government, not part of the supplier's bill.
+        reverseCharge -> subtotal - discount + charges
+
+        else -> subtotal + tax + cess - discount + charges
+    }
     val billTotal: Paise get() = if (type.noItems) Paise.ZERO else rawTotal + roundOff
 
     /** Amount shown in lists. */
@@ -533,6 +556,8 @@ data class Entry(
         if (distanceKm != 0) o.put("distanceKm", distanceKm)
         if (createdById.isNotEmpty()) o.put("createdById", createdById)
         putFields(o, fields)
+        if (proforma) o.put("proforma", true)
+        if (reverseCharge) o.put("reverseCharge", true)
     }
 
     companion object {
@@ -577,6 +602,8 @@ data class Entry(
                 lrNo = o.optString("lrNo"),
                 series = o.optString("series"),
                 fields = fieldsFrom(o),
+                proforma = o.optBoolean("proforma", false),
+                reverseCharge = o.optBoolean("reverseCharge", false),
             )
         }
     }

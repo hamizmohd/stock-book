@@ -204,40 +204,18 @@ fun HomeScreen(nav: NavController) {
         }
     }
     sheet?.let { mode ->
-        EntryTypeSheet(mode, onDismiss = { sheet = null }) { t ->
+        EntryTypeSheet(mode, onDismiss = { sheet = null }) { kind ->
             sheet = null
-            nav.navigate(Routes.entryEdit(type = t.name))
+            nav.navigate(Routes.entryEdit(type = kind))
         }
     }
 }
 
+/** What to add: [onPick] gets the kind of bill to open, an [EntryType] name or "PROFORMA" (a proforma invoice). */
 @Composable
-fun EntryTypeSheet(mode: String, onDismiss: () -> Unit, onPick: (EntryType) -> Unit) {
+fun EntryTypeSheet(mode: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
     val vm = homeViewModel()
-    val groups = listOf(
-        "Stock In" to listOf(EntryType.PURCHASE, EntryType.SALES_RETURN, EntryType.STOCK_IN),
-        "Stock Out" to
-            listOf(
-                EntryType.SALE,
-                EntryType.DELIVERY_CHALLAN,
-                EntryType.PURCHASE_RETURN,
-                EntryType.STOCK_OUT,
-                EntryType.TRANSFER_OUT,
-            ),
-        "Orders & Payments" to
-            listOf(
-                EntryType.SALES_ORDER,
-                EntryType.PURCHASE_ORDER,
-                EntryType.QUOTATION,
-                EntryType.PAYMENT_IN,
-                EntryType.PAYMENT_OUT,
-            ),
-        "Money" to listOf(EntryType.EXPENSE, EntryType.INCOME, EntryType.CONTRA),
-    ).filter { (g, _) ->
-        mode == "all" || (mode == "in" && g == "Stock In") || (mode == "out" && g == "Stock Out") ||
-            (mode == "money" && g == "Money")
-    }
-        .map { (g, ts) -> g to ts.filter { vm.access.canCreate(it) } }.filter { it.second.isNotEmpty() }
+    val groups = sheetGroups(mode) { vm.access.canCreate(it) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = Color.White,
@@ -258,41 +236,7 @@ fun EntryTypeSheet(mode: String, onDismiss: () -> Unit, onPick: (EntryType) -> U
             // The four a shop uses all day, big and first, so they never need scrolling to.
             val quick = listOf(EntryType.SALE, EntryType.PURCHASE, EntryType.PAYMENT_IN, EntryType.EXPENSE)
                 .filter { mode == "all" && vm.access.canCreate(it) }
-            if (quick.isNotEmpty()) {
-                Text(
-                    t("Most used"),
-                    color = TextMuted,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 4.dp),
-                )
-                quick.chunked(2).forEach { pair ->
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        pair.forEach { t ->
-                            Row(
-                                Modifier.weight(1f).heightIn(min = 64.dp).clip(RoundedCornerShape(16.dp))
-                                    .background(CardGray).clickable { onPick(t) }.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                IconChip(typeIcon(t), typeColor(t), size = 36)
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    t.label,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 16.sp,
-                                    color = Ink,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
+            if (quick.isNotEmpty()) MostUsed(quick) { onPick(it.name) }
             groups.forEach { (g, types) ->
                 Text(
                     t(g),
@@ -303,26 +247,98 @@ fun EntryTypeSheet(mode: String, onDismiss: () -> Unit, onPick: (EntryType) -> U
                 )
                 types.forEach { t ->
                     if (t == EntryType.TRANSFER_OUT && !vm.multiStore) return@forEach
-                    Row(
-                        Modifier.fillMaxWidth().clickable { onPick(t) }.padding(horizontal = 20.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconChip(typeIcon(t), typeColor(t), size = 46)
-                        Spacer(Modifier.width(16.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                if (t == EntryType.TRANSFER_OUT) t("Transfer to Store") else t.label,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 16.sp,
-                                color = Ink,
-                            )
-                            Text(t(TYPE_HINTS[t] ?: ""), fontSize = 13.sp, color = TextMuted)
+                    val label = if (t == EntryType.TRANSFER_OUT) t("Transfer to Store") else t.label
+                    KindRow(t, label, t(TYPE_HINTS[t] ?: "")) { onPick(t.name) }
+                    // A proforma invoice is a quotation of its own name and numbers (PI-1, PI-2…).
+                    if (t == EntryType.QUOTATION) {
+                        KindRow(t, t("Proforma Invoice"), t("Advance bill before the sale, e.g. for payment")) {
+                            onPick("PROFORMA")
                         }
-                        Icon(Icons.Default.ChevronRight, null, tint = IconMuted)
                     }
                 }
             }
         }
+    }
+}
+
+/** The sheet's groups of bill kinds for [mode] ("all", "in", "out" or "money"), only those this user may make. */
+private fun sheetGroups(mode: String, canCreate: (EntryType) -> Boolean): List<Pair<String, List<EntryType>>> = listOf(
+    "Stock In" to listOf(EntryType.PURCHASE, EntryType.SALES_RETURN, EntryType.STOCK_IN),
+    "Stock Out" to
+        listOf(
+            EntryType.SALE,
+            EntryType.DELIVERY_CHALLAN,
+            EntryType.PURCHASE_RETURN,
+            EntryType.STOCK_OUT,
+            EntryType.TRANSFER_OUT,
+        ),
+    "Orders & Payments" to
+        listOf(
+            EntryType.SALES_ORDER,
+            EntryType.PURCHASE_ORDER,
+            EntryType.QUOTATION,
+            EntryType.PAYMENT_IN,
+            EntryType.PAYMENT_OUT,
+        ),
+    "Money" to listOf(EntryType.EXPENSE, EntryType.INCOME, EntryType.CONTRA),
+).filter { (g, _) ->
+    mode == "all" || (mode == "in" && g == "Stock In") || (mode == "out" && g == "Stock Out") ||
+        (mode == "money" && g == "Money")
+}
+    .map { (g, ts) -> g to ts.filter(canCreate) }.filter { it.second.isNotEmpty() }
+
+/** The four kinds a shop uses all day, two by two in big tiles. */
+@Composable
+private fun MostUsed(quick: List<EntryType>, onPick: (EntryType) -> Unit) {
+    Text(
+        t("Most used"),
+        color = TextMuted,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 4.dp),
+    )
+    quick.chunked(2).forEach { pair ->
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            pair.forEach { t ->
+                Row(
+                    Modifier.weight(1f).heightIn(min = 64.dp).clip(RoundedCornerShape(16.dp))
+                        .background(CardGray).clickable { onPick(t) }.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconChip(typeIcon(t), typeColor(t), size = 36)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        t.label,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 16.sp,
+                        color = Ink,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+/** One kind of bill in the "What would you like to add?" sheet. */
+@Composable
+private fun KindRow(icon: EntryType, label: String, hint: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconChip(typeIcon(icon), typeColor(icon), size = 46)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = Ink)
+            Text(hint, fontSize = 13.sp, color = TextMuted)
+        }
+        Icon(Icons.Default.ChevronRight, null, tint = IconMuted)
     }
 }
 
@@ -356,7 +372,7 @@ fun EntryRow(e: Entry, showStore: Boolean = false, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(2.dp))
-            TagBadge(e.type.label, typeColor(e.type))
+            TagBadge(e.kindLabel, typeColor(e.type))
             Text(
                 e.numberStr + " · " + e.date.dateStr() +
                     (if (!e.type.noItems) " · " + tn(e.lines.size, "{0} item", "{0} items") else "") +

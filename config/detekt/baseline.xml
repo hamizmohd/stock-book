@@ -27,7 +27,6 @@
     <ID>CyclomaticComplexMethod:Extras.kt$fun importItemsCsv(shop: ShopQueries, items: ItemRepository, text: String): ImportResult</ID>
     <ID>CyclomaticComplexMethod:Extras.kt$fun notifyLowStock(shop: ShopQueries, ctx: Context, before: Map&lt;String, Double&gt;)</ID>
     <ID>CyclomaticComplexMethod:HomeScreen.kt$@Composable fun EntryRow(e: Entry, showStore: Boolean = false, onClick: () -&gt; Unit)</ID>
-    <ID>CyclomaticComplexMethod:HomeScreen.kt$@Composable fun EntryTypeSheet(mode: String, onDismiss: () -&gt; Unit, onPick: (EntryType) -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:HomeScreen.kt$@Composable fun HomeScreen(nav: NavController)</ID>
     <ID>CyclomaticComplexMethod:ItemDetail.kt$@Composable fun ItemDetailScreen(nav: NavController, id: String)</ID>
     <ID>CyclomaticComplexMethod:ItemEditScreen.kt$@Composable fun ItemEditScreen(nav: NavController, id: String)</ID>
@@ -67,7 +66,6 @@
     <ID>LongMethod:EntryView.kt$@Composable fun EntryViewScreen(nav: NavController, id: String)</ID>
     <ID>LongMethod:Exports.kt$EInvoice$fun invoice(shop: ShopQueries, e: Entry): JSONObject</ID>
     <ID>LongMethod:Exports.kt$TallyExport$fun vouchers(shop: ShopQueries, list: List&lt;Entry&gt;): List&lt;Voucher&gt;</ID>
-    <ID>LongMethod:HomeScreen.kt$@Composable fun EntryTypeSheet(mode: String, onDismiss: () -&gt; Unit, onPick: (EntryType) -&gt; Unit)</ID>
     <ID>LongMethod:HomeScreen.kt$@Composable fun HomeScreen(nav: NavController)</ID>
     <ID>LongMethod:ItemDetail.kt$@Composable fun ItemDetailScreen(nav: NavController, id: String)</ID>
     <ID>LongMethod:ItemEditScreen.kt$@Composable fun ItemEditScreen(nav: NavController, id: String)</ID>

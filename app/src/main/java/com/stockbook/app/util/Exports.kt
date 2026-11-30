@@ -56,7 +56,17 @@ object TallyExport {
     const val SALES = "Sales"
     const val PURCHASE = "Purchase"
     const val ROUND = "Round Off"
+
+    /** GST the shop owes on reverse-charge purchases (a Duties & Taxes ledger, like the other Output ones). */
+    const val RCM_PAYABLE = "Output GST Payable on Reverse Charge"
     const val CASH_SALE = "Cash Sales Customer"
+
+    /**
+     * Reverse charge: the input tax is still claimed (taxLines), but the supplier isn't owed it; the shop owes it to
+     * the government instead.
+     */
+    private fun rcmLine(e: Entry): List<Line> =
+        if (e.reverseCharge) listOf(Line(RCM_PAYABLE, -(e.tax + e.cess).rupees())) else emptyList()
 
     private fun accountLedger(shop: ShopQueries, id: String): String =
         shop.account(id)?.let { if (it.type == AccountType.CASH) "Cash" else it.name } ?: "Cash"
@@ -122,7 +132,8 @@ object TallyExport {
                         cr,
                         note,
                         balanced(
-                            listOf(Line(PURCHASE, goods)) + taxLines(e, true, 1.0) + Line(cr, (-e.billTotal).rupees()),
+                            listOf(Line(PURCHASE, goods)) + taxLines(e, true, 1.0) + Line(cr, (-e.billTotal).rupees()) +
+                                rcmLine(e),
                         ),
                     )
                 if (party != null && e.paid > Paise.ZERO) {
@@ -414,7 +425,9 @@ object EInvoice {
             items.put(
                 JSONObject()
                     .put("SlNo", "${i + 1}").put("PrdDesc", l.name).put("IsServc", "N").put("HsnCd", item?.hsn ?: "")
-                    .put("Qty", r2(l.qty)).put("FreeQty", r2(l.free))
+                    .put("Qty", r2(l.qty))
+                    // Free scheme pieces: only when there are some (the field is optional).
+                    .apply { if (l.free > 0) put("FreeQty", r2(l.free)) }
                     .put("Unit", UQC[l.unit.uppercase()] ?: "OTH").put("UnitPrice", r2(l.price))
                     .put("TotAmt", tot).put("Discount", disc).put("AssAmt", ass).put("GstRt", l.gst)
                     .put("IgstAmt", igst).put(
@@ -563,7 +576,7 @@ object EWayBill {
                 p.gstin.ifBlank {
                     "URP"
                 },
-            ).put("toTrdName", p.name).put("toAddr1", p.address.take(120)).put("toAddr2", "")
+            ).put("toTrdName", p.name).put("toAddr1", p.shipAddress.ifBlank { p.address }.take(120)).put("toAddr2", "")
             .put("toPlace", p.city.ifBlank { p.state }).put("toPincode", p.pincode.toIntOrNull() ?: 0)
             .put("toStateCode", to).put("actToStateCode", to)
             .put("totalValue", r2(e.subtotal.rupees())).put("cgstValue", cgst).put("sgstValue", sgst)

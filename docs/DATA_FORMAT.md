@@ -24,6 +24,10 @@ instead of the whole shop failing to open.
 Each record is a JSON object with an `id`. The fields are the `toJson()` / `from()` pairs in `data/Models.kt`;
 a missing field takes the default in `from()`, which is how older files keep loading.
 
+Parties may have `shipAddress`; bills may have `proforma: true` (a quotation sent as a proforma invoice, numbered
+`PI-`) and `reverseCharge: true` (a purchase whose GST the shop pays; not part of the bill total). Written only when
+set.
+
 A bill line may have `free`: pieces given or got free (a scheme), in the primary unit; they move stock but not money.
 Written only when not zero.
 

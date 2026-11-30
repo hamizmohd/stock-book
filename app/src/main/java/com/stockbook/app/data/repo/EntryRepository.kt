@@ -14,6 +14,9 @@ import com.stockbook.app.data.upsert
 import com.stockbook.app.util.q
 import com.stockbook.app.util.t
 
+/** The series proforma invoices are numbered in (quotations sent as proforma invoices). */
+const val PROFORMA_PREFIX = "PI-"
+
 /**
  * Bills and other entries: numbering, saving, stock transfers between stores, production, and deleting.
  *
@@ -44,9 +47,15 @@ class EntryRepository(
     val all: List<Entry> get() = state.entries
 
     /** The series a new bill of [type] dated [date] is numbered in, from today's settings ([BillNumbers]). */
-    fun seriesFor(type: EntryType, date: Long = System.currentTimeMillis()): String {
-        val base = BillNumbers.series(type, date, state.settings.salePrefix, state.settings.yearlyNumbers)
-            .ifEmpty { type.prefix }
+    fun seriesFor(type: EntryType, date: Long = System.currentTimeMillis(), proforma: Boolean = false): String {
+        // A proforma invoice is a quotation numbered on its own: PI-1, PI-2…
+        val base = if (proforma) {
+            PROFORMA_PREFIX
+        } else {
+            BillNumbers.series(type, date, state.settings.salePrefix, state.settings.yearlyNumbers).ifEmpty {
+                type.prefix
+            }
+        }
         val settings = state.settings
         // A linked staff phone numbers its bills with the short code the owner phone gave it ("S-RED/1"); a phone
         // paired by full shop sync uses its device id. Either way two phones never pick the same number.
@@ -63,16 +72,16 @@ class EntryRepository(
     fun nextIn(key: String): Int = (state.entries.filter { it.seriesKey == key }.maxOfOrNull { it.number } ?: 0) + 1
 
     /** The next free number for a new bill of this kind (types that share a prefix share the numbers). */
-    fun nextNumber(type: EntryType, date: Long = System.currentTimeMillis()): Int =
-        nextIn(seriesFor(type, date).ifEmpty { type.prefix })
+    fun nextNumber(type: EntryType, date: Long = System.currentTimeMillis(), proforma: Boolean = false): Int =
+        nextIn(seriesFor(type, date, proforma).ifEmpty { type.prefix })
 
     /** The number a new bill of this kind would get, as shown, e.g. "GM/25-26/14". */
-    fun nextNumberStr(type: EntryType, date: Long = System.currentTimeMillis()): String =
-        seriesFor(type, date).ifEmpty { type.prefix } + nextNumber(type, date)
+    fun nextNumberStr(type: EntryType, date: Long = System.currentTimeMillis(), proforma: Boolean = false): String =
+        seriesFor(type, date, proforma).ifEmpty { type.prefix } + nextNumber(type, date, proforma)
 
     /** [e] (a new bill) in its series with the next free number. */
     fun numbered(e: Entry): Entry {
-        val series = seriesFor(e.type, e.date)
+        val series = seriesFor(e.type, e.date, e.proforma)
         return e.copy(series = series, number = nextIn(series.ifEmpty { e.type.prefix }))
     }
 

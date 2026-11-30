@@ -584,24 +584,28 @@ fun shareFile(ctx: Context, mime: String, title: String = "Share", make: () -> F
     makeInBackground(ctx, make) { f -> shareFile(ctx, f, mime, title) }
 }
 
-fun billTitle(shop: ShopQueries, e: Entry): String = when (e.type) {
-    EntryType.SALE -> if (e.tax > Paise.ZERO && !shop.settings.composition) "TAX INVOICE" else "BILL OF SUPPLY"
-    EntryType.PURCHASE -> "PURCHASE BILL"
-    EntryType.SALES_RETURN -> "CREDIT NOTE (SALES RETURN)"
-    EntryType.PURCHASE_RETURN -> "DEBIT NOTE (PURCHASE RETURN)"
-    EntryType.STOCK_IN -> "STOCK RECEIPT VOUCHER"
-    EntryType.STOCK_OUT -> "STOCK ISSUE VOUCHER"
-    EntryType.TRANSFER_IN -> "STOCK TRANSFER - IN"
-    EntryType.TRANSFER_OUT -> "STOCK TRANSFER - OUT"
-    EntryType.SALES_ORDER -> "SALES ORDER"
-    EntryType.PURCHASE_ORDER -> "PURCHASE ORDER"
-    EntryType.QUOTATION -> "QUOTATION / ESTIMATE"
-    EntryType.DELIVERY_CHALLAN, EntryType.CHALLAN_BILLED -> "DELIVERY CHALLAN"
-    EntryType.PAYMENT_IN -> "PAYMENT RECEIPT"
-    EntryType.PAYMENT_OUT -> "PAYMENT VOUCHER"
-    EntryType.EXPENSE -> "EXPENSE VOUCHER"
-    EntryType.INCOME -> "INCOME RECEIPT"
-    EntryType.CONTRA -> "CONTRA VOUCHER (CASH / BANK TRANSFER)"
+fun billTitle(shop: ShopQueries, e: Entry): String = if (e.proforma) {
+    "PROFORMA INVOICE"
+} else {
+    when (e.type) {
+        EntryType.SALE -> if (e.tax > Paise.ZERO && !shop.settings.composition) "TAX INVOICE" else "BILL OF SUPPLY"
+        EntryType.PURCHASE -> "PURCHASE BILL"
+        EntryType.SALES_RETURN -> "CREDIT NOTE (SALES RETURN)"
+        EntryType.PURCHASE_RETURN -> "DEBIT NOTE (PURCHASE RETURN)"
+        EntryType.STOCK_IN -> "STOCK RECEIPT VOUCHER"
+        EntryType.STOCK_OUT -> "STOCK ISSUE VOUCHER"
+        EntryType.TRANSFER_IN -> "STOCK TRANSFER - IN"
+        EntryType.TRANSFER_OUT -> "STOCK TRANSFER - OUT"
+        EntryType.SALES_ORDER -> "SALES ORDER"
+        EntryType.PURCHASE_ORDER -> "PURCHASE ORDER"
+        EntryType.QUOTATION -> "QUOTATION / ESTIMATE"
+        EntryType.DELIVERY_CHALLAN, EntryType.CHALLAN_BILLED -> "DELIVERY CHALLAN"
+        EntryType.PAYMENT_IN -> "PAYMENT RECEIPT"
+        EntryType.PAYMENT_OUT -> "PAYMENT VOUCHER"
+        EntryType.EXPENSE -> "EXPENSE VOUCHER"
+        EntryType.INCOME -> "INCOME RECEIPT"
+        EntryType.CONTRA -> "CONTRA VOUCHER (CASH / BANK TRANSFER)"
+    }
 }
 
 /** Tax split lines for a bill: IGST for inter-state, else CGST + SGST. */
@@ -655,6 +659,9 @@ private fun drawBill(p: PdfWriter, shop: ShopQueries, e: Entry, copyLabel: Strin
     p.businessHeader(shop)
     copyLabel?.let { p.text(it, 8f, bold = true, align = Paint.Align.RIGHT, color = Color.DKGRAY) }
     p.title(billTitle(shop, e))
+    if (e.reverseCharge) {
+        p.text("Tax payable on reverse charge: Yes (GST not included in the amount due)", 9f, bold = true)
+    }
     if (e.type == EntryType.SALE && shop.settings.composition) {
         p.text(
             "Composition taxable person, not eligible to collect tax on supplies",
@@ -687,6 +694,11 @@ private fun drawBill(p: PdfWriter, shop: ShopQueries, e: Entry, copyLabel: Strin
             .filter { it.isNotBlank() }.forEach { p.text(it, 9f) }
         // The owner's own party fields ticked "On bills" (Settings → Custom fields).
         fieldLines(shop.settings.fieldsOf(FieldKind.PARTY), party.fields, onBill = true).forEach { p.text(it, 9f) }
+        if (party.shipAddress.isNotBlank() && e.type.priceKind == PriceKind.SALE) {
+            p.space(4f)
+            p.text("Ship To", 9f, color = Color.DKGRAY)
+            p.text(party.shipAddress, 9f)
+        }
     }
     // The owner's own bill fields ticked "On bills", e.g. PO number.
     fieldLines(shop.settings.fieldsOf(FieldKind.BILL), e.fields, onBill = true).forEach { p.text(it, 9f) }

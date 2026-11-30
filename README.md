@@ -145,7 +145,7 @@ other apps plus the features still to build: [docs/COMPETITORS.md](docs/COMPETIT
 
 ## Tests
 
-`gradlew testDebugUnitTest` runs 422 tests in `app/src/test` and `gradlew :core:test` 29 tests of the business rules in
+`gradlew testDebugUnitTest` runs 429 tests in `app/src/test` and `gradlew :core:test` 29 tests of the business rules in
 `core/src/test` (plain JUnit, a few seconds); no phone needed:
 
 - `AppLogicTest` – stock, transfers, challans, GST/IGST, party balances, overdue, cash & bank, profit, batches, every report, CSV import, backup, staff permissions, bank matching, Tally XML balances, e-invoice JSON, Hindi coverage

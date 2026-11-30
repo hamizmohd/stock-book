@@ -112,7 +112,7 @@ class EntriesViewModel(private val shop: ShopQueries) : ViewModel() {
                 listOf(
                     e.date.dateStr(),
                     e.numberStr,
-                    e.type.label,
+                    e.kindLabel,
                     shop.party(e.partyId)?.name ?: e.otherStoreId?.let { shop.store(it)?.name?.let(::t) } ?: "-",
                     if (e.type.noItems) "-" else e.totalQty.q(),
                     inr(e.amount.rupees()),

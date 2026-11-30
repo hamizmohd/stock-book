@@ -653,15 +653,29 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
             val inIgst =
                 inRange.filter { it.igst && it.type == EntryType.PURCHASE }.sumOf { it.tax.rupees() } -
                     inRange.filter { it.igst && it.type == EntryType.PURCHASE_RETURN }.sumOf { it.tax.rupees() }
+            // Reverse-charge purchases: the shop pays their GST itself (3.1(d)) and claims it back as input credit.
+            val rcm = inRange.filter { it.type == EntryType.PURCHASE && it.reverseCharge }
+            val rcmTax = rcm.sumOf { it.tax.rupees() }
             fun row(n: String, taxable: Double, tax: Double, ig: Double) =
                 com.stockbook.app.data.gstHalves(tax - ig).let { (c, s) ->
                     listOf(n, f2(taxable), f2(ig), f2(c), f2(s), f2(tax))
                 }
-            val rows = listOf(
+            val rows = listOfNotNull(
                 row("3.1 Outward supplies (sales)", outTaxable, outTax, outIgst),
+                // Only shops that buy under reverse charge get the row.
+                if (rcm.isEmpty()) {
+                    null
+                } else {
+                    row(
+                        "3.1(d) Inward supplies on reverse charge",
+                        rcm.sumOf { it.subtotal.rupees() },
+                        rcmTax,
+                        rcm.filter { it.igst }.sumOf { it.tax.rupees() },
+                    )
+                },
                 row("4. Input tax credit (purchases)", inTaxable, inTax, inIgst),
             )
-            val net = outTax - inTax
+            val net = outTax + rcmTax - inTax
             Report(
                 "GSTR-3B Summary",
                 "$sub  •  For checking only. File returns on the GST portal.",

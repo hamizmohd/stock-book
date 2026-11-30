@@ -265,9 +265,9 @@ fun ItemDetailScreen(nav: NavController, id: String) {
         }
     }
     sheet?.let { mode ->
-        EntryTypeSheet(mode, onDismiss = { sheet = null }) { t ->
+        EntryTypeSheet(mode, onDismiss = { sheet = null }) { kind ->
             sheet = null
-            nav.navigate(Routes.entryEdit(type = t.name, item = i.id))
+            nav.navigate(Routes.entryEdit(type = kind, item = i.id))
         }
     }
 }

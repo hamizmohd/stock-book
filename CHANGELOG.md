@@ -4,6 +4,20 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## Unreleased
 
+### Added (GST extras, 1 Dec)
+- Parties have a shipping address (if different): printed as "Ship To" on sale-side bills and used as the delivery
+  address in the e-Way Bill file.
+- Proforma invoices: "+ → Proforma Invoice" makes a quotation titled PROFORMA INVOICE, numbered on its own (PI-1,
+  PI-2…), convertible to a sale like a quotation.
+- Reverse charge on purchases with GST: the supplier is owed the goods only; the GST shows on the bill, is payable
+  by you in the GSTR-3B summary (row 3.1(d), shown only when used) and claimed as input credit; the Tally export
+  books it to "Output GST Payable on Reverse Charge".
+- TCS / TDS left out: TCS on sale of goods ended in April 2025 and TDS on purchases applies only to buyers with over
+  ₹10 crore turnover.
+
+### Fixed
+- The e-Invoice file wrote "FreeQty": 0 on every line; it is now written only for lines with free pieces.
+
 ### Added (free quantity, 30 Nov)
 - Bill lines on bills with a party have a "Free qty" box for scheme pieces ("10 + 1 free"). Free pieces move stock
   (and batches and serial numbers) but carry no amount or GST; average cost spreads a purchase over the free pieces
