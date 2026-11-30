@@ -74,7 +74,8 @@ android {
                 // Timing tests that use every core run alone afterwards (see testDebugTimingTests below).
                 if (it.name == "testDebugUnitTest") {
                     it.filter.excludeTestsMatching(timingTestClasses)
-                    it.finalizedBy("testDebugTimingTests")
+                    it.filter.excludeTestsMatching(bigShopTestClasses)
+                    it.finalizedBy("testDebugTimingTests", "testDebugBigShopTests")
                 }
             }
         }
@@ -239,6 +240,23 @@ tasks.register<Test>("testDebugTimingTests") {
         "compileReleaseKotlin", "optimizeReleaseResources",
     )
     mustRunAfter(project.provider { heavy.filter { it in project.tasks.names } })
+}
+
+// BigShopTest: four years of a busy shop must open, save, back up, encrypt and restore inside a phone-sized heap. It
+// runs on its own with that heap (not the 2 GB the other tests get), so needing the whole shop in memory twice again
+// fails it. -Pstockbook.bigShopHeap=... changes the limit (e.g. to measure with more).
+val bigShopTestClasses = "com.stockbook.app.BigShopTest"
+
+tasks.register<Test>("testDebugBigShopTests") {
+    group = "verification"
+    description = "Four years of a busy shop inside a phone-sized heap, after testDebugUnitTest."
+    val unit = tasks.named<Test>("testDebugUnitTest")
+    testClassesDirs = files(unit.map { it.testClassesDirs })
+    classpath = files(unit.map { it.classpath })
+    filter.includeTestsMatching(bigShopTestClasses)
+    maxHeapSize = providers.gradleProperty("stockbook.bigShopHeap").getOrElse("384m")
+    maxParallelForks = 1
+    mustRunAfter(unit, "testDebugTimingTests")
 }
 
 /** How many 2 GB test JVMs fit in this machine's memory, leaving about 3 GB for Gradle and the system. */
