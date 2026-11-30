@@ -83,6 +83,7 @@ fun PartiesTab(nav: NavController) {
                     vm.onEvent(PartiesEvent.Filter(i))
                 }, label = { Text(s) })
             }
+            if (ui.groups.isNotEmpty()) GroupChip(ui.group, ui.groups) { vm.onEvent(PartiesEvent.Group(it)) }
         }
         if (ui.rows.isEmpty()) {
             EmptyState(
@@ -95,6 +96,33 @@ fun PartiesTab(nav: NavController) {
             items(ui.rows, key = {
                 it.first.id
             }) { (p, b) -> PartyRow(p, b) { nav.navigate(Routes.partyDetail(p.id)) } }
+        }
+    }
+}
+
+/** Shows one party group at a time (backlog 12); the totals above follow the group. */
+@Composable
+private fun GroupChip(group: String, groups: List<String>, onPick: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(
+            selected = group.isNotEmpty(),
+            onClick = { open = true },
+            label = { Text(group.ifEmpty { t("Group") }) },
+            leadingIcon = { Icon(Icons.Default.Groups, null, Modifier.size(18.dp)) },
+            trailingIcon = { Icon(Icons.Default.ArrowDropDown, null, Modifier.size(18.dp)) },
+        )
+        DropdownMenu(open, { open = false }) {
+            DropdownMenuItem(text = { Text(t("All groups")) }, onClick = {
+                open = false
+                onPick("")
+            })
+            groups.forEach { g ->
+                DropdownMenuItem(text = { Text(g) }, onClick = {
+                    open = false
+                    onPick(g)
+                })
+            }
         }
     }
 }
@@ -112,7 +140,7 @@ fun PartyRow(p: Party, balance: Double, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(p.name, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                listOf(p.type.label, p.phone).filter {
+                listOf(p.type.label, p.group, p.phone).filter {
                     it.isNotBlank()
                 }.joinToString(" • "),
                 fontSize = 12.sp,

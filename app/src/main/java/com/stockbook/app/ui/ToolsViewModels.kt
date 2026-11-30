@@ -16,6 +16,7 @@ import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.repo.AuditRepository
 import com.stockbook.app.data.repo.ItemRepository
 import com.stockbook.app.data.repo.PartyRepository
+import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.data.rules.AccessPolicy
 import com.stockbook.app.util.Labels
 
@@ -23,12 +24,28 @@ import com.stockbook.app.util.Labels
 
 data class LabelRow(val item: Item, val copies: Int)
 
-data class LabelsUiState(val query: String, val showPrice: Boolean, val rows: List<LabelRow>, val total: Int)
+data class LabelsUiState(
+    val query: String,
+    val showPrice: Boolean,
+    val rows: List<LabelRow>,
+    val total: Int,
+    /** The paper, and what the labels show besides name and barcode. */
+    val options: Labels.Options = Labels.Options(),
+    /** How many pages (sheets, or labels on a roll) the chosen labels take. */
+    val pages: Int = 1,
+)
 
 sealed interface LabelsEvent {
     data class Search(val text: String) : LabelsEvent
 
     data class ShowPrice(val on: Boolean) : LabelsEvent
+
+    data class ShowMrp(val on: Boolean) : LabelsEvent
+
+    data class ShowShop(val on: Boolean) : LabelsEvent
+
+    /** The label paper (remembered for next time). */
+    data class Paper(val layout: Labels.Layout) : LabelsEvent
 
     data class SetCopies(val itemId: String, val copies: Int) : LabelsEvent
 
@@ -41,23 +58,60 @@ sealed interface LabelsEvent {
 }
 
 /** Choosing items and how many barcode labels of each. */
-class LabelsViewModel(private val shop: ShopQueries, private val items: ItemRepository) : ViewModel() {
+class LabelsViewModel(
+    private val shop: ShopQueries,
+    private val items: ItemRepository,
+    private val settings: SettingsRepository? = null,
+) : ViewModel() {
     private val copies = mutableStateMapOf<String, Int>()
     private var query by mutableStateOf("")
     private var showPrice by mutableStateOf(true)
+    private var showMrp by mutableStateOf(true)
+    private var showShop by mutableStateOf(false)
+    private var layout by mutableStateOf(
+        Labels.Layout.entries.firstOrNull { it.name == shop.settings.labelLayout } ?: Labels.Layout.A4_24,
+    )
+
+    private val options: Labels.Options
+        get() = Labels.Options(layout, showPrice, showMrp, if (showShop) shop.settings.businessName else "")
 
     private fun shown() = shop.storeItems().filter {
         query.isBlank() || it.name.contains(query, true) || it.barcode.contains(query)
     }.sortedBy { it.name.lowercase() }
 
     val state: LabelsUiState
-        get() = LabelsUiState(query, showPrice, shown().map { LabelRow(it, copies[it.id] ?: 0) }, copies.values.sum())
+        get() {
+            val total = copies.values.sum()
+            return LabelsUiState(
+                query,
+                showPrice,
+                shown().map { LabelRow(it, copies[it.id] ?: 0) },
+                total,
+                options,
+                Labels.pages(total, layout),
+            )
+        }
+
+    /** A Bluetooth receipt printer is chosen (Settings → Thermal Printer), so labels can print on it. */
+    val printerSet: Boolean get() = shop.settings.printerAddress.isNotBlank()
+
+    /** The choices the PDF and the Bluetooth printer use. */
+    val printOptions: Labels.Options get() = options
 
     fun onEvent(e: LabelsEvent) {
         when (e) {
             is LabelsEvent.Search -> query = e.text
 
             is LabelsEvent.ShowPrice -> showPrice = e.on
+
+            is LabelsEvent.ShowMrp -> showMrp = e.on
+
+            is LabelsEvent.ShowShop -> showShop = e.on
+
+            is LabelsEvent.Paper -> {
+                layout = e.layout
+                settings?.update { it.copy(labelLayout = e.layout.name) }
+            }
 
             is LabelsEvent.SetCopies -> copies[e.itemId] = e.copies.coerceAtLeast(0)
 
@@ -78,8 +132,10 @@ class LabelsViewModel(private val shop: ShopQueries, private val items: ItemRepo
      */
     fun labelsToPrint(): List<Pair<Item, Int>> = copies.filterValues { it > 0 }
         .mapNotNull { (id, n) -> shop.item(id)?.let { it to n } }
-        .map { (i, n) -> Labels.ensureBarcode(items, i) to n }
-        .filter { it.first.barcode.isNotBlank() }
+        .sortedBy { it.first.name.lowercase() }
+        // Price tags have no barcode, so an item doesn't need one for them.
+        .map { (i, n) -> (if (layout.tag) i else Labels.ensureBarcode(items, i)) to n }
+        .filter { layout.tag || it.first.barcode.isNotBlank() }
 }
 
 // ======================= Price lists =======================

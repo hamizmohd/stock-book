@@ -46,18 +46,26 @@ class CashBankViewModel(val shop: ShopQueries, private val accounts: AccountRepo
         val sel = selected
         shop.entries.filter { it.date in range }
             .mapNotNull { e ->
-                val d = sel?.let { shop.accountDelta(e, it) } ?: shop.accounts.sumOf { shop.accountDelta(e, it.id) }
-                val moved = e.type == EntryType.CONTRA && sel == null
+                val money = shop.accounts.filter { it.type.isMoney }
+                val d = sel?.let { shop.accountDelta(e, it) } ?: money.sumOf { shop.accountDelta(e, it.id) }
+                // A transfer between two of the shop's own money accounts moves nothing in or out.
+                val moved = e.type == EntryType.CONTRA && sel == null &&
+                    money.any { it.id == e.accountId } && money.any { it.id == e.toAccountId }
                 if (d != 0.0 || moved) e to d else null
             }
             .sortedByDescending { it.first.date }
     }
 
-    val accountsList: List<Account> get() = shop.accounts
+    /** Cash in hand and bank accounts (the shop's money). */
+    val accountsList: List<Account> get() = shop.accounts.filter { it.type.isMoney }
+
+    /** Loans and fixed assets (backlog 13), loans first. */
+    val loansAndAssets: List<Account> get() = shop.accounts.filter { !it.type.isMoney }.sortedBy { it.type }
 
     fun balance(a: Account): Double = shop.accountBalance(a)
 
-    val total: Double get() = shop.accounts.sumOf { shop.accountBalance(it) }
+    /** The money in cash and the banks together. */
+    val total: Double get() = accountsList.sumOf { shop.accountBalance(it) }
 
     /** Bank accounts to reconcile (the chosen one, or all), each with its statement lines still to check. */
     fun banksToReconcile(): List<Pair<Account, Int>> =

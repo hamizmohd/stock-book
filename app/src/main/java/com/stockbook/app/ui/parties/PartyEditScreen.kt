@@ -67,6 +67,7 @@ fun PartyEditScreen(nav: NavController, id: String) {
     var pickState by remember { mutableStateOf(false) }
     var city by rememberSaveable { mutableStateOf(base.city) }
     var pincode by rememberSaveable { mutableStateOf(base.pincode) }
+    var group by rememberSaveable { mutableStateOf(base.group) }
     // The owner's own fields (Settings → Custom fields); values of fields deleted since stay on the party.
     var fieldValues by remember { mutableStateOf(base.fields) }
     var err by remember { mutableStateOf<String?>(null) }
@@ -75,7 +76,7 @@ fun PartyEditScreen(nav: NavController, id: String) {
     var showDetails by rememberSaveable { mutableStateOf(existing != null) }
     val formNow = listOf<Any?>(
         name, phone, type, opening, openingReceive, address, gstin, state, pan, creditDays, wholesale, creditLimit,
-        priceList, city, pincode, fieldValues, shipAddress,
+        priceList, city, pincode, fieldValues, shipAddress, group,
     )
     val formAtStart = remember { formNow }
     val leave = discardGuard(changed = formNow != formAtStart) { nav.back() }
@@ -121,6 +122,8 @@ fun PartyEditScreen(nav: NavController, id: String) {
                 creditLimit = Paise.of(num(creditLimit).coerceAtLeast(0.0)), priceListId = priceList.ifBlank { null },
                 fields = fieldValues.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() },
                 shipAddress = shipAddress.trim(),
+                // An existing group typed in other capitals joins that group.
+                group = group.trim().let { g -> vm.groups.firstOrNull { it.equals(g, true) } ?: g },
             ),
         )
         when (result) {
@@ -189,6 +192,7 @@ fun PartyEditScreen(nav: NavController, id: String) {
                     openingReceive = false
                 }, label = { Text(t("To Pay")) })
             }
+            GroupInput(group, vm.groups) { group = it.take(40) }
             CustomFieldInputs(vm.fieldDefs, fieldValues) { fieldValues = it }
             MoreDetailsButton(showDetails) { showDetails = !showDetails }
             if (showDetails) {
@@ -261,5 +265,22 @@ fun PartyEditScreen(nav: NavController, id: String) {
             ),
             onDismiss = { confirmDelete = false },
         ) { if (vm.delete()) nav.popBackStack("home", false) }
+    }
+}
+
+/**
+ * The party's group (backlog 12): typed freely, with the groups already in use offered as chips so the same
+ * group isn't spelt two ways.
+ */
+@Composable
+private fun GroupInput(group: String, groups: List<String>, onChange: (String) -> Unit) {
+    Field(group, onChange, t("Group (optional, e.g. Retailers, North area)"))
+    val offered = groups.filter { it != group && (group.isBlank() || it.contains(group.trim(), true)) }.take(8)
+    if (offered.isNotEmpty()) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            offered.forEach { g ->
+                AssistChip(onClick = { onChange(g) }, label = { Text(g) })
+            }
+        }
     }
 }

@@ -64,7 +64,8 @@ fun PartyDetailScreen(nav: NavController, id: String) {
 
     Scaffold(
         topBar = {
-            BackBar(p.name, { nav.back() }, subtitle = p.phone.ifBlank { p.type.label }) {
+            val sub = listOf(p.phone.ifBlank { p.type.label }, p.group).filter { it.isNotBlank() }.joinToString(" · ")
+            BackBar(p.name, { nav.back() }, subtitle = sub) {
                 IconButton(onClick = { statement() }) { Icon(Icons.Default.PictureAsPdf, t("Statement PDF")) }
                 if (ui.canManage) {
                     IconButton(onClick = {

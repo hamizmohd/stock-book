@@ -136,6 +136,7 @@ fun EntryEditScreen(
     fromId: String,
     bankLineId: String = "",
     copyId: String = "",
+    preset: MoneyPreset = MoneyPreset(),
 ) {
     val ctx = LocalContext.current
     val app = ctx.container
@@ -210,6 +211,7 @@ fun EntryEditScreen(
                         it.accountId
                     }
                 }
+                ?: preset.account.ifBlank { null }
                 ?: CASH_ACCOUNT,
         )
     }
@@ -217,10 +219,12 @@ fun EntryEditScreen(
         mutableStateOf(
             editing?.toAccountId ?: copyOf?.toAccountId ?: bankLine?.let {
                 if (it.amount.isPositive) it.accountId else CASH_ACCOUNT
-            } ?: BANK_ACCOUNT,
+            } ?: preset.toAccount.ifBlank { null } ?: BANK_ACCOUNT,
         )
     }
-    var category by remember { mutableStateOf(editing?.category ?: copyOf?.category ?: "") }
+    var category by remember {
+        mutableStateOf(editing?.category ?: copyOf?.category ?: preset.category.ifBlank { null } ?: "")
+    }
     var remark by remember {
         mutableStateOf(
             editing?.remark ?: source?.let { "Against ${it.numberStr}" } ?: copyOf?.remark ?: bankLine?.desc?.take(120)
@@ -238,21 +242,41 @@ fun EntryEditScreen(
     val isCashAccount = vm.shop.account(account)?.type != AccountType.BANK
     var pickParty by remember { mutableStateOf(false) }
     var pickItems by remember { mutableStateOf(false) }
-    // Scanning on the bill adds the item (or one more of it) straight away; scan again for the next piece.
-    val scanToBill = rememberScanner { code ->
-        val found = vm.shop.items.firstOrNull { it.barcode == code && it.storeId == storeId }
-        if (found == null) {
-            toast(ctx, t("No item with barcode {0}", code))
+
+    // Adds [qty] of [found] to the bill (one more line, or more on the line it already has).
+    fun addScanned(found: Item, qty: Double) {
+        val line = lines.firstOrNull { it.itemId == found.id && !it.useSec }
+        if (line != null) {
+            line.qty = (num(line.qty) + qty).exact()
         } else {
-            val line = lines.firstOrNull { it.itemId == found.id && !it.useSec }
-            if (line !=
-                null
-            ) {
-                line.qty = (num(line.qty) + 1).exact()
-            } else {
-                lines.add(newLine(vm.shop, found, 1.0, type, vm.shop.party(party)))
+            lines.add(newLine(vm.shop, found, qty, type, vm.shop.party(party)))
+        }
+        val now = lines.filter { it.itemId == found.id && !it.useSec }.sumOf { num(it.qty) }
+        toast(ctx, t("{0} added ({1} on this bill)", found.name, now.exact()))
+    }
+    var askScanQty by remember { mutableStateOf<Pair<Item, () -> Unit>?>(null) }
+    // Batch scan: the camera opens again after every barcode until Back; each scan adds one, or asks how many.
+    val scanToBill = rememberBatchScanner { code, next ->
+        val found = vm.shop.items.firstOrNull { it.barcode == code && it.storeId == storeId }
+        when {
+            found == null -> {
+                toast(ctx, t("No item with barcode {0}", code))
+                next()
             }
-            toast(ctx, t("{0} added", found.name))
+
+            settings.scanAskQty -> askScanQty = found to next
+
+            else -> {
+                addScanned(found, 1.0)
+                next()
+            }
+        }
+    }
+    askScanQty?.let { (found, next) ->
+        ScanQtyDialog(found, onDone = { askScanQty = null }) { qty ->
+            askScanQty = null
+            if (qty > 0) addScanned(found, qty)
+            next()
         }
     }
     var pickDate by remember { mutableStateOf(false) }
@@ -555,9 +579,9 @@ fun EntryEditScreen(
                         Spacer(Modifier.height(8.dp))
                         if (type == EntryType.CONTRA) {
                             Text(t("From"), fontSize = 13.sp, color = TextMuted)
-                            AccountChips(account) { account = it }
+                            AccountChips(account, all = true) { account = it }
                             Text(t("To"), fontSize = 13.sp, color = TextMuted)
-                            AccountChips(toAccount) { toAccount = it }
+                            AccountChips(toAccount, all = true) { toAccount = it }
                         } else {
                             Text(
                                 t(if (type.cashSign > 0) "Received in" else "Paid from"),
@@ -887,3 +911,24 @@ fun defaultPrice(shop: ShopQueries, i: Item, t: EntryType, p: Party? = null): Do
 
 /** Sale-side bills that show the profit they make while being made. */
 private val PROFIT_TYPES = setOf(EntryType.SALE, EntryType.QUOTATION, EntryType.SALES_ORDER, EntryType.DELIVERY_CHALLAN)
+
+/** Accounts and category a new money entry starts with (see [com.stockbook.app.Routes.moneyEntry]). */
+data class MoneyPreset(val account: String = "", val toAccount: String = "", val category: String = "")
+
+/**
+ * After a scan, with "Ask quantity after each scan" on: how many of [item] to add. Add opens the camera for the
+ * next item; Done ends the batch.
+ */
+@Composable
+private fun ScanQtyDialog(item: Item, onDone: () -> Unit, onAdd: (Double) -> Unit) {
+    var qty by remember { mutableStateOf("1") }
+    AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text(item.name) },
+        text = { Field(qty, { qty = it }, t("Quantity ({0})", t(item.unit)), number = true) },
+        confirmButton = {
+            TextButton(enabled = num(qty) > 0, onClick = { onAdd(num(qty)) }) { Text(t("Add and scan next")) }
+        },
+        dismissButton = { TextButton(onClick = onDone) { Text(t("Done")) } },
+    )
+}

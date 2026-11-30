@@ -58,9 +58,7 @@ fun CashBankScreen(nav: NavController) {
     Scaffold(
         topBar = {
             BackBar(t("Cash & Bank"), { nav.back() }) {
-                IconButton(onClick = {
-                    edit = Account(name = "", type = AccountType.BANK)
-                }) { Icon(Icons.Default.AddCard, t("Add bank account")) }
+                AddAccountMenu { type -> edit = Account(name = "", type = type) }
             }
         },
         containerColor = Color.White,
@@ -88,7 +86,7 @@ fun CashBankScreen(nav: NavController) {
                             t(a.type.label),
                             vm.balance(a),
                             selected == a.id,
-                            if (a.type == AccountType.CASH) Icons.Default.Payments else Icons.Default.AccountBalance,
+                            accountIcon(a.type),
                             onEdit = { edit = a },
                         ) { vm.onEvent(CashBankEvent.Select(a.id)) }
                     }
@@ -112,6 +110,12 @@ fun CashBankScreen(nav: NavController) {
                             Text(t(l), color = Ink)
                         }
                     }
+                }
+            }
+            if (vm.loansAndAssets.isNotEmpty()) {
+                item { SectionTitle(t("Loans & fixed assets")) }
+                items(vm.loansAndAssets, key = { it.id }) { a ->
+                    LoanOrAssetRow(a, vm.balance(a), onEdit = { edit = a }) { route -> nav.navigate(route) }
                 }
             }
             item {
@@ -221,6 +225,88 @@ fun CashBankScreen(nav: NavController) {
     edit?.let { a -> AccountDialog(a, vm) { edit = null } }
 }
 
+/** The top bar's "+": a bank account, a loan or a fixed asset. */
+@Composable
+private fun AddAccountMenu(onPick: (AccountType) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) { Icon(Icons.Default.AddCard, t("Add account")) }
+        DropdownMenu(open, { open = false }) {
+            listOf(
+                AccountType.BANK to "Bank account",
+                AccountType.LOAN to "Loan taken",
+                AccountType.ASSET to "Fixed asset",
+            ).forEach { (type, label) ->
+                DropdownMenuItem(
+                    text = { Text(t(label)) },
+                    leadingIcon = { Icon(accountIcon(type), null) },
+                    onClick = {
+                        open = false
+                        onPick(type)
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * A loan or fixed asset (backlog 13): what is still owed or what it is worth, and the two things done with it.
+ * A loan is taken into the bank and repaid from it (transfers); an asset is bought (a transfer into it) and loses
+ * value each year (depreciation, an expense paid from the asset).
+ */
+@Composable
+private fun LoanOrAssetRow(a: Account, balance: Double, onEdit: () -> Unit, open: (String) -> Unit) {
+    val loan = a.type == AccountType.LOAN
+    Column(Modifier.listCard(onEdit)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconChip(accountIcon(a.type), if (loan) OutRed else Brand, size = 40)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(a.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    listOf(t(a.type.label), a.details).filter { it.isNotBlank() }.joinToString(" · "),
+                    fontSize = 12.sp,
+                    color = TextMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(if (loan) t("To repay") else t("Value"), fontSize = 12.sp, color = TextMuted)
+                AmountText(
+                    moneyAbs(balance),
+                    fontSize = 16.sp,
+                    color = if (loan && balance < -0.004) OutRed else Ink,
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val contra = EntryType.CONTRA.name
+            if (loan) {
+                OutlinedButton(onClick = { open(Routes.moneyEntry(contra, a.id, BANK_ACCOUNT)) }, Modifier.weight(1f)) {
+                    Text(t("Loan received"))
+                }
+                OutlinedButton(onClick = { open(Routes.moneyEntry(contra, BANK_ACCOUNT, a.id)) }, Modifier.weight(1f)) {
+                    Text(t("Repay"))
+                }
+            } else {
+                OutlinedButton(onClick = { open(Routes.moneyEntry(contra, BANK_ACCOUNT, a.id)) }, Modifier.weight(1f)) {
+                    Text(t("Bought / added"))
+                }
+                OutlinedButton(
+                    onClick = { open(Routes.moneyEntry(EntryType.EXPENSE.name, a.id, category = DEPRECIATION)) },
+                    Modifier.weight(1f),
+                ) { Text(t("Depreciation")) }
+            }
+        }
+    }
+}
+
+/** The expense category for a fixed asset's loss of value. */
+const val DEPRECIATION = "Depreciation"
+
 @Composable
 private fun AccountCard(
     name: String,
@@ -279,29 +365,45 @@ private fun AccountCard(
 @Composable
 private fun AccountDialog(a: Account, vm: CashBankViewModel, onDismiss: () -> Unit) {
     val isNew = vm.isNew(a)
+    val loan = a.type == AccountType.LOAN
     var name by remember { mutableStateOf(a.name) }
-    var opening by remember { mutableStateOf(a.openingBalance.rupees().field()) }
+    // A loan's opening balance is typed as the amount still to repay (stored below zero: money owed).
+    var opening by remember {
+        mutableStateOf((if (loan) -a.openingBalance.rupees() else a.openingBalance.rupees()).field())
+    }
     var details by remember { mutableStateOf(a.details) }
     var confirmDelete by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color.White,
         shape = RoundedCornerShape(20.dp),
-        title = {
-            Text(if (isNew) "Add Bank Account" else "Edit ${a.type.label} Account", fontWeight = FontWeight.Bold)
-        },
+        title = { Text(accountDialogTitle(a.type, isNew), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Field(name, { name = it }, t("Account name *"))
-                Field(opening, { opening = it }, t("Opening balance"), number = true, prefix = vm.currency)
-                if (a.type == AccountType.BANK) {
-                    Field(details, { details = it }, t("Bank, A/c no., IFSC (optional)"), singleLine = false)
+                Field(name, { name = it }, t(if (loan) "Lender (bank or person) *" else "Account name *"))
+                Field(opening, { opening = it }, t(openingLabel(a.type)), number = true, prefix = vm.currency)
+                accountDetailsHint(a.type)?.let { hint ->
+                    Field(details, { details = it }, t(hint), singleLine = false)
+                }
+                if (isNew && !a.type.isMoney) {
+                    Text(
+                        t(
+                            if (loan) {
+                                "Money taken or repaid later: use Loan received and Repay."
+                            } else {
+                                "Buy it with Bought / added; record its loss of value each year with Depreciation."
+                            },
+                        ),
+                        fontSize = 12.sp,
+                        color = TextMuted,
+                    )
                 }
             }
         },
         confirmButton = {
             TextButton(enabled = name.isNotBlank(), onClick = {
-                vm.save(a.copy(name = name.trim(), openingBalance = Paise.of(num(opening)), details = details.trim()))
+                val amount = num(opening).let { if (loan) -it else it }
+                vm.save(a.copy(name = name.trim(), openingBalance = Paise.of(amount), details = details.trim()))
                 onDismiss()
             }) { Text(t("Save")) }
         },
@@ -315,11 +417,34 @@ private fun AccountDialog(a: Account, vm: CashBankViewModel, onDismiss: () -> Un
         },
     )
     if (confirmDelete) {
-        ConfirmDialog("Delete ${a.name}?", "Its entries will move to Cash in Hand.", onDismiss = {
+        ConfirmDialog(t("Delete {0}?", a.name), t("Its entries will move to Cash in Hand."), onDismiss = {
             confirmDelete = false
         }) {
             vm.delete(a)
             onDismiss()
         }
     }
+}
+
+private fun accountDialogTitle(type: AccountType, isNew: Boolean): String = t(
+    when (type) {
+        AccountType.LOAN -> if (isNew) "Add a loan" else "Edit loan"
+        AccountType.ASSET -> if (isNew) "Add a fixed asset" else "Edit fixed asset"
+        AccountType.CASH -> "Edit cash account"
+        AccountType.BANK -> if (isNew) "Add bank account" else "Edit bank account"
+    },
+)
+
+private fun openingLabel(type: AccountType): String = when (type) {
+    AccountType.LOAN -> "Still to repay today"
+    AccountType.ASSET -> "Value today"
+    else -> "Opening balance"
+}
+
+/** What the notes field of an account of [type] asks for (none for cash). */
+private fun accountDetailsHint(type: AccountType): String? = when (type) {
+    AccountType.BANK -> "Bank, A/c no., IFSC (optional)"
+    AccountType.LOAN -> "Interest rate, EMI, loan no. (optional)"
+    AccountType.ASSET -> "Bought on, bill no., notes (optional)"
+    AccountType.CASH -> null
 }

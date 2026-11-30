@@ -13,6 +13,8 @@ object Books {
     const val CAPITAL = "Capital Account"
     const val OPENING_STOCK = "Opening Stock"
     const val CASH = "Cash"
+    const val LOANS = "Loans (Liability)"
+    const val FIXED_ASSETS = "Fixed Assets"
 
     data class Posting(
         val date: Long,
@@ -57,6 +59,10 @@ object Books {
             ledger == CASH -> "Cash-in-Hand"
 
             shop.accounts.any { it.type == AccountType.BANK && it.name == ledger } -> "Bank Accounts"
+
+            shop.accounts.any { it.type == AccountType.LOAN && it.name == ledger } -> LOANS
+
+            shop.accounts.any { it.type == AccountType.ASSET && it.name == ledger } -> FIXED_ASSETS
 
             ledger == CAPITAL -> "Capital Account"
 
@@ -148,6 +154,8 @@ object Books {
         groupSum("Sundry Debtors", false).takeIf { it > 0.004 }?.let { liab += "Advances from customers" to it }
         val taxNet = real.filter { it.group == "Duties & Taxes" }.sumPaise { it.amount }
         if (taxNet < -0.004) liab += "GST payable" to -taxNet
+        // Loans still to repay; one repaid more than was taken shows as an asset (money to get back).
+        real.filter { it.group == LOANS && it.amount < 0 }.forEach { liab += "Loan: ${it.ledger}" to -it.amount }
         real.filter { it.group == "Bank Accounts" && it.amount < 0 }.forEach {
             liab +=
                 "${it.ledger} (overdraft)" to -it.amount
@@ -156,6 +164,8 @@ object Books {
             assets +=
                 it.ledger to it.amount
         }
+        real.filter { it.group == FIXED_ASSETS && it.amount > 0 }.forEach { assets += it.ledger to it.amount }
+        real.filter { it.group == LOANS && it.amount > 0 }.forEach { assets += "Loan given: ${it.ledger}" to it.amount }
         groupSum("Sundry Debtors", true).takeIf { it > 0.004 }?.let { assets += "Sundry Debtors (to receive)" to it }
         groupSum("Sundry Creditors", true).takeIf { it > 0.004 }?.let { assets += "Advances to suppliers" to it }
         if (taxNet > 0.004) assets += "GST input credit" to taxNet

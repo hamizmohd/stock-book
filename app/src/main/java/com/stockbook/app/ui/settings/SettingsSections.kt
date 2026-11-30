@@ -224,6 +224,16 @@ internal fun LazyListScope.appSection(vm: SettingsViewModel, ctx: Context, a: Se
     }
     item {
         SettingRow(
+            Icons.Default.QrCodeScanner,
+            t("Ask quantity after each scan"),
+            t("Scanning on a bill asks how many to add; off: each scan adds one"),
+            { vm.update { it.copy(scanAskQty = !it.scanAskQty) } },
+        ) {
+            Switch(s.scanAskQty, { v -> vm.update { it.copy(scanAskQty = v) } })
+        }
+    }
+    item {
+        SettingRow(
             Icons.Default.Block,
             t("Block negative stock"),
             t("Don't allow stock out more than available"),

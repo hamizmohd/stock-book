@@ -58,6 +58,8 @@ fun ReportsScreen(nav: NavController) {
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // How the business is going, before the detailed reports (backlog 14).
+            item { TrendsCard(ctx.container.shop, monthly = true, showProfit = ctx.container.policy().canSeeCost) }
             item {
                 InfoCard(Modifier.fillMaxWidth().clickable { nav.navigate(Routes.CA_EXPORT) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

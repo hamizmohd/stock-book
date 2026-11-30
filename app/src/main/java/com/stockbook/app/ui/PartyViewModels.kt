@@ -33,25 +33,38 @@ data class PartiesUiState(
     val toPay: Double,
     /** No party at all yet (rather than none matching the search). */
     val noParties: Boolean,
+    /** The group shown ("" = every party). */
+    val group: String = "",
+    /** Every group in use, for the Group chip. */
+    val groups: List<String> = emptyList(),
 )
 
 sealed interface PartiesEvent {
     data class Search(val text: String) : PartiesEvent
 
     data class Filter(val index: Int) : PartiesEvent
+
+    /** Show only party group [name] ("" = every party). */
+    data class Group(val name: String) : PartiesEvent
 }
+
+/** The party groups in use, sorted (ignoring case), each once. */
+fun partyGroups(parties: List<Party>): List<String> =
+    parties.map { it.group.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
 
 class PartiesViewModel(private val shop: ShopQueries) : ViewModel() {
     private var query by mutableStateOf("")
     private var filter by mutableIntStateOf(0)
+    private var group by mutableStateOf("")
 
     val state: PartiesUiState
         get() {
             val bal = shop.partyBalances()
             val rows = shop.parties
+                .filter { group.isEmpty() || it.group == group }
                 .filter {
                     query.isBlank() || it.name.contains(query, true) || it.phone.contains(query) ||
-                        it.fields.values.any { v -> v.contains(query, true) }
+                        it.group.contains(query, true) || it.fields.values.any { v -> v.contains(query, true) }
                 }
                 .filter {
                     when (filter) {
@@ -64,13 +77,17 @@ class PartiesViewModel(private val shop: ShopQueries) : ViewModel() {
                 }
                 .sortedBy { it.name.lowercase() }
                 .map { it to (bal[it.id] ?: 0.0) }
+            // With a group chosen, the totals are that group's (who to follow up in it).
+            val inGroup = shop.parties.filter { group.isEmpty() || it.group == group }.map { bal[it.id] ?: 0.0 }
             return PartiesUiState(
                 query,
                 filter,
                 rows,
-                bal.values.filter { it > 0 }.sum(),
-                -bal.values.filter { it < 0 }.sum(),
+                inGroup.filter { it > 0 }.sum(),
+                -inGroup.filter { it < 0 }.sum(),
                 shop.parties.isEmpty(),
+                group,
+                partyGroups(shop.parties),
             )
         }
 
@@ -78,6 +95,7 @@ class PartiesViewModel(private val shop: ShopQueries) : ViewModel() {
         when (e) {
             is PartiesEvent.Search -> query = e.text
             is PartiesEvent.Filter -> filter = e.index
+            is PartiesEvent.Group -> group = e.name
         }
     }
 
@@ -105,6 +123,9 @@ class PartyEditViewModel(
 
     val currency: String get() = shop.settings.currency
     val priceLists: List<PriceList> get() = shop.priceLists
+
+    /** The groups already in use, offered while typing a party's group. */
+    val groups: List<String> get() = partyGroups(shop.parties)
 
     /** The owner's own party fields (Settings → Custom fields). */
     val fieldDefs: List<com.stockbook.app.data.CustomField>

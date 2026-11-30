@@ -139,6 +139,18 @@ object ThermalPrinter {
         fun wrap(s: String) {
             clean(s).chunked(width).forEach { line(it) }
         }
+
+        /** A Code 128 barcode with its digits printed under it (ESC/POS GS k). */
+        fun barcode(data: String) {
+            val d = ("{B" + clean(data)).toByteArray(Charsets.US_ASCII)
+            raw(0x1D, 0x68, 60) // height in dots
+            raw(0x1D, 0x77, 2) // bar width
+            raw(0x1D, 0x48, 2) // digits below the bars
+            raw(0x1D, 0x6B, 73, d.size)
+            out.write(d)
+            line()
+        }
+
         fun qr(data: String) {
             val d = data.toByteArray(Charsets.US_ASCII)
             val len = d.size + 3
@@ -226,6 +238,32 @@ object ThermalPrinter {
         p.raw(0x1D, 0x56, 66, 0) // cut (ignored by printers without a cutter)
         return p.out.toByteArray()
     }
+
+    /**
+     * Item labels on the receipt printer (backlog 11): for each label the shop name (if chosen), the item's name,
+     * its barcode (not on price tags) and the price, with a cut line between labels.
+     */
+    fun labels(shop: ShopQueries, items: List<Pair<com.stockbook.app.data.Item, Int>>, o: Labels.Options): ByteArray =
+        inEnglish {
+            val p = Esc(shop.settings.printerChars.coerceIn(24, 64))
+            p.raw(0x1B, 0x40)
+            Labels.sequence(items).forEach { i ->
+                p.center()
+                if (o.shopName.isNotBlank()) p.line(o.shopName.take(p.width))
+                p.bold(true).wrap(i.name)
+                p.bold(false)
+                if (o.layout.tag) {
+                    val sell = i.salePrice.takeIf { it > 0 } ?: i.mrp
+                    if (sell > 0) p.big(true).line(money(sell)).big(false)
+                } else {
+                    if (i.barcode.isNotBlank()) p.barcode(i.barcode)
+                    if (o.showPrice) Labels.priceText(i, o).takeIf { it.isNotEmpty() }?.let(p::line)
+                }
+                p.left().line("-".repeat(p.width))
+            }
+            p.line().line()
+            p.out.toByteArray()
+        }
 
     fun test(shop: ShopQueries): ByteArray {
         val p = Esc(shop.settings.printerChars.coerceIn(24, 64))

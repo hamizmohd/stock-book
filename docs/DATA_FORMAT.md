@@ -48,6 +48,16 @@ Items, parties and bills may have `fields`: the owner's own fields (Settings →
 `{"<field id>": "value"}`. The field names live in the settings (`customFields`: `id`, `name`, `kind` ITEM / PARTY /
 BILL, `onBill`). Both are written only when there is something in them, so older files stay exactly as they were.
 
+Parties may have `group` (the owner's party group, e.g. "Retailers"). Written only when set.
+
+Accounts have `type` CASH, BANK, LOAN or ASSET. A loan's balance is below zero while money is owed (opening balance
+stored negative); a fixed asset's balance is what it is worth. Only cash and bank accounts take bill payments;
+loans and assets move by transfers (`CONTRA`) and depreciation (an `EXPENSE` paid from the asset, category
+"Depreciation"). An older app reads LOAN and ASSET as a bank account, so phones should be on the same version.
+
+Settings may have `scanAskQty: true` (scanning on a bill asks the quantity) and `labelLayout` (the label paper last
+used). Written only when set.
+
 Money is stored as decimal rupees (for example `1051.0`). Quantities are in the item's primary unit.
 
 ## Snapshot (version 3)

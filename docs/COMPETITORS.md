@@ -23,11 +23,11 @@ Ranked by value for an Indian shop, then by how many apps have it. Status: To do
 | 8 | Several businesses in one app, each with its own data, switched from the top | Owners with two shops or firms | Khatabook, BillBook, Vyapar | Done (1 Dec) |
 | 9 | Share a catalogue (items with photos and prices) as a PDF or image on WhatsApp | Sell to regular customers without a website | Khatabook, BillBook, Vyapar | Done (1 Dec) |
 | 10 | Attach photos or files to bills and expenses (supplier invoice, receipt) | Proof for the accountant | StoDo, Khatabook | Done (1 Dec): photos |
-| 11 | More label kinds: roll labels for label printers, other sticker sheets, price tags, shop name and MRP options, printing on the Bluetooth printer (A4 barcode sheets exist) | Shops use different sticker paper | StoDo, BillBook, Vyapar | To do |
-| 12 | Party groups (e.g. retailers, wholesalers, area) with group-wise reports | Follow-up and pricing by group | Vyapar | To do |
-| 13 | Loans and fixed assets accounts in Cash & Bank | Complete balance sheet | Vyapar | To do |
-| 14 | Charts in reports and on the home screen (sales, profit, collections by month) | Quick picture of the business | StoDo, Vyapar | To do |
-| 15 | Batch scan (keep scanning; each scan adds 1 or asks the quantity) | Fast receiving with a scanner | StoDo | To do |
+| 11 | More label kinds: roll labels for label printers, other sticker sheets, price tags, shop name and MRP options, printing on the Bluetooth printer (A4 barcode sheets exist) | Shops use different sticker paper | StoDo, BillBook, Vyapar | Done (1 Dec) |
+| 12 | Party groups (e.g. retailers, wholesalers, area) with group-wise reports | Follow-up and pricing by group | Vyapar | Done (1 Dec) |
+| 13 | Loans and fixed assets accounts in Cash & Bank | Complete balance sheet | Vyapar | Done (1 Dec) |
+| 14 | Charts in reports and on the home screen (sales, profit, collections by month) | Quick picture of the business | StoDo, Vyapar | Done (1 Dec) |
+| 15 | Batch scan (keep scanning; each scan adds 1 or asks the quantity) | Fast receiving with a scanner | StoDo | Done (1 Dec) |
 
 **Not copied on purpose:** loans and credit-score offers, uploading contacts or SMS to servers, phone-number / OTP
 accounts, subscriptions and paywalls, ads and tracking SDKs. Needs the internet (maybe later, optional): GSTIN

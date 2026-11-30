@@ -4,6 +4,34 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## Unreleased
 
+### Added (charts, 1 Dec)
+- Reports opens with the last 6 months and Home shows the last 7 days as bar charts: sales, profit, money received
+  or purchases (staff who may not see costs get no profit chart). Tap a bar to see its figure; a month with a loss
+  hangs below the line in red. The profit bars use the Profit & Loss report's own sums, so they always agree.
+
+### Added (labels and price tags, 1 Dec)
+- Items → ⋮ → Labels & price tags: choose the paper (A4 sheets of 24, 40 or 65 labels; a 50 × 25 or 38 × 25 mm roll
+  for a label printer, one label per page; or A4 shelf price tags, 21 to a page), whether labels show the price,
+  the MRP ("MRP ₹40  Our price ₹36") and the shop name, then make a PDF or print on the Bluetooth receipt printer
+  (with a real barcode). The paper chosen is remembered. Price tags need no barcode, so items don't get one for them.
+
+### Added (batch scan, 1 Dec)
+- Scanning on a bill and in a stock count keeps the camera open: after each barcode it opens again for the next
+  one until Back is pressed, showing how many were scanned. Settings → "Ask quantity after each scan" asks how many
+  to add after each barcode instead of adding one.
+
+### Added (loans and fixed assets, 1 Dec)
+- Cash & Bank → + → Loan taken or Fixed asset. A loan shows what is still to repay, with Loan received and Repay
+  (transfers with the bank); an asset shows its value, with Bought / added and Depreciation (an expense that lowers
+  its value). Both are on the balance sheet (Loans (Liability), Fixed Assets) and in the Tally export; interest is an
+  ordinary expense. They never count as cash: bills can't be paid into them and cash totals and the Cash & Bank
+  book leave them out.
+
+### Added (party groups, 1 Dec)
+- A party can be put in a group (Retailers, Wholesalers, an area); the form offers the groups already used. The
+  Parties tab has a Group filter whose totals follow the group, the group shows on party rows and pages, search
+  finds it, and Reports has a new Party Group Report (sales, money received and dues per group).
+
 ### Added (several businesses, 1 Dec)
 - Settings → Businesses: add another business (a second shop or firm) and switch between them. Each has its own
   items, parties, bills, settings, PIN, backups, photos and sync; one is open at a time, and switching saves the open

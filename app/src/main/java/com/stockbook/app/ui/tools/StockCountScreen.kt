@@ -37,9 +37,11 @@ fun StockCountScreen(nav: NavController) {
     val vm = viewModel { StockCountViewModel(app.shop, app.entries, app.policy, createSavedStateHandle()) }
     val ui = vm.state
     var confirm by remember { mutableStateOf(false) }
-    val scan = rememberScanner { code ->
+    // Batch scan: every piece on the shelf is scanned in one go; Back ends it.
+    val scan = rememberBatchScanner { code, next ->
         val item = vm.scanned(code)
         toast(ctx, if (item == null) t("No item with barcode {0}", code) else t("{0} counted", item.name))
+        next()
     }
     Scaffold(
         topBar = {

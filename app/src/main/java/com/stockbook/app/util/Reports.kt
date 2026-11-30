@@ -30,6 +30,7 @@ val REPORT_KINDS = listOf(
     ReportKind("daybook", "Day Book / All Entries", "Every entry in the selected period", true),
     ReportKind("partywise", "Party-wise Report", "Sales, purchases and payments per party", true),
     ReportKind("balances", "Party Balances", "Total to receive and to pay", false),
+    ReportKind("groups", "Party Group Report", "Sales, money received and dues per party group", true),
     ReportKind("overdue", "Overdue Bills", "Unpaid sale bills past their due date", false),
     ReportKind("expiry", "Expiry Report", "Batches expired or expiring in the next 90 days", false),
     ReportKind("pnl", "Profit & Loss", "Sales, cost of goods, expenses and net profit", true),
@@ -369,6 +370,8 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
             )
         }
 
+        "groups" -> groupReport(shop, inRange, sub)
+
         "balances" -> {
             val bal = shop.partyBalances()
             val list = shop.parties.sortedBy { it.name.lowercase() }
@@ -447,35 +450,14 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
         }
 
         "pnl" -> {
-            fun sum(t: EntryType) =
-                inRange.filter { it.type == t }.sumOf { (it.subtotal - it.discount + it.charges).rupees() }
-            val sales = sum(EntryType.SALE)
-            val sret = sum(EntryType.SALES_RETURN)
-            val cogs = inRange.sumOf { e ->
-                val sign = when (e.type) {
-                    EntryType.SALE -> 1.0
-                    EntryType.SALES_RETURN -> -1.0
-                    else -> 0.0
-                }
-                sign * e.lines.sumOf { (avg[it.itemId] ?: 0.0) * it.moved }
-            }
-            val gross = sales - sret - cogs
-            val income = inRange.filter { it.type == EntryType.INCOME }
-            val exp = inRange.filter { it.type == EntryType.EXPENSE }
+            val f = PnlFigures.of(inRange, avg)
             val rows = mutableListOf<List<String>>()
-            rows += listOf("Sales (excl. GST)", f2(sales))
-            rows += listOf("Less: Sales Returns", f2(-sret))
-            rows += listOf("Less: Cost of Goods Sold (avg. cost)", f2(-cogs))
-            rows += listOf("GROSS PROFIT", f2(gross))
-            income.groupBy { it.category.ifBlank { "Other" } }.forEach { (c, l) ->
-                rows +=
-                    listOf("Add: $c", f2(l.sumOf { it.paid.rupees() }))
-            }
-            exp.groupBy { it.category.ifBlank { "Other" } }.toSortedMap().forEach { (c, l) ->
-                rows +=
-                    listOf("Less: $c", f2(-l.sumOf { it.paid.rupees() }))
-            }
-            val net = gross + income.sumOf { it.paid.rupees() } - exp.sumOf { it.paid.rupees() }
+            rows += listOf("Sales (excl. GST)", f2(f.sales))
+            rows += listOf("Less: Sales Returns", f2(-f.salesReturns))
+            rows += listOf("Less: Cost of Goods Sold (avg. cost)", f2(-f.costOfGoods))
+            rows += listOf("GROSS PROFIT", f2(f.gross))
+            f.income.forEach { (c, v) -> rows += listOf("Add: $c", f2(v)) }
+            f.expenses.forEach { (c, v) -> rows += listOf("Less: $c", f2(-v)) }
             Report(
                 "Profit & Loss",
                 sub,
@@ -483,7 +465,7 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
                 listOf(4f, 1.6f),
                 1,
                 rows,
-                listOf(if (net >= 0) "NET PROFIT" else "NET LOSS", f2(net)),
+                listOf(if (f.net >= 0) "NET PROFIT" else "NET LOSS", f2(f.net)),
             )
         }
 
@@ -506,7 +488,7 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
         }
 
         "cashbook" -> {
-            val accounts = shop.accounts
+            val accounts = shop.accounts.filter { it.type.isMoney }
             val ids = accounts.map { it.id }
             val before = shop.entries.filter { it.date < range.first }
             var run = accounts.sumOf { a -> a.openingBalance.rupees() + before.sumOf { shop.accountDelta(it, a.id) } }
@@ -736,4 +718,43 @@ fun reportCsv(ctx: Context, r: Report): File {
     r.footer?.let { sb.append(it.joinToString(",") { c -> csvCell(tLine(c)) }).append('\n') }
     f.writeText(sb.toString())
     return f
+}
+
+/**
+ * Party groups side by side (backlog 12): for each group, its parties, their sales (less returns) and the money
+ * received from them in the period, and what they owe or are owed now. Parties without a group come last.
+ */
+private fun groupReport(shop: ShopQueries, inRange: List<Entry>, sub: String): Report {
+    val bal = shop.partyBalances()
+    val byParty = inRange.groupBy { it.partyId }
+    val noGroup = t("No group")
+    val groups = shop.parties.groupBy { it.group.ifBlank { noGroup } }
+        .toList().sortedWith(compareBy({ it.first == noGroup }, { it.first.lowercase() }))
+    var tSales = 0.0
+    var tRec = 0.0
+    var tIn = 0.0
+    var tOut = 0.0
+    val rows = groups.map { (g, parties) ->
+        val es = parties.flatMap { byParty[it.id].orEmpty() }
+        val sales = es.filter { it.type == EntryType.SALE }.sumOf { it.billTotal.rupees() } -
+            es.filter { it.type == EntryType.SALES_RETURN }.sumOf { it.billTotal.rupees() }
+        val rec = es.filter { it.type.partySign > 0 }.sumOf { it.paid.rupees() }
+        val b = parties.map { bal[it.id] ?: 0.0 }
+        val toIn = b.filter { it > 0 }.sum()
+        val toOut = -b.filter { it < 0 }.sum()
+        tSales += sales
+        tRec += rec
+        tIn += toIn
+        tOut += toOut
+        listOf(g, parties.size.toString(), f2(sales), f2(rec), f2(toIn), f2(toOut))
+    }
+    return Report(
+        "Party Group Report",
+        sub,
+        listOf("Group", "Parties", "Sales", "Received", "To Receive", "To Pay"),
+        listOf(2.2f, 0.9f, 1.4f, 1.4f, 1.4f, 1.4f),
+        1,
+        rows,
+        listOf("Total", shop.parties.size.toString(), f2(tSales), f2(tRec), f2(tIn), f2(tOut)),
+    )
 }

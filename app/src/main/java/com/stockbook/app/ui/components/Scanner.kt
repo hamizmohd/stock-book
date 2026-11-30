@@ -53,6 +53,40 @@ import com.stockbook.app.util.utcPickToLocal
 fun rememberScanner(onResult: (String) -> Unit): () -> Unit {
     val launcher = rememberLauncherForActivityResult(ScanContract()) { r -> r.contents?.let(onResult) }
     return {
-        launcher.launch(ScanOptions().setPrompt("Scan item barcode").setBeepEnabled(true).setOrientationLocked(false))
+        launcher.launch(scanOptions(t("Scan item barcode")))
+    }
+}
+
+private fun scanOptions(prompt: String) =
+    ScanOptions().setPrompt(prompt).setBeepEnabled(true).setOrientationLocked(false)
+
+/**
+ * Batch scan (backlog 15): the camera opens again after every barcode until Back is pressed, so a whole delivery
+ * or shelf is scanned in one go. [onScan] gets the code and `next`, and calls `next` to open the camera for the
+ * next one (at once, or after asking the quantity). The prompt says how many have been scanned so far.
+ */
+@Composable
+fun rememberBatchScanner(onScan: (code: String, next: () -> Unit) -> Unit): () -> Unit {
+    var count by remember { mutableIntStateOf(0) }
+    lateinit var launch: () -> Unit
+    val launcher = rememberLauncherForActivityResult(ScanContract()) { r ->
+        val code = r.contents ?: return@rememberLauncherForActivityResult // Back: the batch is done
+        count++
+        onScan(code) { launch() }
+    }
+    launch = {
+        launcher.launch(
+            scanOptions(
+                if (count == 0) {
+                    t("Scan item barcode")
+                } else {
+                    t("{0} scanned. Scan the next one, or press Back when done.", count.toString())
+                },
+            ),
+        )
+    }
+    return {
+        count = 0
+        launch()
     }
 }

@@ -128,7 +128,7 @@ internal fun PaymentFields(
             onPaid("%.2f".format(java.util.Locale.US, billTotal.coerceAtLeast(Paise.ZERO).rupees()))
         }) { Text(t("Full")) }
     }
-    AccountChips(account, onAccount)
+    AccountChips(account, onChange = onAccount)
     if (!isCashAccount) ModeChips(mode, onMode)
     if (due > Paise.of(0.004)) {
         Text(

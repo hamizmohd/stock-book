@@ -275,6 +275,15 @@ object TallyExport {
         out
     }
 
+    /** The Tally group of the bank, loan or fixed asset account called [name]; null if no such account. */
+    private fun accountGroup(shop: ShopQueries, name: String): String? =
+        when (shop.accounts.firstOrNull { it.type != AccountType.CASH && it.name == name }?.type) {
+            AccountType.BANK -> "Bank Accounts"
+            AccountType.LOAN -> Books.LOANS
+            AccountType.ASSET -> Books.FIXED_ASSETS
+            else -> null
+        }
+
     fun ledgers(shop: ShopQueries, vs: List<Voucher>): List<Ledger> {
         val names = vs.flatMap { v -> v.lines.map { it.ledger } }.toSortedSet()
         val expenseCats = shop.entries.filter {
@@ -285,7 +294,7 @@ object TallyExport {
         }.map { it.category.ifBlank { "Other Income" } }.toSet()
         return names.filter { it != "Cash" }.map { n ->
             val party = shop.parties.firstOrNull { it.name == n }
-            val bank = shop.accounts.firstOrNull { it.type == AccountType.BANK && it.name == n }
+            val accountGroup = accountGroup(shop, n)
             when {
                 party != null -> Ledger(
                     n,
@@ -295,7 +304,7 @@ object TallyExport {
                     billWise = true,
                 )
 
-                bank != null -> Ledger(n, "Bank Accounts")
+                accountGroup != null -> Ledger(n, accountGroup)
 
                 n == SALES -> Ledger(n, "Sales Accounts")
 

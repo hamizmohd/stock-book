@@ -102,7 +102,22 @@ val INDIAN_STATES = listOf(
 const val CASH_ACCOUNT = "cash"
 const val BANK_ACCOUNT = "bank"
 
-enum class AccountType(val label: String) { CASH("Cash"), BANK("Bank") }
+/**
+ * Where money is kept or owed. Cash and bank accounts hold the shop's money (bills are paid into and out of them);
+ * a loan is money the shop owes (its balance is below zero while there is something to repay); a fixed asset is
+ * something the shop owns and uses (furniture, a fridge, a computer, a vehicle), worth its balance. Loans and fixed
+ * assets move only by transfers (taking or repaying a loan, buying an asset) and depreciation (backlog 13).
+ */
+enum class AccountType(val label: String) {
+    CASH("Cash"),
+    BANK("Bank"),
+    LOAN("Loan"),
+    ASSET("Fixed asset"),
+    ;
+
+    /** Holds the shop's money: bills, payments and expenses can be paid into and out of it. */
+    val isMoney: Boolean get() = this == CASH || this == BANK
+}
 
 data class Account(
     val id: String = newId(),
@@ -377,6 +392,8 @@ data class Party(
     val fields: Map<String, String> = emptyMap(),
     /** Where goods go when not to [address] ("Ship to" on bills and the e-way bill); blank = the billing address. */
     val shipAddress: String = "",
+    /** The owner's group for this party (e.g. "Retailers", "North area"); blank = no group. */
+    val group: String = "",
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("creditLimit", creditLimit.rupees()).put("priceListId", priceListId ?: "")
@@ -392,6 +409,7 @@ data class Party(
         .apply {
             putFields(this, fields)
             if (shipAddress.isNotEmpty()) put("shipAddress", shipAddress)
+            if (group.isNotEmpty()) put("group", group)
         }
 
     companion object {
@@ -414,6 +432,7 @@ data class Party(
             priceListId = o.optString("priceListId").ifBlank { null },
             fields = fieldsFrom(o),
             shipAddress = o.optString("shipAddress"),
+            group = o.optString("group").trim(),
         )
     }
 }
@@ -751,6 +770,10 @@ data class Settings(
     val customFields: List<CustomField> = emptyList(),
     /** Bills this phone repeats ([RepeatBill]); kept per phone so two phones never both make the copy. */
     val repeats: List<RepeatBill> = emptyList(),
+    /** Scanning on a bill asks how many of the item to add (backlog 15); off = each scan adds one. */
+    val scanAskQty: Boolean = false,
+    /** The label paper last used (the name of a label layout, e.g. "ROLL_50X25"); blank = A4, 24 labels. */
+    val labelLayout: String = "",
 ) {
     /** The owner's own fields of one [kind], in the order they were added. */
     fun fieldsOf(kind: FieldKind): List<CustomField> = customFields.filter { it.kind == kind }
@@ -795,8 +818,10 @@ data class Settings(
             putStaffPhones(this)
         }
 
-    /** The owner's own fields and this phone's repeating bills; written only when there are some. */
+    /** The owner's own fields, this phone's repeating bills and scan / label choices; written only when set. */
     private fun putLists(o: JSONObject) {
+        if (scanAskQty) o.put("scanAskQty", true)
+        if (labelLayout.isNotEmpty()) o.put("labelLayout", labelLayout)
         if (customFields.isNotEmpty()) o.put("customFields", JSONArray(customFields.map { it.toJson() }))
         if (repeats.isNotEmpty()) o.put("repeats", JSONArray(repeats.map { it.toJson() }))
     }
@@ -863,6 +888,8 @@ data class Settings(
             billTerms = o.optString("billTerms"),
             showTaxSummary = o.optBoolean("showTaxSummary", true),
             showMrpOnBill = o.optBoolean("showMrpOnBill", false),
+            scanAskQty = o.optBoolean("scanAskQty", false),
+            labelLayout = o.optString("labelLayout"),
             billCopies = o.optInt("billCopies", 1).coerceIn(1, 3),
             billColor = o.optInt("billColor", 0) and 0xFFFFFF,
             linkedDevices = o.optJSONArray("linkedDevices")?.let { a ->

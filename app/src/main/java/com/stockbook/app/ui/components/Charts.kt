@@ -1,0 +1,134 @@
+package com.stockbook.app.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.stockbook.app.data.ledger.ShopQueries
+import com.stockbook.app.util.Trends
+import com.stockbook.app.util.money
+import com.stockbook.app.util.t
+import kotlin.math.abs
+
+/**
+ * A bar chart of [bars] (backlog 14). Bars below zero (a month with a loss) hang under the zero line in red. Tapping
+ * a bar selects it; the selected bar is drawn in full colour, the others lighter. Screen readers hear every bar's
+ * label and value.
+ */
+@Composable
+fun BarChart(
+    bars: List<Trends.Bar>,
+    color: Color,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val max = bars.maxOfOrNull { it.value }?.coerceAtLeast(0.0) ?: 0.0
+    val min = bars.minOfOrNull { it.value }?.coerceAtMost(0.0) ?: 0.0
+    val span = (max - min).takeIf { it > 0.0 } ?: 1.0
+    val said = bars.joinToString(", ") { "${it.label} ${money(it.value)}" }
+    Column(modifier.semantics { contentDescription = said }) {
+        Canvas(
+            Modifier.fillMaxWidth().height(120.dp).pointerInput(bars.size) {
+                detectTapGestures { p ->
+                    val slot = size.width / bars.size.coerceAtLeast(1)
+                    onSelect((p.x / slot).toInt().coerceIn(0, bars.lastIndex))
+                }
+            },
+        ) {
+            val slot = size.width / bars.size.coerceAtLeast(1)
+            val barW = slot * 0.56f
+            val zeroY = (size.height * (max / span)).toFloat()
+            drawLine(Hairline, Offset(0f, zeroY), Offset(size.width, zeroY), 1.dp.toPx())
+            bars.forEachIndexed { i, b ->
+                val h = (size.height * (abs(b.value) / span)).toFloat().coerceAtLeast(if (b.value != 0.0) 2f else 0f)
+                val loss = b.value < 0
+                val base = if (loss) OutRed else color
+                val fill = if (i == selected) base else base.copy(alpha = .35f)
+                val x = i * slot + (slot - barW) / 2
+                val top = if (loss) zeroY else zeroY - h
+                drawRoundRect(fill, Offset(x, top), Size(barW, h), CornerRadius(6.dp.toPx(), 6.dp.toPx()))
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier.fillMaxWidth()) {
+            bars.forEachIndexed { i, b ->
+                Text(
+                    b.label,
+                    Modifier.weight(1f),
+                    fontSize = 11.sp,
+                    textAlign = TextAlign.Center,
+                    color = if (i == selected) Ink else TextMuted,
+                    fontWeight = if (i == selected) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Sales, profit or money received over the last months ([monthly]) or days, with the chosen bar's figure on top.
+ * [showProfit] is false for staff who may not see costs.
+ */
+@Composable
+fun TrendsCard(shop: ShopQueries, monthly: Boolean, showProfit: Boolean, modifier: Modifier = Modifier) {
+    var measure by remember { mutableStateOf(Trends.Measure.SALES) }
+    val bars by remember(measure, monthly) {
+        derivedStateOf { if (monthly) Trends.months(shop, measure) else Trends.days(shop, measure) }
+    }
+    var selected by remember(measure, monthly) { mutableIntStateOf(bars.lastIndex) }
+    val chosen = bars.getOrNull(selected)
+    val measures = Trends.Measure.entries.filter { it != Trends.Measure.PROFIT || showProfit }
+    Column(modifier.fillMaxWidth().softCard().padding(16.dp)) {
+        Text(
+            t(if (monthly) "Last 6 months" else "Last 7 days"),
+            fontSize = 13.sp,
+            color = TextMuted,
+        )
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            measures.forEach { m ->
+                FilterChip(measure == m, { measure = m }, { Text(t(m.title)) })
+            }
+        }
+        if (chosen != null) {
+            Text(
+                (if (monthly) chosen.label else t("Day {0}", chosen.label)) + " · " + t(measure.title),
+                fontSize = 12.sp,
+                color = TextMuted,
+            )
+            AmountText(
+                money(chosen.value),
+                fontSize = 22.sp,
+                color = if (chosen.value < 0) OutRed else Ink,
+            )
+            Spacer(Modifier.height(10.dp))
+        }
+        val color = when (measure) {
+            Trends.Measure.SALES -> Brand
+            Trends.Measure.PROFIT -> InGreen
+            Trends.Measure.RECEIVED -> InGreen
+            Trends.Measure.PURCHASES -> Amber
+        }
+        BarChart(bars, color, selected, { selected = it })
+    }
+}

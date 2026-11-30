@@ -118,6 +118,17 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
                 }
             }
         }
+        // ----- the last 7 days at a glance (backlog 14) -----
+        if (vm.access.canSeeReports) {
+            item {
+                TrendsCard(
+                    vm.shop,
+                    monthly = false,
+                    showProfit = vm.access.canSeeCost,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                )
+            }
+        }
         // ----- period + stats -----
         item {
             SectionTitle(t("Activity"))

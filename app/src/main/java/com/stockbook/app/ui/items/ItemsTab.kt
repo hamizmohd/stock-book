@@ -128,7 +128,7 @@ fun ItemsTab(nav: NavController) {
                 )
                 DropdownMenuItem(
                     text = {
-                        Text(t("Print barcode labels"))
+                        Text(t("Labels & price tags"))
                     },
                     leadingIcon = { Icon(Icons.Default.QrCode, null) },
                     onClick = {

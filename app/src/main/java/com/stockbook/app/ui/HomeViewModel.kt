@@ -38,7 +38,7 @@ data class SetupProgress(val shopDetails: Boolean, val item: Boolean, val party:
  * ([homeViewModel]).
  */
 class HomeViewModel(
-    private val shop: ShopQueries,
+    val shop: ShopQueries,
     private val settings: SettingsRepository,
     private val policy: () -> AccessPolicy,
 ) : ViewModel() {

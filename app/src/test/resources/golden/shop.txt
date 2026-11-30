@@ -689,6 +689,10 @@ Party 28 | Customer |  |  | 14,935.59
 Party 29 | Customer |  | 13,394.50 | 
 Party 30 | Supplier |  | 4,112.06 | 
 footer: Total |  |  | 4,38,020.38 | 1,74,512.44
+=== report groups @ Main Store: Party Group Report / Main Store  •  FY 2025-26
+Group | Parties | Sales | Received | To Receive | To Pay
+No group | 30 | 2,41,555.02 | 2,40,880.01 | 4,38,020.38 | 1,74,512.44
+footer: Total | 30 | 2,41,555.02 | 2,40,880.01 | 4,38,020.38 | 1,74,512.44
 === report overdue @ Main Store: Overdue Bills / As of 31 Mar 2026  •  Set credit days on a party to get due dates
 Party | Bill | Bill Date | Due Date | Days Late | Outstanding
 Party 01 | S-47 | 07 Oct 2025 | 22 Oct 2025 | 160 | 24,294.23
@@ -1409,6 +1413,10 @@ Party 28 | Customer |  |  | 14,935.59
 Party 29 | Customer |  | 13,394.50 | 
 Party 30 | Supplier |  | 4,112.06 | 
 footer: Total |  |  | 4,38,020.38 | 1,74,512.44
+=== report groups @ Godown: Party Group Report / Godown  •  FY 2025-26
+Group | Parties | Sales | Received | To Receive | To Pay
+No group | 30 | -30,420.56 | 1,07,829.85 | 4,38,020.38 | 1,74,512.44
+footer: Total | 30 | -30,420.56 | 1,07,829.85 | 4,38,020.38 | 1,74,512.44
 === report overdue @ Godown: Overdue Bills / As of 31 Mar 2026  •  Set credit days on a party to get due dates
 Party | Bill | Bill Date | Due Date | Days Late | Outstanding
 Party 01 | S-47 | 07 Oct 2025 | 22 Oct 2025 | 160 | 24,294.23

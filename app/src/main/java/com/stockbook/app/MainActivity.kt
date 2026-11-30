@@ -1,6 +1,7 @@
 package com.stockbook.app
 
 import android.content.Context
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -40,6 +41,13 @@ object Routes {
         from: String = "",
         bank: String = "",
     ) = "entryEdit?type=$type&id=$id&party=$party&item=$item&from=$from&bank=$bank&copy="
+
+    /**
+     * A new money entry of [type] with its accounts and category filled in, e.g. repaying a loan (a transfer from
+     * the bank to the loan) or a fixed asset's depreciation (an expense from the asset).
+     */
+    fun moneyEntry(type: String, account: String, toAccount: String = "", category: String = "") =
+        "entryEdit?type=$type&acc=$account&to=$toAccount&cat=${Uri.encode(category)}"
 
     /** A new bill of [type] filled in like bill [id] (not linked to it). */
     fun entryCopy(type: String, id: String) = "entryEdit?type=$type&id=&party=&item=&from=&bank=&copy=$id"
@@ -122,12 +130,6 @@ fun App() {
     MakingFileNotice()
     RemovedPhoneNotice()
     val nav = rememberNavController()
-    fun strArgs(vararg names: String) = names.map { n ->
-        navArgument(n) {
-            type = NavType.StringType
-            defaultValue = ""
-        }
-    }
 
     ReadableWidth {
         NavHost(nav, startDestination = "home") {
@@ -140,22 +142,7 @@ fun App() {
                 PartyEditScreen(nav, it.arguments?.getString("id").orEmpty())
             }
             composable("partyDetail/{id}") { PartyDetailScreen(nav, it.arguments?.getString("id").orEmpty()) }
-            composable(
-                "entryEdit?type={type}&id={id}&party={party}&item={item}&from={from}&bank={bank}&copy={copy}",
-                strArgs("type", "id", "party", "item", "from", "bank", "copy"),
-            ) {
-                val a = it.arguments
-                EntryEditScreen(
-                    nav,
-                    typeName = a?.getString("type").orEmpty(),
-                    editId = a?.getString("id").orEmpty(),
-                    partyId = a?.getString("party").orEmpty(),
-                    itemId = a?.getString("item").orEmpty(),
-                    fromId = a?.getString("from").orEmpty(),
-                    bankLineId = a?.getString("bank").orEmpty(),
-                    copyId = a?.getString("copy").orEmpty(),
-                )
-            }
+            entryEditRoute(nav)
             composable("entryView/{id}") { EntryViewScreen(nav, it.arguments?.getString("id").orEmpty()) }
             toolScreens(nav)
             composable(Routes.ACCOUNTS) { AccountsScreen(nav) }
@@ -173,6 +160,40 @@ fun App() {
             composable(Routes.CA_EXPORT) { CaExportScreen(nav) }
             composable("bankReco/{id}") { BankRecoScreen(nav, it.arguments?.getString("id").orEmpty()) }
         }
+    }
+}
+
+/** Optional text arguments of a route ("" when the link leaves them out). */
+private fun strArgs(vararg names: String) = names.map { n ->
+    navArgument(n) {
+        type = NavType.StringType
+        defaultValue = ""
+    }
+}
+
+/** The bill / entry form: new, edit, copy, from a bank line, or a money entry with its accounts filled in. */
+private fun androidx.navigation.NavGraphBuilder.entryEditRoute(nav: androidx.navigation.NavHostController) {
+    composable(
+        "entryEdit?type={type}&id={id}&party={party}&item={item}&from={from}&bank={bank}&copy={copy}" +
+            "&acc={acc}&to={to}&cat={cat}",
+        strArgs("type", "id", "party", "item", "from", "bank", "copy", "acc", "to", "cat"),
+    ) {
+        val a = it.arguments
+        EntryEditScreen(
+            nav,
+            typeName = a?.getString("type").orEmpty(),
+            editId = a?.getString("id").orEmpty(),
+            partyId = a?.getString("party").orEmpty(),
+            itemId = a?.getString("item").orEmpty(),
+            fromId = a?.getString("from").orEmpty(),
+            bankLineId = a?.getString("bank").orEmpty(),
+            copyId = a?.getString("copy").orEmpty(),
+            preset = MoneyPreset(
+                a?.getString("acc").orEmpty(),
+                a?.getString("to").orEmpty(),
+                a?.getString("cat").orEmpty(),
+            ),
+        )
     }
 }
 
