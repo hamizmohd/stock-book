@@ -709,6 +709,8 @@ data class Settings(
     val staffLink: StaffLink? = null,
     /** The owner's own fields for items, parties and bills ([CustomField]). */
     val customFields: List<CustomField> = emptyList(),
+    /** Bills this phone repeats ([RepeatBill]); kept per phone so two phones never both make the copy. */
+    val repeats: List<RepeatBill> = emptyList(),
 ) {
     /** The owner's own fields of one [kind], in the order they were added. */
     fun fieldsOf(kind: FieldKind): List<CustomField> = customFields.filter { it.kind == kind }
@@ -749,9 +751,15 @@ data class Settings(
             if (showMrpOnBill) put("showMrpOnBill", true)
             if (billCopies != 1) put("billCopies", billCopies)
             if (billColor != 0) put("billColor", billColor)
-            if (customFields.isNotEmpty()) put("customFields", JSONArray(customFields.map { it.toJson() }))
+            putLists(this)
             putStaffPhones(this)
         }
+
+    /** The owner's own fields and this phone's repeating bills; written only when there are some. */
+    private fun putLists(o: JSONObject) {
+        if (customFields.isNotEmpty()) o.put("customFields", JSONArray(customFields.map { it.toJson() }))
+        if (repeats.isNotEmpty()) o.put("repeats", JSONArray(repeats.map { it.toJson() }))
+    }
 
     /** Linked staff phones (owner phone) or the link to the owner (staff phone); written only when set. */
     private fun putStaffPhones(o: JSONObject) {
@@ -823,6 +831,9 @@ data class Settings(
             staffLink = o.optJSONObject("staffLink")?.let(StaffLink::from),
             customFields = o.optJSONArray("customFields")?.let { a ->
                 (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(CustomField::from) }
+            } ?: emptyList(),
+            repeats = o.optJSONArray("repeats")?.let { a ->
+                (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(RepeatBill::from) }
             } ?: emptyList(),
         )
     }
@@ -1032,3 +1043,12 @@ fun fieldLines(defs: List<CustomField>, values: Map<String, String>, onBill: Boo
     defs.filter {
         !onBill || it.onBill
     }.mapNotNull { d -> values[d.id]?.takeIf { it.isNotBlank() }?.let { "${d.name}: $it" } }
+
+/** A bill made again every week or month, as a new bill dated [next] (then the one after), from bill [entryId]. */
+data class RepeatBill(val entryId: String, val monthly: Boolean, val next: Long) {
+    fun toJson(): JSONObject = JSONObject().put("entryId", entryId).put("monthly", monthly).put("next", next)
+
+    companion object {
+        fun from(o: JSONObject) = RepeatBill(o.optString("entryId"), o.optBoolean("monthly", true), o.optLong("next"))
+    }
+}

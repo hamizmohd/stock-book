@@ -4,6 +4,13 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## Unreleased
 
+### Added (repeat bills, 1 Dec)
+- A bill or expense can repeat every week or every month (the Repeat button on the bill): when the app opens, the
+  copies due are made, each a new bill dated its day (catching up if the app wasn't opened); monthly bills keep
+  their day (the 31st falls on a short month's last day, then back on the 31st). Sales and purchases start
+  unpaid, payments and expenses keep their amount. The repeat belongs to the phone where it was set up (so two
+  phones never both make a copy); a deleted bill stops repeating.
+
 ### Added (photos on bills, 1 Dec)
 - Bills and expenses can keep up to 5 photos (the supplier's invoice, a receipt): Camera or Gallery in the bill
   editor, thumbnails on the bill that open full size. They are shrunk and kept with the item photos, so a Stock Book

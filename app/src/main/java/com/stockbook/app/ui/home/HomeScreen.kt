@@ -72,6 +72,14 @@ val TYPE_HINTS = mapOf(
 @Composable
 fun HomeScreen(nav: NavController) {
     val vm = homeViewModel()
+    val ctx = LocalContext.current
+    // Bills repeated weekly or monthly from this phone: the copies due are made when the app opens.
+    LaunchedEffect(Unit) {
+        val app = ctx.container
+        val p = app.policy()
+        val made = RepeatBills.makeDue(app.settings, app.entries, System.currentTimeMillis(), p.userName to p.userId)
+        if (made.isNotEmpty()) toast(ctx, tn(made.size, "{0} repeat bill made", "{0} repeat bills made"))
+    }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var sheet by remember { mutableStateOf<String?>(null) }
     val tabs = listOf(

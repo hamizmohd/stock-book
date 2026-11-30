@@ -19,7 +19,7 @@ Ranked by value for an Indian shop, then by how many apps have it. Status: To do
 | 4 | Free quantity on bill lines (scheme items: stock goes out, no charge) | Common with distributors' schemes | Vyapar | Done (30 Nov) |
 | 5 | GST extras: party shipping address, proforma invoice, reverse charge on purchases, TCS / TDS | Complete GST bills for bigger traders | Vyapar, BillBook | Done (1 Dec) except TCS / TDS (TCS on goods ended Apr 2025; TDS only above ₹10 crore turnover) |
 | 6 | Staff attendance and salary: mark present / absent / half day, advances, monthly salary with a payslip, paid as an expense | Every shop with staff does this on paper | Khatabook, BillBook | To do |
-| 7 | Repeat bills automatically (weekly / monthly), e.g. rent, AMC, regular customers | Saves typing the same bill | BillBook | To do |
+| 7 | Repeat bills automatically (weekly / monthly), e.g. rent, AMC, regular customers | Saves typing the same bill | BillBook | Done (1 Dec) |
 | 8 | Several businesses in one app, each with its own data, switched from the top | Owners with two shops or firms | Khatabook, BillBook, Vyapar | To do |
 | 9 | Share a catalogue (items with photos and prices) as a PDF or image on WhatsApp | Sell to regular customers without a website | Khatabook, BillBook, Vyapar | Done (1 Dec) |
 | 10 | Attach photos or files to bills and expenses (supplier invoice, receipt) | Proof for the accountant | StoDo, Khatabook | Done (1 Dec): photos |

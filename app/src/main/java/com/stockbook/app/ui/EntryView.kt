@@ -50,6 +50,9 @@ fun EntryViewScreen(nav: NavController, id: String) {
     val party = ui.party
     val s = ui.settings
     var confirmDelete by remember { mutableStateOf(false) }
+    var repeatDlg by remember { mutableStateOf(false) }
+    // This phone repeats the bill weekly or monthly (Settings.repeats).
+    val repeat = RepeatBills.of(app.shop.settings, e.id)
 
     Scaffold(
         topBar = {
@@ -63,6 +66,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                     IconButton(onClick = {
                         nav.navigate(Routes.entryCopy(e.type.name, e.id))
                     }) { Icon(Icons.Default.ContentCopy, t("Make a copy")) }
+                    IconButton(onClick = { repeatDlg = true }) { Icon(Icons.Default.Repeat, t("Repeat")) }
                 }
                 if (ui.canDelete) {
                     IconButton(onClick = {
@@ -310,6 +314,18 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         Spacer(Modifier.height(8.dp))
                         Text(t("Remark: {0}", e.remark), fontSize = 13.sp)
                     }
+                    repeat?.let { r ->
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            if (r.monthly) {
+                                t("Repeats every month · next {0}", r.next.dateStr())
+                            } else {
+                                t("Repeats every week · next {0}", r.next.dateStr())
+                            },
+                            fontSize = 13.sp,
+                            color = Brand,
+                        )
+                    }
                     if (e.attachments.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))
                         Thumbnails(e.attachments)
@@ -366,6 +382,13 @@ fun EntryViewScreen(nav: NavController, id: String) {
             }
         }
     }
+    if (repeatDlg) {
+        RepeatDialog(repeat?.monthly, onDismiss = { repeatDlg = false }) { monthly ->
+            repeatDlg = false
+            RepeatBills.set(app.settings, e, monthly, System.currentTimeMillis())
+            toast(ctx, if (monthly == null) t("This bill won't repeat") else t("This bill will repeat"))
+        }
+    }
     if (confirmDelete) {
         ConfirmDialog(
             t("Delete entry?"),
@@ -405,4 +428,38 @@ private fun BillLineRow(l: EntryLine, onClick: () -> Unit) {
         }
         Text(details.joinToString("  ·  "), fontSize = 12.sp, color = TextMuted, lineHeight = 17.sp)
     }
+}
+
+/**
+ * Repeat a bill every week or month, or stop. [current] is how it repeats now (null: it doesn't). The copies are
+ * made when the app is opened on this phone, each a new bill dated its day.
+ */
+@Composable
+private fun RepeatDialog(current: Boolean?, onDismiss: () -> Unit, onPick: (Boolean?) -> Unit) {
+    var pick by remember { mutableStateOf(current) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(t("Repeat this bill")) },
+        text = {
+            Column {
+                val choices = listOf(false to t("Every week"), true to t("Every month"), null to t("Don't repeat"))
+                choices.forEach { (v, label) ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { pick = v }.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = pick == v, onClick = { pick = v })
+                        Text(label)
+                    }
+                }
+                Text(
+                    t("Made on each day when the app opens on this phone. Sales and purchases start unpaid."),
+                    fontSize = 12.sp,
+                    color = TextMuted,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onPick(pick) }) { Text(t("Save")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
+    )
 }
