@@ -12,7 +12,11 @@ class MemoryShopStorage : ShopStorage {
 
     override fun hasData() = snapshot != null || journal.isNotEmpty()
 
-    override fun readSnapshot() = snapshot?.takeIf { it.isNotEmpty() }
+    override fun readSnapshot(line: (String) -> Unit): Boolean {
+        val text = snapshot?.takeIf { it.isNotEmpty() } ?: return false
+        text.lineSequence().forEach(line)
+        return true
+    }
 
     override fun readJournal(f: (String) -> Unit) = journal.lines().filter { it.isNotEmpty() }.forEach(f)
 
@@ -24,8 +28,8 @@ class MemoryShopStorage : ShopStorage {
         journal.append(text)
     }
 
-    override fun writeSnapshot(make: () -> String, onDone: (error: Throwable?) -> Unit) {
-        snapshot = make()
+    override fun writeSnapshot(write: (SnapshotWriter) -> Unit, onDone: (error: Throwable?) -> Unit) {
+        snapshot = buildString { write { append(it).append('\n') } }
         journal.clear()
         onDone(null)
     }

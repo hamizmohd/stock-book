@@ -26,6 +26,7 @@ import com.stockbook.app.data.storage.FileShopStorage
 import com.stockbook.app.data.storage.ShopFileReader
 import com.stockbook.app.data.storage.ShopJournal
 import com.stockbook.app.data.storage.ShopStorage
+import com.stockbook.app.data.storage.SnapshotWriter
 import com.stockbook.app.data.sync.HybridClock
 import com.stockbook.app.data.sync.SyncHost
 import com.stockbook.app.data.sync.SyncMerger
@@ -134,14 +135,29 @@ class ShopData(
         }
     }
 
-    /** Writes everything in memory to [target] now, and checks it reads back the same. */
+    /**
+     * Writes everything in memory to [target] now, and checks it reads back the same: line by line, comparing a
+     * SHA-256 of the lines written with one of the lines read back, so a big shop is never held twice as text.
+     */
     private fun moveTo(target: ShopStorage) {
-        val text = journal.snapshotLists()()
+        val write = journal.snapshotLists()
         var err: Throwable? = null
-        target.writeSnapshot({ text }) { err = it }
+        target.writeSnapshot(write) { err = it }
         target.flush()
         err?.let { throw it }
-        check(target.readSnapshot() == text) { "the new data file did not read back the same" }
+        val written = linesDigest { line -> write(SnapshotWriter(line)) }
+        val read = linesDigest { line -> target.readSnapshot { if (it.isNotEmpty()) line(it) } }
+        check(written.contentEquals(read)) { "the new data file did not read back the same" }
+    }
+
+    /** SHA-256 of the lines [lines] gives, each ending with a line break. */
+    private fun linesDigest(lines: ((String) -> Unit) -> Unit): ByteArray {
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        lines {
+            md.update(it.toByteArray())
+            md.update('\n'.code.toByte())
+        }
+        return md.digest()
     }
 
     /** Bumped on every change; cached totals (stock, balances…) are recomputed only when it moves. */

@@ -17,14 +17,19 @@ class FileShopStorage(override val dir: File, snapName: String = SNAPSHOT, logNa
 
     // No snapshot but a previous one: the power went off between moving the old snapshot aside and moving the new
     // one in. The journal still belongs to the previous snapshot then, so the two together are complete.
-    override fun readSnapshot(): String? = when {
-        snap.exists() && snap.length() > 0 -> snap.readText()
-        bak.exists() && bak.length() > 0 -> bak.readText()
-        else -> null
+    override fun readSnapshot(line: (String) -> Unit): Boolean = when {
+        snap.exists() && snap.length() > 0 -> readLines(snap, line)
+        bak.exists() && bak.length() > 0 -> readLines(bak, line)
+        else -> false
     }
 
-    override fun readBackupSnapshot(): String? =
-        if (snap.exists() && bak.exists() && bak.length() > 0) bak.readText() else null
+    override fun readBackupSnapshot(line: (String) -> Unit): Boolean =
+        snap.exists() && bak.exists() && bak.length() > 0 && readLines(bak, line)
+
+    private fun readLines(f: File, line: (String) -> Unit): Boolean {
+        f.bufferedReader(Charsets.UTF_8).useLines { lines -> lines.forEach(line) }
+        return true
+    }
 
     override fun readJournal(f: (String) -> Unit) {
         if (log.exists() && log.length() > 0) log.bufferedReader().useLines { lines -> lines.forEach(f) }
@@ -54,13 +59,19 @@ class FileShopStorage(override val dir: File, snapName: String = SNAPSHOT, logNa
         }
     }
 
-    override fun writeSnapshot(make: () -> String, onDone: (error: Throwable?) -> Unit) {
+    override fun writeSnapshot(write: (SnapshotWriter) -> Unit, onDone: (error: Throwable?) -> Unit) {
         io.execute {
             try {
                 // Write a new file, force it to disk and swap it in; the old snapshot stays as the .bak file. A power
                 // cut leaves the old or the new snapshot (with its journal), never a half-written one. Only then is
                 // the journal emptied. If the swap fails, the error is reported and the old files stay as they were.
-                DiskWrite.replace(snap, make(), keep = bak)
+                // Written line by line as the lines are made: a big shop's snapshot is never one string in memory.
+                DiskWrite.replace(snap, keep = bak) { out ->
+                    write { text ->
+                        out.write(text)
+                        out.write('\n'.code)
+                    }
+                }
                 DiskWrite.empty(log)
                 onDone(null)
             } catch (e: Throwable) {

@@ -23,15 +23,172 @@ import javax.crypto.spec.SecretKeySpec
  */
 object BackupCrypto {
     private val MAGIC = "SBK1".toByteArray()
+
+    /** Locked backups written as they go, in sealed pieces ([locking]). */
+    private val MAGIC2 = "SBK2".toByteArray()
     const val ROUNDS = 100_000
     const val MIN_PASSWORD = 6
+
+    /** Bytes per sealed piece of an SBK2 backup. */
+    private const val PIECE = 1 shl 20
 
     class WrongPassword : Exception("Wrong backup password")
 
     class NeedsPassword : Exception("This backup is locked with a password")
 
-    /** Whether [bytes] is a password-protected backup. */
-    fun isLocked(bytes: ByteArray): Boolean = bytes.size > MAGIC.size && MAGIC.indices.all { bytes[it] == MAGIC[it] }
+    /** Whether [bytes] (a whole backup, or at least its first 4 bytes) is a password-protected backup. */
+    fun isLocked(bytes: ByteArray): Boolean = starts(bytes, MAGIC) || starts(bytes, MAGIC2)
+
+    private fun starts(bytes: ByteArray, magic: ByteArray) =
+        bytes.size >= magic.size && magic.indices.all { bytes[it] == magic[it] }
+
+    /**
+     * A locked backup written as it goes ("SBK2"), so a big shop's backup is never all in memory: "SBK2", the 16-byte
+     * salt, the round count (4 bytes), a random 16-byte file id, then pieces of up to 1 MB, each a 4-byte length and
+     * the 12-byte nonce plus AES-256-GCM of the piece. Each piece's additional data is the file id, its number and
+     * whether it is the last, so pieces can't be moved, dropped, mixed with another file's or cut off: a backup that
+     * doesn't end with its last piece is refused. Closing the stream writes the last piece.
+     */
+    fun locking(out: java.io.OutputStream, storedKey: String): java.io.OutputStream {
+        val (salt, key) = keyParts(storedKey)
+        val id = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        out.write(MAGIC2)
+        out.write(salt)
+        out.write(ByteBuffer.allocate(4).putInt(ROUNDS).array())
+        out.write(id)
+        return object : java.io.OutputStream() {
+            private val buf = ByteArray(PIECE)
+            private var n = 0
+            private var index = 0L
+            private var closed = false
+
+            private fun seal(last: Boolean) {
+                val nonce = ByteArray(12).also { SecureRandom().nextBytes(it) }
+                val c = Cipher.getInstance("AES/GCM/NoPadding")
+                c.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, nonce))
+                c.updateAAD(pieceData(id, index++, last))
+                val body = c.doFinal(buf, 0, n)
+                out.write(ByteBuffer.allocate(4).putInt(nonce.size + body.size).array())
+                out.write(nonce)
+                out.write(body)
+                n = 0
+            }
+
+            override fun write(b: Int) {
+                if (n == buf.size) seal(last = false)
+                buf[n++] = b.toByte()
+            }
+
+            override fun write(b: ByteArray, off: Int, len: Int) {
+                var o = off
+                var left = len
+                while (left > 0) {
+                    if (n == buf.size) seal(last = false)
+                    val k = minOf(left, buf.size - n)
+                    System.arraycopy(b, o, buf, n, k)
+                    n += k
+                    o += k
+                    left -= k
+                }
+            }
+
+            override fun flush() = out.flush()
+
+            override fun close() {
+                if (closed) return
+                closed = true
+                seal(last = true)
+                out.close()
+            }
+        }
+    }
+
+    private fun pieceData(id: ByteArray, index: Long, last: Boolean): ByteArray =
+        ByteBuffer.allocate(id.size + 9).put(id).putLong(index).put(if (last) 1 else 0).array()
+
+    /**
+     * Reads a locked backup as it goes, with the backup password. Old SBK1 backups (one sealed block) are read whole
+     * and decrypted at once. Throws [WrongPassword] for a wrong password, an [java.io.IOException] for a damaged or
+     * cut-short file.
+     */
+    fun unlocking(input: java.io.InputStream, password: String): java.io.InputStream =
+        opening(input) { salt, rounds -> derive(password, salt, rounds) }
+
+    /** As [unlocking], with the key kept in the settings: checks a backup just written without asking the password. */
+    fun unlockingWithKey(input: java.io.InputStream, storedKey: String): java.io.InputStream =
+        opening(input) { salt, _ ->
+            val (keySalt, key) = keyParts(storedKey)
+            if (!salt.contentEquals(keySalt)) throw WrongPassword()
+            key
+        }
+
+    private fun opening(
+        input: java.io.InputStream,
+        keyFor: (salt: ByteArray, rounds: Int) -> ByteArray,
+    ): java.io.InputStream {
+        val data = java.io.DataInputStream(input)
+        val magic = ByteArray(4).also { data.readFully(it) }
+        if (magic.contentEquals(MAGIC)) return (magic + data.readBytes()).let { open(it, keyFor) }.inputStream()
+        require(magic.contentEquals(MAGIC2)) { "Not a locked backup" }
+        val salt = ByteArray(16).also { data.readFully(it) }
+        val rounds = data.readInt()
+        if (rounds !in 1..10_000_000) throw WrongPassword()
+        val id = ByteArray(16).also { data.readFully(it) }
+        val key = keyFor(salt, rounds)
+        return object : java.io.InputStream() {
+            private var piece = ByteArray(0)
+            private var pos = 0
+            private var index = 0L
+            private var ended = false
+
+            /** Reads and opens the next piece; false at the end (after the last piece). */
+            private fun next(): Boolean {
+                if (ended) return false
+                val len = runCatching { data.readInt() }.getOrElse { damaged("The backup file is cut short") }
+                if (len !in 28..(PIECE + 28)) damaged("The backup file is damaged")
+                val sealed = ByteArray(len).also { data.readFully(it) }
+                // The first piece not opening means the wrong password; a later one, a damaged file.
+                val opened = openPiece(sealed) ?: if (index == 0L) throw WrongPassword() else damaged("The backup file is damaged")
+                index++
+                piece = opened.first
+                pos = 0
+                if (opened.second) {
+                    ended = true
+                    if (data.read() != -1) damaged("The backup file has more than expected")
+                }
+                return true
+            }
+
+            /** The piece's bytes and whether it is the last one, or null if it doesn't open. */
+            private fun openPiece(sealed: ByteArray): Pair<ByteArray, Boolean>? =
+                listOf(false, true).firstNotNullOfOrNull { last ->
+                    runCatching {
+                        val c = Cipher.getInstance("AES/GCM/NoPadding")
+                        c.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, sealed, 0, 12))
+                        c.updateAAD(pieceData(id, index, last))
+                        c.doFinal(sealed, 12, sealed.size - 12) to last
+                    }.getOrNull()
+                }
+
+            private fun damaged(why: String): Nothing = throw java.io.IOException(why)
+
+            override fun read(): Int {
+                while (pos == piece.size) if (!next()) return -1
+                return piece[pos++].toInt() and 0xFF
+            }
+
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                if (len == 0) return 0
+                while (pos == piece.size) if (!next()) return -1
+                val k = minOf(len, piece.size - pos)
+                System.arraycopy(piece, pos, b, off, k)
+                pos += k
+                return k
+            }
+
+            override fun close() = data.close()
+        }
+    }
 
     /** A new stored key for [password] (with a fresh random salt), to keep in the settings. */
     fun newStoredKey(password: String): String {

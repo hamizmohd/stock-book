@@ -18,11 +18,14 @@ internal object DiskWrite {
      * [keep] is given, the old [target] is moved there first (a power cut between the two moves leaves [keep] and
      * no [target]; readers fall back to [keep]). If a move fails the error is thrown and the old file stays.
      */
-    fun replace(target: File, text: String, keep: File? = null) {
+    fun replace(target: File, text: String, keep: File? = null) = replace(target, keep) { it.write(text) }
+
+    /** As [replace], with the new content written by [write] as it goes (a big snapshot is never one string). */
+    fun replace(target: File, keep: File? = null, write: (java.io.Writer) -> Unit) {
         val tmp = File(target.parentFile, target.name + ".tmp")
         FileOutputStream(tmp).use { out ->
-            val w = out.bufferedWriter()
-            w.write(text)
+            val w = out.bufferedWriter(Charsets.UTF_8)
+            write(w)
             w.flush()
             out.fd.sync()
         }

@@ -3,11 +3,17 @@ package com.stockbook.app.data.storage
 import com.stockbook.app.data.Settings
 import com.stockbook.app.data.sync.SyncTable
 import org.json.JSONObject
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
  * Reads the shop from storage: the snapshot (version 1-2 single JSON, or version 3 one record per line), then
- * the journal on top. Parsing runs on all CPU cores; call it on a background thread.
+ * the journal on top. Call it on a background thread.
+ *
+ * A version-3 snapshot is read line by line and parsed in batches of [BATCH] lines on all CPU cores, so only one
+ * batch of text is in memory at a time, never the whole file; repeated text in the records is shared ([SharedText]).
+ * A big shop's file is tens of MB: read whole, the text, its lines and the parsed records together needed several
+ * times the memory the records need.
  */
 object ShopFileReader {
     /**
@@ -24,18 +30,8 @@ object ShopFileReader {
         val fromBackup: Boolean = false,
     )
 
-    /** Runs [f] over [list] on all cores, keeping order. */
-    private fun <A, B> parallelMap(list: List<A>, f: (A) -> B): List<B> {
-        val cores = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
-        if (list.size < 2_000 || cores == 1) return list.map(f)
-        val pool = Executors.newFixedThreadPool(cores)
-        try {
-            val chunk = (list.size + cores - 1) / cores
-            return list.chunked(chunk).map { part -> pool.submit<List<B>> { part.map(f) } }.flatMap { it.get() }
-        } finally {
-            pool.shutdown()
-        }
-    }
+    /** Record lines parsed together on all cores: enough to keep every core busy, small enough to stay a few MB. */
+    private const val BATCH = 4_000
 
     /** One line of a version-3 snapshot. */
     private class SnapshotRecord(
@@ -46,92 +42,169 @@ object ShopFileReader {
         val changedAt: Long,
     )
 
-    internal fun read(s: ShopStorage, tableDefs: List<SyncTable>): Loaded? {
-        if (!s.hasData()) return null
-        val byName = tableDefs.associateBy { it.name }
+    /** What reading builds up: the tables, the stamps and deletes, the settings and what was skipped. */
+    private class Result(tableDefs: List<SyncTable>) {
         val tables = LinkedHashMap<String, LinkedHashMap<String, Any>>().apply {
             tableDefs.map { it.name }.forEach { put(it, LinkedHashMap()) }
         }
-        val st = HashMap<String, LongArray>()
-        val tb = HashMap<String, LongArray>()
+        val stamps = HashMap<String, LongArray>()
+        val tombs = HashMap<String, LongArray>()
         var settings: Settings? = null
-        fun tombsFrom(j: JSONObject?) = j?.keys()?.forEach { k ->
-            j.optJSONArray(k)?.let { a ->
-                tb[k] = longArrayOf(a.optLong(0), a.optLong(1))
-            }
-        }
-
         var skipped = 0
-        var fromBackup = false
-
-        fun readSnapshotText(text: String) {
-            val firstLine = text.substringBefore('\n')
-            val v3 = runCatching { JSONObject(firstLine).optInt("version") == 3 }.getOrDefault(false)
-            if (!v3) {
-                // Older single-JSON snapshot (versions 1–2).
-                val o = JSONObject(text)
-                settings = o.optJSONObject("settings")?.let { Settings.from(it) }
-                tableDefs.map { it.name }.forEach { t ->
-                    val a = o.optJSONArray(t) ?: return@forEach
-                    val def = byName.getValue(t)
-                    parallelMap((0 until a.length()).map { a.getJSONObject(it) }) { def.from(it) }.forEach {
-                        tables.getValue(t)[def.id(it)] = it
-                    }
-                }
-                o.optJSONObject("_stamps")?.let { j ->
-                    j.keys().forEach { k ->
-                        j.optJSONArray(k)?.let { a ->
-                            st[k] = longArrayOf(a.optLong(0), a.optLong(1))
-                        }
-                    }
-                }
-                tombsFrom(o.optJSONObject("_tombs"))
-            } else {
-                // Version 3: a header line, then one record per line: table <TAB> edited-at <TAB> changed-at <TAB> json
-                val lines = text.split('\n')
-                val head = JSONObject(lines.first())
-                settings = head.optJSONObject("settings")?.let { Settings.from(it) }
-                tombsFrom(head.optJSONObject("_tombs"))
-                val body = lines.subList(1, lines.size).filter { it.isNotEmpty() }
-                val parsed = parallelMap(body) { line ->
-                    runCatching {
-                        val p = line.split('\t', limit = 4)
-                        val def = byName.getValue(p[0])
-                        val obj = def.from(JSONObject(p[3]))
-                        SnapshotRecord(p[0], def.id(obj), obj, p[1].toLong(), p[2].toLong())
-                    }.getOrNull()
-                }
-                // A damaged record line is left out and kept aside; the rest of the shop still opens.
-                val bad = body.filterIndexed { i, _ -> parsed[i] == null }
-                if (bad.isNotEmpty()) {
-                    skipped += bad.size
-                    s.keepSkipped(bad)
-                }
-                parsed.filterNotNull().forEach { r ->
-                    tables.getValue(r.table)[r.id] = r.record
-                    if (r.editedAt > 0) st["${r.table}/${r.id}"] = longArrayOf(r.editedAt, r.changedAt)
-                }
-            }
-        }
 
         fun clear() {
             tables.values.forEach { it.clear() }
-            st.clear()
-            tb.clear()
+            stamps.clear()
+            tombs.clear()
             settings = null
             skipped = 0
         }
 
-        try {
-            s.readSnapshot()?.let { readSnapshotText(it) }
-        } catch (e: Exception) {
-            // The snapshot is damaged (or can't be decrypted): open the previous one with the journal, and tell the
-            // owner. Without a previous snapshot the error goes up and the files are kept aside as before.
-            val previous = s.readBackupSnapshot() ?: throw e
-            clear()
-            readSnapshotText(previous)
-            fromBackup = true
+        fun tombsFrom(j: JSONObject?) = j?.keys()?.forEach { k ->
+            j.optJSONArray(k)?.let { a -> tombs[k] = longArrayOf(a.optLong(0), a.optLong(1)) }
         }
+    }
+
+    internal fun read(s: ShopStorage, tableDefs: List<SyncTable>): Loaded? {
+        if (!s.hasData()) return null
+        val byName = tableDefs.associateBy { it.name }
+        val r = Result(tableDefs)
+        var fromBackup = false
+        val cores = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
+        val pool = if (cores > 1) Executors.newFixedThreadPool(cores) else null
+        try {
+            try {
+                readSnapshot(s, byName, r, pool) { line -> s.readSnapshot(line) }
+            } catch (e: Exception) {
+                // The snapshot is damaged (or can't be decrypted): open the previous one with the journal, and tell
+                // the owner. Without a previous snapshot the error goes up and the files are kept aside as before.
+                r.clear()
+                val found = runCatching { readSnapshot(s, byName, r, pool) { line -> s.readBackupSnapshot(line) } }
+                if (found.getOrNull() != true) throw e
+                fromBackup = true
+            }
+        } finally {
+            pool?.shutdown()
+        }
+        readJournal(s, byName, r)
+        return Loaded(r.settings, r.tables.mapValues { it.value.values }, r.stamps, r.tombs, r.skipped, fromBackup)
+    }
+
+    /** Reads one snapshot as [source] passes its lines. Returns whether there was one. */
+    private fun readSnapshot(
+        s: ShopStorage,
+        byName: Map<String, SyncTable>,
+        r: Result,
+        pool: ExecutorService?,
+        source: ((String) -> Unit) -> Boolean,
+    ): Boolean {
+        val loader = SnapshotLoader(byName, r, pool, SharedText())
+        val found = source(loader::take)
+        if (found) loader.finish()
+        if (loader.bad.isNotEmpty()) {
+            r.skipped += loader.bad.size
+            s.keepSkipped(loader.bad)
+        }
+        return found
+    }
+
+    /** Takes a snapshot's lines one by one: the header, then records in batches parsed on all cores. */
+    private class SnapshotLoader(
+        private val byName: Map<String, SyncTable>,
+        private val r: Result,
+        private val pool: ExecutorService?,
+        private val shared: SharedText,
+    ) {
+        private var first = true
+        private var v3 = false
+
+        /** Versions 1-2: the whole file is one JSON object (normally one line). */
+        private var legacy: StringBuilder? = null
+        private val batch = ArrayList<String>(BATCH)
+
+        /** Damaged record lines, kept aside. */
+        val bad = ArrayList<String>()
+
+        fun take(line: String) {
+            when {
+                first -> {
+                    first = false
+                    val head = runCatching { JSONObject(line) }.getOrNull()
+                    v3 = head?.optInt("version") == 3
+                    if (v3 && head != null) {
+                        r.settings = head.optJSONObject("settings")?.let { Settings.from(it) }
+                        r.tombsFrom(head.optJSONObject("_tombs"))
+                    } else {
+                        legacy = StringBuilder(line)
+                    }
+                }
+
+                legacy != null -> legacy?.append('\n')?.append(line)
+
+                line.isEmpty() -> Unit
+
+                else -> {
+                    batch += line
+                    if (batch.size >= BATCH) parseBatch()
+                }
+            }
+        }
+
+        fun finish() {
+            legacy?.let { readLegacy(JSONObject(it.toString())) } ?: parseBatch()
+        }
+
+        /** Version 3: table <TAB> edited-at <TAB> changed-at <TAB> json, one record per line. */
+        private fun parseBatch() {
+            if (batch.isEmpty()) return
+            val parsed = parallelMap(batch) { line ->
+                runCatching {
+                    val p = line.split('\t', limit = 4)
+                    val def = byName.getValue(p[0])
+                    val obj = def.from(JSONObject(p[3]))
+                    SnapshotRecord(p[0], def.id(obj), obj, p[1].toLong(), p[2].toLong())
+                }.getOrNull()
+            }
+            // A damaged record line is left out and kept aside; the rest of the shop still opens.
+            parsed.forEachIndexed { i, rec ->
+                if (rec == null) {
+                    bad += batch[i]
+                } else {
+                    r.tables.getValue(rec.table)[rec.id] = shared.record(rec.record)
+                    if (rec.editedAt > 0) r.stamps["${rec.table}/${rec.id}"] = longArrayOf(rec.editedAt, rec.changedAt)
+                }
+            }
+            batch.clear()
+        }
+
+        /** Versions 1-2: everything in one JSON object (older phones and backups, small enough to read whole). */
+        private fun readLegacy(o: JSONObject) {
+            r.settings = o.optJSONObject("settings")?.let { Settings.from(it) }
+            byName.values.forEach { def ->
+                val a = o.optJSONArray(def.name) ?: return@forEach
+                parallelMap((0 until a.length()).map { a.getJSONObject(it) }) { def.from(it) }.forEach {
+                    r.tables.getValue(def.name)[def.id(it)] = shared.record(it)
+                }
+            }
+            o.optJSONObject("_stamps")?.let { j ->
+                j.keys().forEach { k ->
+                    j.optJSONArray(k)?.let { a -> r.stamps[k] = longArrayOf(a.optLong(0), a.optLong(1)) }
+                }
+            }
+            r.tombsFrom(o.optJSONObject("_tombs"))
+        }
+
+        /** Runs [f] over [list] on all cores, keeping order. */
+        private fun <A, B> parallelMap(list: List<A>, f: (A) -> B): List<B> {
+            val cores = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
+            if (pool == null || list.size < 2_000) return list.map(f)
+            val chunk = (list.size + cores - 1) / cores
+            return list.chunked(chunk).map { part -> pool.submit<List<B>> { part.map(f) } }.flatMap { it.get() }
+        }
+    }
+
+    /** The journal on top of the snapshot: what changed since it was written, one change per line. */
+    private fun readJournal(s: ShopStorage, byName: Map<String, SyncTable>, r: Result) {
         s.readJournal { line ->
             val op = runCatching { JSONObject(line) }.getOrNull() ?: return@readJournal // torn last line
             val t = op.optString("t")
@@ -142,25 +215,24 @@ object ShopFileReader {
                     val def = byName[t] ?: return@readJournal
                     val obj = runCatching { def.from(op.getJSONObject("v")) }.getOrNull() ?: return@readJournal
                     val id = def.id(obj)
-                    tables.getValue(t)[id] = obj
+                    r.tables.getValue(t)[id] = obj
                     if (at > 0) {
-                        st["$t/$id"] = longArrayOf(at, seq)
-                        tb.remove("$t/$id")
+                        r.stamps["$t/$id"] = longArrayOf(at, seq)
+                        r.tombs.remove("$t/$id")
                     }
                 }
 
                 "del" -> {
                     val id = op.optString("id")
-                    tables[t]?.remove(id)
+                    r.tables[t]?.remove(id)
                     if (at > 0) {
-                        tb["$t/$id"] = longArrayOf(at, seq)
-                        st.remove("$t/$id")
+                        r.tombs["$t/$id"] = longArrayOf(at, seq)
+                        r.stamps.remove("$t/$id")
                     }
                 }
 
-                "settings" -> op.optJSONObject("v")?.let { settings = Settings.from(it) }
+                "settings" -> op.optJSONObject("v")?.let { r.settings = Settings.from(it) }
             }
         }
-        return Loaded(settings, tables.mapValues { it.value.values }, st, tb, skipped, fromBackup)
     }
 }

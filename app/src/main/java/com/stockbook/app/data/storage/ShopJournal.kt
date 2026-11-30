@@ -130,16 +130,18 @@ internal class ShopJournal(
         }
     }
 
-    /** Copies of the current lists (cheap: the records themselves are immutable), serialized later off the main thread. */
-    fun snapshotLists(): () -> String {
+    /**
+     * Copies of the current lists (cheap: the records themselves are immutable), written later off the main thread,
+     * line by line: version 3, a header line and then one record per line, so loading can use every CPU core and a big
+     * shop is never one string in memory.
+     */
+    fun snapshotLists(): (SnapshotWriter) -> Unit {
         val s = settings()
         val lists = tables().map { it to it.list().toList() }
         val st = HashMap(stamps)
         val tb = tombs.mapValues { it.value.copyOf() }
-        return {
-            // Version 3: header line + one record per line, so loading can use every CPU core.
-            val sb = StringBuilder(1 shl 20)
-            sb.append(
+        return { out ->
+            out.line(
                 JSONObject().put("version", 3).put("settings", s.toJson())
                     .put(
                         "_tombs",
@@ -147,22 +149,22 @@ internal class ShopJournal(
                             tb.forEach { (k, v) -> put(k, JSONArray().put(v[0]).put(v[1])) }
                         },
                     ).toString(),
-            ).append('\n')
+            )
+            val sb = StringBuilder(4096)
             lists.forEach { (t, l) ->
                 l.forEach { obj ->
                     val id = t.id(obj)
                     val stp = st["${t.name}/$id"]
-                    sb.append(
-                        t.name,
-                    ).append('\t').append(stp?.get(0) ?: 0L).append('\t').append(stp?.get(1) ?: 0L).append('\t')
-                        .append(t.json(obj).toString()).append('\n')
+                    sb.setLength(0)
+                    sb.append(t.name).append('\t').append(stp?.get(0) ?: 0L).append('\t').append(stp?.get(1) ?: 0L)
+                        .append('\t').append(t.json(obj).toString())
+                    out.line(sb.toString())
                 }
             }
-            sb.toString()
         }
     }
 
-    private fun writeSnapshot(make: () -> String) {
+    private fun writeSnapshot(make: (SnapshotWriter) -> Unit) {
         storage()?.writeSnapshot(make) { e ->
             if (e == null) {
                 // Everything is on disk again (unless another write failed while this one ran).
