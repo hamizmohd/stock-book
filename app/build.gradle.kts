@@ -58,9 +58,6 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.maxHeapSize = "2g"
-                // Robolectric downloads android-all jars itself at test runtime. Use the canonical Maven Central
-                // endpoint Gradle already uses; repo1 can fail independently in CI after Gradle deps resolved.
-                it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
                 // Each test class in a fresh JVM: one heavy UI test can't starve the others of memory.
                 it.forkEvery = 1
                 // Test classes run side by side: half the CPU cores, at most 4, and no more than memory allows
@@ -257,6 +254,24 @@ tasks.register<Test>("testDebugBigShopTests") {
     maxHeapSize = providers.gradleProperty("stockbook.bigShopHeap").getOrElse("384m")
     maxParallelForks = 1
     mustRunAfter(unit, "testDebugTimingTests")
+}
+
+// Robolectric's Android library (android-all, about 150 MB) for the SDK in src/test/resources/robolectric.properties.
+// Gradle downloads it once, with its retries and its cache (kept between CI runs), and every test JVM reads it from
+// there with Robolectric offline. Left to Robolectric, each test JVM fetched it on its own, without retrying: on
+// 30 Nov 2026 one network hiccup in CI failed 34 test classes at once. Changing the SDK or the Robolectric version
+// changes this name; Robolectric then stops with "Unable to find" and the name it wanted.
+val robolectricAndroid: Configuration by configurations.creating { isTransitive = false }
+dependencies { robolectricAndroid("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7") }
+val robolectricJarsDir = layout.buildDirectory.dir("robolectric-jars")
+val robolectricJars = tasks.register<Sync>("robolectricJars") {
+    from(robolectricAndroid)
+    into(robolectricJarsDir)
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(robolectricJars)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricJarsDir.get().asFile.absolutePath)
 }
 
 /** How many 2 GB test JVMs fit in this machine's memory, leaving about 3 GB for Gradle and the system. */
