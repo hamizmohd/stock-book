@@ -830,6 +830,8 @@ val GUJARATI: Map<String, String> = mapOf(
     "Add field" to "ફીલ્ડ ઉમેરો",
     "Up to {0} fields" to "વધુમાં વધુ {0} ફીલ્ડ",
     "Deleting a field hides it; what was typed in it stays on the records." to "ફીલ્ડ કાઢવાથી તે છુપાય છે; તેમાં લખેલું રેકોર્ડમાં રહે છે.",
+    "Free qty" to "મફત જથ્થો",
+    "{0} free" to "{0} મફત",
     "Stock Out" to "સ્ટોક ગયો",
     "Sale, return, remove" to "વેચાણ, પરત, કાઢો",
     "Cash in Hand" to "હાથ પર રોકડ",

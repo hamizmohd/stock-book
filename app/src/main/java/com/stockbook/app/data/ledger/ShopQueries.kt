@@ -170,7 +170,7 @@ class ShopQueries(
                 EntryType.SALES_RETURN -> -1.0
                 else -> 0.0
             }
-            if (sg != 0.0) e.lines.forEach { sold[it.itemId] = (sold[it.itemId] ?: 0.0) + sg * it.qty }
+            if (sg != 0.0) e.lines.forEach { sold[it.itemId] = (sold[it.itemId] ?: 0.0) + sg * it.moved }
         }
         val st = stockMap()
         return storeItems().mapNotNull { i ->
@@ -286,7 +286,7 @@ class ShopQueries(
                 0.0
             } else {
                 sign *
-                    (e.lines.sumOf { l -> l.amount.rupees() - (avg[l.itemId] ?: 0.0) * l.qty } - e.discount.rupees())
+                    (e.lines.sumOf { l -> l.amount.rupees() - (avg[l.itemId] ?: 0.0) * l.moved } - e.discount.rupees())
             }
         },
     ) / 100.0
@@ -350,7 +350,7 @@ class ShopQueries(
      * counts it). [BillProfit.costKnown] is false when an item has no purchase cost yet, so the profit is too high.
      */
     fun billProfit(lines: List<EntryLine>, discount: Double, avg: Map<String, Double> = avgCostMap()): BillProfit {
-        val cost = lines.sumOf { (avg[it.itemId] ?: 0.0) * it.qty }
+        val cost = lines.sumOf { (avg[it.itemId] ?: 0.0) * it.moved }
         val sales = lines.sumOf { it.amount.rupees() }
         val known = lines.all { (avg[it.itemId] ?: 0.0) > 0 }
         return BillProfit(toPaise(sales - cost - discount) / 100.0, sales - discount, known)

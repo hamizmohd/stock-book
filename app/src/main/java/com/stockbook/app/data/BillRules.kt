@@ -83,8 +83,8 @@ object BillRules {
                 val item = shop.item(l.itemId) ?: continue
                 if (!item.trackSerial) continue
                 val sn = l.serialList
-                if (sn.size.toDouble() != l.qty) {
-                    return Result.Stop(t("{0}: enter {1} serial no. / IMEI (one per piece)", item.name, l.qty.q()))
+                if (sn.size.toDouble() != l.moved) {
+                    return Result.Stop(t("{0}: enter {1} serial no. / IMEI (one per piece)", item.name, l.moved.q()))
                 }
                 if (sn.toSet().size != sn.size) {
                     return Result.Stop(t("{0}: the same serial no. is entered twice", item.name))
@@ -131,10 +131,10 @@ object BillRules {
             val already =
                 (editing?.lines ?: emptyList()) +
                     (if (source?.type == EntryType.DELIVERY_CHALLAN) source.lines else emptyList())
-            val old = already.groupBy { it.itemId }.mapValues { e -> e.value.sumOf { it.qty } }
+            val old = already.groupBy { it.itemId }.mapValues { e -> e.value.sumOf { it.moved } }
             val short = draft.lines.groupBy { it.itemId }.mapNotNull { (id, ls) ->
                 val avail = (stock[id] ?: 0.0) + (old[id] ?: 0.0)
-                if (ls.sumOf { it.qty } > avail + 1e-9) "${ls.first().name} (available ${avail.q()})" else null
+                if (ls.sumOf { it.moved } > avail + 1e-9) "${ls.first().name} (available ${avail.q()})" else null
             }
             if (short.isNotEmpty()) {
                 if (type == EntryType.TRANSFER_OUT || settings.blockNegativeStock) {

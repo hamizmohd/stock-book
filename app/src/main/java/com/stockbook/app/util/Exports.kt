@@ -414,7 +414,8 @@ object EInvoice {
             items.put(
                 JSONObject()
                     .put("SlNo", "${i + 1}").put("PrdDesc", l.name).put("IsServc", "N").put("HsnCd", item?.hsn ?: "")
-                    .put("Qty", r2(l.qty)).put("Unit", UQC[l.unit.uppercase()] ?: "OTH").put("UnitPrice", r2(l.price))
+                    .put("Qty", r2(l.qty)).put("FreeQty", r2(l.free))
+                    .put("Unit", UQC[l.unit.uppercase()] ?: "OTH").put("UnitPrice", r2(l.price))
                     .put("TotAmt", tot).put("Discount", disc).put("AssAmt", ass).put("GstRt", l.gst)
                     .put("IgstAmt", igst).put(
                         "CgstAmt",
@@ -538,7 +539,7 @@ object EWayBill {
                     .put(
                         "hsnCode",
                         item?.hsn?.toLongOrNull() ?: 0,
-                    ).put("quantity", r2(l.qty)).put("qtyUnit", EInvoice.uqc(l.unit))
+                    ).put("quantity", r2(l.moved)).put("qtyUnit", EInvoice.uqc(l.unit))
                     .put("taxableAmount", r2(l.amount.rupees()))
                     .put("sgstRate", if (e.igst) 0.0 else l.gst / 2).put("cgstRate", if (e.igst) 0.0 else l.gst / 2)
                     .put("igstRate", if (e.igst) l.gst else 0.0).put("cessRate", l.cess).put("cessNonAdvol", 0),

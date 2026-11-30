@@ -394,7 +394,12 @@ data class EntryLine(
     val cess: Double = 0.0,
     /** Serial numbers / IMEIs of the pieces, comma separated. */
     val serials: String = "",
+    /** Pieces given (or got) free with this line, e.g. a scheme's "10 + 1": they move stock but cost nothing. */
+    val free: Double = 0.0,
 ) {
+    /** What moves in or out of stock: the billed quantity and the free pieces. */
+    val moved: Double get() = qty + free
+
     // A line never changes after it is made, so its amounts are worked out once. Lists, reports and the dashboard
     // read them for every bill on every redraw; recalculating each time made a year of bills freeze the phone.
     // Amounts are whole paise (Paise.of: the bills' one rounding rule); the price is a rate and keeps its decimals.
@@ -416,6 +421,7 @@ data class EntryLine(
         .apply {
             if (cess != 0.0) put("cess", cess)
             if (serials.isNotEmpty()) put("serials", serials)
+            if (free != 0.0) put("free", free)
         }
 
     companion object {
@@ -424,7 +430,7 @@ data class EntryLine(
             o.optDouble("price", 0.0),
             o.optDouble("gst", 0.0),
             o.optString("unit"), o.optDouble("discPct", 0.0), o.optString("batch"), o.optLong("expiry", 0),
-            o.optDouble("cess", 0.0), o.optString("serials"),
+            o.optDouble("cess", 0.0), o.optString("serials"), o.optDouble("free", 0.0),
         )
     }
 }

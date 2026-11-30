@@ -380,6 +380,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
 private fun BillLineRow(l: EntryLine, onClick: () -> Unit) {
     val details = buildList {
         add("${l.qty.q()} ${l.unit} × ${money(l.price)}")
+        if (l.free > 0) add(t("{0} free", "${l.free.q()} ${l.unit}"))
         if (l.discPct > 0) add(t("Discount") + " ${l.discPct.q()}%")
         if (l.gst > 0) add("GST ${l.gst.q()}% ${money(l.tax.rupees())}")
         if (l.cess > 0) add(t("{0}% cess", l.cess.q()) + " ${money(l.cessAmt.rupees())}")

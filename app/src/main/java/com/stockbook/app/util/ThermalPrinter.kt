@@ -86,6 +86,21 @@ object ThermalPrinter {
 
     // ---------------- receipt layout ----------------
 
+    /** One bill line: name, the item's own fields on bills, batch, then qty (and free pieces) × rate and amount. */
+    private fun printLine(p: Esc, l: com.stockbook.app.data.EntryLine, fields: List<String>?) {
+        p.wrap(l.name)
+        if (!fields.isNullOrEmpty()) p.wrap("  " + fields.joinToString(", "))
+        if (l.batch.isNotBlank()) {
+            p.line("  Batch ${l.batch}" + if (l.expiry > 0) " Exp ${l.expiry.dateStr()}" else "")
+        }
+        p.lr(
+            "  ${l.qty.q()} ${l.unit}" + (if (l.free > 0) " +${l.free.q()} free" else "") +
+                " x ${amt(l.price)}" + (if (l.discPct > 0) " -${l.discPct.q()}%" else "") +
+                (if (l.gst > 0) " +${l.gst.q()}%" else ""),
+            amt(l.amount.rupees() + l.tax.rupees()),
+        )
+    }
+
     /** The owner's own party and bill fields ticked "On bills" (Settings → Custom fields). */
     private fun ownFields(p: Esc, s: com.stockbook.app.data.Settings, party: com.stockbook.app.data.Party?, e: Entry) {
         party?.let { fieldLines(s.fieldsOf(FieldKind.PARTY), it.fields, onBill = true).forEach(p::wrap) }
@@ -179,17 +194,7 @@ object ThermalPrinter {
             p.rule()
             val itemFieldDefs = s.fieldsOf(FieldKind.ITEM)
             e.lines.forEach { l ->
-                p.wrap(l.name)
-                shop.item(l.itemId)?.let { fieldLines(itemFieldDefs, it.fields, onBill = true) }
-                    ?.takeIf { it.isNotEmpty() }?.let { p.wrap("  " + it.joinToString(", ")) }
-                if (l.batch.isNotBlank()) {
-                    p.line("  Batch ${l.batch}" + if (l.expiry > 0) " Exp ${l.expiry.dateStr()}" else "")
-                }
-                p.lr(
-                    "  ${l.qty.q()} ${l.unit} x ${amt(l.price)}" + (if (l.discPct > 0) " -${l.discPct.q()}%" else "") +
-                        (if (l.gst > 0) " +${l.gst.q()}%" else ""),
-                    amt(l.amount.rupees() + l.tax.rupees()),
-                )
+                printLine(p, l, shop.item(l.itemId)?.let { fieldLines(itemFieldDefs, it.fields, true) })
             }
             p.rule()
             p.lr("Items: ${e.lines.size}  Qty: ${e.totalQty.q()}", "")

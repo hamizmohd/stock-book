@@ -833,6 +833,8 @@ val KANNADA: Map<String, String> = mapOf(
     "Add field" to "ಫೀಲ್ಡ್ ಸೇರಿಸಿ",
     "Up to {0} fields" to "ಗರಿಷ್ಠ {0} ಫೀಲ್ಡ್‌ಗಳು",
     "Deleting a field hides it; what was typed in it stays on the records." to "ಫೀಲ್ಡ್ ಅಳಿಸಿದರೆ ಅದು ಮರೆಯಾಗುತ್ತದೆ; ಅದರಲ್ಲಿ ಬರೆದದ್ದು ದಾಖಲೆಗಳಲ್ಲಿ ಉಳಿಯುತ್ತದೆ.",
+    "Free qty" to "ಉಚಿತ ಪ್ರಮಾಣ",
+    "{0} free" to "{0} ಉಚಿತ",
     "Stock Out" to "ಸ್ಟಾಕ್ ಹೋಯಿತು",
     "Sale, return, remove" to "ಮಾರಾಟ, ಹಿಂತಿರುಗಿಸು, ತೆಗೆ",
     "Cash in Hand" to "ಕೈಯಲ್ಲಿರುವ ನಗದು",

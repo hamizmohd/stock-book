@@ -759,7 +759,7 @@ private fun drawBill(p: PdfWriter, shop: ShopQueries, e: Entry, copyLabel: Strin
                 (if (itemFields.isNotEmpty()) " · " + itemFields.joinToString(", ") else "")
             val cells = mutableListOf("${i + 1}", l.name + hsn).apply {
                 if (mrp != null) add(mrp[i])
-                add("${l.qty.q()} ${l.unit}")
+                add("${l.qty.q()} ${l.unit}" + if (l.free > 0) " + ${l.free.q()} free" else "")
                 add(rate(l.price))
                 if (showDisc) add(if (l.discPct > 0) l.discPct.q() else "")
                 if (showTax) {

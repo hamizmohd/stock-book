@@ -162,13 +162,13 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
                 val sign = e.type.stockSign
                 if (sign == 0) return@forEach
                 if (e.date < range.first) {
-                    e.lines.forEach { openBy[it.itemId] = (openBy[it.itemId] ?: 0.0) + sign * it.qty }
+                    e.lines.forEach { openBy[it.itemId] = (openBy[it.itemId] ?: 0.0) + sign * it.moved }
                 } else if (e.date in range) {
                     e.lines.forEach { l ->
                         if (sign > 0) {
-                            inBy[l.itemId] = (inBy[l.itemId] ?: 0.0) + l.qty
+                            inBy[l.itemId] = (inBy[l.itemId] ?: 0.0) + l.moved
                         } else {
-                            outBy[l.itemId] = (outBy[l.itemId] ?: 0.0) + l.qty
+                            outBy[l.itemId] = (outBy[l.itemId] ?: 0.0) + l.moved
                         }
                     }
                 }
@@ -203,7 +203,7 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
                 when (e.type) {
                     EntryType.PURCHASE -> e.lines.forEach { l ->
                         by.getOrPut(l.itemId) { Sums() }.let {
-                            it.pq += l.qty
+                            it.pq += l.moved
                             it.pa +=
                                 l.amount.rupees() + l.tax.rupees()
                         }
@@ -212,14 +212,14 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
                     EntryType.PURCHASE_RETURN -> e.lines.forEach { l ->
                         by.getOrPut(l.itemId) { Sums() }.let {
                             it.pq -=
-                                l.qty
+                                l.moved
                             it.pa -= l.amount.rupees() + l.tax.rupees()
                         }
                     }
 
                     EntryType.SALE -> e.lines.forEach { l ->
                         by.getOrPut(l.itemId) { Sums() }.let {
-                            it.sq += l.qty
+                            it.sq += l.moved
                             it.sa +=
                                 l.amount.rupees() + l.tax.rupees()
                         }
@@ -228,7 +228,7 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
                     EntryType.SALES_RETURN -> e.lines.forEach { l ->
                         by.getOrPut(l.itemId) { Sums() }.let {
                             it.sq -=
-                                l.qty
+                                l.moved
                             it.sa -= l.amount.rupees() + l.tax.rupees()
                         }
                     }
@@ -273,7 +273,7 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
                     else -> return@forEach
                 }
                 e.lines.forEach { l ->
-                    qtyBy[l.itemId] = (qtyBy[l.itemId] ?: 0.0) + sign * l.qty
+                    qtyBy[l.itemId] = (qtyBy[l.itemId] ?: 0.0) + sign * l.moved
                     amtBy[l.itemId] = (amtBy[l.itemId] ?: 0.0) + sign * l.amount.rupees()
                 }
             }
@@ -457,7 +457,7 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
                     EntryType.SALES_RETURN -> -1.0
                     else -> 0.0
                 }
-                sign * e.lines.sumOf { (avg[it.itemId] ?: 0.0) * it.qty }
+                sign * e.lines.sumOf { (avg[it.itemId] ?: 0.0) * it.moved }
             }
             val gross = sales - sret - cogs
             val income = inRange.filter { it.type == EntryType.INCOME }

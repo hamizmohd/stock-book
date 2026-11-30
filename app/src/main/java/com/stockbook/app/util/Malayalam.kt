@@ -832,6 +832,8 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Add field" to "ഫീൽഡ് ചേർക്കുക",
     "Up to {0} fields" to "പരമാവധി {0} ഫീൽഡുകൾ",
     "Deleting a field hides it; what was typed in it stays on the records." to "ഫീൽഡ് ഇല്ലാതാക്കിയാൽ അത് മറയും; അതിൽ എഴുതിയത് രേഖകളിൽ നിലനിൽക്കും.",
+    "Free qty" to "സൗജന്യ അളവ്",
+    "{0} free" to "{0} സൗജന്യം",
     "Stock Out" to "സ്റ്റോക്ക് പോയി",
     "Sale, return, remove" to "വിൽപ്പന, തിരിച്ചു നൽകൽ, നീക്കൽ",
     "Cash in Hand" to "കൈയിലുള്ള പണം",

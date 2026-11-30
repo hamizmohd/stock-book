@@ -835,6 +835,8 @@ val TELUGU: Map<String, String> = mapOf(
     "Add field" to "ఫీల్డ్ జోడించండి",
     "Up to {0} fields" to "గరిష్ఠంగా {0} ఫీల్డ్‌లు",
     "Deleting a field hides it; what was typed in it stays on the records." to "ఫీల్డ్ తొలగిస్తే అది దాగుతుంది; అందులో రాసినది రికార్డుల్లో ఉంటుంది.",
+    "Free qty" to "ఉచిత పరిమాణం",
+    "{0} free" to "{0} ఉచితం",
     "Stock Out" to "స్టాక్ పోయింది",
     "Sale, return, remove" to "అమ్మకం, వాపసు, తీసివేయి",
     "Cash in Hand" to "చేతిలో నగదు",

@@ -23,7 +23,7 @@ object Totals {
         entries.forEach { e ->
             if (e.type.stockSign != 0) {
                 e.lines.forEach { l ->
-                    m[l.itemId]?.let { m[l.itemId] = it + e.type.stockSign * l.qty }
+                    m[l.itemId]?.let { m[l.itemId] = it + e.type.stockSign * l.moved }
                 }
             }
         }
@@ -48,11 +48,11 @@ object Totals {
                     if (l.batch.isNotBlank() || tracked.containsKey(l.itemId)) {
                         val q = qty.getOrPut(l.itemId) { LinkedHashMap() }
                         val x = exp.getOrPut(l.itemId) { HashMap() }
-                        q[l.batch] = (q[l.batch] ?: 0.0) + s * l.qty
+                        q[l.batch] = (q[l.batch] ?: 0.0) + s * l.moved
                         if (l.expiry > 0 && (s > 0 || (x[l.batch] ?: 0L) == 0L)) x[l.batch] = l.expiry
                     } else {
                         val q = qty.getOrPut(l.itemId) { LinkedHashMap() }
-                        q[""] = (q[""] ?: 0.0) + s * l.qty
+                        q[""] = (q[""] ?: 0.0) + s * l.moved
                     }
                 }
             }
@@ -91,7 +91,7 @@ object Totals {
         entries.forEach { e ->
             if (e.type == EntryType.PURCHASE) {
                 e.lines.forEach { l ->
-                    qty[l.itemId] = (qty[l.itemId] ?: 0.0) + l.qty
+                    qty[l.itemId] = (qty[l.itemId] ?: 0.0) + l.moved
                     value[l.itemId] = (value[l.itemId] ?: 0.0) + l.amount.rupees()
                 }
             }

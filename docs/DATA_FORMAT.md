@@ -24,6 +24,9 @@ instead of the whole shop failing to open.
 Each record is a JSON object with an `id`. The fields are the `toJson()` / `from()` pairs in `data/Models.kt`;
 a missing field takes the default in `from()`, which is how older files keep loading.
 
+A bill line may have `free`: pieces given or got free (a scheme), in the primary unit; they move stock but not money.
+Written only when not zero.
+
 Items, parties and bills may have `fields`: the owner's own fields (Settings → Custom fields), as
 `{"<field id>": "value"}`. The field names live in the settings (`customFields`: `id`, `name`, `kind` ITEM / PARTY /
 BILL, `onBill`). Both are written only when there is something in them, so older files stay exactly as they were.

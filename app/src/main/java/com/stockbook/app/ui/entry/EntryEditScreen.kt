@@ -62,15 +62,18 @@ private fun isRound(v: Double, decimals: Int): Boolean {
 private fun savedLine(item: Item, l: EntryLine): LineState {
     var qty = l.qty
     var price = l.price
+    var free = l.free
     val useSec = item.hasSecUnit && !isRound(qty, 3) && isRound(qty * item.conversion, 3)
     if (useSec) {
         qty = Math.rint(qty * item.conversion * 1000) / 1000
+        free = Math.rint(free * item.conversion * 1000) / 1000
         price /= item.conversion
     }
     val rate = l.gst + l.cess
     val incl = rate > 0 && !isRound(price, 2) && isRound(price * (1 + rate / 100), 2)
     if (incl) price = Math.rint(price * (1 + rate / 100) * 100) / 100
     return LineState(item, qty, price, l.gst, useSec, l.discPct, l.batch, l.expiry, l.cess, l.serials, incl)
+        .also { if (free > 0) it.free = free.exact() }
 }
 
 /** One item chosen in the picker: how many, and the price typed for it (null = the usual price). */
@@ -90,6 +93,9 @@ internal class LineState(
     incl: Boolean = false,
 ) {
     var cess by mutableDoubleStateOf(cess)
+
+    /** Pieces given (or got) free with this line, in the line's unit; blank = none. */
+    var free by mutableStateOf("")
 
     /** Serial numbers / IMEIs, one per piece. */
     var serials by mutableStateOf(serials)
@@ -250,6 +256,11 @@ fun EntryEditScreen(
         val it = vm.shop.item(ls.itemId) ?: return 0.0
         return if (ls.useSec && it.hasSecUnit) num(ls.qty) / it.conversion else num(ls.qty)
     }
+    fun lineFreePrimary(ls: LineState): Double {
+        val it = vm.shop.item(ls.itemId) ?: return 0.0
+        val f = num(ls.free).coerceAtLeast(0.0)
+        return if (ls.useSec && it.hasSecUnit) f / it.conversion else f
+    }
     fun linePricePrimary(ls: LineState): Double {
         val it = vm.shop.item(ls.itemId) ?: return 0.0
         val p = if (ls.useSec && it.hasSecUnit) num(ls.price) * it.conversion else num(ls.price)
@@ -270,6 +281,7 @@ fun EntryEditScreen(
             } else {
                 ""
             },
+            lineFreePrimary(ls),
         )
     }
     val partyObj = vm.shop.party(party)

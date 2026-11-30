@@ -4,6 +4,12 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## Unreleased
 
+### Added (free quantity, 30 Nov)
+- Bill lines on bills with a party have a "Free qty" box for scheme pieces ("10 + 1 free"). Free pieces move stock
+  (and batches and serial numbers) but carry no amount or GST; average cost spreads a purchase over the free pieces
+  too, and profit counts their cost. Bills print "10 PCS + 1 free"; the e-Invoice file has FreeQty and the e-Way
+  Bill file the quantity moved.
+
 ### Added (custom fields, 30 Nov)
 - Settings → Custom fields: up to 5 of your own fields each for items (e.g. brand), parties (e.g. drug licence no.)
   and bills (e.g. PO number). They show in the add / edit forms and on the item, party and bill pages, items and

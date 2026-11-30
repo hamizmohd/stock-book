@@ -837,6 +837,8 @@ val TAMIL: Map<String, String> = mapOf(
     "Add field" to "புலம் சேர்",
     "Up to {0} fields" to "அதிகபட்சம் {0} புலங்கள்",
     "Deleting a field hides it; what was typed in it stays on the records." to "புலத்தை நீக்கினால் அது மறையும்; அதில் எழுதியது பதிவுகளில் இருக்கும்.",
+    "Free qty" to "இலவச அளவு",
+    "{0} free" to "{0} இலவசம்",
     "Stock Out" to "சரக்கு செலவு",
     "Sale, return, remove" to "விற்பனை, திருப்பம், நீக்கு",
     "Cash in Hand" to "கையிருப்பு பணம்",

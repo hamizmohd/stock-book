@@ -45,7 +45,7 @@ internal fun needsInput(item: Item, ls: LineState, type: EntryType): Boolean {
     val serials = ls.serials.split(',', '\n').count { it.isNotBlank() }
     return num(ls.qty) <= 0 || num(ls.price) <= 0 ||
         (item.trackBatch && type.stockSign != 0 && ls.batch.isBlank()) ||
-        (item.trackSerial && type.stockSign != 0 && serials.toDouble() != num(ls.qty))
+        (item.trackSerial && type.stockSign != 0 && serials.toDouble() != num(ls.qty) + num(ls.free))
 }
 
 @Composable
@@ -90,6 +90,8 @@ internal fun LineCard(
         if (past != null) PastPriceChips(item, ls, past, partyName, type.priceKind == PriceKind.SALE)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Field(ls.disc, { ls.disc = it }, t("Disc %"), Modifier.width(96.dp), number = true)
+            // Scheme pieces ("10 + 1 free"): they move stock, not money. Bills with a party only.
+            if (type.usesParty) Field(ls.free, { ls.free = it }, t("Free qty"), Modifier.width(96.dp), number = true)
             if (ls.gst > 0) {
                 FilterChip(selected = ls.incl, onClick = {
                     ls.incl = !ls.incl
@@ -206,9 +208,9 @@ internal fun LineCard(
                 }
             }
             Text(
-                t("{0} of {1} entered", entered.size, num(ls.qty).q()),
+                t("{0} of {1} entered", entered.size, (num(ls.qty) + num(ls.free)).q()),
                 fontSize = 11.sp,
-                color = if (entered.size.toDouble() == num(ls.qty)) TextMuted else Amber,
+                color = if (entered.size.toDouble() == num(ls.qty) + num(ls.free)) TextMuted else Amber,
             )
         }
         if (num(ls.qty) <= 0) {
@@ -223,6 +225,7 @@ private fun ShortLine(item: Item, ls: LineState, unit: String, onRemove: () -> U
     val (taxable, tax) = lineAmounts(ls)
     val details = buildList {
         add("${num(ls.qty).q()} $unit × ${money(num(ls.price))}")
+        if (num(ls.free) > 0) add(t("{0} free", "${num(ls.free).q()} $unit"))
         if (num(ls.disc) > 0) add(t("after {0}% discount", num(ls.disc).q()))
         if (ls.gst > 0) add(t("incl. {0}% GST", ls.gst.q()))
     }.joinToString(" · ")

@@ -675,6 +675,8 @@ val HINDI: Map<String, String> = mapOf(
     "Add field" to "फ़ील्ड जोड़ें",
     "Up to {0} fields" to "ज़्यादा से ज़्यादा {0} फ़ील्ड",
     "Deleting a field hides it; what was typed in it stays on the records." to "फ़ील्ड हटाने से वह छिप जाता है; उसमें लिखा हुआ रिकॉर्ड में रहता है।",
+    "Free qty" to "मुफ़्त मात्रा",
+    "{0} free" to "{0} मुफ़्त",
     "Stock Out" to "स्टॉक गया",
     "Stock Summary" to "स्टॉक सारांश",
     "Stock Summary (at present)" to "स्टॉक सारांश (अभी)",

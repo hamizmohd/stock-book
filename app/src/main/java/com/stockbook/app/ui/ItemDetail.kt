@@ -59,17 +59,17 @@ fun ItemDetailScreen(nav: NavController, id: String) {
     var sheet by remember { mutableStateOf<String?>(null) }
     val inQ = history.filter {
         it.type.stockSign > 0
-    }.sumOf { e -> e.lines.filter { it.itemId == i.id }.sumOf { it.qty } }
+    }.sumOf { e -> e.lines.filter { it.itemId == i.id }.sumOf { it.moved } }
     val outQ = history.filter {
         it.type.stockSign < 0
-    }.sumOf { e -> e.lines.filter { it.itemId == i.id }.sumOf { it.qty } }
+    }.sumOf { e -> e.lines.filter { it.itemId == i.id }.sumOf { it.moved } }
 
     Scaffold(
         topBar = {
             BackBar(i.name, { nav.back() }, subtitle = vm.shop.store(i.storeId)?.name?.let(::t)) {
                 IconButton(onClick = {
                     val rows = history.map { e ->
-                        val q = e.lines.filter { it.itemId == i.id }.sumOf { it.qty }
+                        val q = e.lines.filter { it.itemId == i.id }.sumOf { it.moved }
                         listOf(
                             e.date.dateStr(),
                             e.numberStr,
@@ -225,7 +225,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
             if (history.isEmpty()) item { EmptyState(Icons.Default.Receipt, t("No entries for this item yet")) }
             items(history, key = { it.id }) { e ->
                 val l = e.lines.filter { it.itemId == i.id }
-                val q = l.sumOf { it.qty }
+                val q = l.sumOf { it.moved }
                 Row(
                     Modifier.fillMaxWidth().softCard(16).clickable {
                         nav.navigate(Routes.entryView(e.id))

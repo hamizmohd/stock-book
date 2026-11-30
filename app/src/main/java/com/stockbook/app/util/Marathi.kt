@@ -831,6 +831,8 @@ val MARATHI: Map<String, String> = mapOf(
     "Add field" to "फील्ड जोडा",
     "Up to {0} fields" to "जास्तीत जास्त {0} फील्ड",
     "Deleting a field hides it; what was typed in it stays on the records." to "फील्ड काढल्यास ते लपते; त्यात लिहिलेले रेकॉर्डमध्ये राहते.",
+    "Free qty" to "मोफत नग",
+    "{0} free" to "{0} मोफत",
     "Stock Out" to "स्टॉक गेला",
     "Sale, return, remove" to "विक्री, परतावा, काढा",
     "Cash in Hand" to "हातातील रोख",
