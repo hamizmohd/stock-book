@@ -54,8 +54,8 @@ Stock Book keeps a shop's books on the owner's phone. There is no server and no 
 | Someone on the shop Wi-Fi sends huge messages or many connections to crash the main phone | Before the pairing code is proved only 16 KB messages are read and the handshake must finish in 10 s; at most 2 connections at once |
 | Someone between the two phones catches a proof and guesses the pairing code offline | 10-character code (about 2^50 codes, 10,000 PBKDF2 rounds each, about 10^19 hash computations); phones on the old 6-digit protocol are refused |
 | A hostile statement file or sync peer exhausts memory | Size limits on frames and on unpacked data; XML external entities are disabled |
-| A backup file shared over WhatsApp or Drive is read by someone else | With a backup password (Settings → Backup password) every backup is AES-256-GCM with a PBKDF2 key (100,000 rounds); a wrong password or a damaged file is refused |
-| Someone copies the data file off the phone (rooted phone, device backup) | While a backup password is set, `stockbook.enc` and its journal are AES-256-GCM under a random data key; the key is locked by the phone's Android Keystore and by the backup password, so a new phone (Google restore) opens it after the password is typed once |
+| A backup file shared over WhatsApp or Drive is read by someone else | With a backup password (Settings → Backup password) every backup is AES-256-GCM with a PBKDF2 key (100,000 rounds), sealed in 1 MB pieces tied to the file and their place; a wrong password, a damaged, reordered or cut-short file is refused |
+| Someone copies the data file off the phone (rooted phone, device backup) | While a backup password is set, `stockbook.enc` (sealed in numbered 256 KB pieces with a sealed end marker) and its journal are AES-256-GCM under a random data key; the key is locked by the phone's Android Keystore and by the backup password, so a new phone (Google restore) opens it after the password is typed once |
 | A crafted CSV export runs formulas in Excel | Cells starting with `= + - @` are neutralised |
 
 ### What is not protected (known limits)

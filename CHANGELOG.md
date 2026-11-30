@@ -4,6 +4,18 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## Unreleased
 
+### Fixed (big shops, 30 Nov)
+- A busy shop (100 bills a day) could run out of the phone's memory after about a year: opening, saving and
+  backups each held the whole shop in memory several times over (about 380 MB at one year, over 2 GB at four).
+  The data file, backups and restore are now read and written line by line as streams, and repeated text is
+  shared while loading: four years (144,000 bills) hold about 155 MB, open in about 4 seconds, and the whole
+  cycle (open, save, rewrite, locked backup, encryption, restore) is tested inside a 384 MB heap.
+- Running out of memory while opening no longer counts as damaged data (which opened an empty shop and let new
+  bills be saved over the data): the files stay untouched and the app says there isn't enough memory, with Try again.
+- Setting or removing the backup password (and restoring a backup) no longer freezes the screen while the data
+  file is rewritten; it runs in the background and anything saved meanwhile is kept.
+- Backups: version-3 lines inside; locked backups sealed in pieces (SBK2). Older backups still restore.
+
 ### Added (25 Nov)
 - Price lists: an Items tab and a Customers tab. Customers lists every customer with search, a tick for who gets the
   list (moving them from another list), and "Add new customer"; a new list opens on Customers.

@@ -144,12 +144,14 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md
 
 ## Tests
 
-`gradlew testDebugUnitTest` runs 382 tests in `app/src/test` and `gradlew :core:test` 29 tests of the business rules in
+`gradlew testDebugUnitTest` runs 390 tests in `app/src/test` and `gradlew :core:test` 29 tests of the business rules in
 `core/src/test` (plain JUnit, a few seconds); no phone needed:
 
 - `AppLogicTest` – stock, transfers, challans, GST/IGST, party balances, overdue, cash & bank, profit, batches, every report, CSV import, backup, staff permissions, bank matching, Tally XML balances, e-invoice JSON, Hindi coverage
 - `StatementFormatsTest`, `BankImportTest`, `PdfReadTest` – statement files in every format (samples in `src/test/resources/statements`)
 - `StorageTest` – journal survives restarts and power cuts; a year of a busy shop (36,000 bills) saves a bill in well under 150 ms
+- `BigShopTest` – four years of a busy shop (144,000 bills) opened, saved, rewritten, backed up locked, encrypted and restored inside a 384 MB heap (runs on its own: `gradlew testDebugBigShopTests`)
+- `SealedSnapshotTest`, `BackupStreamTest`, `NotEnoughMemoryTest` – the data file and backups sealed in pieces and read as streams, damaged or cut-short files refused, older formats still read; running out of memory never counted as damaged data
 - `NewFeaturesTest` – round-off, cess, e-way bill, composition, books balance, activity log/recycle bin, price lists, credit limit, loyalty, IMEI, production, reorder, two-phone sync, Marathi/Gujarati
 - `NewScreensTest` – accounts, recycle bin restore, labels, price lists, sync, CA, item page, bill editor (IMEI + round-off)
 - `UiFlowTest`, `MoreFlowsTest` – the real screens driven with Robolectric (sales, batch sale, challan → bill, every entry type, settings, reports, staff login, bank reconciliation)

@@ -44,7 +44,25 @@ Every other line is one record, tab-separated:
 - `changedAt`: when it last changed on this phone (used to work out what to send in a sync).
 - `_tombs`: records that were deleted, with the same two stamps, so a delete also reaches other phones.
 
-One record per line lets start-up parse on every CPU core.
+One record per line lets start-up parse on every CPU core. The snapshot is read and written line by line, never as
+one string: loading parses batches of 4,000 lines and shares repeated text (item ids, names, units, stores, parties)
+between records, so four years of a busy shop (144,000 bills) holds about 155 MB and opens in a few seconds
+(`BigShopTest` checks it inside a 384 MB heap).
+
+### Encrypted snapshot (`stockbook.enc`, while a backup password is set)
+
+```
+SBENC2 <random id>
+<sealed piece 0>
+<sealed piece 1>
+...
+<sealed end marker: the number of pieces>
+```
+
+Each piece is about 256 KB of the snapshot's lines, sealed with AES-256-GCM under the data key; piece `n` is
+labelled `snapshot:<id>:n` and the end marker `snapshot:<id>:end`, so pieces can't be reordered, dropped or mixed
+with another snapshot's, and a file without its end marker is refused (the previous snapshot opens instead).
+Snapshots sealed as one piece by older versions still open.
 
 Versions 1 and 2 were a single JSON object (`{"version":2,"settings":{...},"items":[...],...}`) and are still read.
 
@@ -64,15 +82,22 @@ One JSON object per line:
 
 - If the files cannot be read at start, they are copied aside as `*.unreadable-<time>` and never overwritten;
   the app starts empty.
+- If the phone runs out of memory while opening, the files are left exactly as they are (not counted as damaged,
+  no older copy opened) and the app shows "Not enough memory to open your shop" with Try again.
 - If a write fails (storage full), the app shows "Your data is not being saved" and the next save rewrites the
   whole snapshot, so nothing made in between is lost once space is free.
 
 ## Backups
 
-- Daily automatic backup and "Share backup" write a single JSON object in the version-2 layout above.
-- A full backup is a `.zip` holding `stockbook.json` (same layout) and `images/*.jpg`.
-- Restore accepts either. It replaces everything on the phone.
+- A daily automatic backup (`.json`) holds the snapshot's lines (version 3, as above); a full backup ("Back up now",
+  "Share backup") is a `.zip` holding the same lines as `stockbook.json` plus `images/*.jpg`.
+- Backups are written straight into the file and read back as streams, never all in memory at once.
+- Each backup is read back after it is written (every record checked); a failure is shown on Home.
+- Restore reads and checks the whole backup in the background first, then replaces everything on the phone; a
+  backup with a damaged record is refused as a whole. Older backups (a single JSON object, version 1–2) still restore.
 
-- Each automatic backup is read back after it is written; a failure is shown on Home.
-
-With a backup password set, backups are locked with AES-256-GCM; without one they are plain JSON (see `SECURITY.md`).
+With a backup password set, backups are locked (see `SECURITY.md`): `SBK2`, the 16-byte salt, the PBKDF2 round count
+(4 bytes), a random 16-byte file id, then pieces of up to 1 MB, each a 4-byte length plus the 12-byte nonce and
+AES-256-GCM of the piece. Each piece's additional data is the file id, its number and whether it is the last, so
+pieces can't be moved, dropped or mixed in, and a file cut short is refused. Backups locked as one block by older
+versions (`SBK1`) still restore. Without a password, backups are plain text.
