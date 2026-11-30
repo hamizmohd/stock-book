@@ -129,12 +129,16 @@ fun EntryEditScreen(
     itemId: String,
     fromId: String,
     bankLineId: String = "",
+    copyId: String = "",
 ) {
     val ctx = LocalContext.current
     val app = ctx.container
     val vm = viewModel { EntryEditViewModel(app.shop, app.entries, app.bank, app.policy) }
     val editing = remember { vm.shop.entry(editId) }
     val source = remember { vm.shop.entry(fromId) }
+
+    // A copy of a bill: a new bill, dated today with the next number, filled in like that one but not linked to it.
+    val copyOf = remember { if (editId.isBlank()) vm.shop.entry(copyId) else null }
     val type = editing?.type ?: runCatching { EntryType.valueOf(typeName) }.getOrDefault(EntryType.SALE)
     val storeId = editing?.storeId ?: vm.shop.storeId
     val settings = vm.shop.settings
@@ -144,7 +148,9 @@ fun EntryEditScreen(
     // One id per editor: a double tap on Save updates the same bill instead of making two.
     val newEntryId = remember { newId() }
     var saving by remember { mutableStateOf(false) }
-    var party by remember { mutableStateOf(editing?.partyId ?: source?.partyId ?: partyId.ifBlank { null }) }
+    var party by remember {
+        mutableStateOf(editing?.partyId ?: source?.partyId ?: copyOf?.partyId ?: partyId.ifBlank { null })
+    }
     var date by remember { mutableLongStateOf(editing?.date ?: bankLine?.date ?: System.currentTimeMillis()) }
     var discount by remember {
         mutableStateOf(
@@ -155,26 +161,32 @@ fun EntryEditScreen(
                             it.pointsUsed * (settings.pointValue.takeIf { v -> v > 0 } ?: 1.0)
                     }
                         ?: source?.discount?.rupees()
+                        ?: copyOf?.let {
+                            it.discount.rupees() - it.pointsUsed * (settings.pointValue.takeIf { v -> v > 0 } ?: 1.0)
+                        }
                         ?: 0.0
                     )
                 ).field(),
         )
     }
-    var charges by remember { mutableStateOf((editing?.charges ?: source?.charges)?.rupees()?.field() ?: 0.0.field()) }
+    var charges by remember {
+        mutableStateOf((editing?.charges ?: source?.charges ?: copyOf?.charges)?.rupees()?.field() ?: 0.0.field())
+    }
     var paid by remember {
         mutableStateOf(
             (
                 editing?.paid?.rupees() ?: bankLine?.amount?.let {
                     kotlin.math.abs(it.rupees())
-                } ?: 0.0
+                } ?: copyOf?.takeIf { it.type.noItems }?.paid?.rupees() ?: 0.0
                 ).field(),
         )
     }
-    var paidTouched by remember { mutableStateOf(editing != null || bankLine != null) }
-    var mode by remember { mutableStateOf(editing?.mode?.takeIf { it != "Cash" } ?: "UPI") }
+    var paidTouched by remember { mutableStateOf(editing != null || bankLine != null || copyOf?.type?.noItems == true) }
+    var mode by remember { mutableStateOf((editing ?: copyOf)?.mode?.takeIf { it != "Cash" } ?: "UPI") }
     var account by remember {
         mutableStateOf(
             editing?.accountId
+                ?: copyOf?.accountId
                 ?: bankLine?.let {
                     if (type == EntryType.CONTRA &&
                         it.amount.isPositive
@@ -189,19 +201,22 @@ fun EntryEditScreen(
     }
     var toAccount by remember {
         mutableStateOf(
-            editing?.toAccountId ?: bankLine?.let {
+            editing?.toAccountId ?: copyOf?.toAccountId ?: bankLine?.let {
                 if (it.amount.isPositive) it.accountId else CASH_ACCOUNT
             } ?: BANK_ACCOUNT,
         )
     }
-    var category by remember { mutableStateOf(editing?.category ?: "") }
+    var category by remember { mutableStateOf(editing?.category ?: copyOf?.category ?: "") }
     var remark by remember {
-        mutableStateOf(editing?.remark ?: source?.let { "Against ${it.numberStr}" } ?: bankLine?.desc?.take(120) ?: "")
+        mutableStateOf(
+            editing?.remark ?: source?.let { "Against ${it.numberStr}" } ?: copyOf?.remark ?: bankLine?.desc?.take(120)
+                ?: "",
+        )
     }
     var toStore by remember { mutableStateOf(vm.shop.stores.firstOrNull { it.id != storeId }?.id) }
     val lines = remember {
         mutableStateListOf<LineState>().apply {
-            val init = editing?.lines ?: source?.lines
+            val init = editing?.lines ?: source?.lines ?: copyOf?.lines
             init?.forEach { l -> vm.shop.item(l.itemId)?.let { add(savedLine(it, l)) } }
             if (init == null) vm.shop.item(itemId)?.let { add(newLine(vm.shop, it, 1.0, type, vm.shop.party(party))) }
         }
@@ -599,7 +614,18 @@ fun EntryEditScreen(
                 }
                 itemsIndexed(lines, key = { _, l -> l.uid }) { idx, ls ->
                     val item = vm.shop.item(ls.itemId) ?: return@itemsIndexed
-                    LineCard(item, ls, stock[item.id] ?: 0.0, type, onRemove = { lines.removeAt(idx) })
+                    // Earlier prices of the item on sale or purchase bills, for bills made with a party.
+                    val past = if (type.usesParty && !type.noItems) {
+                        remember(vm.shop.itemEntries(item.id), party) {
+                            vm.shop.pastPrices(item.id, type.priceKind == PriceKind.SALE, party, editing?.id)
+                        }
+                    } else {
+                        null
+                    }
+                    LineCard(
+                        item, ls, stock[item.id] ?: 0.0, type, onRemove = { lines.removeAt(idx) },
+                        past = past, partyName = partyObj?.name,
+                    )
                 }
                 item {
                     InfoCard(Modifier.fillMaxWidth()) {
@@ -630,6 +656,9 @@ fun EntryEditScreen(
                         Row {
                             Text(t("Grand Total"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
                             Text(money(draft.billTotal.rupees()), fontWeight = FontWeight.Bold)
+                        }
+                        if (vm.canSeeCost && type in PROFIT_TYPES && draft.lines.isNotEmpty()) {
+                            BillProfitRow(vm.shop.billProfit(draft.lines, draft.discount.rupees()))
                         }
                         if (type == EntryType.SALE || type == EntryType.DELIVERY_CHALLAN) {
                             val d = TransportDraft(vehicleNo, distance, transporter, lrNo)
@@ -806,3 +835,6 @@ private fun newLine(
 
 fun defaultPrice(shop: ShopQueries, i: Item, t: EntryType, p: Party? = null): Double =
     if (t.priceKind != PriceKind.SALE) i.purchasePrice else shop.salePriceFor(i, p)
+
+/** Sale-side bills that show the profit they make while being made. */
+private val PROFIT_TYPES = setOf(EntryType.SALE, EntryType.QUOTATION, EntryType.SALES_ORDER, EntryType.DELIVERY_CHALLAN)

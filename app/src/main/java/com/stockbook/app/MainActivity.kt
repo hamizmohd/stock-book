@@ -39,7 +39,10 @@ object Routes {
         item: String = "",
         from: String = "",
         bank: String = "",
-    ) = "entryEdit?type=$type&id=$id&party=$party&item=$item&from=$from&bank=$bank"
+    ) = "entryEdit?type=$type&id=$id&party=$party&item=$item&from=$from&bank=$bank&copy="
+
+    /** A new bill of [type] filled in like bill [id] (not linked to it). */
+    fun entryCopy(type: String, id: String) = "entryEdit?type=$type&id=&party=&item=&from=&bank=&copy=$id"
     fun bankReco(accountId: String) = "bankReco/$accountId"
     fun entryView(id: String) = "entryView/$id"
     fun report(key: String) = "report/$key"
@@ -134,8 +137,8 @@ fun App() {
             }
             composable("partyDetail/{id}") { PartyDetailScreen(nav, it.arguments?.getString("id").orEmpty()) }
             composable(
-                "entryEdit?type={type}&id={id}&party={party}&item={item}&from={from}&bank={bank}",
-                strArgs("type", "id", "party", "item", "from", "bank"),
+                "entryEdit?type={type}&id={id}&party={party}&item={item}&from={from}&bank={bank}&copy={copy}",
+                strArgs("type", "id", "party", "item", "from", "bank", "copy"),
             ) {
                 val a = it.arguments
                 EntryEditScreen(
@@ -146,6 +149,7 @@ fun App() {
                     itemId = a?.getString("item").orEmpty(),
                     fromId = a?.getString("from").orEmpty(),
                     bankLineId = a?.getString("bank").orEmpty(),
+                    copyId = a?.getString("copy").orEmpty(),
                 )
             }
             composable("entryView/{id}") { EntryViewScreen(nav, it.arguments?.getString("id").orEmpty()) }

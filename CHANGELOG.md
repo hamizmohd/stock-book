@@ -4,6 +4,17 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## Unreleased
 
+### Added (faster billing, 30 Nov)
+- While adding an item to a bill: the party's last price for it and the item's latest different prices (sale prices
+  on sale bills, purchase prices on purchase bills) show as chips under the price; tap one to use it.
+- The profit a sale, quotation, order or challan makes shows under the total while it is being made (at average
+  purchase cost, as in the profit report), only to those allowed to see purchase prices; it warns when an item has
+  no purchase price yet.
+- "Make a copy" on a bill opens a new bill (today, next number) with the same party, items, discount, charges and
+  note; for payments and expenses also the amount, account and category.
+- docs/COMPETITORS.md: StoDo, Khatabook, myBillBook and Vyapar compared with Stock Book, and the features still to
+  build, ranked.
+
 ### Fixed (big shops: sync and staff phones, 30 Nov)
 - Syncing shop phones and linking a staff phone sent the whole shop as one message, built in memory several times
   over on both phones: a busy shop's first sync (or a new staff phone) ran out of memory, or went over the 160 MB

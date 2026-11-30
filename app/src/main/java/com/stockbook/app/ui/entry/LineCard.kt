@@ -49,7 +49,15 @@ internal fun needsInput(item: Item, ls: LineState, type: EntryType): Boolean {
 }
 
 @Composable
-internal fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType, onRemove: () -> Unit) {
+internal fun LineCard(
+    item: Item,
+    ls: LineState,
+    stock: Double,
+    type: EntryType,
+    onRemove: () -> Unit,
+    past: com.stockbook.app.data.ledger.PastPrices? = null,
+    partyName: String? = null,
+) {
     val unit = if (ls.useSec && item.hasSecUnit) item.secUnit else item.unit
     if (ls.short && !needsInput(item, ls, type)) {
         ShortLine(item, ls, unit, onRemove)
@@ -79,6 +87,7 @@ internal fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType,
             IconButton(onClick = { ls.qty = (num(ls.qty) + 1).q() }) { Icon(Icons.Default.AddCircleOutline, t("More")) }
             Field(ls.price, { ls.price = it }, "Price/$unit", Modifier.weight(1.2f), number = true)
         }
+        if (past != null) PastPriceChips(item, ls, past, partyName, type.priceKind == PriceKind.SALE)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Field(ls.disc, { ls.disc = it }, t("Disc %"), Modifier.width(96.dp), number = true)
             if (ls.gst > 0) {
@@ -226,6 +235,42 @@ private fun ShortLine(item: Item, ls: LineState, unit: String, onRemove: () -> U
             Text(money(taxable + tax), fontWeight = FontWeight.SemiBold)
             IconButton(onClick = { ls.short = false }) { Icon(Icons.Default.Edit, t("Edit"), tint = Brand) }
             IconButton(onClick = onRemove) { Icon(Icons.Default.Close, t("Remove"), tint = TextMuted) }
+        }
+    }
+}
+
+/**
+ * The party's last price and the item's latest prices on earlier bills, as chips: tapping one puts that price on the
+ * line (in the line's unit, and with GST when the price is typed with GST).
+ */
+@Composable
+private fun PastPriceChips(
+    item: Item,
+    ls: LineState,
+    past: com.stockbook.app.data.ledger.PastPrices,
+    partyName: String?,
+    sale: Boolean,
+) {
+    if (past.forParty == null && past.recent.isEmpty()) return
+    fun shown(p: Double): Double {
+        var x = if (ls.useSec && item.hasSecUnit) p / item.conversion else p
+        if (ls.incl && ls.gst + ls.cess > 0) x *= 1 + (ls.gst + ls.cess) / 100
+        return Math.rint(x * 100) / 100
+    }
+    Text(t(if (sale) "Earlier sale prices" else "Earlier purchase prices"), fontSize = 12.sp, color = TextMuted)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        past.forParty?.let { p ->
+            AssistChip(
+                onClick = { ls.price = shown(p.price).exact() },
+                label = { Text(t("{0} last: {1}", partyName ?: "", money(shown(p.price))) + " · ${p.date.dateStr()}") },
+                leadingIcon = { Icon(Icons.Default.Person, null, Modifier.size(16.dp)) },
+            )
+        }
+        past.recent.forEach { p ->
+            AssistChip(
+                onClick = { ls.price = shown(p.price).exact() },
+                label = { Text("${money(shown(p.price))} · ${p.date.dateStr()}") },
+            )
         }
     }
 }

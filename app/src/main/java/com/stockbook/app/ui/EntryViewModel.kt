@@ -30,6 +30,9 @@ data class EntryUiState(
     val bankAccountName: String?,
     val canEdit: Boolean,
     val canDelete: Boolean,
+
+    /** A new bill can be made from this one ("Make a copy"). */
+    val canCopy: Boolean,
     /** An order or challan that may be turned into a bill: the bill type to make, else null. */
     val convertTo: EntryType?,
 ) {
@@ -65,6 +68,7 @@ class EntryViewModel(
                 bankAccountName = bank?.let { shop.account(it.accountId)?.name?.let(::t) },
                 canEdit = !e.type.isTransfer && p.canEdit(e),
                 canDelete = p.canDelete,
+                canCopy = !e.type.isTransfer && e.type != EntryType.CHALLAN_BILLED && p.canCreate(e.type),
                 convertTo = target.takeIf { e.type.isOrder && p.canCreate(it) },
             )
         }

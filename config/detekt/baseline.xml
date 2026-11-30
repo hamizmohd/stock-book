@@ -21,7 +21,7 @@
     <ID>CyclomaticComplexMethod:Ca.kt$@Composable fun CaExportScreen(nav: NavController)</ID>
     <ID>CyclomaticComplexMethod:CashBankScreen.kt$@Composable fun CashBankScreen(nav: NavController)</ID>
     <ID>CyclomaticComplexMethod:Dashboard.kt$internal fun dashboard(shop: ShopQueries, range: LongRange): Dashboard</ID>
-    <ID>CyclomaticComplexMethod:EntryEditScreen.kt$@Composable fun EntryEditScreen( nav: NavController, typeName: String, editId: String, partyId: String, itemId: String, fromId: String, bankLineId: String = "", )</ID>
+    <ID>CyclomaticComplexMethod:EntryEditScreen.kt$@Composable fun EntryEditScreen( nav: NavController, typeName: String, editId: String, partyId: String, itemId: String, fromId: String, bankLineId: String = "", copyId: String = "", )</ID>
     <ID>CyclomaticComplexMethod:EntryView.kt$@Composable fun EntryViewScreen(nav: NavController, id: String)</ID>
     <ID>CyclomaticComplexMethod:Exports.kt$TallyExport$fun vouchers(shop: ShopQueries, list: List&lt;Entry&gt;): List&lt;Voucher&gt;</ID>
     <ID>CyclomaticComplexMethod:Extras.kt$fun importItemsCsv(shop: ShopQueries, items: ItemRepository, text: String): ImportResult</ID>
@@ -33,7 +33,7 @@
     <ID>CyclomaticComplexMethod:ItemEditScreen.kt$@Composable fun ItemEditScreen(nav: NavController, id: String)</ID>
     <ID>CyclomaticComplexMethod:ItemsTab.kt$@Composable fun ItemsTab(nav: NavController)</ID>
     <ID>CyclomaticComplexMethod:Labels.kt$Labels$fun pdf(ctx: Context, items: List&lt;Pair&lt;Item, Int&gt;&gt;, showPrice: Boolean): File</ID>
-    <ID>CyclomaticComplexMethod:LineCard.kt$@Composable internal fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType, onRemove: () -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:LineCard.kt$@Composable internal fun LineCard( item: Item, ls: LineState, stock: Double, type: EntryType, onRemove: () -&gt; Unit, past: com.stockbook.app.data.ledger.PastPrices? = null, partyName: String? = null, )</ID>
     <ID>CyclomaticComplexMethod:LockScreen.kt$@Composable fun LockScreen(onUnlock: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:MappingDialog.kt$@Composable internal fun MappingDialog( p: BankImport.Parsed, account: Account, onImport: (mapJson: String, lines: List&lt;BankLine&gt;) -&gt; Pair&lt;Int, Int&gt;, onDismiss: () -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:PartyDetailScreen.kt$@Composable fun PartyDetailScreen(nav: NavController, id: String)</ID>
@@ -63,7 +63,7 @@
     <ID>LongMethod:Ca.kt$@Composable fun CaExportScreen(nav: NavController)</ID>
     <ID>LongMethod:CashBankScreen.kt$@Composable fun CashBankScreen(nav: NavController)</ID>
     <ID>LongMethod:CategoriesScreen.kt$@Composable fun CategoriesScreen(nav: NavController)</ID>
-    <ID>LongMethod:EntryEditScreen.kt$@Composable fun EntryEditScreen( nav: NavController, typeName: String, editId: String, partyId: String, itemId: String, fromId: String, bankLineId: String = "", )</ID>
+    <ID>LongMethod:EntryEditScreen.kt$@Composable fun EntryEditScreen( nav: NavController, typeName: String, editId: String, partyId: String, itemId: String, fromId: String, bankLineId: String = "", copyId: String = "", )</ID>
     <ID>LongMethod:EntryView.kt$@Composable fun EntryViewScreen(nav: NavController, id: String)</ID>
     <ID>LongMethod:Exports.kt$EInvoice$fun invoice(shop: ShopQueries, e: Entry): JSONObject</ID>
     <ID>LongMethod:Exports.kt$TallyExport$fun vouchers(shop: ShopQueries, list: List&lt;Entry&gt;): List&lt;Voucher&gt;</ID>
@@ -73,7 +73,7 @@
     <ID>LongMethod:ItemEditScreen.kt$@Composable fun ItemEditScreen(nav: NavController, id: String)</ID>
     <ID>LongMethod:ItemEditScreen.kt$fun save(andNew: Boolean)</ID>
     <ID>LongMethod:ItemsTab.kt$@Composable fun ItemsTab(nav: NavController)</ID>
-    <ID>LongMethod:LineCard.kt$@Composable internal fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType, onRemove: () -&gt; Unit)</ID>
+    <ID>LongMethod:LineCard.kt$@Composable internal fun LineCard( item: Item, ls: LineState, stock: Double, type: EntryType, onRemove: () -&gt; Unit, past: com.stockbook.app.data.ledger.PastPrices? = null, partyName: String? = null, )</ID>
     <ID>LongMethod:LockScreen.kt$@Composable fun LockScreen(onUnlock: () -&gt; Unit)</ID>
     <ID>LongMethod:MappingDialog.kt$@Composable internal fun MappingDialog( p: BankImport.Parsed, account: Account, onImport: (mapJson: String, lines: List&lt;BankLine&gt;) -&gt; Pair&lt;Int, Int&gt;, onDismiss: () -&gt; Unit, )</ID>
     <ID>LongMethod:PartyDetailScreen.kt$@Composable fun PartyDetailScreen(nav: NavController, id: String)</ID>

@@ -28,6 +28,9 @@ class EntryEditViewModel(
     /** The owner is using the app (only the owner may go over a party's credit limit). */
     val isOwner: Boolean get() = policy().role == Role.OWNER
 
+    /** May see purchase costs (and so the profit on a bill being made). */
+    val canSeeCost: Boolean get() = policy().canSeeCost
+
     fun nextNumber(type: EntryType): Int = entries.nextNumber(type)
 
     /** The number a new bill would get, as shown in the bar (e.g. "GM/25-26/14"). */

@@ -5,6 +5,7 @@ import com.stockbook.app.data.Audit
 import com.stockbook.app.data.BankLine
 import com.stockbook.app.data.Category
 import com.stockbook.app.data.Entry
+import com.stockbook.app.data.EntryLine
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Item
 import com.stockbook.app.data.Paise
@@ -329,6 +330,33 @@ class ShopQueries(
     fun itemEntries(itemId: String): List<Entry> = byItemMemo.get(revision())[itemId] ?: emptyList()
 
     /**
+     * What item [itemId] was billed at before, on sale bills ([sale]) or purchase bills: the newest prices (up to [n]
+     * different ones, newest first) and the newest one for [partyId]. Prices are per primary unit, before tax and
+     * line discount, as bills store them. The bill being edited ([except]) is left out.
+     */
+    fun pastPrices(itemId: String, sale: Boolean, partyId: String?, except: String? = null, n: Int = 5): PastPrices {
+        val type = if (sale) EntryType.SALE else EntryType.PURCHASE
+        val bills = itemEntries(itemId).filter { it.type == type && it.id != except }
+            .sortedWith(compareByDescending<Entry> { it.date }.thenByDescending { it.createdAt })
+        fun priceOn(e: Entry): PastPrice? =
+            e.lines.firstOrNull { it.itemId == itemId && it.price > 0 }?.let { PastPrice(it.price, e.date, e.partyId) }
+        val forParty = partyId?.let { p -> bills.firstOrNull { it.partyId == p }?.let(::priceOn) }
+        val recent = bills.asSequence().mapNotNull(::priceOn).distinctBy { it.price }.take(n).toList()
+        return PastPrices(forParty, recent)
+    }
+
+    /**
+     * The profit a sale with these [lines] and bill [discount] makes at average purchase cost (as the profit report
+     * counts it). [BillProfit.costKnown] is false when an item has no purchase cost yet, so the profit is too high.
+     */
+    fun billProfit(lines: List<EntryLine>, discount: Double, avg: Map<String, Double> = avgCostMap()): BillProfit {
+        val cost = lines.sumOf { (avg[it.itemId] ?: 0.0) * it.qty }
+        val sales = lines.sumOf { it.amount.rupees() }
+        val known = lines.all { (avg[it.itemId] ?: 0.0) > 0 }
+        return BillProfit(toPaise(sales - cost - discount) / 100.0, sales - discount, known)
+    }
+
+    /**
      * Adds up stock, balances and the grouped bill lists once, before the first screen is drawn. With a year of
      * bills this takes a few seconds: the app start calls it on a background thread so the loading spinner keeps
      * turning instead of the screen freezing.
@@ -342,4 +370,16 @@ class ShopQueries(
         byStoreMemo.get(revision())
         byPartyMemo.get(revision())
     }
+}
+
+/** A price an item was billed at: per primary unit, before tax and line discount, on [date], to or from [partyId]. */
+class PastPrice(val price: Double, val date: Long, val partyId: String?)
+
+/** An item's earlier prices ([ShopQueries.pastPrices]): the newest for the bill's party, and the newest ones. */
+class PastPrices(val forParty: PastPrice?, val recent: List<PastPrice>)
+
+/** Profit of a sale being made ([ShopQueries.billProfit]): [amount] on sales of [sales], before tax. */
+class BillProfit(val amount: Double, val sales: Double, val costKnown: Boolean) {
+    /** Profit as a share of the sale, in percent (0 for an empty bill). */
+    val percent: Double get() = if (sales > 0) amount * 100 / sales else 0.0
 }

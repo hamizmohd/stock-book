@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stockbook.app.data.EntryType
@@ -25,6 +26,23 @@ internal fun PointsField(text: String, onChange: (String) -> Unit, available: Do
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Field(text, onChange, t("Use loyalty points (has {0})", available.q()), Modifier.weight(1f), number = true)
         Text("= " + money(worth), color = TextMuted)
+    }
+}
+
+/** The profit on the bill being made, at average purchase cost; only for those who may see costs. */
+@Composable
+internal fun BillProfitRow(p: com.stockbook.app.data.ledger.BillProfit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(t("Profit on this bill"), Modifier.weight(1f), fontSize = 13.sp, color = TextMuted)
+        Text(
+            money(p.amount) + " (" + p.percent.q() + "%)",
+            fontSize = 13.sp,
+            color = if (p.amount < 0) OutRed else InGreen,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+    if (!p.costKnown) {
+        Text(t("Some items have no purchase price yet, so the profit shows too high."), fontSize = 11.sp, color = Amber)
     }
 }
 

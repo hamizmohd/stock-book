@@ -59,6 +59,11 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         nav.navigate(Routes.entryEdit(id = e.id))
                     }) { Icon(Icons.Default.Edit, t("Edit")) }
                 }
+                if (ui.canCopy) {
+                    IconButton(onClick = {
+                        nav.navigate(Routes.entryCopy(e.type.name, e.id))
+                    }) { Icon(Icons.Default.ContentCopy, t("Make a copy")) }
+                }
                 if (ui.canDelete) {
                     IconButton(onClick = {
                         confirmDelete = true
