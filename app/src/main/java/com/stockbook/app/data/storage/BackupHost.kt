@@ -34,6 +34,20 @@ interface BackupHost {
     /** Replaces everything with a backup given as its whole text (older backups, tests). */
     fun restore(json: String)
 
-    /** Encrypts the data file under the backup password, or puts it back in plain files. */
+    /** Encrypts the data file under the backup password, or puts it back in plain files, all at once (tests). */
     fun setDataEncryption(on: Boolean): Boolean
+
+    /**
+     * Step 1 of switching encryption off the main thread: copies the lists (main thread). Null if it can't be done
+     * (no data open yet, no device key, or no backup password to encrypt with).
+     */
+    fun prepareEncryption(on: Boolean): DataEncryptionSwitch?
+
+    /** Step 3 (main thread), after [DataEncryptionSwitch.run]: swaps to the new files. False if that failed. */
+    fun finishEncryption(switch: DataEncryptionSwitch): Boolean
+}
+
+/** Step 2 of switching encryption: writes the new data files and checks them (any thread; throws on failure). */
+interface DataEncryptionSwitch {
+    fun run()
 }

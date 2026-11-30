@@ -102,45 +102,89 @@ class ShopData(
      * password the data key stays and only the key file changes. Returns false if nothing could be done.
      */
     override fun setDataEncryption(on: Boolean): Boolean {
-        val cur = storage ?: return false
-        val device = deviceKey ?: return false
-        val keyFile = DataKeyFile(cur.dir)
-        return runCatching {
-            flush()
-            if (on) {
-                val backupKey = settings.backupKey
-                require(backupKey.isNotBlank()) { "no backup password" }
-                if (cur is EncryptedShopStorage) {
-                    keyFile.write(cur.dataKey, device, backupKey)
-                } else {
-                    val enc = EncryptedShopStorage(cur.dir, DataCrypto.newKey())
-                    moveTo(enc)
-                    keyFile.write(enc.dataKey, device, backupKey)
-                    check(keyFile.openOnThisPhone(device)?.contentEquals(enc.dataKey) == true) { "key file unreadable" }
-                    storage = enc
-                    (cur as? FileShopStorage)?.deleteFiles()
-                }
-            } else if (cur is EncryptedShopStorage) {
-                val plain = FileShopStorage(cur.dir)
-                moveTo(plain)
-                storage = plain
-                keyFile.delete()
-                cur.deleteFiles()
+        val switch = prepareEncryption(on) ?: return false
+        return runCatching { switch.run() }.isSuccess && finishEncryption(switch)
+    }
+
+    /**
+     * Switching encryption in three steps, so the slow part runs off the main thread: [prepareEncryption] copies the
+     * lists (main thread), [EncryptionSwitch.run] writes them to the new files and checks they read back the same
+     * (any thread), [finishEncryption] swaps the files (main thread). Until then the shop keeps saving to its
+     * current files, and anything saved meanwhile is written to the new ones before the old ones are deleted.
+     */
+    inner class EncryptionSwitch internal constructor(
+        internal val on: Boolean,
+        internal val from: ShopStorage,
+        /** The new files, or null when the data is already as wanted (only the key file may change). */
+        internal val to: ShopStorage?,
+        private val write: (SnapshotWriter) -> Unit,
+        internal val revAtCopy: Int,
+    ) : com.stockbook.app.data.storage.DataEncryptionSwitch {
+        override fun run() {
+            to?.let { moveTo(it, write) }
+        }
+    }
+
+    override fun prepareEncryption(on: Boolean): EncryptionSwitch? {
+        val cur = storage ?: return null
+        if (deviceKey == null || (on && settings.backupKey.isBlank())) return null
+        flush()
+        val to = when {
+            on && cur !is EncryptedShopStorage -> EncryptedShopStorage(cur.dir, DataCrypto.newKey())
+            !on && cur is EncryptedShopStorage -> FileShopStorage(cur.dir)
+            else -> null
+        }
+        return EncryptionSwitch(on, cur, to, journal.snapshotLists(), rev)
+    }
+
+    override fun finishEncryption(switch: com.stockbook.app.data.storage.DataEncryptionSwitch): Boolean = runCatching {
+        val s = switch as EncryptionSwitch
+        val device = checkNotNull(deviceKey)
+        check(storage === s.from) { "the data storage changed meanwhile" }
+        val keyFile = DataKeyFile(s.from.dir)
+        val to = s.to
+        when {
+            s.on && to == null -> keyFile.write((s.from as EncryptedShopStorage).dataKey, device, settings.backupKey)
+
+            s.on -> {
+                val enc = to as EncryptedShopStorage
+                keyFile.write(enc.dataKey, device, settings.backupKey)
+                check(keyFile.openOnThisPhone(device)?.contentEquals(enc.dataKey) == true) { "key file unreadable" }
+                swapTo(enc, s.revAtCopy)
+                (s.from as? FileShopStorage)?.deleteFiles()
             }
-            journal.journalWritten()
-            true
-        }.getOrElse {
-            runCatching { Log.w("StockBook", "Couldn't switch data encryption; the data stays as it was", it) }
-            false
+
+            to != null -> {
+                swapTo(to, s.revAtCopy)
+                keyFile.delete()
+                (s.from as EncryptedShopStorage).deleteFiles()
+            }
+        }
+        journal.journalWritten()
+        true
+    }.getOrElse {
+        runCatching { Log.w("StockBook", "Couldn't switch data encryption; the data stays as it was", it) }
+        false
+    }
+
+    /**
+     * Saves go to [target] from now on. Anything saved while the new files were being written went to the old ones,
+     * so then everything is written to the new files at once, before the old ones are deleted.
+     */
+    private fun swapTo(target: ShopStorage, revAtCopy: Int) {
+        storage = target
+        if (rev != revAtCopy) {
+            journal.retrySave()
+            flush()
+            check(saveError == null) { "Couldn't write the new data file: $saveError" }
         }
     }
 
     /**
-     * Writes everything in memory to [target] now, and checks it reads back the same: line by line, comparing a
+     * Writes [write]'s lines to [target] now, and checks they read back the same: line by line, comparing a
      * SHA-256 of the lines written with one of the lines read back, so a big shop is never held twice as text.
      */
-    private fun moveTo(target: ShopStorage) {
-        val write = journal.snapshotLists()
+    private fun moveTo(target: ShopStorage, write: (SnapshotWriter) -> Unit) {
         var err: Throwable? = null
         target.writeSnapshot(write) { err = it }
         target.flush()
@@ -314,9 +358,15 @@ class ShopData(
     fun read(s: ShopStorage): ShopFileReader.Loaded? = try {
         ShopFileReader.read(s, tableDefs)
     } catch (e: Throwable) {
+        // Running out of the phone's memory says nothing about the data: it stays exactly as it is (not set aside as
+        // damaged, which would open an empty shop and let new bills be saved over it), and the app says so.
+        if (ShopFileReader.outOfMemory(e)) throw NotEnoughMemory(e)
         s.keepUnreadable()
         null
     }
+
+    /** Opening the shop ran out of the phone's memory. The data files are untouched; trying again may work. */
+    class NotEnoughMemory(cause: Throwable) : Exception("Not enough memory to open the shop", cause)
 
     private fun loadNoticeFor(d: ShopFileReader.Loaded): String? = listOfNotNull(
         t("The data file was damaged, so the previous copy was opened. Check recent bills: some may be missing.")

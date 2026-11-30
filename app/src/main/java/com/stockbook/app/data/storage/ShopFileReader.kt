@@ -76,6 +76,8 @@ object ShopFileReader {
             try {
                 readSnapshot(s, byName, r, pool) { line -> s.readSnapshot(line) }
             } catch (e: Exception) {
+                // Out of memory (possibly wrapped by a parsing thread) is not damage: never open an older copy for it.
+                if (outOfMemory(e)) throw e
                 // The snapshot is damaged (or can't be decrypted): open the previous one with the journal, and tell
                 // the owner. Without a previous snapshot the error goes up and the files are kept aside as before.
                 r.clear()
@@ -112,6 +114,9 @@ object ShopFileReader {
     }
 
     const val NOT_A_BACKUP = "Not a Stock Book backup file"
+
+    /** [e] (or what caused it, e.g. on a parsing thread) is the phone running out of memory, not damaged data. */
+    fun outOfMemory(e: Throwable): Boolean = generateSequence(e) { it.cause }.take(10).any { it is OutOfMemoryError }
 
     /** Reads one snapshot as [source] passes its lines. Returns whether there was one. */
     private fun readSnapshot(

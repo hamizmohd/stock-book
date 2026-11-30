@@ -322,8 +322,11 @@ object AutoBackup {
         return PreparedRestore(data ?: error("No data in this backup"), photos)
     }
 
-    /** Replaces the shop with a backup read by [prepareRestore]. Main thread. */
-    fun applyRestore(shop: BackupHost, restore: PreparedRestore) {
+    /**
+     * Replaces the shop with a backup read by [prepareRestore]. Main thread. With [switchEncryption] the data file's
+     * encryption is switched to match the restored settings at once; the app does that in the background instead.
+     */
+    fun applyRestore(shop: BackupHost, restore: PreparedRestore, switchEncryption: Boolean = true) {
         shop.applyBackup(restore.data)
         restore.photos?.let { dir ->
             shop.imagesDir.mkdirs()
@@ -340,7 +343,7 @@ object AutoBackup {
             )
         }
         // The restored settings say whether the data file should be encrypted (a backup password came with it).
-        shop.setDataEncryption(shop.settings.backupKey.isNotBlank())
+        if (switchEncryption) shop.setDataEncryption(shop.settings.backupKey.isNotBlank())
     }
 
     /** Reads and restores a backup held in memory in one go (small backups, tests). */

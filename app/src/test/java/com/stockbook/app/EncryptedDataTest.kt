@@ -123,4 +123,28 @@ class EncryptedDataTest {
         assertTrue("the restored shop is encrypted too", File(other, DataKeyFile.NAME).exists())
         assertFalse(File(other, FileShopStorage.SNAPSHOT).exists())
     }
+
+    @Test fun whatIsSavedWhileTheNewFileIsWrittenIsKept() {
+        // The app writes the new file off the main thread (it takes seconds for a big shop) while the shop is in use.
+        testShop.updateSettings { it.copy(backupKey = BackupCrypto.newStoredKey("chai-2026")) }
+        val switch = testShop.prepareEncryption(true)!!
+        testShop.saveItem(Item(storeId = testShop.storeId, name = "Saved meanwhile", openingStock = 3.0))
+        switch.run()
+        assertTrue(testShop.finishEncryption(switch))
+        assertFalse("nothing readable on disk", filesText().contains("Saved meanwhile"))
+        testShop.reopen(dir)
+        assertEquals(listOf("Basmati Rice", "Saved meanwhile"), testShop.items.map { it.name }.sorted())
+        assertTrue(File(dir, DataKeyFile.NAME).exists())
+        assertFalse("the plain files are gone", File(dir, FileShopStorage.SNAPSHOT).exists())
+    }
+
+    @Test fun aSwitchFromBeforeAnotherOneIsRefused() {
+        testShop.updateSettings { it.copy(backupKey = BackupCrypto.newStoredKey("chai-2026")) }
+        val first = testShop.prepareEncryption(true)!!
+        assertTrue(testShop.setDataEncryption(true))
+        first.run()
+        assertFalse("the data moved on meanwhile: the old switch does nothing", testShop.finishEncryption(first))
+        testShop.reopen(dir)
+        checkShop()
+    }
 }

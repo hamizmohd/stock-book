@@ -189,8 +189,8 @@ internal fun BackupPasswordDialog(onDismiss: () -> Unit) {
                 onClick = {
                     if (!currentOk()) return@TextButton
                     vm.update { it.copy(backupKey = BackupCrypto.newStoredKey(pw)) }
-                    // The data file on this phone is encrypted too, under the same password (see BackupHost.setDataEncryption).
-                    vm.setDataEncryption(true)
+                    // The data file on this phone is encrypted too, under the same password, off the main thread.
+                    switchEncryptionInBackground(ctx, true)
                     toast(ctx, t("Backup password set"))
                     onDismiss()
                 },
@@ -202,7 +202,7 @@ internal fun BackupPasswordDialog(onDismiss: () -> Unit) {
                     TextButton(enabled = current.isNotEmpty(), onClick = {
                         if (!currentOk()) return@TextButton
                         vm.update { it.copy(backupKey = "") }
-                        vm.setDataEncryption(false)
+                        switchEncryptionInBackground(ctx, false)
                         toast(ctx, t("Backup password removed"))
                         onDismiss()
                     }) { Text(t("Remove password")) }

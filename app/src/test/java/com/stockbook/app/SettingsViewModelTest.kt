@@ -41,6 +41,10 @@ class SettingsViewModelTest {
 
         override fun applyBackup(data: com.stockbook.app.data.storage.ShopFileReader.Loaded) = Unit
 
+        override fun prepareEncryption(on: Boolean): com.stockbook.app.data.storage.DataEncryptionSwitch? = null
+
+        override fun finishEncryption(switch: com.stockbook.app.data.storage.DataEncryptionSwitch) = false
+
         override val imagesDir = File("images")
 
         override fun restore(json: String) = Unit

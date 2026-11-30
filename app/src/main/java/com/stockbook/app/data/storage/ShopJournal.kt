@@ -185,6 +185,8 @@ internal class ShopJournal(
     fun reset() {
         rewriteAll = false
         saveError = null
+        // Let go of the records last written: they belong to the data being closed.
+        written.clear()
     }
 
     private companion object {

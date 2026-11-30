@@ -3,6 +3,7 @@ package com.stockbook.app.data
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.repo.AccountRepository
@@ -180,6 +181,20 @@ class AppContainer(
 
     @Volatile private var loading = false
 
+    /**
+     * Opening the shop ran out of the phone's memory. The data is untouched; the app says so and offers to try
+     * again ([retryLoading]) instead of opening an empty shop.
+     */
+    var notEnoughMemory by mutableStateOf(false)
+        private set
+
+    /** After [notEnoughMemory]: tries opening the shop again. */
+    fun retryLoading() {
+        notEnoughMemory = false
+        loading = false
+        startLoading()
+    }
+
     /** Starts reading the shop's data (once per app start, even if the screen is rotated while it loads). */
     fun startLoading(dir: File = app.filesDir) {
         data.deviceKey = deviceKey
@@ -203,7 +218,13 @@ class AppContainer(
      */
     private suspend fun loadNow(storage: ShopStorage) {
         val t0 = System.currentTimeMillis()
-        val loaded = withContext(Dispatchers.IO) { data.read(storage) }
+        val loaded = try {
+            withContext(Dispatchers.IO) { data.read(storage) }
+        } catch (e: ShopData.NotEnoughMemory) {
+            runCatching { android.util.Log.w("StockBook", "Not enough memory to open the shop", e) }
+            notEnoughMemory = true
+            return
+        }
         val t1 = System.currentTimeMillis()
         data.apply(storage, loaded, showNow = false)
         val t2 = System.currentTimeMillis()

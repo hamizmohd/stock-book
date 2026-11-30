@@ -207,8 +207,26 @@ internal fun restoreInBackground(
 ) {
     val shop = ctx.container.backup
     makeInBackground(ctx, { runCatching { AutoBackup.prepareRestore(shop, open, password) } }) { r ->
-        done(r.map { AutoBackup.applyRestore(shop, it) })
+        // Too little free memory says nothing about the backup: say so instead of calling it a bad file.
+        val e = r.exceptionOrNull()
+        if (e != null && com.stockbook.app.data.storage.ShopFileReader.outOfMemory(e)) {
+            toast(ctx, t("This phone doesn't have enough free memory for this backup. Close other apps and try again."))
+            return@makeInBackground
+        }
+        done(r.map { AutoBackup.applyRestore(shop, it, switchEncryption = false) })
+        // The restored settings say whether the data file should be encrypted (a backup password came with it).
+        if (r.isSuccess) switchEncryptionInBackground(ctx, shop.settings.backupKey.isNotBlank())
     }
+}
+
+/**
+ * Encrypts the data file under the backup password ([on]) or puts it back in plain files. Writing and checking the
+ * new file takes seconds for a big shop, so it runs off the main thread; the shop keeps working meanwhile.
+ */
+internal fun switchEncryptionInBackground(ctx: android.content.Context, on: Boolean) {
+    val backup = ctx.container.backup
+    val switch = backup.prepareEncryption(on) ?: return
+    makeInBackground(ctx, { switch.run() }) { backup.finishEncryption(switch) }
 }
 
 /** What staff see on the Settings tab: who is logged in and a way to lock the app. */

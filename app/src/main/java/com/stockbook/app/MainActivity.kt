@@ -93,6 +93,10 @@ fun App() {
         DataUnlockScreen(dir)
         return
     }
+    if (app.notEnoughMemory) {
+        NotEnoughMemoryScreen { app.retryLoading() }
+        return
+    }
     if (!app.ready) {
         Box(
             Modifier.fillMaxSize().background(Color.White),
