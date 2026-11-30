@@ -90,6 +90,29 @@ object ShopFileReader {
         return Loaded(r.settings, r.tables.mapValues { it.value.values }, r.stamps, r.tombs, r.skipped, fromBackup)
     }
 
+    /**
+     * Reads a backup that [source] passes line by line: version 3 (one record per line, as the data file) or an older
+     * single-JSON backup. Unlike the data file, a backup with any damaged record is refused as a whole, so a restore
+     * never brings back half a shop. Throws if it isn't a Stock Book backup.
+     */
+    internal fun readBackup(source: ((String) -> Unit) -> Boolean, tableDefs: List<SyncTable>): Loaded {
+        val byName = tableDefs.associateBy { it.name }
+        val r = Result(tableDefs)
+        val cores = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
+        val pool = if (cores > 1) Executors.newFixedThreadPool(cores) else null
+        try {
+            val loader = SnapshotLoader(byName, r, pool, SharedText(), backup = true)
+            require(source(loader::take) && loader.started) { NOT_A_BACKUP }
+            runCatching { loader.finish() }.onFailure { throw IllegalArgumentException(NOT_A_BACKUP, it) }
+            require(loader.bad.isEmpty()) { "This backup is damaged: ${loader.bad.size} records can't be read" }
+        } finally {
+            pool?.shutdown()
+        }
+        return Loaded(r.settings, r.tables.mapValues { it.value.values }, r.stamps, r.tombs)
+    }
+
+    const val NOT_A_BACKUP = "Not a Stock Book backup file"
+
     /** Reads one snapshot as [source] passes its lines. Returns whether there was one. */
     private fun readSnapshot(
         s: ShopStorage,
@@ -114,9 +137,14 @@ object ShopFileReader {
         private val r: Result,
         private val pool: ExecutorService?,
         private val shared: SharedText,
+        /** Reading a backup: an old single-JSON one must look like a shop (items and stores). */
+        private val backup: Boolean = false,
     ) {
         private var first = true
         private var v3 = false
+
+        /** At least one line came. */
+        val started: Boolean get() = !first
 
         /** Versions 1-2: the whole file is one JSON object (normally one line). */
         private var legacy: StringBuilder? = null
@@ -179,6 +207,7 @@ object ShopFileReader {
 
         /** Versions 1-2: everything in one JSON object (older phones and backups, small enough to read whole). */
         private fun readLegacy(o: JSONObject) {
+            if (backup) require(o.has("items") && o.has("stores")) { NOT_A_BACKUP }
             r.settings = o.optJSONObject("settings")?.let { Settings.from(it) }
             byName.values.forEach { def ->
                 val a = o.optJSONArray(def.name) ?: return@forEach

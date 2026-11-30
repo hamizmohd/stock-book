@@ -338,18 +338,7 @@ class ShopData(
         tombs.clear()
         loadNotice = data?.let { loadNoticeFor(it) }
         if (data != null) {
-            settings = data.settings ?: Settings()
-            fun <T> l(name: String) = (data.tables[name] ?: emptyList()).toList() as List<T>
-            w.stores.replace(l("stores"))
-            w.categories.replace(l("categories"))
-            w.items.replace(l("items"))
-            w.parties.replace(l("parties"))
-            w.entries.replace(l("entries"))
-            w.accounts.replace(l("accounts"))
-            w.staff.replace(l("staff"))
-            w.bankLines.replace(l("bankLines"))
-            w.priceLists.replace(l("priceLists"))
-            w.audits.replace(l("audits"))
+            putTables(data)
             stamps.putAll(data.stamps)
             tombs.putAll(data.tombs)
         }
@@ -475,11 +464,38 @@ class ShopData(
         w.audits.replace(au)
     }
 
-    /** Replace everything with a backup. Throws if the JSON is not a valid backup. */
-    override fun restore(json: String) {
-        val o = JSONObject(json)
-        require(o.has("items") && o.has("stores")) { "Not a Stock Book backup file" }
-        fromJson(o)
+    /** The settings and the ten tables from data read off storage or out of a backup. */
+    @Suppress("UNCHECKED_CAST")
+    private fun putTables(data: ShopFileReader.Loaded) {
+        settings = data.settings ?: Settings()
+        fun <T> l(name: String) = (data.tables[name] ?: emptyList()).toList() as List<T>
+        w.stores.replace(l("stores"))
+        w.categories.replace(l("categories"))
+        w.items.replace(l("items"))
+        w.parties.replace(l("parties"))
+        w.entries.replace(l("entries"))
+        w.accounts.replace(l("accounts"))
+        w.staff.replace(l("staff"))
+        w.bankLines.replace(l("bankLines"))
+        w.priceLists.replace(l("priceLists"))
+        w.audits.replace(l("audits"))
+    }
+
+    /** Replace everything with a backup (its whole text). Throws if it is not a valid backup. */
+    override fun restore(json: String) = applyBackup(
+        readBackup { line ->
+            json.lineSequence().forEach(line)
+            true
+        },
+    )
+
+    override fun backupLines(): (SnapshotWriter) -> Unit = journal.snapshotLists()
+
+    override fun readBackup(source: ((String) -> Unit) -> Boolean): ShopFileReader.Loaded =
+        ShopFileReader.readBackup(source, tableDefs)
+
+    override fun applyBackup(data: ShopFileReader.Loaded) {
+        putTables(data)
         journal.compactNext()
         ensureStore()
         Pins.upgradeStored(settingsRepo, staffRepo)
@@ -535,9 +551,6 @@ class ShopData(
         rev++
         journal.save()
     }
-
-    /** Same as toJson().toString(), but only copies lists now; call the result on a background thread. */
-    override fun snapshotMaker(): () -> String = journal.snapshotMaker()
 
     // ---------- sync between phones ----------
 

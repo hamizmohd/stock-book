@@ -118,18 +118,6 @@ internal class ShopJournal(
         }
     }
 
-    /** Same as toJson().toString(), but only copies lists now; call the result on a background thread. */
-    fun snapshotMaker(): () -> String {
-        // Backups stay in the single-JSON format that Restore (and older versions of the app) read.
-        val s = settings()
-        val lists = tables().map { it to it.list().toList() }
-        return {
-            JSONObject().put("version", 2).put("settings", s.toJson()).apply {
-                lists.forEach { (t, l) -> put(t.name, JSONArray().apply { l.forEach { put(t.json(it)) } }) }
-            }.toString()
-        }
-    }
-
     /**
      * Copies of the current lists (cheap: the records themselves are immutable), written later off the main thread,
      * line by line: version 3, a header line and then one record per line, so loading can use every CPU core and a big

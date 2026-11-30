@@ -35,7 +35,11 @@ class SettingsViewModelTest {
 
         override fun toJson() = JSONObject()
 
-        override fun snapshotMaker(): () -> String = { "" }
+        override fun backupLines(): (com.stockbook.app.data.storage.SnapshotWriter) -> Unit = {}
+
+        override fun readBackup(source: ((String) -> Unit) -> Boolean) = error("not used")
+
+        override fun applyBackup(data: com.stockbook.app.data.storage.ShopFileReader.Loaded) = Unit
 
         override val imagesDir = File("images")
 

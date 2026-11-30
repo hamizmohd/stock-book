@@ -148,7 +148,8 @@ object BackupCrypto {
                 if (len !in 28..(PIECE + 28)) damaged("The backup file is damaged")
                 val sealed = ByteArray(len).also { data.readFully(it) }
                 // The first piece not opening means the wrong password; a later one, a damaged file.
-                val opened = openPiece(sealed) ?: if (index == 0L) throw WrongPassword() else damaged("The backup file is damaged")
+                val opened = openPiece(sealed)
+                    ?: if (index == 0L) throw WrongPassword() else damaged("The backup file is damaged")
                 index++
                 piece = opened.first
                 pos = 0

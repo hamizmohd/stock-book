@@ -361,8 +361,9 @@ internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a:
                 a.gate.then {
                     shareFile(ctx, "application/zip", t("Share backup")) {
                         val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
-                        val zip = AutoBackup.fullZip(ctx.container.backup)
-                        File(dir, "StockBook_backup_${fileStamp()}.zip").apply { writeBytes(zip) }
+                        File(dir, "StockBook_backup_${fileStamp()}.zip").apply {
+                            AutoBackup.fullZip(ctx.container.backup, outputStream())
+                        }
                     }
                 }
             },

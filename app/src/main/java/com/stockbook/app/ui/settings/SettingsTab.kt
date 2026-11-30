@@ -63,15 +63,17 @@ fun SettingsTab(nav: NavController) {
     var currencyDlg by remember { mutableStateOf(false) }
     var langDlg by remember { mutableStateOf(false) }
     var pinDlg by remember { mutableStateOf(false) }
-    var restoreBytes by remember { mutableStateOf<ByteArray?>(null) }
+    // The backup to restore, opened as a stream when needed (a big shop's backup is never read whole into memory).
+    var restoreFrom by remember { mutableStateOf<(() -> java.io.InputStream)?>(null) }
     var backupPwDlg by remember { mutableStateOf(false) }
     var printerDlg by remember { mutableStateOf(false) }
     var autoList by remember { mutableStateOf(false) }
     val backup = rememberBackupActions()
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
-        runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } }
-            .onSuccess { restoreBytes = it }.onFailure { toast(ctx, t("Could not read file")) }
+        val open = { ctx.contentResolver.openInputStream(uri) ?: error("could not open the file") }
+        runCatching { open().close() }
+            .onSuccess { restoreFrom = open }.onFailure { toast(ctx, t("Could not read file")) }
     }
 
     val gate = rememberOwnerGate()
@@ -169,29 +171,43 @@ fun SettingsTab(nav: NavController) {
             { "Saved ${it.lastModified().dateTimeStr()}" },
             onDismiss = { autoList = false },
         ) { f ->
-            runCatching {
-                f.readBytes()
-            }.onSuccess { restoreBytes = it }.onFailure { toast(ctx, t("Could not read backup")) }
+            if (f.canRead()) restoreFrom = { f.inputStream() } else toast(ctx, t("Could not read backup"))
         }
     }
     if (backupPwDlg) BackupPasswordDialog { backupPwDlg = false }
-    restoreBytes?.let { bytes ->
-        if (BackupCrypto.isLocked(bytes)) {
-            LockedRestoreDialog(bytes) { restoreBytes = null }
+    restoreFrom?.let { open ->
+        val locked = remember(open) { runCatching { AutoBackup.isLocked(open) }.getOrDefault(false) }
+        if (locked) {
+            LockedRestoreDialog(open) { restoreFrom = null }
         } else {
             ConfirmDialog(
                 t("Restore backup?"),
                 t("All current data on this phone will be replaced by the backup. Take a backup first if unsure."),
                 t("Restore"),
-                onDismiss = { restoreBytes = null },
+                onDismiss = { restoreFrom = null },
             ) {
-                runCatching {
-                    AutoBackup.restoreAny(ctx.container.backup, bytes)
-                }.onSuccess {
-                    toast(ctx, t("Data restored"))
-                }.onFailure { toast(ctx, t("This is not a Stock Book backup file")) }
+                restoreInBackground(ctx, open, null) { r ->
+                    r.onSuccess { toast(ctx, t("Data restored")) }
+                        .onFailure { toast(ctx, t("This is not a Stock Book backup file")) }
+                }
             }
         }
+    }
+}
+
+/**
+ * Reads and checks the backup off the main thread (a big shop's backup takes seconds), then replaces the shop on
+ * the main thread. [done] gets the outcome; nothing is changed unless the whole backup was read and checked.
+ */
+internal fun restoreInBackground(
+    ctx: android.content.Context,
+    open: () -> java.io.InputStream,
+    password: String?,
+    done: (Result<Unit>) -> Unit,
+) {
+    val shop = ctx.container.backup
+    makeInBackground(ctx, { runCatching { AutoBackup.prepareRestore(shop, open, password) } }) { r ->
+        done(r.map { AutoBackup.applyRestore(shop, it) })
     }
 }
 

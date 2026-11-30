@@ -178,7 +178,8 @@ class OldFormatsTest {
         check(File(dir, "stockbook.log").readLines().size > 5) { "the journal should hold the later changes" }
         fixtures.mkdirs()
         listOf("stockbook.json", "stockbook.log").forEach { File(dir, it).copyTo(File(fixtures, it), overwrite = true) }
-        File(fixtures, "backup.json").writeText(testShop.snapshotMaker()())
+        // An older backup: one JSON object (newer backups hold the data file's lines).
+        File(fixtures, "backup.json").writeText(testShop.toJson().toString())
         File(fixtures, "expected.txt").writeText(summary())
         println("fixtures recorded in ${fixtures.absolutePath}")
     }

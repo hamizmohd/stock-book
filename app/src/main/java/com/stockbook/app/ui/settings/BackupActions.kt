@@ -57,12 +57,15 @@ fun rememberBackupActions(): BackupActions {
             // restore would, so a backup that could never be restored is noticed now. A failure says what went wrong.
             makeInBackground(ctx, {
                 runCatching {
+                    // Written straight into the file and read back from it as streams: a big shop's backup is
+                    // never all in memory.
                     val shop = ctx.container.backup
-                    val zip = AutoBackup.fullZip(shop)
-                    ctx.contentResolver.openOutputStream(uri)?.use { it.write(zip) } ?: error("could not open the file")
-                    val back = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    check(back != null && back.contentEquals(zip)) { "the saved copy differs" }
-                    AutoBackup.verify(back, shop.settings.backupKey)
+                    val out = ctx.contentResolver.openOutputStream(uri) ?: error("could not open the file")
+                    AutoBackup.fullZip(shop, out)
+                    AutoBackup.verify(
+                        { ctx.contentResolver.openInputStream(uri) ?: error("could not read the saved copy") },
+                        shop.settings.backupKey,
+                    )
                 }
             }) { r ->
                 r.onSuccess { bills ->
