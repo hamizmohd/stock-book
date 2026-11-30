@@ -4,6 +4,13 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## Unreleased
 
+### Added (several businesses, 1 Dec)
+- Settings → Businesses: add another business (a second shop or firm) and switch between them. Each has its own
+  items, parties, bills, settings, PIN, backups, photos and sync; one is open at a time, and switching saves the open
+  one and starts the app again in the other. The first business stays exactly where its data always was.
+- Other businesses' data is in `businesses/<id>/` (included in Google's automatic backup and phone transfer), their
+  photos in `business_images/<id>/` and their automatic backups in `backups/<id>/`. Not offered on a staff phone.
+
 ### Added (staff attendance and salary, 1 Dec)
 - Staff & Roles → Attendance & salary: mark each staff member present, half day, absent or on paid leave for a day;
   see their month (days paid, earned, paid, still due or paid in advance), pay them (an expense "Salary" paid to

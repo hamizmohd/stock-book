@@ -448,7 +448,7 @@ class ShopData(
     }
 
     /** Folder for item photos, next to the data file. */
-    override val imagesDir: File get() = File(storage?.dir ?: File("."), "images")
+    override val imagesDir: File get() = com.stockbook.app.util.Businesses.imagesDirFor(storage?.dir ?: File("."))
 
     val currentStore: Store get() = queries.currentStore
     val storeId: String get() = queries.storeId
@@ -561,12 +561,21 @@ class ShopData(
 
     /** Tests: as [reopen], from any storage. */
     fun reopen(s: ShopStorage) {
+        close()
+        init(s)
+    }
+
+    /**
+     * Saves everything and closes the data: the lists are emptied and nothing is open until [init] or [apply] opens
+     * a shop again (switching business).
+     */
+    fun close() {
         flush()
         storage = null
         ready = false
+        lockedDir = null
         journal.reset()
         fromJson(JSONObject())
-        init(s)
     }
 
     // ---------- journal ----------

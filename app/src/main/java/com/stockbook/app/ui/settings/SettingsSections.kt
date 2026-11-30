@@ -91,6 +91,17 @@ internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavContro
             },
         )
     }
+    // Several businesses in one app (not on a staff phone, which belongs to one shop).
+    if (!vm.isStaffPhone) {
+        item {
+            SettingRow(
+                Icons.Default.Storefront,
+                t("Businesses"),
+                t("Add or open another business on this phone"),
+                { gate.then { nav.navigate(Routes.BUSINESSES) } },
+            )
+        }
+    }
     item {
         val n = vm.settings.customFields.size
         SettingRow(

@@ -28,6 +28,9 @@ class SettingsViewModel(
 
     val access: AccessPolicy get() = policy()
 
+    /** This phone is a linked staff phone (it belongs to one shop: no other businesses). */
+    val isStaffPhone: Boolean get() = settings.staffLink != null
+
     /** The logged-in staff member's name ("" for the owner). */
     val userName: String get() = policy().userName
 

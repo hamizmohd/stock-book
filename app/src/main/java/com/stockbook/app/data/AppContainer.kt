@@ -24,6 +24,7 @@ import com.stockbook.app.data.sync.StaffLinkClient
 import com.stockbook.app.data.sync.StaffLinkServer
 import com.stockbook.app.data.sync.SyncHost
 import com.stockbook.app.util.AutoBackup
+import com.stockbook.app.util.Businesses
 import com.stockbook.app.util.DeviceKey
 import com.stockbook.app.util.KeystoreDeviceKey
 import com.stockbook.app.util.Sync
@@ -188,6 +189,25 @@ class AppContainer(
     var notEnoughMemory by mutableStateOf(false)
         private set
 
+    /**
+     * Opens business [id] ([Businesses]) instead of the one open now: everything is saved, its sync stops, the app
+     * locks (each business has its own PIN) and the other business is read. The screens start again afterwards.
+     */
+    fun switchBusiness(id: String) {
+        Businesses.rename(app, Businesses.current(app), data.settings.businessName)
+        syncService.stopServer()
+        syncService.stopAuto()
+        staffLinks.stop()
+        staffLink.stopAuto()
+        data.close()
+        data.session.user = null
+        data.session.lock()
+        Businesses.setCurrent(app, id)
+        loading = false
+        notEnoughMemory = false
+        startLoading(Businesses.dir(app, id))
+    }
+
     /** After [notEnoughMemory]: tries opening the shop again. */
     fun retryLoading() {
         notEnoughMemory = false
@@ -196,7 +216,7 @@ class AppContainer(
     }
 
     /** Starts reading the shop's data (once per app start, even if the screen is rotated while it loads). */
-    fun startLoading(dir: File = app.filesDir) {
+    fun startLoading(dir: File = Businesses.dir(app, Businesses.current(app))) {
         data.deviceKey = deviceKey
         if (data.ready || loading) return
         loading = true
@@ -244,6 +264,11 @@ class AppContainer(
     private fun afterLoad() {
         // No PIN and no staff: open straight away. Setting a PIN later takes effect on the next start or "Lock app now".
         if (!data.lockEnabled) data.session.unlocked = true
+        // A business just added (Settings → Businesses) starts with the name it was given.
+        val listed = Businesses.list(app).firstOrNull { it.id == Businesses.current(app) }?.name.orEmpty()
+        if (data.settings.businessName.isBlank() && listed.isNotBlank()) {
+            data.updateSettings { it.copy(businessName = listed) }
+        }
         AutoBackup.runIfDue(backup, app, appScope)
         // Older paired phones had no local series ID. Give each installation one before it makes another bill.
         if (settings.current.syncPeer.isNotBlank() && settings.current.deviceId.isBlank()) {

@@ -7,6 +7,9 @@
         <include domain="file" path="stockbook.enc" />
         <include domain="file" path="stockbook.enc.log" />
         <include domain="file" path="stockbook.key" />
+        <!-- Other businesses (Settings → Businesses): their data files; their photos are in business_images/. -->
+        <include domain="file" path="businesses.json" />
+        <include domain="file" path="businesses/" />
         <!-- Item photos are left out: Google stops backing up an app above 25 MB without telling anyone, and photos
              can pass that long before the shop's data does. Full backups (.zip) and phone transfer carry them. -->
     </cloud-backup>
@@ -17,5 +20,8 @@
         <include domain="file" path="stockbook.enc.log" />
         <include domain="file" path="stockbook.key" />
         <include domain="file" path="images/" />
+        <include domain="file" path="businesses.json" />
+        <include domain="file" path="businesses/" />
+        <include domain="file" path="business_images/" />
     </device-transfer>
 </data-extraction-rules>

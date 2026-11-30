@@ -58,6 +58,7 @@ object Routes {
     const val STOCK_COUNT = "stockCount"
     const val CUSTOM_FIELDS = "customFields"
     const val ATTENDANCE = "attendance"
+    const val BUSINESSES = "businesses"
     const val PRICE_LISTS = "priceLists"
     const val ACTIVITY = "activity"
     const val ACCOUNTS = "accounts"
@@ -156,12 +157,7 @@ fun App() {
                 )
             }
             composable("entryView/{id}") { EntryViewScreen(nav, it.arguments?.getString("id").orEmpty()) }
-            composable(Routes.LABELS) { LabelsScreen(nav) }
-            composable(Routes.STOCK_COUNT) { StockCountScreen(nav) }
-            composable(Routes.CUSTOM_FIELDS) { CustomFieldsScreen(nav) }
-            composable(Routes.ATTENDANCE) { AttendanceScreen(nav) }
-            composable(Routes.PRICE_LISTS) { PriceListsScreen(nav) }
-            composable(Routes.ACTIVITY) { ActivityScreen(nav) }
+            toolScreens(nav)
             composable(Routes.ACCOUNTS) { AccountsScreen(nav) }
             composable(Routes.SYNC) { SyncScreen(nav) }
             composable("staffDevices") { StaffDevicesScreen(nav) }
@@ -178,4 +174,15 @@ fun App() {
             composable("bankReco/{id}") { BankRecoScreen(nav, it.arguments?.getString("id").orEmpty()) }
         }
     }
+}
+
+/** The tool and settings screens reached from menus: labels, stock count, fields, staff pay, businesses, lists. */
+private fun androidx.navigation.NavGraphBuilder.toolScreens(nav: androidx.navigation.NavHostController) {
+    composable(Routes.LABELS) { LabelsScreen(nav) }
+    composable(Routes.STOCK_COUNT) { StockCountScreen(nav) }
+    composable(Routes.CUSTOM_FIELDS) { CustomFieldsScreen(nav) }
+    composable(Routes.ATTENDANCE) { AttendanceScreen(nav) }
+    composable(Routes.BUSINESSES) { BusinessesScreen(nav) }
+    composable(Routes.PRICE_LISTS) { PriceListsScreen(nav) }
+    composable(Routes.ACTIVITY) { ActivityScreen(nav) }
 }

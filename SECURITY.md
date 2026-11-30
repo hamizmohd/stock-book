@@ -71,6 +71,9 @@ Stock Book keeps a shop's books on the owner's phone. There is no server and no 
 - **Clocks.** Edits made on two phones between syncs are settled by each phone's clock. The sync screen warns when
   the clocks differ by more than a minute.
 - **No remote wipe or remote lock.**
+- **Each business on a phone is separate** (its own data, PIN, backup password and backups), but anyone who can
+  unlock one business can open the Businesses screen after "Confirm it's you" for that business; each other
+  business still asks for its own PIN when opened.
 - **Item photos and the photos kept with bills are not in Android's automatic Google backup** (they could push it
   over the size limit and stop the whole backup), and they are not encrypted by the backup password. A Stock Book
   backup file includes them. Bill photos stay on the phone that took them; other phones show a placeholder.

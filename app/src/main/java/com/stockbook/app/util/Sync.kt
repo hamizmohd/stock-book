@@ -546,6 +546,13 @@ class SyncService(
 
     /** Background auto-sync every minute while the app is open (other phones only). */
     private var auto: Job? = null
+
+    /** Stops the automatic sync (another business is being opened). */
+    fun stopAuto() {
+        auto?.cancel()
+        auto = null
+    }
+
     fun startAuto() {
         if (auto?.isActive == true) return
         auto = scope.launch {

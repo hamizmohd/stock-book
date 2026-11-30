@@ -18,6 +18,12 @@ belongs to it. If the snapshot can't be read, the `.bak` file is opened with the
 that recent bills may be missing. A damaged record line is skipped (and copied to `stockbook.json.skipped-<time>`)
 instead of the whole shop failing to open.
 
+## Businesses
+
+The app's files hold the first business as they always did. Other businesses (Settings → Businesses) are the same
+files in `businesses/<id>/`, with photos in `business_images/<id>/` and automatic backups in `backups/<id>/`.
+`businesses.json` lists them (`id`, `name` as last seen) and which one is open (`current`).
+
 ## Tables
 
 `stores`, `categories`, `items`, `parties`, `entries`, `accounts`, `staff`, `bankLines`, `priceLists`, `audits`,

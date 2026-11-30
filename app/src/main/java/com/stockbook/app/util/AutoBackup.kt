@@ -47,7 +47,12 @@ object AutoBackup {
         "attendance",
     )
 
-    fun dir(ctx: Context): File = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "backups")
+    /** Where automatic backups go: `backups`, and `backups/<id>` for each other business ([Businesses]). */
+    fun dir(ctx: Context): File {
+        val base = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "backups")
+        val id = Businesses.current(ctx)
+        return if (id == Businesses.MAIN) base else File(base, id)
+    }
 
     fun runIfDue(shop: BackupHost, ctx: Context, scope: CoroutineScope) {
         val s = shop.settings

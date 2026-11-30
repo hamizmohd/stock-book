@@ -482,6 +482,12 @@ class StaffLinkClient(private val host: StaffLinkHost, private val onRemoved: ()
 
     private var auto: Job? = null
 
+    /** Stops syncing with the owner phone (another business is being opened). */
+    fun stopAuto() {
+        auto?.cancel()
+        auto = null
+    }
+
     /** Syncs while the app is open and this phone is linked: every minute, and within seconds of a change here. */
     fun startAuto() {
         if (auto?.isActive == true) return
