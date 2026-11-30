@@ -55,6 +55,7 @@ fun ItemsTab(nav: NavController) {
         }
     }
     var importText by remember { mutableStateOf<String?>(null) }
+    var catalog by remember { mutableStateOf(false) }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
         runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } }
@@ -117,6 +118,14 @@ fun ItemsTab(nav: NavController) {
                         }
                     })
                 }
+                DropdownMenuItem(
+                    text = { Text(t("Share catalogue (PDF)")) },
+                    leadingIcon = { Icon(Icons.Default.MenuBook, null) },
+                    onClick = {
+                        close()
+                        catalog = true
+                    },
+                )
                 DropdownMenuItem(
                     text = {
                         Text(t("Print barcode labels"))
@@ -224,6 +233,19 @@ fun ItemsTab(nav: NavController) {
         }
         LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
             items(list, key = { it.first.id }) { (i, st) -> ItemRow(i, st) { nav.navigate(Routes.itemDetail(i.id)) } }
+        }
+    }
+    if (catalog) {
+        CatalogDialog(onDismiss = { catalog = false }) { options ->
+            catalog = false
+            val list = Catalog.items(app.shop, options)
+            if (list.isEmpty()) {
+                toast(ctx, t("No items to show"))
+            } else {
+                shareFile(ctx, "application/pdf", t("Share catalogue")) {
+                    Catalog.pdf(ctx, app.shop, list, options.showPrice)
+                }
+            }
         }
     }
     importText?.let { text ->

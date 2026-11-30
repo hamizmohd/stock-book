@@ -21,7 +21,7 @@ Ranked by value for an Indian shop, then by how many apps have it. Status: To do
 | 6 | Staff attendance and salary: mark present / absent / half day, advances, monthly salary with a payslip, paid as an expense | Every shop with staff does this on paper | Khatabook, BillBook | To do |
 | 7 | Repeat bills automatically (weekly / monthly), e.g. rent, AMC, regular customers | Saves typing the same bill | BillBook | To do |
 | 8 | Several businesses in one app, each with its own data, switched from the top | Owners with two shops or firms | Khatabook, BillBook, Vyapar | To do |
-| 9 | Share a catalogue (items with photos and prices) as a PDF or image on WhatsApp | Sell to regular customers without a website | Khatabook, BillBook, Vyapar | To do |
+| 9 | Share a catalogue (items with photos and prices) as a PDF or image on WhatsApp | Sell to regular customers without a website | Khatabook, BillBook, Vyapar | Done (1 Dec) |
 | 10 | Attach photos or files to bills and expenses (supplier invoice, receipt) | Proof for the accountant | StoDo, Khatabook | To do |
 | 11 | More label kinds: roll labels for label printers, other sticker sheets, price tags, shop name and MRP options, printing on the Bluetooth printer (A4 barcode sheets exist) | Shops use different sticker paper | StoDo, BillBook, Vyapar | To do |
 | 12 | Party groups (e.g. retailers, wholesalers, area) with group-wise reports | Follow-up and pricing by group | Vyapar | To do |

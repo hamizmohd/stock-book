@@ -4,6 +4,11 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## Unreleased
 
+### Added (catalogue, 1 Dec)
+- Items → ⋮ → Share catalogue (PDF): your items with their photos and sale prices (MRP when higher), 8 to an A4
+  page, to send on WhatsApp or e-mail. Choose a category, whether to show prices, and only items in stock. No
+  purchase prices are ever on it.
+
 ### Added (GST extras, 1 Dec)
 - Parties have a shipping address (if different): printed as "Ship To" on sale-side bills and used as the delivery
   address in the e-Way Bill file.
