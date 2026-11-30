@@ -49,6 +49,12 @@ interface StaffLinkHost : SyncHost {
     /** Staff phone: replaces every record with [changes] from the owner phone, keeping this phone's settings. */
     fun replaceAllWith(changes: JSONObject)
 
+    /** Staff phone: an empty copy of the shop to fill piece by piece off the main thread ([IncomingCopy]). */
+    fun newCopy(): IncomingCopy
+
+    /** Staff phone: replaces every record with the complete [copy], keeping this phone's settings. Main thread. */
+    fun replaceAllWith(copy: IncomingCopy)
+
     /** Saves to storage now and throws if the write failed (the staff phone is told only after a safe save). */
     fun saveNow()
 }
@@ -212,61 +218,94 @@ class StaffLinkServer(
         synchronized(guard) { guard.failures = 0 }
         s.soTimeout = Sync.DATA_TIMEOUT_MS
         ch.write(JSONObject().put("ok", true).put("proof", ch.proof("server", code)).toString())
-        val req = JSONObject(ch.read())
+        val head = JSONObject(ch.read())
         val reply = runCatching {
-            if (inviteId.isNotBlank()) join(inviteId, code) else sync(deviceId, req)
-        }.getOrElse { JSONObject().put("error", it.message ?: "Refused") }
-        ch.write(reply.toString())
+            if (inviteId.isNotBlank()) {
+                // A new phone has nothing to send yet: whatever comes is left out.
+                Sync.readChanges(ch) {}
+                join(inviteId, code)
+            } else {
+                sync(deviceId, head, ch)
+            }
+        }.getOrElse { Reply(JSONObject().put("error", it.message ?: "Refused")) }
+        ch.write(reply.head.toString())
+        val changes = reply.changes
+        if (changes != null && reply.staff != null) {
+            val shown = StaffLinkRules.Outgoing(reply.staff)
+            Sync.sendChanges(ch, changes, shown::put, shown::del)
+        }
     }
+
+    /** The answer to a staff phone: [head], then (unless it is refused or removed) [changes] as [staff] may see them. */
+    private class Reply(val head: JSONObject, val changes: ChangeSource? = null, val staff: Staff? = null)
 
     /** A new phone proved the invitation: link it, and send its secret and its copy of the shop. */
-    private suspend fun join(inviteId: String, code: String): JSONObject {
-        val (device, staff, make) = onMain {
-            val invite = invites.remove(inviteId)?.takeIf {
-                it.code == code
-            } ?: error("This invitation was already used")
-            val staff = host.staffMembers.firstOrNull {
-                it.id == invite.staffId
-            } ?: error("Staff member no longer exists")
-            val wall = host.wallClock()
-            val device = LinkedDevice(
-                id = newId(), staffId = staff.id, name = invite.deviceName, secret = newSecret(), role = staff.role,
-                linkedAt = wall, lastSeen = wall,
-                series = seriesCode(invite.deviceName, host.settings.linkedDevices.map { it.series }),
-            )
-            host.updateSettings { it.copy(linkedDevices = it.linkedDevices + device) }
-            host.saveNow()
-            Triple(device to StaffLinkRules.shopSettings(host.settings), staff, host.changesSinceMaker(0))
-        }
-        val changes = StaffLinkRules.outgoing(make(), staff)
-        return JSONObject().put("ok", true).put("deviceId", device.first.id).put("secret", device.first.secret)
-            .put("staffId", staff.id).put("series", device.first.series).put("shop", device.second)
-            .put("changes", changes)
+    private suspend fun join(inviteId: String, code: String): Reply = onMain {
+        val invite = invites.remove(inviteId)?.takeIf {
+            it.code == code
+        } ?: error("This invitation was already used")
+        val staff = host.staffMembers.firstOrNull {
+            it.id == invite.staffId
+        } ?: error("Staff member no longer exists")
+        val wall = host.wallClock()
+        val device = LinkedDevice(
+            id = newId(), staffId = staff.id, name = invite.deviceName, secret = newSecret(), role = staff.role,
+            linkedAt = wall, lastSeen = wall,
+            series = seriesCode(invite.deviceName, host.settings.linkedDevices.map { it.series }),
+        )
+        host.updateSettings { it.copy(linkedDevices = it.linkedDevices + device) }
+        host.saveNow()
+        val head = JSONObject().put("ok", true).put("deviceId", device.id).put("secret", device.secret)
+            .put("staffId", staff.id).put("series", device.series)
+            .put("shop", StaffLinkRules.shopSettings(host.settings))
+        Reply(head, host.changesSource(0), staff)
     }
 
-    /** A linked phone syncs: take what its role allows, undo the rest, and send what changed for it. */
-    private suspend fun sync(deviceId: String, req: JSONObject): JSONObject {
-        val incoming = req.optJSONObject("changes") ?: JSONObject()
-        val result = onMain {
-            val device = host.settings.linkedDevices.firstOrNull { it.id == deviceId } ?: error(NOT_LINKED)
-            val staff = host.staffMembers.firstOrNull { it.id == device.staffId }
-            // Removed, or the staff member was deleted: the phone wipes its copy. Nothing it sends is taken.
-            if (!device.linked || staff == null) return@onMain Pair(JSONObject().put("removed", true), null)
-            // Edits no newer than this phone's copy change nothing here (including records the staff phone just
-            // received and offers back): leave them out, so they aren't refused and bounced back for ever.
-            val fresh = newerThanMine(incoming)
-            val checked = StaffLinkRules.incoming(fresh, staff) { t, id -> host.recordOf(t, id) }
-            host.observeStamp(checked.newestRefused)
-            if (checked.accepted.getJSONArray("puts").length() + checked.accepted.getJSONArray("dels").length() > 0) {
-                host.applyChanges(checked.accepted, false)
+    /**
+     * A linked phone syncs: take what its role allows, undo the rest, and send what changed for it. Its changes
+     * arrive in pieces, each checked and merged as it comes; they are read to the end even when nothing is taken, so
+     * the phone always gets the answer.
+     */
+    private suspend fun sync(deviceId: String, head: JSONObject, ch: Sync.Channel): Reply {
+        val (device, staff) = onMain {
+            val device = host.settings.linkedDevices.firstOrNull { it.id == deviceId }
+            device to device?.let { d -> host.staffMembers.firstOrNull { it.id == d.staffId } }
+        }
+        if (device == null) {
+            Sync.readChanges(ch) {}
+            return Reply(JSONObject().put("error", NOT_LINKED))
+        }
+        // Removed, or the staff member was deleted: the phone wipes its copy. Nothing it sends is taken.
+        if (!device.linked || staff == null) {
+            Sync.readChanges(ch) {}
+            return Reply(JSONObject().put("removed", true))
+        }
+        val undo = JSONObject().put("now", 0).put("puts", JSONArray()).put("dels", JSONArray())
+        var merged = false
+        var skipped = 0
+        Sync.readChanges(ch) { piece ->
+            val prepared = host.prepareChanges(piece)
+            onMain {
+                // Edits no newer than this phone's copy change nothing here (including records the staff phone just
+                // received and offers back): leave them out, so they aren't refused and bounced back for ever.
+                val fresh = newerThanMine(piece)
+                val checked = StaffLinkRules.incoming(fresh, staff) { t, id -> host.recordOf(t, id) }
+                host.observeStamp(checked.newestRefused)
+                val accepted = checked.accepted
+                if (accepted.getJSONArray("puts").length() + accepted.getJSONArray("dels").length() > 0) {
+                    skipped += host.applyPiece(accepted, false, prepared).skipped
+                    merged = true
+                }
+                checked.refused.distinct().forEach { (t, id) ->
+                    val c = host.restamp(t, id) ?: return@forEach
+                    (if (c.has("v")) undo.getJSONArray("puts") else undo.getJSONArray("dels")).put(c)
+                }
             }
-            val undo = JSONObject().put("now", 0).put("puts", JSONArray()).put("dels", JSONArray())
-            checked.refused.distinct().forEach { (t, id) ->
-                val c = host.restamp(t, id) ?: return@forEach
-                (if (c.has("v")) undo.getJSONArray("puts") else undo.getJSONArray("dels")).put(c)
-            }
+        }
+        return onMain {
+            if (merged) host.finishMerge(skipped)
             // The phone's copy was made for another role (the staff member's role changed): send a whole new copy.
-            val replace = req.optString("role") != staff.role.name
+            val replace = head.optString("role") != staff.role.name
             val wall = host.wallClock()
             host.updateSettings { s ->
                 s.copy(
@@ -276,15 +315,11 @@ class StaffLinkServer(
                 )
             }
             host.saveNow()
-            val make = host.changesSinceMaker(if (replace) 0 else req.optLong("since", 0))
-            val head = JSONObject().put("replace", replace).put("shop", StaffLinkRules.shopSettings(host.settings))
-            Pair(head, Triple(staff, make, undo))
+            val changes = host.changesSource(if (replace) 0 else head.optLong("since", 0)).plus(undo)
+            val answer = JSONObject().put("ok", true).put("replace", replace)
+                .put("shop", StaffLinkRules.shopSettings(host.settings))
+            Reply(answer, changes, staff)
         }
-        val (head, rest) = result
-        if (rest == null) return head
-        val (staff, make, undo) = rest
-        val changes = StaffLinkRules.outgoing(StaffLinkRules.plus(make(), undo), staff)
-        return head.put("ok", true).put("changes", changes)
     }
 
     private fun newerThanMine(o: JSONObject): JSONObject {
@@ -304,7 +339,9 @@ class StaffLinkServer(
 
     companion object {
         const val PORT = 47_652
-        const val MAGIC = "SB-STAFF-2"
+
+        /** Protocol version. 3: changes sent in pieces ([Sync.sendChanges]). */
+        const val MAGIC = "SB-STAFF-3"
         const val INVITE_MS = 5 * 60_000L
         const val MAX_DEVICES = 20
         const val NOT_LINKED = "This phone is not linked to the shop. Ask the owner for a new invitation."
@@ -345,73 +382,93 @@ class StaffLinkClient(private val host: StaffLinkHost, private val onRemoved: ()
 
     private suspend fun <T> onMain(f: () -> T): T = withTimeout(60_000) { withContext(Dispatchers.Main) { f() } }
 
-    /** Joins the shop at [address] with [invitation] ("id:code"): this phone's records are replaced by the shop's. */
+    /**
+     * Joins the shop at [address] with [invitation] ("id:code"): this phone's records are replaced by the shop's.
+     * The copy arrives in pieces and is swapped in only when all of it is here.
+     */
     suspend fun join(address: String, invitation: String, port: Int = StaffLinkServer.PORT) =
         withContext(Dispatchers.IO) {
             val parts = invitation.trim().split(':')
             require(parts.size == 2 && parts[1].length == 20) { "Paste the owner's complete invitation" }
-            val reply =
-                exchange(address, port, JSONObject().put("join", parts[0]), parts[1], JSONObject().put("join", true))
-            val changes = reply.getJSONObject("changes")
-            onMain {
-                host.replaceAllWith(changes)
-                val wall = host.wallClock()
-                host.updateSettings { s ->
-                    StaffLinkRules.withShopSettings(s, reply.getJSONObject("shop")).copy(
-                        // This phone's own bill-number series, its own (staff) PIN only, no full shop sync.
-                        deviceId = java.util.UUID.randomUUID().toString(), pin = "", syncPeer = "", syncCode = "",
-                        lastSync = 0, peerClock = 0, autoBackup = false,
-                        staffLink = StaffLink(
-                            deviceId = reply.getString("deviceId"), secret = reply.getString("secret"),
-                            staffId = reply.getString("staffId"), series = reply.optString("series"),
-                            ownerAddress = address.trim(),
-                            shopName = reply.getJSONObject("shop").optString("businessName"), linkedAt = wall,
-                            since = changes.optLong("now"), lastOkAt = wall, sent = host.noChanges().optLong("now"),
-                        ),
-                    )
+            val nothing = ChangeSource.of(JSONObject())
+            val owner = Owner(address, port, JSONObject().put("join", parts[0]), parts[1])
+            exchange(owner, JSONObject(), nothing) { reply, ch ->
+                val copy = onMain { host.newCopy() }
+                val ownerNow = Sync.readChanges(ch) { copy.add(it) }
+                onMain {
+                    host.replaceAllWith(copy)
+                    val wall = host.wallClock()
+                    host.updateSettings { s ->
+                        StaffLinkRules.withShopSettings(s, reply.getJSONObject("shop")).copy(
+                            // This phone's own bill-number series, its own (staff) PIN only, no full shop sync.
+                            deviceId = java.util.UUID.randomUUID().toString(), pin = "", syncPeer = "", syncCode = "",
+                            lastSync = 0, peerClock = 0, autoBackup = false,
+                            staffLink = StaffLink(
+                                deviceId = reply.getString("deviceId"), secret = reply.getString("secret"),
+                                staffId = reply.getString("staffId"), series = reply.optString("series"),
+                                ownerAddress = address.trim(),
+                                shopName = reply.getJSONObject("shop").optString("businessName"), linkedAt = wall,
+                                since = ownerNow, lastOkAt = wall, sent = host.noChanges().optLong("now"),
+                            ),
+                        )
+                    }
+                    host.saveNow()
                 }
-                host.saveNow()
             }
             removed = false
         }
 
-    /** One two-way sync with the owner phone. Returns how many records changed here. */
+    /** One two-way sync with the owner phone. Returns how many records changed here (-1: a whole new copy). */
     suspend fun syncNow(port: Int = StaffLinkServer.PORT): Int = withContext(Dispatchers.IO) {
         val (link, mine, role) = onMain {
             val link = host.settings.staffLink ?: error("This phone is not linked to a shop")
             // The role this phone's copy was made for: the owner sends a whole new copy when it has changed.
             val role = host.staffMembers.firstOrNull { it.id == link.staffId }?.role?.name ?: ""
-            Triple(link, host.changesSinceMaker(link.sent), role)
+            Triple(link, host.changesSource(link.sent), role)
         }
-        val sentChanges = mine()
-        val myNow = sentChanges.optLong("now")
-        val req = JSONObject().put("since", link.since).put("changes", sentChanges).put("role", role)
-        val reply = exchange(link.ownerAddress, port, JSONObject().put("device", link.deviceId), link.secret, req)
-        if (reply.optBoolean("removed")) {
-            onMain { wipe() }
-            return@withContext 0
-        }
-        val theirs = reply.getJSONObject("changes")
-        val prepared = host.prepareChanges(theirs)
-        onMain {
-            val n = if (reply.optBoolean("replace")) {
-                host.replaceAllWith(theirs)
-                -1
+        val head = JSONObject().put("since", link.since).put("role", role)
+        val owner = Owner(link.ownerAddress, port, JSONObject().put("device", link.deviceId), link.secret)
+        exchange(owner, head, mine) { reply, ch ->
+            if (reply.optBoolean("removed")) {
+                onMain { wipe() }
+                return@exchange 0
+            }
+            val shop = reply.getJSONObject("shop")
+            if (reply.optBoolean("replace")) {
+                // A whole new copy (this phone's role changed): kept aside until all of it is here.
+                val copy = onMain { host.newCopy() }
+                val ownerNow = Sync.readChanges(ch) { copy.add(it) }
+                onMain {
+                    host.replaceAllWith(copy)
+                    synced(shop, ownerNow, mine.now)
+                    -1
+                }
             } else {
-                host.applyChanges(theirs, false, prepared)
+                var n = 0
+                var skipped = 0
+                val ownerNow = Sync.readChanges(ch) { piece ->
+                    val prepared = host.prepareChanges(piece)
+                    val merged = onMain { host.applyPiece(piece, false, prepared) }
+                    n += merged.changed
+                    skipped += merged.skipped
+                }
+                onMain {
+                    host.finishMerge(skipped)
+                    synced(shop, ownerNow, mine.now)
+                    n
+                }
             }
-            host.updateSettings { s ->
-                StaffLinkRules.withShopSettings(s, reply.getJSONObject("shop")).copy(
-                    staffLink = s.staffLink?.copy(
-                        since = theirs.optLong("now"),
-                        sent = myNow,
-                        lastOkAt = host.wallClock(),
-                    ),
-                )
-            }
-            host.saveNow()
-            n
         }
+    }
+
+    /** After a sync: the owner's shop settings, and the marks for the next one. Saved before returning. */
+    private fun synced(shop: JSONObject, ownerNow: Long, sentUpTo: Long) {
+        host.updateSettings { s ->
+            StaffLinkRules.withShopSettings(s, shop).copy(
+                staffLink = s.staffLink?.copy(since = ownerNow, sent = sentUpTo, lastOkAt = host.wallClock()),
+            )
+        }
+        host.saveNow()
     }
 
     /** The owner removed this phone: forget the shop and the link. */
@@ -451,17 +508,29 @@ class StaffLinkClient(private val host: StaffLinkHost, private val onRemoved: ()
         }
     }
 
-    /** One connection: hello, both sides prove [code], send [request], read the reply. */
-    private fun exchange(address: String, port: Int, hello: JSONObject, code: String, request: JSONObject): JSONObject {
+    /** The owner phone at [address]:[port]; [hello] says who this phone is, and both sides prove [code]. */
+    private class Owner(val address: String, val port: Int, val hello: JSONObject, val code: String)
+
+    /**
+     * One connection to [owner]: hello, both sides prove the code, send [head] and then [mine] in pieces, read the
+     * owner's answer; [answer] reads the rest (the owner's changes in pieces) while the connection is open.
+     */
+    private suspend fun <T> exchange(
+        owner: Owner,
+        head: JSONObject,
+        mine: ChangeSource,
+        answer: suspend (reply: JSONObject, ch: Sync.Channel) -> T,
+    ): T {
+        val code = owner.code
         Socket().use { sock ->
-            sock.connect(InetSocketAddress(address.trim(), port), 5_000)
+            sock.connect(InetSocketAddress(owner.address.trim(), owner.port), 5_000)
             sock.soTimeout = 120_000
             val out = DataOutputStream(sock.getOutputStream())
             val inp = DataInputStream(sock.getInputStream())
             val pair = Sync.newKeyPair()
             Sync.writePlain(
                 out,
-                hello.put("magic", StaffLinkServer.MAGIC)
+                owner.hello.put("magic", StaffLinkServer.MAGIC)
                     .put("pub", Base64.getEncoder().encodeToString(pair.public.encoded)).toString(),
             )
             val first = runCatching { JSONObject(Sync.readPlain(inp)) }.getOrElse { error(Sync.UPDATE_BOTH) }
@@ -471,10 +540,11 @@ class StaffLinkClient(private val host: StaffLinkHost, private val onRemoved: ()
             val welcome = JSONObject(ch.read(Sync.HANDSHAKE_BYTES, Sync.HANDSHAKE_TEXT))
             welcome.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
             check(ch.proves("server", code, welcome.optString("proof"))) { "The owner phone could not be verified" }
-            ch.write(request.toString())
+            ch.write(head.toString())
+            Sync.sendChanges(ch, mine)
             val reply = JSONObject(ch.read())
             reply.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
-            return reply
+            return answer(reply, ch)
         }
     }
 }

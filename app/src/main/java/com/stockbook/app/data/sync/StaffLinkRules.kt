@@ -113,20 +113,30 @@ internal object StaffLinkRules {
      * member's own staff record, no account balances or purchase prices for roles that can't see money or cost.
      */
     fun outgoing(changes: JSONObject, staff: Staff): JSONObject {
-        val policy = AccessPolicy(staff.role, staff.name, staff.id)
+        val filter = Outgoing(staff)
         val puts = JSONArray()
-        objects(changes.optJSONArray("puts")).forEach { c ->
-            val t = c.optString("t")
-            c.optJSONObject("v")?.let { shownAs(t, it, staff, policy) }?.let { shown ->
-                puts.put(JSONObject().put("t", t).put("at", c.optLong("at")).put("v", shown))
-            }
-        }
+        objects(changes.optJSONArray("puts")).forEach { c -> filter.put(c)?.let { puts.put(it) } }
         val dels = JSONArray()
-        objects(changes.optJSONArray("dels")).filter { c ->
-            val t = c.optString("t")
-            t !in NEVER_SENT && (t != "staff" || c.optString("id") == staff.id)
-        }.forEach { dels.put(it) }
+        objects(changes.optJSONArray("dels")).filter(filter::del).forEach { dels.put(it) }
         return JSONObject().put("now", changes.optLong("now")).put("puts", puts).put("dels", dels)
+    }
+
+    /** [outgoing] one change at a time, for a change set sent in pieces. */
+    class Outgoing(private val staff: Staff) {
+        private val policy = AccessPolicy(staff.role, staff.name, staff.id)
+
+        /** The put as [staff]'s phone may see it, or null to leave it out. */
+        fun put(c: JSONObject): JSONObject? {
+            val t = c.optString("t")
+            val shown = c.optJSONObject("v")?.let { shownAs(t, it, staff, policy) } ?: return null
+            return JSONObject().put("t", t).put("at", c.optLong("at")).put("v", shown)
+        }
+
+        /** Whether the delete goes to [staff]'s phone. */
+        fun del(c: JSONObject): Boolean {
+            val t = c.optString("t")
+            return t !in NEVER_SENT && (t != "staff" || c.optString("id") == staff.id)
+        }
     }
 
     /** One record as the staff phone may see it, or null to leave it out. */

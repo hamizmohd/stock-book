@@ -239,10 +239,11 @@ tasks.register<Test>("testDebugTimingTests") {
     mustRunAfter(project.provider { heavy.filter { it in project.tasks.names } })
 }
 
-// BigShopTest: four years of a busy shop must open, save, back up, encrypt and restore inside a phone-sized heap. It
-// runs on its own with that heap (not the 2 GB the other tests get), so needing the whole shop in memory twice again
-// fails it. -Pstockbook.bigShopHeap=... changes the limit (e.g. to measure with more).
-val bigShopTestClasses = "com.stockbook.app.BigShopTest"
+// BigShopTest and BigSyncTest: four years of a busy shop must open, save, back up, encrypt and restore, and go
+// between phones (sync, staff phones), inside a phone-sized heap. They run on their own with that heap (not the 2 GB
+// the other tests get), each in a fresh JVM, so needing the whole shop in memory twice again fails them.
+// -Pstockbook.bigShopHeap=... changes the limit (e.g. to measure with more).
+val bigShopTestClasses = "com.stockbook.app.Big*Test"
 
 tasks.register<Test>("testDebugBigShopTests") {
     group = "verification"
@@ -253,6 +254,7 @@ tasks.register<Test>("testDebugBigShopTests") {
     filter.includeTestsMatching(bigShopTestClasses)
     maxHeapSize = providers.gradleProperty("stockbook.bigShopHeap").getOrElse("384m")
     maxParallelForks = 1
+    forkEvery = 1
     mustRunAfter(unit, "testDebugTimingTests")
 }
 

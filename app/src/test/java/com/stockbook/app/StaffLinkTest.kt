@@ -81,6 +81,20 @@ class StaffLinkTest {
         lines = listOf(EntryLine(rice.id, rice.name, qty, 100.0, 0.0, rice.unit)), paid = Paise.of(qty * 100),
     )
 
+    @Test fun aStaffPhoneOnAnOlderVersionIsToldToUpdate() {
+        val reply = java.net.Socket("127.0.0.1", port).use { s ->
+            s.soTimeout = 10_000
+            val out = java.io.DataOutputStream(s.getOutputStream())
+            val hello = JSONObject().put("magic", "SB-STAFF-2").put("pub", "").toString().toByteArray()
+            out.writeInt(hello.size)
+            out.write(hello)
+            out.flush()
+            val inp = java.io.DataInputStream(s.getInputStream())
+            String(ByteArray(inp.readInt()).also { inp.readFully(it) })
+        }
+        assertEquals(com.stockbook.app.util.Sync.UPDATE_BOTH, JSONObject(reply).getString("error"))
+    }
+
     @Test fun linkingNeedsTheOwnerAndAnOwnerPin() {
         ownerAllowed = false
         assertTrue(runCatching { server.approve(ravi.id, "Phone") }.isFailure)

@@ -43,9 +43,7 @@
     <ID>CyclomaticComplexMethod:Photos.kt$Photos$fun save(ctx: Context, itemId: String, uri: Uri): Boolean</ID>
     <ID>CyclomaticComplexMethod:Reports.kt$fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: String): Report</ID>
     <ID>CyclomaticComplexMethod:SettingsTab.kt$@Composable fun SettingsTab(nav: NavController)</ID>
-    <ID>CyclomaticComplexMethod:ShopData.kt$ShopData$@Suppress("UNCHECKED_CAST") fun apply(s: ShopStorage, data: ShopFileReader.Loaded?, showNow: Boolean = true)</ID>
     <ID>CyclomaticComplexMethod:ShopData.kt$ShopData$override fun toJson(): JSONObject</ID>
-    <ID>CyclomaticComplexMethod:ShopFileReader.kt$ShopFileReader$internal fun read(s: ShopStorage, tableDefs: List&lt;SyncTable&gt;): Loaded?</ID>
     <ID>CyclomaticComplexMethod:ShopQueries.kt$ShopQueries$fun reorderList(days: Int = 30, cover: Int = 30): List&lt;Reorder&gt;</ID>
     <ID>CyclomaticComplexMethod:StatementReader.kt$PdfStatement$fun parse(lines: List&lt;String&gt;): BankImport.Parsed?</ID>
     <ID>CyclomaticComplexMethod:StatementReader.kt$StatementReader$fun read(bytes: ByteArray, password: String? = null): Result</ID>
@@ -53,7 +51,6 @@
     <ID>CyclomaticComplexMethod:StatementReader.kt$StatementReader.Xls$private fun readSst(parts: List&lt;ByteArray&gt;, out: MutableList&lt;String&gt;)</ID>
     <ID>CyclomaticComplexMethod:StatementReader.kt$StatementReader.Xls$private fun workbookStream(b: ByteArray): ByteArray</ID>
     <ID>CyclomaticComplexMethod:StatementReader.kt$StatementReader.Xlsx$private fun sheet(b: ByteArray, shared: List&lt;String&gt;): List&lt;List&lt;String&gt;&gt;</ID>
-    <ID>CyclomaticComplexMethod:SyncMerger.kt$SyncMerger$fun applyChanges(o: JSONObject, force: Boolean = false, prepared: PreparedChanges = PreparedChanges.NONE): Int</ID>
     <ID>CyclomaticComplexMethod:ThermalPrinter.kt$ThermalPrinter$private fun receiptInEnglish(shop: ShopQueries, e: Entry): ByteArray</ID>
     <ID>CyclomaticComplexMethod:Totals.kt$Totals$fun batches(items: List&lt;Item&gt;, entries: List&lt;Entry&gt;): Map&lt;String, List&lt;Batch&gt;&gt;</ID>
     <ID>InstanceOfCheckForException:Pdf.kt$e !is OutOfMemoryError</ID>
@@ -75,7 +72,6 @@
     <ID>LongMethod:ItemDetail.kt$@Composable fun ItemDetailScreen(nav: NavController, id: String)</ID>
     <ID>LongMethod:ItemEditScreen.kt$@Composable fun ItemEditScreen(nav: NavController, id: String)</ID>
     <ID>LongMethod:ItemEditScreen.kt$fun save(andNew: Boolean)</ID>
-    <ID>LongMethod:ItemPickerDialog.kt$@Composable internal fun ItemPickerDialog( type: EntryType, storeId: String, stock: Map&lt;String, Double&gt;, already: Set&lt;String&gt;, party: Party?, onDismiss: () -&gt; Unit, onAddItem: () -&gt; Unit, onDone: (List&lt;Pair&lt;Item, Double&gt;&gt;) -&gt; Unit, )</ID>
     <ID>LongMethod:ItemsTab.kt$@Composable fun ItemsTab(nav: NavController)</ID>
     <ID>LongMethod:LineCard.kt$@Composable internal fun LineCard(item: Item, ls: LineState, stock: Double, type: EntryType, onRemove: () -&gt; Unit)</ID>
     <ID>LongMethod:LockScreen.kt$@Composable fun LockScreen(onUnlock: () -&gt; Unit)</ID>
@@ -91,7 +87,6 @@
     <ID>LongMethod:StaffScreen.kt$@Composable fun StaffScreen(nav: NavController)</ID>
     <ID>LongMethod:StatementReader.kt$StatementReader.Xls$private fun biff(w: ByteArray): List&lt;List&lt;String&gt;&gt;</ID>
     <ID>LongMethod:StockTab.kt$@Composable fun StockTab(nav: NavController, openSheet: (String) -&gt; Unit, showEntries: () -&gt; Unit, showItems: () -&gt; Unit)</ID>
-    <ID>LongMethod:SyncMerger.kt$SyncMerger$fun applyChanges(o: JSONObject, force: Boolean = false, prepared: PreparedChanges = PreparedChanges.NONE): Int</ID>
     <ID>LongMethod:SyncScreen.kt$@Composable fun SyncScreen(nav: NavController)</ID>
     <ID>LongParameterList:BillRules.kt$BillRules$( shop: ShopQueries, settings: Settings, draft: Entry, editing: Entry?, source: Entry?, typedDiscount: Double = draft.discount.rupees(), creditAgreed: Boolean = false, isOwner: Boolean = true, )</ID>
     <ID>LongParameterList:Dashboard.kt$Dashboard$( val items: List&lt;Item&gt;, val entries: List&lt;Entry&gt;, val stockValue: Double, val saleValue: Double, val inQty: Double, val outQty: Double, val sales: Double, val purchase: Double, val profit: Double, val low: List&lt;Item&gt;, val recent: List&lt;Entry&gt;, )</ID>
@@ -105,17 +100,13 @@
     <ID>LoopWithTooManyJumpStatements:SyncMerger.kt$SyncMerger$for</ID>
     <ID>MatchingDeclarationName:Feedback.kt$CrashLog</ID>
     <ID>MatchingDeclarationName:GettingStarted.kt$SetupStep</ID>
-    <ID>MatchingDeclarationName:Pdf.kt$PdfWriter</ID>
     <ID>MatchingDeclarationName:SettingsSections.kt$SettingsActions</ID>
-    <ID>NestedBlockDepth:AutoBackup.kt$AutoBackup$fun restoreAny(shop: BackupHost, file: ByteArray, password: String? = null)</ID>
     <ID>NestedBlockDepth:BillRules.kt$BillRules$fun check( shop: ShopQueries, settings: Settings, draft: Entry, editing: Entry?, source: Entry?, typedDiscount: Double = draft.discount.rupees(), creditAgreed: Boolean = false, isOwner: Boolean = true, ): Result</ID>
     <ID>NestedBlockDepth:ItemEditScreen.kt$@Composable fun ItemEditScreen(nav: NavController, id: String)</ID>
     <ID>NestedBlockDepth:Reports.kt$fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: String): Report</ID>
-    <ID>NestedBlockDepth:ShopFileReader.kt$ShopFileReader$internal fun read(s: ShopStorage, tableDefs: List&lt;SyncTable&gt;): Loaded?</ID>
     <ID>NestedBlockDepth:StatementReader.kt$PdfStatement$fun parse(lines: List&lt;String&gt;): BankImport.Parsed?</ID>
     <ID>NestedBlockDepth:StatementReader.kt$StatementReader.Xls$private fun biff(w: ByteArray): List&lt;List&lt;String&gt;&gt;</ID>
     <ID>NestedBlockDepth:StatementReader.kt$StatementReader.Xlsx$private fun sheet(b: ByteArray, shared: List&lt;String&gt;): List&lt;List&lt;String&gt;&gt;</ID>
-    <ID>NestedBlockDepth:SyncMerger.kt$SyncMerger$fun applyChanges(o: JSONObject, force: Boolean = false, prepared: PreparedChanges = PreparedChanges.NONE): Int</ID>
     <ID>NestedBlockDepth:Totals.kt$Totals$fun accountBalances(accounts: List&lt;Account&gt;, entries: List&lt;Entry&gt;): Map&lt;String, Double&gt;</ID>
     <ID>NestedBlockDepth:Totals.kt$Totals$fun batches(items: List&lt;Item&gt;, entries: List&lt;Entry&gt;): Map&lt;String, List&lt;Batch&gt;&gt;</ID>
     <ID>NestedBlockDepth:Totals.kt$Totals$fun serials(entries: List&lt;Entry&gt;): Map&lt;String, Set&lt;String&gt;&gt;</ID>
@@ -128,7 +119,6 @@
     <ID>ReturnCount:Pins.kt$Pins$fun matches(typed: String, stored: String): Boolean</ID>
     <ID>SwallowedException:BackupCrypto.kt$BackupCrypto$e: AEADBadTagException</ID>
     <ID>SwallowedException:PdfText.kt$PdfText$e: InvalidPasswordException</ID>
-    <ID>SwallowedException:ShopData.kt$ShopData$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:FileShopStorage.kt$FileShopStorage$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:Pdf.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:Pdf.kt$e: Throwable</ID>

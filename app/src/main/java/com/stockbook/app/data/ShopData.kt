@@ -641,7 +641,7 @@ class ShopData(
     /** Merges changes from another phone ([SyncMerger.applyChanges]). Returns how many records changed here. */
     override fun applyChanges(o: JSONObject, force: Boolean): Int = merger.applyChanges(o, force)
 
-    override fun changesSinceMaker(since: Long): () -> JSONObject = merger.changesSinceMaker(since)
+    override fun changesSource(since: Long): com.stockbook.app.data.sync.ChangeSource = merger.source(since)
 
     override fun prepareChanges(o: JSONObject): com.stockbook.app.data.sync.PreparedChanges = merger.prepare(o)
 
@@ -650,6 +650,14 @@ class ShopData(
         force: Boolean,
         prepared: com.stockbook.app.data.sync.PreparedChanges,
     ): Int = merger.applyChanges(o, force, prepared)
+
+    override fun applyPiece(
+        o: JSONObject,
+        force: Boolean,
+        prepared: com.stockbook.app.data.sync.PreparedChanges,
+    ): com.stockbook.app.data.sync.Merged = merger.applyPiece(o, force, prepared).also { rev++ }
+
+    override fun finishMerge(skipped: Int) = merger.finishMerge(skipped)
 
     /** A new phone with nothing entered yet: on its first sync it takes the main phone's data as it is. */
     override fun isEmptyShop(): Boolean = items.isEmpty() && entries.isEmpty() && parties.isEmpty()
@@ -669,14 +677,15 @@ class ShopData(
 
     override fun restamp(table: String, id: String): JSONObject? = merger.restamp(table, id).also { rev++ }
 
-    override fun replaceAllWith(changes: JSONObject) {
-        val keep = settings
-        fromJson(JSONObject())
-        settings = keep
-        stamps.clear()
-        tombs.clear()
-        merger.applyChanges(changes, force = true)
+    override fun replaceAllWith(changes: JSONObject) = replaceAllWith(newCopy().apply { add(changes) })
+
+    override fun newCopy(): com.stockbook.app.data.sync.IncomingCopy =
+        com.stockbook.app.data.sync.IncomingCopy(tableDefs)
+
+    override fun replaceAllWith(copy: com.stockbook.app.data.sync.IncomingCopy) {
+        // The whole data file is written again with the new copy (the old records must not stay on disk).
         journal.compactNext()
+        merger.replaceAll(copy)
         save()
     }
 

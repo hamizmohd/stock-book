@@ -14,6 +14,9 @@ class PreparedChanges internal constructor(internal val records: Map<JSONObject,
     }
 }
 
+/** One piece merged: how many records changed here, and how many were skipped as dated too far ahead. */
+class Merged(val changed: Int, val skipped: Int)
+
 /** What sync between phones needs from the shop (ShopData provides it; tests can provide their own). */
 interface SyncHost {
     val settings: Settings
@@ -27,13 +30,10 @@ interface SyncHost {
     fun changesSince(since: Long): JSONObject
 
     /**
-     * Call on the main thread: takes a quick copy of what to send and returns the slow part (turning the records
-     * into JSON), which may run on any thread.
+     * Call on the main thread: takes a quick copy of what changed after [since]; the [ChangeSource] turns it into
+     * JSON record by record as it is sent, on any thread.
      */
-    fun changesSinceMaker(since: Long): () -> JSONObject {
-        val c = changesSince(since)
-        return { c }
-    }
+    fun changesSource(since: Long): ChangeSource = ChangeSource.of(changesSince(since))
 
     /** An empty change set. */
     fun noChanges(): JSONObject
@@ -49,6 +49,16 @@ interface SyncHost {
 
     /** As [applyChanges], with records already turned into app records by [prepareChanges]. Main thread. */
     fun applyChanges(o: JSONObject, force: Boolean, prepared: PreparedChanges): Int = applyChanges(o, force)
+
+    /**
+     * Main thread: merges one piece of a change set that arrives in pieces. The tidy-up after a merge waits for
+     * [finishMerge], called once when every piece is here.
+     */
+    fun applyPiece(o: JSONObject, force: Boolean, prepared: PreparedChanges): Merged =
+        Merged(applyChanges(o, force, prepared), skippedFuture)
+
+    /** Main thread, after the last piece: tidies up and shows how many records were [skipped] in all. */
+    fun finishMerge(skipped: Int) = Unit
 
     /** Nothing entered yet: the first sync takes the main phone's data as it is. */
     fun isEmptyShop(): Boolean

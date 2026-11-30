@@ -71,7 +71,7 @@ class SyncWireTest {
         val key = java.security.KeyPairGenerator.getInstance("EC").apply {
             initialize(java.security.spec.ECGenParameterSpec("secp256r1"))
         }.generateKeyPair()
-        val hello = JSONObject().put("magic", "SB-SYNC-3")
+        val hello = JSONObject().put("magic", Sync.MAGIC)
             .put("pub", java.util.Base64.getEncoder().encodeToString(key.public.encoded)).toString().toByteArray()
         val out = DataOutputStream(sock.getOutputStream())
         out.writeInt(hello.size)

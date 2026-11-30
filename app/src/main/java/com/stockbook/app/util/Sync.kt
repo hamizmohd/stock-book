@@ -3,10 +3,12 @@ package com.stockbook.app.util
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.stockbook.app.data.sync.ChangeSource
 import com.stockbook.app.data.sync.SyncHost
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -53,10 +55,10 @@ object Sync {
     const val PORT = 47_651
 
     /**
-     * Protocol version. 2: encrypted. 3: 10-character pairing codes. Phones on another version are refused with a
-     * clear message (update both phones).
+     * Protocol version. 2: encrypted. 3: 10-character pairing codes. 4: changes sent in pieces ([sendChanges]).
+     * Phones on another version are refused with a clear message (update both phones).
      */
-    internal const val MAGIC = "SB-SYNC-3"
+    internal const val MAGIC = "SB-SYNC-4"
 
     /** Shown to a phone running a different Stock Book version. */
     const val UPDATE_BOTH = "The other phone has a different version of Stock Book. Update Stock Book on both phones."
@@ -100,12 +102,19 @@ object Sync {
 
     /**
      * Size limits for one message. Before the other phone has proved it knows the pairing code only small messages
-     * are read (a stranger can't make this phone hold hundreds of MB); after that, a year of a busy shop fits easily.
+     * are read (a stranger can't make this phone hold hundreds of MB). After that a message is a head or one piece
+     * of changes ([PIECE_TEXT] and the record that went over it), so a few MB is plenty, whatever the shop's size.
      */
     const val HANDSHAKE_BYTES = 16 * 1024
     const val HANDSHAKE_TEXT = 64L * 1024
-    const val DATA_BYTES = 48 * 1024 * 1024
-    const val DATA_TEXT = 160L * 1024 * 1024
+    const val DATA_BYTES = 8 * 1024 * 1024
+    const val DATA_TEXT = 16L * 1024 * 1024
+
+    /** About this much JSON text goes in one piece of changes: a piece is all a phone holds of the set at a time. */
+    const val PIECE_TEXT = 1 shl 20
+
+    /** Records in one change set at most (four years of a busy shop is under 200,000): stops a set that never ends. */
+    const val MAX_RECORDS = 5_000_000
 
     /** Phones served at the same time; more connections are closed at once. */
     const val MAX_CONNECTIONS = 2
@@ -242,6 +251,59 @@ object Sync {
         return String(b, Charsets.UTF_8)
     }
 
+    /**
+     * Sends a change set in pieces, never whole: `{"puts":[…]}` and then `{"dels":[…]}` messages of about
+     * [PIECE_TEXT] characters each, then `{"end":true,"now":…,"count":…}`. [put] and [del] say what of each change
+     * the other phone may see (a staff phone's role); [put] returns the change as sent, or null to leave it out.
+     * The records are turned into JSON one by one as they go. Returns how many changes were sent.
+     */
+    internal fun sendChanges(
+        ch: Channel,
+        changes: ChangeSource,
+        put: (JSONObject) -> JSONObject? = { it },
+        del: (JSONObject) -> Boolean = { true },
+    ): Int {
+        var count = 0
+        val piece = StringBuilder()
+        var kind = ""
+        fun flush() {
+            if (piece.isEmpty()) return
+            ch.write(piece.append("]}").toString())
+            piece.setLength(0)
+        }
+        fun add(k: String, c: JSONObject) {
+            if (k != kind || piece.length >= PIECE_TEXT) {
+                flush()
+                kind = k
+            }
+            piece.append(if (piece.isEmpty()) "{\"$k\":[" else ",").append(c.toString())
+            count++
+        }
+        changes.forEach({ c -> put(c)?.let { add("puts", it) } }, { c -> if (del(c)) add("dels", c) })
+        flush()
+        ch.write(JSONObject().put("end", true).put("now", changes.now).put("count", count).toString())
+        return count
+    }
+
+    /**
+     * Reads a change set sent by [sendChanges]: [piece] gets each piece (`{"puts":[…]}` or `{"dels":[…]}`) as it
+     * arrives, in order. Returns the sender's `now`. Messages are numbered and sealed ([Channel]), so none can be
+     * left out or swapped; the end message makes sure the set wasn't cut short.
+     */
+    internal suspend fun readChanges(ch: Channel, piece: suspend (JSONObject) -> Unit): Long {
+        var count = 0L
+        while (true) {
+            val m = JSONObject(ch.read())
+            if (m.optBoolean("end")) {
+                check(m.optLong("count", -1) == count) { "Not all changes arrived. Sync again." }
+                return m.optLong("now")
+            }
+            count += (m.optJSONArray("puts")?.length() ?: 0) + (m.optJSONArray("dels")?.length() ?: 0)
+            check(count <= MAX_RECORDS) { "data too large" }
+            piece(m)
+        }
+    }
+
     internal fun gunzip(b: ByteArray, limit: Long): String {
         // Unpack at most [limit] bytes: a tiny "zip bomb" can't exhaust memory.
         val out = ByteArrayOutputStream()
@@ -267,7 +329,11 @@ object Sync {
  * automatic sync every minute. Made once by the app container; [Sync] holds the parts that don't change (codes,
  * limits, encryption).
  */
-class SyncService(private val shop: SyncHost) {
+class SyncService(
+    private val shop: SyncHost,
+    /** [Sync.PORT]; tests use their own. */
+    private val port: Int = Sync.PORT,
+) {
     private var server: ServerSocket? = null
 
     /** Sockets: the server, each connection and auto-sync run here, off the main thread. */
@@ -311,7 +377,7 @@ class SyncService(private val shop: SyncHost) {
             val ss = runCatching {
                 ServerSocket().apply {
                     reuseAddress = true
-                    bind(InetSocketAddress(Sync.PORT))
+                    bind(InetSocketAddress(port))
                 }
             }.getOrNull()
             starting = false
@@ -388,17 +454,20 @@ class SyncService(private val shop: SyncHost) {
 
         val req = JSONObject(ch.read())
         val received = host.wallClock()
-        // The slow parts (reading the other phone's records, making the reply) run here, off the main thread; the
-        // main thread only merges and copies what to send.
-        val incoming = req.optJSONObject("changes")
-        val prepared = incoming?.let { host.prepareChanges(it) }
-        val makeReply = onMain {
-            if (req.has("wall")) clockSkewMs = Sync.skew(req.optLong("wall"), received, received)
-            if (incoming != null && prepared != null) host.applyChanges(incoming, false, prepared)
-            host.changesSinceMaker(req.optLong("since", 0))
+        onMain { if (req.has("wall")) clockSkewMs = Sync.skew(req.optLong("wall"), received, received) }
+        // The other phone's changes arrive in pieces. Each is read into app records here, off the main thread; the
+        // main thread only merges it. The tidy-up (clashing bill numbers, orphan bank lines) waits for the last one.
+        var skipped = 0
+        Sync.readChanges(ch) { piece ->
+            val prepared = host.prepareChanges(piece)
+            skipped += onMain { host.applyPiece(piece, false, prepared) }.skipped
         }
-        val reply = makeReply()
-        ch.write(JSONObject().put("ok", true).put("changes", reply).put("wall", host.wallClock()).toString())
+        val reply = onMain {
+            host.finishMerge(skipped)
+            host.changesSource(req.optLong("since", 0))
+        }
+        ch.write(JSONObject().put("ok", true).put("wall", host.wallClock()).toString())
+        Sync.sendChanges(ch, reply)
     }
 
     /** Two-way sync with the main phone at [host]. The network part runs on [Dispatchers.IO]. */
@@ -408,13 +477,9 @@ class SyncService(private val shop: SyncHost) {
     suspend fun syncVia(host: String, port: Int, code: String): Sync.Outcome = withContext(Dispatchers.IO) {
         val pin = code.trim()
         val fresh = onMain { shop.settings.lastSync == 0L && shop.isEmptyShop() }
-        val (mine, since, myNow) = onMain {
+        val (mine, since) = onMain {
             val s = shop.settings
-            val make = if (fresh) shop.noChanges().let { { it } } else shop.changesSinceMaker(s.lastSync)
-            make to s.peerClock
-        }.let { (make, peerClock) ->
-            val c = make() // turned into JSON here, off the main thread
-            Triple(c, peerClock, c.optLong("now"))
+            (if (fresh) ChangeSource.of(shop.noChanges()) else shop.changesSource(s.lastSync)) to s.peerClock
         }
         Socket().use { sock ->
             sock.connect(InetSocketAddress(host.trim(), port), 5_000)
@@ -442,31 +507,40 @@ class SyncService(private val shop: SyncHost) {
                 error("the other phone does not know the pairing code")
             }
 
+            ch.write(JSONObject().put("since", since).put("wall", shop.wallClock()).toString())
+            val sent = Sync.sendChanges(ch, mine)
             val sentAt = shop.wallClock()
-            ch.write(JSONObject().put("since", since).put("changes", mine).put("wall", sentAt).toString())
             val reply = JSONObject(ch.read())
             reply.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
-            val theirs = reply.getJSONObject("changes")
             val skewMs = if (reply.has("wall")) Sync.skew(reply.optLong("wall"), sentAt, shop.wallClock()) else null
-            val prepared = shop.prepareChanges(theirs)
-            val got = onMain {
-                clockSkewMs = skewMs
-                val n = shop.applyChanges(theirs, fresh, prepared)
-                if (fresh) shop.dropEmptyLocalStores()
-                // Only what was packed at [myNow] has been sent. A bill saved while the sync was on the wire is newer
-                // than that and must go in the next round, so the mark stays at myNow (the records just received are
-                // offered back once and ignored by the main phone, which already has them).
-                shop.updateSettings { it.copy(lastSync = myNow, peerClock = theirs.optLong("now")) }
-                n
+            // The main phone's changes arrive in pieces, each merged as it comes. If the connection breaks half way,
+            // what arrived stays (every record is merged on its own) and the next sync starts from the same mark.
+            var got = 0
+            var skipped = 0
+            val theirNow = runCatching {
+                Sync.readChanges(ch) { piece ->
+                    val prepared = shop.prepareChanges(piece)
+                    val merged = onMain { shop.applyPiece(piece, fresh, prepared) }
+                    got += merged.changed
+                    skipped += merged.skipped
+                }
+            }.getOrElse { e ->
+                // A first sync cut short: this phone is no longer empty, so the next sync is an ordinary two-way one.
+                // Its own blank store must not go to the main phone then; it goes now, once the main phone's stores
+                // (sent first) are here. The rest of the tidy-up waits for a complete sync.
+                if (fresh && got > 0) withContext(NonCancellable) { onMain { shop.dropEmptyLocalStores() } }
+                throw e
             }
-            Sync.Outcome(
-                mine.getJSONArray("puts").length() + mine.getJSONArray("dels").length(),
-                got,
-                skewMs,
-                onMain {
-                    shop.skippedFuture
-                },
-            )
+            onMain {
+                clockSkewMs = skewMs
+                shop.finishMerge(skipped)
+                if (fresh) shop.dropEmptyLocalStores()
+                // Only what was packed at [mine.now] has been sent. A bill saved while the sync was on the wire is
+                // newer than that and must go in the next round, so the mark stays there (the records just received
+                // are offered back once and ignored by the main phone, which already has them).
+                shop.updateSettings { it.copy(lastSync = mine.now, peerClock = theirNow) }
+            }
+            Sync.Outcome(sent, got, skewMs, skipped)
         }
     }
 
