@@ -76,6 +76,8 @@ fun ItemEditScreen(nav: NavController, id: String) {
     var showVariants by rememberSaveable { mutableStateOf(base.variantGroup.isNotBlank()) }
     val bom = remember { mutableStateListOf<BomLine>().apply { addAll(base.bom) } }
     var showBom by rememberSaveable { mutableStateOf(base.bom.isNotEmpty()) }
+    // The owner's own fields (Settings → Custom fields); values of fields deleted since stay on the item.
+    var fieldValues by remember { mutableStateOf(base.fields) }
     var pickBom by remember { mutableStateOf(false) }
     // A new item shows the everyday fields; the rest (wholesale, stock alert, batches, IMEI, sizes, raw materials,
     // barcode) open with "More details". An item being edited shows everything.
@@ -87,7 +89,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
     val formNow = listOf<Any?>(
         name, categoryId, unit, hasSec, secUnit, conversion, purchase, sale, wholesale, mrp, gst, hsn, barcode, opening,
         low, location, trackBatch, openingBatch, openingExpiry, cess, trackSerial, openingSerials, size, color, sizes,
-        colors, showVariants, bom.toList(),
+        colors, showVariants, bom.toList(), fieldValues,
     )
     val formAtStart = remember { formNow }
     val leave = discardGuard(changed = formNow != formAtStart) { nav.back() }
@@ -141,6 +143,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
             },
             size = size.trim(), color = color.trim(),
             bom = bom.filter { it.qty > 0 && it.itemId != base.id }.toList(),
+            fields = fieldValues.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() },
         )
         if (making) {
             // One item per size × colour, e.g. "T-Shirt - M - Red", all in the same variant group.
@@ -254,6 +257,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
                     sale = it
                 }, t("Sale price"), Modifier.weight(1f), number = true, prefix = vm.currency)
             }
+            CustomFieldInputs(vm.fieldDefs, fieldValues) { fieldValues = it }
             MoreDetailsButton(showDetails) { showDetails = !showDetails }
             if (showDetails) {
                 Field(wholesale, {

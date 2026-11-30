@@ -302,6 +302,10 @@ fun EntryViewScreen(nav: NavController, id: String) {
                             }
                         }
                     }
+                    fieldLines(s.fieldsOf(FieldKind.BILL), e.fields).takeIf { it.isNotEmpty() }?.let { lines ->
+                        Spacer(Modifier.height(8.dp))
+                        lines.forEach { Text(it, fontSize = 13.sp) }
+                    }
                     if (e.remark.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
                         Text(t("Remark: {0}", e.remark), fontSize = 13.sp)

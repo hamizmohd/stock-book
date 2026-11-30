@@ -112,7 +112,9 @@ fun ItemsTab(nav: NavController) {
                         Text(t("Get import template"))
                     }, leadingIcon = { Icon(Icons.Default.Description, null) }, onClick = {
                         close()
-                        shareFile(ctx, "text/csv", "Save or send template") { itemTemplateCsv(ctx) }
+                        shareFile(ctx, "text/csv", "Save or send template") {
+                            itemTemplateCsv(ctx, app.shop.settings.fieldsOf(FieldKind.ITEM).map { it.name })
+                        }
                     })
                 }
                 DropdownMenuItem(

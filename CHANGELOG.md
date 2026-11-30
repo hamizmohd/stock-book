@@ -4,6 +4,14 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## Unreleased
 
+### Added (custom fields, 30 Nov)
+- Settings → Custom fields: up to 5 of your own fields each for items (e.g. brand), parties (e.g. drug licence no.)
+  and bills (e.g. PO number). They show in the add / edit forms and on the item, party and bill pages, items and
+  parties can be searched by them, and those ticked "On bills" print on PDF bills and thermal receipts. Item fields
+  are columns in the stock summary export and are read back by the item import (a column with the field's name);
+  the import template includes them. Staff phones get the field names; other full-sync phones keep their own
+  settings, as before, so add the same fields there.
+
 ### Added (stock count, 30 Nov)
 - Items → ⋮ → Stock count: type what is on the shelf or scan each piece (every scan counts one), see what differs
   (filters: not counted, different), then Apply count: one Stock In of what was found over and one Stock Out of

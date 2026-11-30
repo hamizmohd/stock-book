@@ -92,6 +92,15 @@ internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavContro
         )
     }
     item {
+        val n = vm.settings.customFields.size
+        SettingRow(
+            Icons.Default.PlaylistAdd,
+            t("Custom fields"),
+            if (n == 0) t("Your own fields for items, parties and bills") else tn(n, "{0} field", "{0} fields"),
+            { gate.then { nav.navigate(Routes.CUSTOM_FIELDS) } },
+        )
+    }
+    item {
         SettingRow(
             Icons.Default.AccountBalanceWallet,
             t("Cash & Bank"),

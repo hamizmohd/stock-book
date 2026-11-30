@@ -105,6 +105,9 @@ fun PartyDetailScreen(nav: NavController, id: String) {
                     )
                     if (p.address.isNotBlank()) Text(p.address, fontSize = 13.sp, color = TextMuted)
                     if (p.gstin.isNotBlank()) Text("GSTIN: ${p.gstin}", fontSize = 13.sp, color = TextMuted)
+                    fieldLines(ctx.container.shop.settings.fieldsOf(FieldKind.PARTY), p.fields).forEach {
+                        Text(it, fontSize = 13.sp, color = TextMuted)
+                    }
                     if (p.phone.isNotBlank()) {
                         FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             // Tablets without a phone or SMS app have nothing to open these: do nothing instead of crashing.

@@ -49,7 +49,10 @@ class PartiesViewModel(private val shop: ShopQueries) : ViewModel() {
         get() {
             val bal = shop.partyBalances()
             val rows = shop.parties
-                .filter { query.isBlank() || it.name.contains(query, true) || it.phone.contains(query) }
+                .filter {
+                    query.isBlank() || it.name.contains(query, true) || it.phone.contains(query) ||
+                        it.fields.values.any { v -> v.contains(query, true) }
+                }
                 .filter {
                     when (filter) {
                         1 -> it.type == PartyType.CUSTOMER
@@ -102,6 +105,10 @@ class PartyEditViewModel(
 
     val currency: String get() = shop.settings.currency
     val priceLists: List<PriceList> get() = shop.priceLists
+
+    /** The owner's own party fields (Settings → Custom fields). */
+    val fieldDefs: List<com.stockbook.app.data.CustomField>
+        get() = shop.settings.fieldsOf(com.stockbook.app.data.FieldKind.PARTY)
 
     /** Deleting a party deletes all its bills: owner / admin only, like deleting a bill. */
     val canDelete: Boolean get() = existing != null && policy().canDelete

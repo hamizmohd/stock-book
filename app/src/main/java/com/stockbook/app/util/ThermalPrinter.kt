@@ -11,7 +11,9 @@ import androidx.core.content.ContextCompat
 import com.stockbook.app.container
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.FieldKind
 import com.stockbook.app.data.Paise
+import com.stockbook.app.data.fieldLines
 import com.stockbook.app.data.ledger.ShopQueries
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -84,6 +86,12 @@ object ThermalPrinter {
 
     // ---------------- receipt layout ----------------
 
+    /** The owner's own party and bill fields ticked "On bills" (Settings → Custom fields). */
+    private fun ownFields(p: Esc, s: com.stockbook.app.data.Settings, party: com.stockbook.app.data.Party?, e: Entry) {
+        party?.let { fieldLines(s.fieldsOf(FieldKind.PARTY), it.fields, onBill = true).forEach(p::wrap) }
+        fieldLines(s.fieldsOf(FieldKind.BILL), e.fields, onBill = true).forEach(p::wrap)
+    }
+
     private class Esc(val width: Int) {
         val out = ByteArrayOutputStream()
         fun raw(vararg b: Int) = apply { b.forEach { out.write(it) } }
@@ -155,6 +163,7 @@ object ThermalPrinter {
             p.line("To: ${it.name}")
             if (it.phone.isNotBlank()) p.line("Ph: ${it.phone}")
         }
+        ownFields(p, s, party, e)
         p.rule()
         if (e.type.noItems) {
             if (e.category.isNotBlank()) p.lr("Category", e.category)
@@ -168,8 +177,11 @@ object ThermalPrinter {
         } else {
             p.lr("Item", "Amount")
             p.rule()
+            val itemFieldDefs = s.fieldsOf(FieldKind.ITEM)
             e.lines.forEach { l ->
                 p.wrap(l.name)
+                shop.item(l.itemId)?.let { fieldLines(itemFieldDefs, it.fields, onBill = true) }
+                    ?.takeIf { it.isNotEmpty() }?.let { p.wrap("  " + it.joinToString(", ")) }
                 if (l.batch.isNotBlank()) {
                     p.line("  Batch ${l.batch}" + if (l.expiry > 0) " Exp ${l.expiry.dateStr()}" else "")
                 }

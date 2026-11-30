@@ -66,13 +66,15 @@ fun PartyEditScreen(nav: NavController, id: String) {
     var pickState by remember { mutableStateOf(false) }
     var city by rememberSaveable { mutableStateOf(base.city) }
     var pincode by rememberSaveable { mutableStateOf(base.pincode) }
+    // The owner's own fields (Settings → Custom fields); values of fields deleted since stay on the party.
+    var fieldValues by remember { mutableStateOf(base.fields) }
     var err by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     // A new party shows type, name, phone and opening balance; address, GST, credit and prices open with "More details".
     var showDetails by rememberSaveable { mutableStateOf(existing != null) }
     val formNow = listOf<Any?>(
         name, phone, type, opening, openingReceive, address, gstin, state, pan, creditDays, wholesale, creditLimit,
-        priceList, city, pincode,
+        priceList, city, pincode, fieldValues,
     )
     val formAtStart = remember { formNow }
     val leave = discardGuard(changed = formNow != formAtStart) { nav.back() }
@@ -116,6 +118,7 @@ fun PartyEditScreen(nav: NavController, id: String) {
                 creditDays.toIntOrNull()?.coerceIn(0, 365) ?: 0,
                 wholesale = wholesale,
                 creditLimit = Paise.of(num(creditLimit).coerceAtLeast(0.0)), priceListId = priceList.ifBlank { null },
+                fields = fieldValues.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() },
             ),
         )
         when (result) {
@@ -184,6 +187,7 @@ fun PartyEditScreen(nav: NavController, id: String) {
                     openingReceive = false
                 }, label = { Text(t("To Pay")) })
             }
+            CustomFieldInputs(vm.fieldDefs, fieldValues) { fieldValues = it }
             MoreDetailsButton(showDetails) { showDetails = !showDetails }
             if (showDetails) {
                 Field(address, { address = it }, t("Billing address"), singleLine = false, minLines = 2)

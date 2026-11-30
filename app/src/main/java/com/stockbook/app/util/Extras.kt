@@ -112,13 +112,16 @@ val ITEM_CSV_HEADERS = listOf(
     "GST %", "HSN", "Barcode", "Opening Stock", "Low Stock", "Location",
 )
 
-fun itemTemplateCsv(ctx: Context): File {
+/** The item import template; [extra] are the owner's own item fields (Settings → Custom fields), as more columns. */
+fun itemTemplateCsv(ctx: Context, extra: List<String> = emptyList()): File {
     val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
+    val more = extra.joinToString("") { ",$it" }
+    val blanks = ",".repeat(extra.size)
     return File(dir, "StockBook_items_template.csv").apply {
         writeText(
-            ITEM_CSV_HEADERS.joinToString(",") + "\n" +
-                "Basmati Rice 25 kg,Grocery,BAG,1450,1650,1600,1800,5,1006,,20,5,Rack A1\n" +
-                "Iodised Salt 1 kg,Grocery,PKT,18,24,22,25,0,2501,8901234500024,100,30,\n",
+            ITEM_CSV_HEADERS.joinToString(",") + more + "\n" +
+                "Basmati Rice 25 kg,Grocery,BAG,1450,1650,1600,1800,5,1006,,20,5,Rack A1$blanks\n" +
+                "Iodised Salt 1 kg,Grocery,PKT,18,24,22,25,0,2501,8901234500024,100,30,$blanks\n",
         )
     }
 }
@@ -183,6 +186,9 @@ fun importItemsCsv(shop: ShopQueries, items: ItemRepository, text: String): Impo
     val cOpen = col("opening")
     val cLow = col("low")
     val cLoc = col("location", "rack")
+    // The owner's own item fields: a column with exactly the field's name.
+    val cFields = shop.settings.fieldsOf(com.stockbook.app.data.FieldKind.ITEM)
+        .map { d -> d.id to head.indexOfFirst { it.trim() == d.name.trim().lowercase() } }.filter { it.second >= 0 }
     var added = 0
     var updated = 0
     val skipped = mutableListOf<String>()
@@ -221,6 +227,8 @@ fun importItemsCsv(shop: ShopQueries, items: ItemRepository, text: String): Impo
             openingStock = if (existing == null) d(cOpen) else base.openingStock,
             lowStock = if (cLow >= 0 && s(cLow).isNotBlank()) d(cLow) else base.lowStock,
             location = s(cLoc).ifBlank { base.location },
+            fields = base.fields +
+                cFields.mapNotNull { (id, i) -> s(i).trim().takeIf { it.isNotEmpty() }?.let { id to it } },
         )
         items.save(item)
         if (existing == null) added++ else updated++

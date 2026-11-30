@@ -183,7 +183,9 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                         if (i.mrp > 0) "MRP" to money(i.mrp) else null,
                         i.location.ifBlank { null }?.let { t("Location") to it },
                         if (i.cess > 0) t("Cess") to "${i.cess.q()}%" else null,
-                    )
+                    ) + vm.shop.settings.fieldsOf(FieldKind.ITEM).mapNotNull { d ->
+                        i.fields[d.id]?.takeIf { it.isNotBlank() }?.let { d.name to it }
+                    }
                     if (extra.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))
                         HorizontalDivider()

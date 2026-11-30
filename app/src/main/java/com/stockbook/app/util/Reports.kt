@@ -57,6 +57,8 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
             var tq = 0.0
             var tv = 0.0
             var ts = 0.0
+            // The owner's own item fields (Settings → Custom fields) as columns after the category.
+            val defs = shop.settings.fieldsOf(com.stockbook.app.data.FieldKind.ITEM)
             val rows = items.map { i ->
                 val s = stock[i.id] ?: 0.0
                 val v = s * (avg[i.id] ?: 0.0)
@@ -67,6 +69,7 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
                 listOf(
                     i.name,
                     shop.category(i.categoryId)?.name ?: "-",
+                ) + defs.map { i.fields[it.id] ?: "" } + listOf(
                     "${s.q()} ${i.unit}",
                     f2(avg[i.id] ?: 0.0),
                     f2(v),
@@ -76,11 +79,14 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
             Report(
                 "Stock Summary",
                 "${store.name}  •  As of ${shop.now().dateStr()}",
-                listOf("Item", "Category", "Stock", "Avg Cost", "Stock Value", "Sale Value"),
-                listOf(3f, 1.6f, 1.4f, 1.2f, 1.5f, 1.5f),
-                2,
+                listOf("Item", "Category") + defs.map {
+                    it.name
+                } + listOf("Stock", "Avg Cost", "Stock Value", "Sale Value"),
+                listOf(3f, 1.6f) + defs.map { 1.4f } + listOf(1.4f, 1.2f, 1.5f, 1.5f),
+                2 + defs.size,
                 rows,
-                listOf(tn(items.size, "Total ({0} item)", "Total ({0} items)"), "", tq.q(), "", f2(tv), f2(ts)),
+                listOf(tn(items.size, "Total ({0} item)", "Total ({0} items)"), "") + defs.map { "" } +
+                    listOf(tq.q(), "", f2(tv), f2(ts)),
             )
         }
 

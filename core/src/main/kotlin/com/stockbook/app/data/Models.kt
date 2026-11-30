@@ -255,6 +255,8 @@ data class Item(
     val color: String = "",
     /** Bill of materials: raw materials used to make 1 unit of this item. */
     val bom: List<BomLine> = emptyList(),
+    /** The owner's own fields ([CustomField] id -> value), e.g. brand or material. */
+    val fields: Map<String, String> = emptyMap(),
 ) {
     val hasSecUnit: Boolean get() = secUnit.isNotBlank() && conversion > 0
 
@@ -270,6 +272,7 @@ data class Item(
             cess,
         ).put("trackSerial", trackSerial).put("variantGroup", variantGroup).put("size", size).put("color", color)
         .put("bom", JSONArray().apply { bom.forEach { put(JSONObject().put("itemId", it.itemId).put("qty", it.qty)) } })
+        .apply { putFields(this, fields) }
 
     companion object {
         fun from(o: JSONObject) = Item(
@@ -307,6 +310,7 @@ data class Item(
                     }
                 }
             } ?: emptyList(),
+            fields = fieldsFrom(o),
         )
     }
 }
@@ -333,6 +337,8 @@ data class Party(
     val creditLimit: Paise = Paise.ZERO,
     /** Special price list for this party (null = normal prices). */
     val priceListId: String? = null,
+    /** The owner's own fields ([CustomField] id -> value), e.g. drug licence no. */
+    val fields: Map<String, String> = emptyMap(),
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("creditLimit", creditLimit.rupees()).put("priceListId", priceListId ?: "")
@@ -345,6 +351,7 @@ data class Party(
             "pan",
             pan,
         ).put("city", city).put("pincode", pincode).put("creditDays", creditDays).put("wholesale", wholesale)
+        .apply { putFields(this, fields) }
 
     companion object {
         fun from(o: JSONObject) = Party(
@@ -364,6 +371,7 @@ data class Party(
             wholesale = o.optBoolean("wholesale", false),
             creditLimit = Paise.of(o.optDouble("creditLimit", 0.0)),
             priceListId = o.optString("priceListId").ifBlank { null },
+            fields = fieldsFrom(o),
         )
     }
 }
@@ -467,6 +475,8 @@ data class Entry(
     val lrNo: String = "",
     /** The text in front of the number when the bill was made in the owner's own series ([BillNumbers]); "" = S-, P-… */
     val series: String = "",
+    /** The owner's own fields ([CustomField] id -> value), e.g. PO number. */
+    val fields: Map<String, String> = emptyMap(),
 ) {
     /** Bills sharing this count together: the series, or the kind of bill's own prefix. */
     val seriesKey: String get() = series.ifEmpty { type.prefix }
@@ -516,6 +526,7 @@ data class Entry(
             .filter { it.second.isNotEmpty() }.forEach { (k, v) -> o.put(k, v) }
         if (distanceKm != 0) o.put("distanceKm", distanceKm)
         if (createdById.isNotEmpty()) o.put("createdById", createdById)
+        putFields(o, fields)
     }
 
     companion object {
@@ -559,6 +570,7 @@ data class Entry(
                 transporter = o.optString("transporter"),
                 lrNo = o.optString("lrNo"),
                 series = o.optString("series"),
+                fields = fieldsFrom(o),
             )
         }
     }
@@ -656,7 +668,12 @@ data class Settings(
     val linkedDevices: List<LinkedDevice> = emptyList(),
     /** Staff phone: the owner phone this phone is linked to ([StaffLink]); null on an owner phone. */
     val staffLink: StaffLink? = null,
+    /** The owner's own fields for items, parties and bills ([CustomField]). */
+    val customFields: List<CustomField> = emptyList(),
 ) {
+    /** The owner's own fields of one [kind], in the order they were added. */
+    fun fieldsOf(kind: FieldKind): List<CustomField> = customFields.filter { it.kind == kind }
+
     fun toJson(): JSONObject = JSONObject()
         .put("state", state).put("city", city).put("pincode", pincode).put("language", language).put(
             "bioUnlock",
@@ -693,6 +710,7 @@ data class Settings(
             if (showMrpOnBill) put("showMrpOnBill", true)
             if (billCopies != 1) put("billCopies", billCopies)
             if (billColor != 0) put("billColor", billColor)
+            if (customFields.isNotEmpty()) put("customFields", JSONArray(customFields.map { it.toJson() }))
             putStaffPhones(this)
         }
 
@@ -764,6 +782,9 @@ data class Settings(
                 (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(LinkedDevice::from) }
             } ?: emptyList(),
             staffLink = o.optJSONObject("staffLink")?.let(StaffLink::from),
+            customFields = o.optJSONArray("customFields")?.let { a ->
+                (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(CustomField::from) }
+            } ?: emptyList(),
         )
     }
 }
@@ -926,3 +947,49 @@ data class StaffLink(
         )
     }
 }
+
+/** What an owner's own field belongs to. */
+enum class FieldKind { ITEM, PARTY, BILL }
+
+/**
+ * A field the owner added (Settings → Custom fields), e.g. brand on items, drug licence no. on parties or PO number on
+ * bills. Values are kept on each record by [id] (so renaming keeps them); [onBill] prints it on bills.
+ */
+data class CustomField(
+    val id: String = newId(),
+    val name: String = "",
+    val kind: FieldKind = FieldKind.ITEM,
+    val onBill: Boolean = false,
+) {
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("kind", kind.name).put("onBill", onBill)
+
+    companion object {
+        /** Fields of one kind at most: a short form, and room on the bill. */
+        const val MAX_PER_KIND = 5
+
+        fun from(o: JSONObject) = CustomField(
+            id = o.optString("id").ifBlank { newId() },
+            name = o.optString("name"),
+            kind = runCatching { FieldKind.valueOf(o.optString("kind")) }.getOrDefault(FieldKind.ITEM),
+            onBill = o.optBoolean("onBill", false),
+        )
+    }
+}
+
+/** Field values with something in them, written only when there is one (older files stay exactly as they were). */
+internal fun putFields(o: JSONObject, fields: Map<String, String>) {
+    val filled = fields.filterValues { it.isNotBlank() }
+    if (filled.isNotEmpty()) o.put("fields", JSONObject(filled))
+}
+
+/** The field values saved on a record ([putFields]). */
+internal fun fieldsFrom(o: JSONObject): Map<String, String> {
+    val f = o.optJSONObject("fields") ?: return emptyMap()
+    return f.keys().asSequence().associateWith { f.optString(it) }.filterValues { it.isNotBlank() }
+}
+
+/** "Name: value" for each of [defs] that has a value in [values] (and only those printed on bills when [onBill]). */
+fun fieldLines(defs: List<CustomField>, values: Map<String, String>, onBill: Boolean = false): List<String> =
+    defs.filter {
+        !onBill || it.onBill
+    }.mapNotNull { d -> values[d.id]?.takeIf { it.isNotBlank() }?.let { "${d.name}: $it" } }

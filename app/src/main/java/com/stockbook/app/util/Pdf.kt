@@ -12,9 +12,11 @@ import androidx.core.content.FileProvider
 import com.stockbook.app.container
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.FieldKind
 import com.stockbook.app.data.Paise
 import com.stockbook.app.data.PriceKind
 import com.stockbook.app.data.Settings
+import com.stockbook.app.data.fieldLines
 import com.stockbook.app.data.gstHalves
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.sumOfPaise
@@ -683,7 +685,11 @@ private fun drawBill(p: PdfWriter, shop: ShopQueries, e: Entry, copyLabel: Strin
             party.gstin.takeIf { it.isNotBlank() }?.let { "GSTIN: $it" } ?: "",
         )
             .filter { it.isNotBlank() }.forEach { p.text(it, 9f) }
+        // The owner's own party fields ticked "On bills" (Settings → Custom fields).
+        fieldLines(shop.settings.fieldsOf(FieldKind.PARTY), party.fields, onBill = true).forEach { p.text(it, 9f) }
     }
+    // The owner's own bill fields ticked "On bills", e.g. PO number.
+    fieldLines(shop.settings.fieldsOf(FieldKind.BILL), e.fields, onBill = true).forEach { p.text(it, 9f) }
     transportBlock(p, e)
     p.space(6f)
 
@@ -744,10 +750,13 @@ private fun drawBill(p: PdfWriter, shop: ShopQueries, e: Entry, copyLabel: Strin
             add(1.4f)
         }
         p.row(headers, weights, rightFrom = 2, bold = true, shade = true)
+        val itemFieldDefs = shop.settings.fieldsOf(FieldKind.ITEM)
         e.lines.forEachIndexed { i, l ->
             val expiry = if (l.expiry > 0) " Exp " + l.expiry.dateStr() else ""
+            val itemFields = shop.item(l.itemId)?.let { fieldLines(itemFieldDefs, it.fields, onBill = true) }.orEmpty()
             val hsn = (shop.item(l.itemId)?.hsn?.takeIf { it.isNotBlank() }?.let { " (HSN $it)" } ?: "") +
-                (if (l.batch.isNotBlank()) " [Batch ${l.batch}$expiry]" else "")
+                (if (l.batch.isNotBlank()) " [Batch ${l.batch}$expiry]" else "") +
+                (if (itemFields.isNotEmpty()) " · " + itemFields.joinToString(", ") else "")
             val cells = mutableListOf("${i + 1}", l.name + hsn).apply {
                 if (mrp != null) add(mrp[i])
                 add("${l.qty.q()} ${l.unit}")

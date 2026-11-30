@@ -24,6 +24,10 @@ instead of the whole shop failing to open.
 Each record is a JSON object with an `id`. The fields are the `toJson()` / `from()` pairs in `data/Models.kt`;
 a missing field takes the default in `from()`, which is how older files keep loading.
 
+Items, parties and bills may have `fields`: the owner's own fields (Settings → Custom fields), as
+`{"<field id>": "value"}`. The field names live in the settings (`customFields`: `id`, `name`, `kind` ITEM / PARTY /
+BILL, `onBill`). Both are written only when there is something in them, so older files stay exactly as they were.
+
 Money is stored as decimal rupees (for example `1051.0`). Quantities are in the item's primary unit.
 
 ## Snapshot (version 3)

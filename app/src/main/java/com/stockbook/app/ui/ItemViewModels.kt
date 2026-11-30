@@ -72,7 +72,8 @@ class ItemsViewModel(
         val stock = shop.stockMap()
         shop.storeItems()
             .filter {
-                query.isBlank() || it.name.contains(query, true) || it.barcode.contains(query) || it.hsn.contains(query)
+                query.isBlank() || it.name.contains(query, true) || it.barcode.contains(query) ||
+                    it.hsn.contains(query) || it.fields.values.any { v -> v.contains(query, true) }
             }
             .filter { category.isEmpty() || it.categoryId == category }
             .filter { !lowOnly || isLow(it, stock[it.id] ?: 0.0) }
@@ -149,6 +150,10 @@ class ItemEditViewModel(
 
     /** A new item goes into the store being shown. */
     val storeId: String = existing?.storeId ?: shop.storeId
+
+    /** The owner's own item fields (Settings → Custom fields). */
+    val fieldDefs: List<com.stockbook.app.data.CustomField>
+        get() = shop.settings.fieldsOf(com.stockbook.app.data.FieldKind.ITEM)
 
     val currency: String get() = shop.settings.currency
     val categories: List<Category> get() = shop.categories.sortedBy { it.name.lowercase() }
