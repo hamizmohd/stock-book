@@ -62,8 +62,11 @@ fun StaffPayScreen(nav: NavController, staffId: String, yearMonth: Int) {
     val m = vm.month(s, year, month)
     var paying by remember { mutableStateOf<Boolean?>(null) } // true: an advance
     var settingSalary by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
     Scaffold(
-        topBar = { BackBar(s.name, { nav.back() }, subtitle = s.role.label) },
+        topBar = {
+            StaffTopBar(s, vm.canEditStaff, { nav.back() }, { settingSalary = true }) { removing = true }
+        },
         containerColor = Surface2,
         bottomBar = {
             if (vm.canMark) PayButtons(m, { paying = false }, { paying = true })
@@ -110,18 +113,79 @@ fun StaffPayScreen(nav: NavController, staffId: String, yearMonth: Int) {
             items(m.payments, key = { it.id }) { e -> PaymentRow(e) { nav.navigate(Routes.entryView(e.id)) } }
         }
     }
+    StaffPayDialogs(vm, s, ym, paying, removing, settingSalary, nav) { what ->
+        when (what) {
+            "pay" -> paying = null
+            "remove" -> removing = false
+            else -> settingSalary = false
+        }
+    }
+}
+
+/** The staff member's name and role (or that they are a worker without the app), and a worker's menu. */
+@Composable
+private fun StaffTopBar(s: Staff, canEdit: Boolean, onBack: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit) {
+    BackBar(s.name, onBack, subtitle = if (s.usesApp) s.role.label else t("Worker · no app access")) {
+        if (!s.usesApp && canEdit) {
+            MenuButton { close ->
+                DropdownMenuItem(
+                    text = { Text(t("Change name or pay")) },
+                    leadingIcon = { Icon(Icons.Default.Edit, null) },
+                    onClick = {
+                        close()
+                        onEdit()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(t("Remove worker"), color = OutRed) },
+                    leadingIcon = { Icon(Icons.Default.Delete, null, tint = OutRed) },
+                    onClick = {
+                        close()
+                        onRemove()
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** Paying (salary or an advance), removing a worker and setting the pay; [onClose] says which one closed. */
+@Composable
+private fun StaffPayDialogs(
+    vm: AttendanceViewModel,
+    s: Staff,
+    ym: Int,
+    paying: Boolean?,
+    removing: Boolean,
+    settingSalary: Boolean,
+    nav: NavController,
+    onClose: (String) -> Unit,
+) {
+    val ctx = LocalContext.current
+    val m = vm.month(s, ym / 100, ym % 100)
     paying?.let { advance ->
-        PayDialog(m, advance, onDismiss = { paying = null }) { amount, accountId ->
-            paying = null
+        PayDialog(m, advance, onDismiss = { onClose("pay") }) { amount, accountId ->
+            onClose("pay")
             val r = vm.pay(s, amount, accountId, ym, advance)
             val done = t(if (advance) "Advance given" else "Salary paid")
             toast(ctx, if (r is SaveResult.Ok) done else (r as SaveResult.Denied).reason)
         }
     }
+    if (removing) {
+        ConfirmDialog(
+            t("Remove {0}?", s.name),
+            t("Their attendance and payments stay in the books; they leave the attendance list."),
+            t("Remove"),
+            onDismiss = { onClose("remove") },
+        ) {
+            onClose("remove")
+            if (vm.removeWorker(s) is SaveResult.Ok) nav.back()
+        }
+    }
     if (settingSalary) {
-        SalaryDialog(s, onDismiss = { settingSalary = false }) { salary, daily ->
-            settingSalary = false
-            val r = vm.setSalary(s, salary, daily)
+        SalaryDialog(s, onDismiss = { onClose("salary") }) { changed ->
+            onClose("salary")
+            val r = vm.saveStaff(changed)
             if (r is SaveResult.Denied) toast(ctx, r.reason)
         }
     }
@@ -284,6 +348,7 @@ private fun SalaryWorkedOut(m: Payroll.Month, canEdit: Boolean, onEdit: () -> Un
             if (canEdit) TextButton(onClick = onEdit) { Text(t("Change")) }
         }
         PayLine(if (m.staff.dailyWage) t("Daily wage") else t("Monthly salary"), money(m.staff.salary))
+        if (m.staff.joinedOn > 0 && m.firstDay > 1) PayLine(t("Joined on"), dayMillis(m.staff.joinedOn).dateStr())
         PayLine(
             t("Days paid"),
             if (m.staff.dailyWage) m.paidDays.q() else t("{0} of {1}", m.paidDays.q(), m.days),
@@ -413,17 +478,32 @@ private fun PayDialog(m: Payroll.Month, advance: Boolean, onDismiss: () -> Unit,
     )
 }
 
-/** A monthly salary or a daily wage, and how much. */
+/**
+ * A staff member's pay: a monthly salary or a daily wage, how much, and the day they joined. For a worker without app
+ * access (or a new one, [s] with no name yet) also their name. [onSave] gets the staff member as changed.
+ */
 @Composable
-private fun SalaryDialog(s: Staff, onDismiss: () -> Unit, onSave: (Double, Boolean) -> Unit) {
+internal fun SalaryDialog(s: Staff, onDismiss: () -> Unit, onSave: (Staff) -> Unit) {
+    val isNew = s.name.isBlank()
+    var name by remember { mutableStateOf(s.name) }
     var amount by remember { mutableStateOf(if (s.salary > 0) s.salary.field() else "") }
     var daily by remember { mutableStateOf(s.dailyWage) }
+    var joined by remember { mutableIntStateOf(s.joinedOn) }
+    var pickJoin by remember { mutableStateOf(false) }
     val currency = LocalContext.current.container.shop.settings.currency
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(t("Salary of {0}", s.name)) },
+        title = { Text(if (isNew) t("Add worker") else t("Salary of {0}", s.name)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!s.usesApp) Field(name, { name = it.take(40) }, t("Name"))
+                if (isNew) {
+                    Text(
+                        t("For attendance and salary only: no PIN, they don't use the app."),
+                        fontSize = 12.sp,
+                        color = TextMuted,
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(!daily, { daily = false }, label = { Text(t("Monthly salary")) })
                     FilterChip(daily, { daily = true }, label = { Text(t("Daily wage")) })
@@ -435,11 +515,30 @@ private fun SalaryDialog(s: Staff, onDismiss: () -> Unit, onSave: (Double, Boole
                     number = true,
                     prefix = currency,
                 )
+                OutlinedButton(onClick = { pickJoin = true }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.Event, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (joined > 0) t("Joined on {0}", dayMillis(joined).dateStr()) else t("Joined on: not set"))
+                }
+                Text(t("No pay is worked out before the day they joined."), fontSize = 12.sp, color = TextMuted)
             }
         },
         confirmButton = {
-            TextButton(enabled = num(amount) > 0, onClick = { onSave(num(amount), daily) }) { Text(t("Save")) }
+            TextButton(enabled = num(amount) > 0 && name.isNotBlank(), onClick = {
+                onSave(s.copy(name = name.trim(), salary = num(amount), dailyWage = daily, joinedOn = joined))
+            }) { Text(t("Save")) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
     )
+    if (pickJoin) {
+        DatePick(if (joined > 0) dayMillis(joined) else System.currentTimeMillis(), onDismiss = { pickJoin = false }) {
+            joined = Payroll.dayOf(it)
+        }
+    }
 }
+
+/** yyyyMMdd [day] as a time at noon that day. */
+private fun dayMillis(day: Int): Long = Calendar.getInstance().apply {
+    clear()
+    set(day / 10_000, day / 100 % 100 - 1, day % 100, 12, 0)
+}.timeInMillis

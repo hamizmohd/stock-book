@@ -58,7 +58,7 @@ fun StaffScreen(nav: NavController) {
             if (hasOwnerPin) {
                 ExtendedFloatingActionButton(
                     onClick = {
-                        edit = Staff()
+                        edit = Staff(joinedOn = com.stockbook.app.data.Payroll.dayOf(System.currentTimeMillis()))
                     },
                     icon = { Icon(Icons.Default.PersonAdd, null) },
                     text = { Text(t("Add staff")) },

@@ -126,12 +126,21 @@ private fun LazyListScope.moneySection(vm: SettingsViewModel, nav: NavController
         )
     }
     item {
-        val staffSummary = if (vm.shop.staff.isEmpty()) {
+        val users = vm.shop.staff.count { it.usesApp }
+        val staffSummary = if (users == 0) {
             t("Give each staff member their own PIN and role")
         } else {
-            tn(vm.shop.staff.size, "{0} staff member · own PIN and role", "{0} staff · each with own PIN and role")
+            tn(users, "{0} staff member · own PIN and role", "{0} staff · each with own PIN and role")
         }
         SettingRow(Icons.Default.Group, t("Staff & roles"), staffSummary, { gate.then { nav.navigate(Routes.STAFF) } })
+    }
+    item {
+        SettingRow(
+            Icons.Default.EventAvailable,
+            t("Attendance & salary"),
+            t("Mark attendance, pay salary and advances"),
+            { nav.navigate(Routes.ATTENDANCE) },
+        )
     }
     item { SectionTitle(t("Reports & records")) }
     item {

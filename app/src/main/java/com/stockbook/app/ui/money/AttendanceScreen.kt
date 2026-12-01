@@ -34,6 +34,7 @@ import com.stockbook.app.Routes
 import com.stockbook.app.container
 import com.stockbook.app.data.Payroll
 import com.stockbook.app.data.Presence
+import com.stockbook.app.data.SaveResult
 import com.stockbook.app.data.Staff
 import com.stockbook.app.util.*
 import java.util.Calendar
@@ -102,19 +103,31 @@ fun AttendanceScreen(nav: NavController) {
     val month = cal.get(Calendar.MONTH) + 1
     val day = Payroll.dayOf(dayMs)
     val months = vm.list.map { vm.month(it, year, month) }
+    var adding by remember { mutableStateOf(false) }
     Scaffold(
         topBar = { BackBar(t("Attendance & salary"), { nav.back() }) },
         containerColor = Surface2,
+        floatingActionButton = {
+            if (vm.canEditStaff && vm.list.isNotEmpty()) {
+                ExtendedFloatingActionButton(
+                    onClick = { adding = true },
+                    icon = { Icon(Icons.Default.PersonAdd, null) },
+                    text = { Text(t("Add worker")) },
+                    containerColor = Brand,
+                    contentColor = OnBrand,
+                )
+            }
+        },
     ) { pad ->
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 96.dp)) {
             item { MonthBar(year, month) { y, m -> dayMs = dayInMonth(dayMs, y, m) } }
             if (vm.list.isEmpty()) {
                 item {
                     EmptyState(
                         Icons.Default.Group,
                         t("No staff added yet"),
-                        t("Add your staff to mark attendance and work out their salary"),
-                        if (vm.canEditStaff) t("Add staff") to { nav.navigate(Routes.STAFF) } else null,
+                        t("Add your workers to mark attendance and work out their salary. They don't need the app."),
+                        if (vm.canEditStaff) t("Add worker") to { adding = true } else null,
                     )
                 }
                 return@LazyColumn
@@ -133,6 +146,20 @@ fun AttendanceScreen(nav: NavController) {
                     nav.navigate(Routes.staffPay(m.staff.id, year * 100 + month))
                 }
             }
+        }
+    }
+    if (adding) {
+        SalaryDialog(
+            Staff(
+                pin = "",
+                role = com.stockbook.app.data.Role.VIEWER,
+                joinedOn = Payroll.dayOf(System.currentTimeMillis()),
+            ),
+            onDismiss = { adding = false },
+        ) { w ->
+            adding = false
+            val r = vm.saveStaff(w)
+            toast(ctx, if (r is SaveResult.Ok) t("{0} added", w.name) else (r as SaveResult.Denied).reason)
         }
     }
 }
@@ -251,7 +278,7 @@ private fun StaffDayRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    payBasis(m.staff),
+                    payBasis(m.staff) + if (m.staff.usesApp) "" else " · " + t("no app access"),
                     fontSize = 12.sp,
                     color = if (m.staff.salary <= 0) Amber else TextMuted,
                 )

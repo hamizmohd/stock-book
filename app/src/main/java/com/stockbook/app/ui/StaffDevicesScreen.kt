@@ -50,12 +50,12 @@ fun StaffDevicesScreen(nav: NavController) {
             if (app.shop.settings.pin.isBlank()) {
                 Text(t("Set an owner PIN in Settings → App lock before linking a staff phone."), color = OutRed)
             }
-            if (app.shop.staff.isEmpty()) {
+            if (app.shop.staff.none { it.usesApp }) {
                 Text(t("Add a staff member in Staff & roles before linking a phone."), color = OutRed)
             }
             Text(t("This phone's address: {0}", address ?: t("Connect to Wi-Fi")))
             Field(device, { device = it }, t("Staff phone name"))
-            app.shop.staff.forEach { staff ->
+            app.shop.staff.filter { it.usesApp }.forEach { staff ->
                 Button(
                     enabled = !busy && device.isNotBlank() && app.shop.settings.pin.isNotBlank(),
                     onClick = {

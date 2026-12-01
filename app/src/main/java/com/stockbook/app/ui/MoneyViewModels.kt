@@ -21,6 +21,7 @@ import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.data.repo.StaffRepository
 import com.stockbook.app.util.Period
 import com.stockbook.app.util.Pins
+import com.stockbook.app.util.t
 
 // ======================= Cash & Bank =======================
 
@@ -100,7 +101,9 @@ class CashBankViewModel(val shop: ShopQueries, private val accounts: AccountRepo
 class StaffViewModel(private val shop: ShopQueries, private val staff: StaffRepository) : ViewModel() {
     /** Staff can be added only after the owner has a PIN of their own. */
     val hasOwnerPin: Boolean get() = shop.settings.pin.isNotEmpty()
-    val list: List<Staff> get() = shop.staff
+
+    /** Staff who use the app (workers without app access are in Attendance & salary). */
+    val list: List<Staff> get() = shop.staff.filter { it.usesApp }
 
     /** Is this 4-digit PIN already the owner's or another staff member's? */
     fun pinTaken(pin: String, staffId: String): Boolean = pin.length == 4 &&
@@ -152,7 +155,7 @@ class LockViewModel(
     private val logIn: (Staff?) -> Unit,
 ) : ViewModel() {
     val businessName: String get() = shop.settings.businessName.ifBlank { "Stock Book" }
-    val hasStaff: Boolean get() = shop.staff.isNotEmpty()
+    val hasStaff: Boolean get() = shop.staff.any { it.usesApp }
 
     /** A linked staff phone: only its staff member can open it, never the owner. */
     val isStaffPhone: Boolean get() = shop.settings.staffLink != null
@@ -244,8 +247,12 @@ class AttendanceViewModel(
     fun dayMarks(s: Staff, year: Int, month: Int): Map<Int, Presence> =
         Payroll.dayMarks(s, staff.attendance, year, month)
 
-    fun setSalary(s: Staff, salary: Double, daily: Boolean): SaveResult =
-        staff.save(s.copy(salary = salary, dailyWage = daily))
+    /** Saves a staff member's pay (or a whole new worker without app access). Owner only. */
+    fun saveStaff(s: Staff): SaveResult = staff.save(s)
+
+    /** Removes a worker without app access (staff who use the app are removed in Staff & roles). Owner only. */
+    fun removeWorker(s: Staff): SaveResult =
+        if (s.usesApp) SaveResult.Denied(t("Remove them in Staff & roles")) else staff.delete(s.id)
 
     /**
      * Pays [s] [amount] from [accountId] for [yearMonth] (yyyyMM): an expense "Salary" (or "Salary advance" when

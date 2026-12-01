@@ -351,7 +351,7 @@ class ShopData(
         }
 
     /** The app needs the lock screen when the owner set a PIN or any staff exist. */
-    val lockEnabled: Boolean get() = settings.pin.isNotEmpty() || staff.isNotEmpty()
+    val lockEnabled: Boolean get() = settings.pin.isNotEmpty() || staff.any { it.usesApp }
 
     /** True once data is in memory. The app shows a loading screen until then. */
     var ready by mutableStateOf(false)

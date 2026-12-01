@@ -44,7 +44,7 @@ class SettingsViewModel(
     val userName: String get() = policy().userName
 
     /** A PIN or staff members are set, so the app can be locked. */
-    val lockEnabled: Boolean get() = settings.pin.isNotEmpty() || shop.staff.isNotEmpty()
+    val lockEnabled: Boolean get() = settings.pin.isNotEmpty() || shop.staff.any { it.usesApp }
 
     fun lock() = lockApp()
 

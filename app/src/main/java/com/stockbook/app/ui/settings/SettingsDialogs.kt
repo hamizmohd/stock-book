@@ -319,7 +319,7 @@ internal fun PinSetupDialog(onDismiss: () -> Unit) {
         },
         dismissButton = {
             Row {
-                if (hasPin && vm.shop.staff.isEmpty()) {
+                if (hasPin && vm.shop.staff.none { it.usesApp }) {
                     TextButton(onClick = {
                         vm.update {
                             it.copy(pin = "", bioUnlock = false)

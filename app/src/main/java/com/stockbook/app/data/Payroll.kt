@@ -9,7 +9,8 @@ import java.util.Calendar
  * only marks absences. A daily wage is paid for the days marked present or on paid leave (half days count half).
  * What was paid is every expense paid to the staff member ([Entry.paidTo]) dated in the month: salary, or an advance
  * ([ADVANCE]). What is left over from earlier months (salary not yet paid, or an advance not yet earned) is carried
- * into the month, from the first month the staff member has a mark or a payment.
+ * into the month, from the first month the staff member has a mark or a payment. Nothing is earned before the day
+ * they joined ([Staff.joinedOn], when known): the month they joined is paid from that day.
  */
 object Payroll {
     /** The expense category of a salary payment. */
@@ -36,13 +37,18 @@ object Payroll {
         val marks: Marks,
         val payments: List<Entry>,
         val carried: Double = 0.0,
+        /** The first day of the month that counts (after the day they joined); past [days]: none does. */
+        val firstDay: Int = 1,
     ) {
-        /** Days paid: present, leave and half days for a daily wage; every day but absences for a monthly salary. */
+        /** Days paid: present, leave and half days for a daily wage; every day counted but absences for a salary. */
         val paidDays: Double = if (staff.dailyWage) {
             marks.present + marks.leave + marks.half * 0.5
         } else {
-            days - marks.absent - marks.half * 0.5
+            (days - firstDay + 1).coerceAtLeast(0) - marks.absent - marks.half * 0.5
         }
+
+        /** True when they joined after this month: nothing is owed for it. */
+        val beforeJoining: Boolean get() = firstDay > days
 
         /** What the month's days earned (to the paisa). */
         val earned: Double =
@@ -90,11 +96,23 @@ object Payroll {
         }.associate { it.day - from to it.presence }
     }
 
+    /** The first day of [year]/[month] that counts for [staff]: 1, the day they joined, or past the month's end. */
+    private fun firstDay(staff: Staff, year: Int, month: Int, days: Int): Int {
+        val joined = staff.joinedOn.takeIf { it > 0 } ?: return 1
+        val ym = year * 100 + month
+        return when {
+            joined / 100 > ym -> days + 1
+            joined / 100 == ym -> joined % 100
+            else -> 1
+        }
+    }
+
     /** One month on its own: what was marked, earned and paid in it. */
     private fun alone(staff: Staff, marks: List<Attendance>, entries: List<Entry>, year: Int, month: Int): Month {
         val range = monthRange(year, month)
         val days = daysIn(year, month)
-        val mine = dayMarks(staff, marks, year, month).values
+        val first = firstDay(staff, year, month, days)
+        val mine = dayMarks(staff, marks, year, month).filterKeys { it >= first }.values
         fun count(p: Presence) = mine.count { it == p }
         val present = count(Presence.PRESENT)
         val half = count(Presence.HALF)
@@ -103,6 +121,7 @@ object Payroll {
         val payments = entries.filter { it.type == EntryType.EXPENSE && it.paidTo == staff.id && it.date in range }
         return Month(
             staff, year * 100 + month, days, Marks(present, half, absent, leave), payments.sortedBy { it.date },
+            firstDay = first,
         )
     }
 
@@ -110,7 +129,7 @@ object Payroll {
     fun month(staff: Staff, marks: List<Attendance>, entries: List<Entry>, year: Int, month: Int): Month {
         val m = alone(staff, marks, entries, year, month)
         val carried = carriedInto(staff, marks, entries, year, month)
-        return Month(staff, m.yearMonth, m.days, m.marks, m.payments, carried)
+        return Month(staff, m.yearMonth, m.days, m.marks, m.payments, carried, m.firstDay)
     }
 
     /**
@@ -122,7 +141,8 @@ object Payroll {
         val firstMark = marks.filter { it.staffId == staff.id }.minOfOrNull { it.day / 100 }
         val firstPay = entries.filter { it.type == EntryType.EXPENSE && it.paidTo == staff.id }
             .minOfOrNull { dayOf(it.date) / 100 }
-        val first = listOfNotNull(firstMark, firstPay).minOrNull() ?: return 0.0
+        val joined = staff.joinedOn.takeIf { it > 0 }?.let { it / 100 }
+        val first = listOfNotNull(firstMark, firstPay, joined).minOrNull() ?: return 0.0
         var y = year
         var mo = month
         var total = 0L

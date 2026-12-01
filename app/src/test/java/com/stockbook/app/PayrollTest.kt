@@ -12,6 +12,7 @@ import com.stockbook.app.ui.AppTheme
 import com.stockbook.app.ui.AttendanceScreen
 import com.stockbook.app.ui.AttendanceViewModel
 import com.stockbook.app.ui.StaffPayScreen
+import com.stockbook.app.ui.StaffViewModel
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -164,6 +165,41 @@ class PayrollTest {
         val novAsha = vm.month(asha, 2026, 11)
         assertEquals(-2_000.0, novAsha.carried, 0.0)
         assertEquals("10 days at 500, less the advance", 3_000.0, novAsha.due, 0.0)
+    }
+
+    /** Someone who joined mid-month is paid from that day, and nothing is owed for the months before. */
+    @Test fun payStartsTheDayTheyJoined() {
+        val mohan = Staff(name = "Mohan", pin = "2222", role = Role.SALES, salary = 30_000.0, joinedOn = 20261116)
+        assertEquals(mohan, Staff.from(mohan.toJson()))
+        rule.runOnUiThread { testShop.staffRepo.save(mohan) }
+        val oct = vm().month(mohan, 2026, 10)
+        assertTrue(oct.beforeJoining)
+        assertEquals(0.0, oct.earned, 0.0)
+        mark(mohan, 20261110, Presence.ABSENT) // before joining: doesn't count
+        val nov = vm().month(mohan, 2026, 11)
+        assertEquals(15.0, nov.paidDays, 0.0)
+        assertEquals(15_000.0, nov.earned, 0.0)
+        assertEquals(0, nov.absent)
+        assertEquals("November's half month is owed in December", 15_000.0, vm().month(mohan, 2026, 12).carried, 0.0)
+    }
+
+    /** A worker without the app: marked and paid like anyone, but never a way into the app. */
+    @Test fun aWorkerWithoutTheAppIsPaidButNeverLogsIn() {
+        rule.runOnUiThread {
+            testShop.staffRepo.delete(ravi.id)
+            testShop.staffRepo.delete(asha.id)
+        }
+        val helper = Staff(name = "Raju", pin = "", role = Role.VIEWER, salary = 400.0, dailyWage = true)
+        rule.runOnUiThread { assertEquals(SaveResult.Ok, vm().saveStaff(helper)) }
+        assertFalse(helper.usesApp)
+        assertEquals(listOf("Raju"), vm().list.map { it.name })
+        assertTrue("not in Staff & roles", StaffViewModel(testShop.queries, testShop.staffRepo).list.isEmpty())
+        assertFalse("no app lock for a worker", testShop.lockEnabled)
+        mark(helper, 20261102, Presence.PRESENT)
+        assertEquals(400.0, vm().month(helper, 2026, 11).earned, 0.0)
+        rule.runOnUiThread { assertEquals(SaveResult.Ok, vm().removeWorker(helper)) }
+        assertTrue(vm().list.isEmpty())
+        assertTrue("staff who use the app are removed in Staff & roles", vm().removeWorker(ravi) is SaveResult.Denied)
     }
 
     @Test fun nothingIsCarriedFromBeforeTheFirstMarkOrPayment() {

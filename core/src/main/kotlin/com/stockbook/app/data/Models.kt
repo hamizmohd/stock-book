@@ -214,11 +214,20 @@ data class Staff(
     /** Salary: a month's pay, or a day's pay when [dailyWage]; 0 = none set. */
     val salary: Double = 0.0,
     val dailyWage: Boolean = false,
+    /** The day they joined (yyyyMMdd): no pay is worked out before it. 0 = not known (every month counts). */
+    val joinedOn: Int = 0,
 ) {
+    /**
+     * Uses the app (has a PIN to log in with). A worker added in Attendance & salary has no PIN: they are paid and
+     * marked, but never log in, never turn on the app lock and can't be linked to a phone.
+     */
+    val usesApp: Boolean get() = pin.isNotEmpty()
+
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("pin", pin).put("role", role.name)
         .apply {
             if (salary != 0.0) put("salary", salary)
             if (dailyWage) put("dailyWage", true)
+            if (joinedOn != 0) put("joinedOn", joinedOn)
         }
 
     companion object {
@@ -229,6 +238,7 @@ data class Staff(
             runCatching { Role.valueOf(o.optString("role")) }.getOrDefault(Role.SALES),
             o.optDouble("salary", 0.0),
             o.optBoolean("dailyWage", false),
+            o.optInt("joinedOn", 0),
         )
     }
 }
