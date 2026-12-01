@@ -1106,17 +1106,30 @@ data class StaffLink(
 /** What an owner's own field belongs to. */
 enum class FieldKind { ITEM, PARTY, BILL }
 
+/** What a custom field holds, and so how it is typed in: words, a number, a date, one of a list, or yes / no. */
+enum class FieldType { TEXT, NUMBER, DATE, CHOICE, YES_NO }
+
 /**
  * A field the owner added (Settings → Custom fields), e.g. brand on items, drug licence no. on parties or PO number on
- * bills. Values are kept on each record by [id] (so renaming keeps them); [onBill] prints it on bills.
+ * bills. Values are kept on each record by [id] (so renaming keeps them) as text: a date as shown ("05 Dec 2026"), yes /
+ * no as "Yes" or "No". [onBill] prints it on bills; [required] fields must be filled before the record is saved.
  */
 data class CustomField(
     val id: String = newId(),
     val name: String = "",
     val kind: FieldKind = FieldKind.ITEM,
     val onBill: Boolean = false,
+    val type: FieldType = FieldType.TEXT,
+    /** The choices of a [FieldType.CHOICE] field, in order. */
+    val options: List<String> = emptyList(),
+    val required: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("kind", kind.name).put("onBill", onBill)
+        .apply {
+            if (type != FieldType.TEXT) put("type", type.name)
+            if (options.isNotEmpty()) put("options", JSONArray(options))
+            if (required) put("required", true)
+        }
 
     companion object {
         /** Fields of one kind at most: a short form, and room on the bill. */
@@ -1127,9 +1140,18 @@ data class CustomField(
             name = o.optString("name"),
             kind = runCatching { FieldKind.valueOf(o.optString("kind")) }.getOrDefault(FieldKind.ITEM),
             onBill = o.optBoolean("onBill", false),
+            type = runCatching { FieldType.valueOf(o.optString("type")) }.getOrDefault(FieldType.TEXT),
+            options = o.optJSONArray("options")?.let { a ->
+                (0 until a.length()).map { a.optString(it).trim() }.filter { it.isNotEmpty() }
+            }.orEmpty(),
+            required = o.optBoolean("required", false),
         )
     }
 }
+
+/** The names of [defs] marked required that have nothing in [values] (so the record can't be saved yet). */
+fun missingRequired(defs: List<CustomField>, values: Map<String, String>): List<String> =
+    defs.filter { it.required && values[it.id].isNullOrBlank() }.map { it.name }
 
 /** Field values with something in them, written only when there is one (older files stay exactly as they were). */
 internal fun putFields(o: JSONObject, fields: Map<String, String>) {

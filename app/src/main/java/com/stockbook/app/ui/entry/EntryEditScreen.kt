@@ -406,6 +406,10 @@ fun EntryEditScreen(
 
     fun trySave(view: Boolean) {
         viewAfterSave = view
+        missingRequired(billFieldDefs, billFields).firstOrNull()?.let {
+            toast(ctx, t("Fill in {0}", it))
+            return
+        }
         when (
             val r = BillRules.check(
                 vm.shop,

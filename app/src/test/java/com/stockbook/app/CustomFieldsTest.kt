@@ -119,6 +119,44 @@ class CustomFieldsTest {
         assertEquals("Material", material.name)
     }
 
+    @Test fun typesChoicesAndRequiredAreKept() {
+        val kind = CustomField(
+            name = "Shop type", kind = FieldKind.PARTY, type = FieldType.CHOICE,
+            options = listOf("Retail", "Wholesale"), required = true,
+        )
+        assertEquals(kind, CustomField.from(kind.toJson()))
+        // A field saved by an older version is text, optional.
+        val old = CustomField.from(JSONObject().put("id", "x").put("name", "Brand").put("kind", "ITEM"))
+        assertEquals(FieldType.TEXT, old.type)
+        assertFalse(old.required)
+        assertFalse("text fields write nothing new", brand.toJson().has("type"))
+        assertEquals(listOf("Shop type"), missingRequired(listOf(kind, licence), emptyMap()))
+        assertTrue(missingRequired(listOf(kind), mapOf(kind.id to "Retail")).isEmpty())
+    }
+
+    @Test fun aRequiredFieldMustBeFilledAndAChoiceIsATap() {
+        val size = CustomField(
+            name = "Size", kind = FieldKind.ITEM, type = FieldType.CHOICE, options = listOf("Small", "Large"),
+            required = true,
+        )
+        rule.runOnUiThread { testShop.updateSettings { it.copy(customFields = listOf(brand, size)) } }
+        rule.setContent {
+            AppTheme {
+                val nav = rememberNavController()
+                NavHost(nav, "x") { composable("x") { ItemEditScreen(nav, "") } }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNode(hasSetTextAction() and hasText("Item name", substring = true)).performTextInput("Soap")
+        rule.onAllNodesWithText("Save").filter(hasClickAction()).onLast().performClick()
+        rule.waitForIdle()
+        assertTrue("not saved without its size", testShop.items.none { it.name == "Soap" })
+        rule.onNodeWithText("Large").performScrollTo().performClick()
+        rule.onAllNodesWithText("Save").filter(hasClickAction()).onLast().performClick()
+        rule.waitForIdle()
+        assertEquals("Large", testShop.items.single { it.name == "Soap" }.fields[size.id])
+    }
+
     @Test fun theItemFormHasTheOwnersFields() {
         rule.setContent {
             AppTheme {

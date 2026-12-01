@@ -108,6 +108,10 @@ fun PartyEditScreen(nav: NavController, id: String) {
             err = "Please enter party name"
             return
         }
+        missingRequired(vm.fieldDefs, fieldValues).firstOrNull()?.let {
+            toast(ctx, t("Fill in {0}", it))
+            return
+        }
         val ob = num(opening).let { if (openingReceive) it else -it }
         val result = vm.save(
             base.copy(

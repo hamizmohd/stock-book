@@ -49,7 +49,9 @@ does. Lines saved by older versions get it once from the item when the data is o
 
 Items, parties and bills may have `fields`: the owner's own fields (Settings → Custom fields), as
 `{"<field id>": "value"}`. The field names live in the settings (`customFields`: `id`, `name`, `kind` ITEM / PARTY /
-BILL, `onBill`). Both are written only when there is something in them, so older files stay exactly as they were.
+BILL, `onBill`, and when set `type` NUMBER / DATE / CHOICE / YES_NO (missing = text), `options` (the choices) and
+`required: true`). Values are text: a date as "05 Dec 2026", yes / no as "Yes" / "No". Both are written only when
+there is something in them, so older files stay exactly as they were.
 
 Parties may have `group` (the owner's party group, e.g. "Retailers"). Written only when set.
 

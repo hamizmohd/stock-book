@@ -4,6 +4,19 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## 3.1
 
+### Changed (attendance & salary, rebuilt)
+- The month at a glance (salary still to pay, paid, who has no salary set), the day's attendance with one tap per
+  person and "Mark the rest present".
+- Each staff member's month: a calendar to mark days, the pay worked out line by line, salary not paid or an advance
+  carried into the next month, payments listed, Pay salary / Give advance (its own expense category), the payslip
+  shared, and the salary set right there.
+
+### Changed (custom fields, rebuilt)
+- A field is text, a number, a date (picked on a calendar), a list of choices (a tap) or yes / no; it can be
+  required (the form won't save without it) and printed on bills.
+- Settings → Custom fields shows each field as a card (type, required, on bills, how many records have it filled),
+  reorders with arrows, and offers ready fields with one tap (Brand, Size, Drug licence no., PO number…).
+
 ### Added (dark mode, quality list C17)
 - Settings > Appearance: Follow phone (the default), Light or Dark, for this phone. Every screen has a dark look with
   the same 4.5:1 text contrast (AccessibilityTest checks both looks); the Today card and the PIN screen keep their

@@ -112,6 +112,10 @@ fun ItemEditScreen(nav: NavController, id: String) {
             nameErr = "This store already has an item with this name"
             return
         }
+        missingRequired(vm.fieldDefs, fieldValues).firstOrNull()?.let {
+            toast(ctx, t("Fill in {0}", it))
+            return
+        }
         if (barcode.isNotBlank() && others.any { it.barcode == barcode.trim() }) {
             barErr = "This barcode already exists"
             return
