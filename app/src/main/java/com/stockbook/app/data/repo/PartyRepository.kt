@@ -30,6 +30,15 @@ class PartyRepository(
         return SaveResult.Ok
     }
 
+    /** Applies a reviewed import as one change, after checking the current role again. */
+    fun saveAll(reviewed: List<Party>): SaveResult {
+        refuse(policy().canManageParties, "import parties")?.let { return it }
+        if (reviewed.isEmpty()) return SaveResult.Ok
+        reviewed.forEach { state.parties.upsert(it) { party -> party.id } }
+        save()
+        return SaveResult.Ok
+    }
+
     fun delete(id: String): SaveResult {
         refuse(policy().canDelete, "delete party")?.let { return it }
         val name = state.parties.firstOrNull { it.id == id }?.name ?: ""

@@ -38,6 +38,11 @@ import com.stockbook.app.Routes
 import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 import kotlin.math.abs
 
 // The Parties tab: customers and suppliers with what each owes, search and filters.
@@ -45,8 +50,10 @@ import kotlin.math.abs
 @Composable
 fun PartiesTab(nav: NavController) {
     val ctx = LocalContext.current
-    val vm = viewModel { PartiesViewModel(ctx.container.shop) }
+    val app = ctx.container
+    val vm = viewModel { PartiesViewModel(app.shop) }
     val ui = vm.state
+    var importRequested by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -58,6 +65,21 @@ fun PartiesTab(nav: NavController) {
                 vm.onEvent(PartiesEvent.Search(it))
             }, t("Search party name / phone"), Modifier.weight(1f))
             MenuButton { close ->
+                if (app.policy().canManageParties) {
+                    DropdownMenuItem(text = { Text(t("Parties") + " · " + t("Import")) }, leadingIcon = {
+                        Icon(Icons.Default.UploadFile, null)
+                    }, onClick = {
+                        close()
+                        importRequested = true
+                    })
+                    DropdownMenuItem(text = { Text(t("Get import template")) }, leadingIcon = {
+                        Icon(Icons.Default.Description, null)
+                    }, onClick = {
+                        close()
+                        shareFile(ctx, "text/csv", t("Get import template")) { partyTemplateCsv(ctx) }
+                    })
+                    HorizontalDivider()
+                }
                 DropdownMenuItem(text = {
                     Text(t("Party balances PDF"))
                 }, leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) }, onClick = {
@@ -89,23 +111,10 @@ fun PartiesTab(nav: NavController) {
             // Inside the list, so its button can be scrolled to on a small screen or with large text.
             if (ui.rows.isEmpty()) {
                 item(key = "empty") {
-                    if (ui.noParties) {
-                        EmptyState(
-                            Icons.Default.People,
-                            t("No parties yet"),
-                            t("Add customers and suppliers to see what each owes"),
-                        )
-                    } else {
-                        EmptyState(
-                            Icons.Default.SearchOff,
-                            t("Nothing matches"),
-                            t("Try other words, or clear the search and filter"),
-                            t("Clear search and filter") to {
-                                vm.onEvent(PartiesEvent.Search(""))
-                                vm.onEvent(PartiesEvent.Filter(0))
-                                vm.onEvent(PartiesEvent.Group(""))
-                            },
-                        )
+                    PartyListEmpty(ui.noParties) {
+                        vm.onEvent(PartiesEvent.Search(""))
+                        vm.onEvent(PartiesEvent.Filter(0))
+                        vm.onEvent(PartiesEvent.Group(""))
                     }
                 }
             }
@@ -114,6 +123,144 @@ fun PartiesTab(nav: NavController) {
             }) { (p, b) -> PartyRow(p, b) { nav.navigate(Routes.partyDetail(p.id)) } }
         }
     }
+    PartyImportWorkflow(importRequested) { importRequested = false }
+}
+
+@Composable
+private fun PartyListEmpty(noParties: Boolean, clear: () -> Unit) {
+    if (noParties) {
+        EmptyState(Icons.Default.People, t("No parties yet"), t("Add customers and suppliers to see what each owes"))
+    } else {
+        EmptyState(
+            Icons.Default.SearchOff,
+            t("Nothing matches"),
+            t("Try other words, or clear the search and filter"),
+            t("Clear search and filter") to clear,
+        )
+    }
+}
+
+@Composable
+private fun PartyImportWorkflow(requested: Boolean, onRequestHandled: () -> Unit) {
+    val ctx = LocalContext.current
+    val app = ctx.container
+    val scope = rememberCoroutineScope()
+    var importFile by remember { mutableStateOf<ByteArray?>(null) }
+    var preview by remember { mutableStateOf<PartyImport.Preview?>(null) }
+    var reviewedParties by remember { mutableStateOf<List<Party>>(emptyList()) }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val before = app.shop.parties.toList()
+            scope.launch {
+                try {
+                    val bytes = readPartyImportFile(ctx, uri)
+                    val result = withContext(Dispatchers.Default) { PartyImport.read(bytes, before) }
+                    importFile = bytes
+                    reviewedParties = before
+                    preview = result
+                } catch (e: IOException) {
+                    toast(ctx, e.message ?: t("Could not read the file"))
+                } catch (e: IllegalStateException) {
+                    toast(ctx, e.message ?: t("Could not read the file"))
+                } catch (e: SecurityException) {
+                    toast(ctx, e.message ?: t("Could not read the file"))
+                }
+            }
+        }
+    }
+    LaunchedEffect(requested) {
+        if (requested) {
+            importLauncher.launch(
+                arrayOf(
+                    "text/csv", "text/plain", "application/vnd.ms-excel",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "*/*",
+                ),
+            )
+            onRequestHandled()
+        }
+    }
+    preview?.let { result ->
+        PartyImportPreview(result, onDismiss = {
+            preview = null
+            importFile = null
+        }) {
+            val current = app.shop.parties.toList()
+            if (current != reviewedParties) {
+                val bytes = importFile ?: return@PartyImportPreview
+                reviewedParties = current
+                preview = PartyImport.read(bytes, current)
+            } else if (app.parties.saveAll(result.parties).ok) {
+                preview = null
+                importFile = null
+                toast(ctx, t("{0} added, {1} updated", result.added, result.updated))
+            } else {
+                toast(ctx, t("Not allowed"))
+            }
+        }
+    }
+}
+
+private suspend fun readPartyImportFile(ctx: android.content.Context, uri: Uri): ByteArray =
+    withContext(Dispatchers.IO) {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8_192)
+        (ctx.contentResolver.openInputStream(uri) ?: error("Could not open file")).use { input ->
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                if (output.size() + count > 10_000_000) error("Choose a file smaller than 10 MB")
+                output.write(buffer, 0, count)
+            }
+        }
+        output.toByteArray()
+    }
+
+@Composable
+private fun PartyImportPreview(result: PartyImport.Preview, onDismiss: () -> Unit, onImport: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(t("Preview")) },
+        text = {
+            Column {
+                Text(
+                    if (result.problem.isNotBlank()) {
+                        result.problem
+                    } else {
+                        t("{0} added, {1} updated", result.added, result.updated)
+                    },
+                    color = if (result.problem.isNotBlank()) OutRed else Ink,
+                )
+                Spacer(Modifier.height(8.dp))
+                LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                    items(result.rows) { row ->
+                        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                            val p = row.party
+                            Text(
+                                if (p == null) {
+                                    "${row.line}. ${row.problem}"
+                                } else {
+                                    "${row.line}. ${row.action}: ${p.name} · ${p.type.label} · ${money(p.openingBalance.rupees())}"
+                                },
+                                color = if (row.problem.isNotBlank()) OutRed else Ink,
+                            )
+                            if (p != null) {
+                                Text(
+                                    listOf(p.phone, p.gstin, p.address).filter {
+                                        it.isNotBlank()
+                                    }.joinToString(" · "),
+                                    color = TextMuted,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onImport, enabled = result.ready) { Text(t("Import")) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
+    )
 }
 
 /** Shows one party group at a time (backlog 12); the totals above follow the group. */

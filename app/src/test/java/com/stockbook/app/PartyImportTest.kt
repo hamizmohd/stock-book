@@ -1,0 +1,66 @@
+package com.stockbook.app
+
+import com.stockbook.app.data.Paise
+import com.stockbook.app.data.Party
+import com.stockbook.app.data.PartyType
+import com.stockbook.app.util.PartyImport
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PartyImportTest {
+    @Test fun fiveHundredPartiesFromExcelHaveExactBalances() {
+        val bytes = requireNotNull(javaClass.getResourceAsStream("/party-import-500.xlsx")).use { it.readBytes() }
+        val result = PartyImport.read(bytes, emptyList())
+        assertTrue(result.problem, result.ready)
+        assertEquals(500, result.added)
+        assertEquals(Paise(123_456), result.parties.last().openingBalance)
+    }
+
+    @Test fun fiveHundredPartiesPreviewWithExactBalances() {
+        val csv = buildString {
+            appendLine("Name,Type,Phone,To Receive,To Pay,Credit Days,Address")
+            repeat(500) { n -> appendLine("Shop $n,Customer,90000$n,1234.56,,14,Market Road") }
+        }
+        val result = PartyImport.read(csv.toByteArray(), emptyList())
+        assertTrue(result.problem, result.ready)
+        assertEquals(500, result.added)
+        assertEquals(500, result.parties.size)
+        assertEquals(Paise(123_456), result.parties.last().openingBalance)
+    }
+
+    @Test fun duplicateRowsMergeWithoutLosingExistingBalance() {
+        val old = Party(id = "p1", name = "Anil Store", phone = "9876543210", openingBalance = Paise(5_000))
+        val text = "Name,Type,Phone,Address,Credit Days\n" +
+            "Anil Store,Customer,9876543210,Old Road,\n" +
+            "Anil Store,Customer,9876543210,,30\n"
+        val result = PartyImport.read(text.toByteArray(), listOf(old))
+        assertTrue(result.ready)
+        assertEquals(1, result.updated)
+        assertEquals(1, result.parties.size)
+        assertEquals("p1", result.parties.single().id)
+        assertEquals(Paise(5_000), result.parties.single().openingBalance)
+        assertEquals("Old Road", result.parties.single().address)
+        assertEquals(30, result.parties.single().creditDays)
+    }
+
+    @Test fun badRowsPreventTheWholeImport() {
+        val text = "Name,Type,To Receive,To Pay\n" +
+            "Good,Customer,10,\nBad,Supplier,10,20\n"
+        val result = PartyImport.read(text.toByteArray(), emptyList())
+        assertFalse(result.ready)
+        assertEquals(2, result.rows.size)
+        assertTrue(result.rows[1].problem.contains("balance"))
+    }
+
+    @Test fun quotedAddressWithNewlineStaysInOneParty() {
+        val text = "Name,Type,Address,Opening Balance\n" +
+            "Rice Shop,Supplier,\"Market, Road\nNear station\",(20.50)\n"
+        val result = PartyImport.read(text.toByteArray(), emptyList())
+        assertTrue(result.problem, result.ready)
+        assertEquals(PartyType.SUPPLIER, result.parties.single().type)
+        assertEquals("Market, Road\nNear station", result.parties.single().address)
+        assertEquals(Paise(-2_050), result.parties.single().openingBalance)
+    }
+}

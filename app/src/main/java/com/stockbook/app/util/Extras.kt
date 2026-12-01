@@ -112,6 +112,18 @@ val ITEM_CSV_HEADERS = listOf(
     "GST %", "HSN", "Barcode", "Opening Stock", "Low Stock", "Location",
 )
 
+/** A small, editable example for importing customers and suppliers. */
+fun partyTemplateCsv(ctx: Context): File {
+    val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
+    return File(dir, "StockBook_parties_template.csv").apply {
+        writeText(
+            "Name,Type,Phone,GSTIN,To Receive,To Pay,Credit Days,Address\n" +
+                "Ravi Stores,Customer,9876543210,,1200.50,,14,Market Road\n" +
+                "City Wholesale,Supplier,9876500011,,,850.00,30,Main Street\n",
+        )
+    }
+}
+
 /** The item import template; [extra] are the owner's own item fields (Settings → Custom fields), as more columns. */
 fun itemTemplateCsv(ctx: Context, extra: List<String> = emptyList()): File {
     val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
