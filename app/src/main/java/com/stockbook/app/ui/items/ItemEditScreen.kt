@@ -241,7 +241,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Checkbox(hasSec, { hasSec = it })
-                Text(t("Add secondary unit (e.g. 1 BOX = 12 PCS)"))
+                Text(t("Add a second unit (main unit BOX, second unit PCS: 1 BOX = 12 PCS)"))
             }
             if (hasSec) {
                 Row(
@@ -250,7 +250,29 @@ fun ItemEditScreen(nav: NavController, id: String) {
                 ) {
                     Text("1 ${unit.ifBlank { t("unit") }} =", fontWeight = FontWeight.Medium)
                     Field(conversion, { conversion = it }, t("Rate"), Modifier.weight(1f), number = true)
-                    UnitField(secUnit, { secUnit = it }, "Secondary unit", Modifier.weight(1.3f))
+                    UnitField(secUnit, { secUnit = it }, t("Secondary unit"), Modifier.weight(1.3f))
+                }
+                // "1 PCS = 0.08 BOX" is nearly always the units the wrong way round: say so, and swap them on a new item
+                // (an item with stock or bills keeps its main unit, as its quantities are kept in it).
+                val rate = num(conversion)
+                if (rate > 0 && rate < 1 && secUnit.isNotBlank()) {
+                    Text(
+                        t(
+                            "Is 1 {0} really less than 1 {1}? The main unit is usually the bigger one: 1 BOX = 12 PCS.",
+                            unit,
+                            secUnit,
+                        ),
+                        fontSize = 13.sp,
+                        color = Amber,
+                    )
+                    if (existing == null) {
+                        TextButton(onClick = {
+                            val old = unit
+                            unit = secUnit
+                            secUnit = old
+                            conversion = (1 / rate).field()
+                        }) { Text(t("Swap units")) }
+                    }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

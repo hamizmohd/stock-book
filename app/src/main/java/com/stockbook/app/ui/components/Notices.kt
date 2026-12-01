@@ -2,8 +2,8 @@ package com.stockbook.app.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -20,7 +20,7 @@ import com.stockbook.app.container
 import kotlinx.coroutines.launch
 
 /**
- * Where the app's short messages appear (quality list B15): a bar at the bottom of the screen in the app's own
+ * Where the app's short messages appear (quality list B15): a bar at the top of the screen in the app's own
  * style, with an action such as Undo when there is one, instead of the phone's grey pop-up. While another app or
  * screen is in front (the barcode camera) messages fall back to the phone's pop-up ([com.stockbook.app.util.Notices]).
  */
@@ -44,8 +44,9 @@ fun NoticeHost() {
         }
         onDispose { notices.post = null }
     }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        // Above the bottom buttons and tabs, so it never hides Save or the tab bar.
-        SnackbarHost(host, Modifier.navigationBarsPadding().padding(bottom = 88.dp))
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        // At the top, over the title: screens keep their buttons at the bottom (Save, Receive payment, the tabs),
+        // and the height of those differs from screen to screen, so a message at the bottom covered some of them.
+        SnackbarHost(host, Modifier.statusBarsPadding().padding(top = 8.dp))
     }
 }

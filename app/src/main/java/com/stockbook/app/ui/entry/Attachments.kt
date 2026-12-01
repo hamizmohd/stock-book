@@ -51,7 +51,7 @@ internal fun AttachmentPicker(entryId: String, photos: List<String>, onChange: (
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         camUri?.takeIf { ok }?.let(::keep)
     }
-    Text(t("Photos (supplier's bill, receipt)"), fontSize = 13.sp, color = TextMuted)
+    Text(t("Photos (bill, receipt, delivery note)"), fontSize = 13.sp, color = TextMuted)
     if (photos.isNotEmpty()) {
         Thumbnails(photos, onRemove = { id -> onChange(photos - id) })
     }

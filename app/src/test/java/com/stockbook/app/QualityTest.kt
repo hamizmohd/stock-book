@@ -13,6 +13,7 @@ import com.stockbook.app.ui.EntriesTab
 import com.stockbook.app.ui.EntryViewScreen
 import com.stockbook.app.ui.InGreen
 import com.stockbook.app.ui.ItemDetailScreen
+import com.stockbook.app.ui.ItemEditScreen
 import com.stockbook.app.ui.ItemsTab
 import com.stockbook.app.ui.OutRed
 import com.stockbook.app.ui.SettingsTab
@@ -155,6 +156,28 @@ class QualityTest {
         rule.onNodeWithText("Clear search and filter").performScrollTo().performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Soap").assertExists()
+    }
+
+    /** A second unit the wrong way round ("1 PCS = 0.08 BOX") is pointed out, and a new item can swap them. */
+    @Test fun unitsTheWrongWayRoundAreSwapped() {
+        rule.setContent {
+            AppTheme {
+                val nav = rememberNavController()
+                NavHost(nav, "x") { composable("x") { ItemEditScreen(nav, "") } }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNode(hasSetTextAction() and hasText("Item name", substring = true)).performTextInput("Pens")
+        rule.onNodeWithText("Add a second unit", substring = true).performScrollTo().performClick()
+        rule.onNode(hasSetTextAction() and hasText("Rate")).performTextReplacement("0.1")
+        rule.onNode(hasSetTextAction() and hasText("Secondary unit")).performTextReplacement("BOX")
+        rule.onNodeWithText("The main unit is usually the bigger one", substring = true).assertExists()
+        rule.onNodeWithText("Swap units").performScrollTo().performClick()
+        rule.onAllNodesWithText("Save").filter(hasClickAction()).onLast().performClick()
+        rule.waitForIdle()
+        val pens = testShop.items.single { it.name == "Pens" }
+        assertEquals("BOX", pens.unit)
+        assertEquals(10.0, pens.conversion, 1e-9)
     }
 
     @Test fun anUnpaidBillOffersThePayment() {

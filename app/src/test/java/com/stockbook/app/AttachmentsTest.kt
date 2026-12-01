@@ -66,7 +66,7 @@ class AttachmentsTest {
             }
         }
         rule.waitForIdle()
-        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Photos (supplier's bill, receipt)"))
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Photos (bill, receipt, delivery note)"))
         rule.onNodeWithText("Camera").assertExists()
         rule.onNodeWithText("Gallery").assertExists()
     }
