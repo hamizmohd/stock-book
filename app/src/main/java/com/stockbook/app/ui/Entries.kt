@@ -64,7 +64,7 @@ fun EntriesTab(nav: NavController) {
                 }
                 DropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
                     (
-                        listOf("" to "All entries", "IN" to "All Stock In", "OUT" to "All Stock Out") +
+                        listOf("" to t("All entries"), "IN" to t("All stock in"), "OUT" to t("All stock out")) +
                             EntryType.entries.map { it.name to it.label }
                         ).forEach { (k, v) ->
                         DropdownMenuItem(text = { Text(v) }, leadingIcon = {
@@ -80,25 +80,55 @@ fun EntriesTab(nav: NavController) {
             }
             IconButton(onClick = {
                 openFile(ctx, "application/pdf") { reportPdf(ctx.container.shop, ctx, vm.report()) }
-            }) { Icon(Icons.Default.PictureAsPdf, "PDF", tint = TextMuted) }
+            }) { Icon(Icons.Default.PictureAsPdf, t("PDF"), tint = TextMuted) }
         }
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatBox(t("Sales"), money(ui.sales), Modifier.weight(1f), InGreen)
-            StatBox(t("Purchases"), money(ui.purchases), Modifier.weight(1f), OutRed)
+            StatBox(t("Sales"), money(ui.sales), Modifier.weight(1f), typeColor(EntryType.SALE))
+            StatBox(t("Purchases"), money(ui.purchases), Modifier.weight(1f), typeColor(EntryType.PURCHASE))
         }
         ui.filterLabel?.let { label ->
             Text(
-                "Filter: $label  ✕",
+                t("Filter: {0}", t(label)) + "  ✕",
                 color = Brand,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(horizontal = 16.dp).clickable { vm.onEvent(EntriesEvent.Filter("")) },
             )
         }
-        if (list.isEmpty()) {
-            EmptyState(Icons.Default.Receipt, t("No transaction added"), t("Change the date filter or add a new entry"))
-        }
+        if (list.isEmpty()) EntriesEmpty(ui) { vm.onEvent(it) }
         LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
             items(list, key = { it.id }) { e -> EntryRow(e) { nav.navigate(Routes.entryView(e.id)) } }
         }
+    }
+}
+
+/**
+ * Why the list is empty, and the one tap that helps: nothing matches the search or filter (clear them), nothing in
+ * this period while other periods have entries (show all), or no entries yet at all.
+ */
+@Composable
+private fun EntriesEmpty(ui: EntriesUiState, onEvent: (EntriesEvent) -> Unit) {
+    when {
+        ui.query.isNotBlank() || ui.typeFilter.isNotEmpty() -> EmptyState(
+            Icons.Default.SearchOff,
+            t("Nothing matches"),
+            t("Try other words, or clear the search and filter"),
+            t("Clear search and filter") to {
+                onEvent(EntriesEvent.Search(""))
+                onEvent(EntriesEvent.Filter(""))
+            },
+        )
+
+        ui.allCount > 0 -> EmptyState(
+            Icons.Default.EventBusy,
+            t("No entries in this period"),
+            tn(ui.allCount, "The shop has {0} entry in other periods", "The shop has {0} entries in other periods"),
+            t("Show all entries") to { onEvent(EntriesEvent.ChangePeriod(Period.ALL, ui.from, ui.to)) },
+        )
+
+        else -> EmptyState(
+            Icons.Default.Receipt,
+            t("No entries yet"),
+            t("Sales, purchases, payments and expenses will show here"),
+        )
     }
 }

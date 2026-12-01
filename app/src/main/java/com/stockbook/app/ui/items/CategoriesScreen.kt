@@ -53,11 +53,11 @@ fun CategoriesScreen(nav: NavController) {
     var assign by remember { mutableStateOf<Category?>(null) }
     val items = vm.shop.storeItems()
     Scaffold(
-        topBar = { BackBar(t("Manage Categories"), { nav.back() }) },
+        topBar = { BackBar(t("Manage categories"), { nav.back() }) },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = {
                 add = true
-            }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(t("Add Category")) })
+            }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(t("Add category")) })
         },
     ) { pad ->
         LazyColumn(Modifier.padding(pad)) {
@@ -99,12 +99,12 @@ fun CategoriesScreen(nav: NavController) {
         }
     }
     if (add) {
-        NameDialog(t("Add Category"), label = "Category name", onDismiss = {
+        NameDialog(t("Add category"), label = "Category name", onDismiss = {
             add = false
         }) { vm.add(it) }
     }
     rename?.let { c ->
-        NameDialog(t("Edit Category"), c.name, "Category name", onDismiss = {
+        NameDialog(t("Edit category"), c.name, "Category name", onDismiss = {
             rename = null
         }) { vm.rename(c, it) }
     }

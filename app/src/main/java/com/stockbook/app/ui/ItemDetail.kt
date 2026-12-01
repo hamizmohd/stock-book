@@ -48,7 +48,8 @@ import java.io.File
 fun ItemDetailScreen(nav: NavController, id: String) {
     val ctx = LocalContext.current
     val app = ctx.container
-    val vm = viewModel(key = "item-$id") { ItemDetailViewModel(app.shop, app.entries, app.policy, id) }
+    val vm = viewModel(key = "item-$id") { ItemDetailViewModel(app.shop, app.entries, app.policy, id, app.items) }
+    var editPrices by remember { mutableStateOf(false) }
     val i = vm.item ?: run {
         LaunchedEffect(Unit) { nav.back() }
         return
@@ -74,7 +75,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                             e.date.dateStr(),
                             e.numberStr,
                             e.type.label,
-                            vm.shop.party(e.partyId)?.name ?: "-",
+                            entryWho(vm.shop, e),
                             if (e.type.stockSign > 0) q.q() else "",
                             if (e.type.stockSign < 0) q.q() else "",
                         )
@@ -132,7 +133,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
             }
             item {
                 InfoCard(Modifier.fillMaxWidth()) {
-                    Text(t("Remaining Stock"), color = TextMuted, fontSize = 12.sp)
+                    Text(t("Remaining stock"), color = TextMuted, fontSize = 12.sp)
                     Text(
                         "${stock.q()} ${i.unit}",
                         fontSize = 26.sp,
@@ -156,23 +157,29 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                     Spacer(Modifier.height(10.dp))
                     Row {
                         Kv(t("Opening"), i.openingStock.q(), Modifier.weight(1f))
-                        Kv(t("Total In"), inQ.q(), Modifier.weight(1f), InGreen)
-                        Kv(t("Total Out"), outQ.q(), Modifier.weight(1f), OutRed)
+                        Kv(t("Total in"), inQ.q(), Modifier.weight(1f), InGreen)
+                        Kv(t("Total out"), outQ.q(), Modifier.weight(1f), OutRed)
                     }
                 }
             }
             item {
-                InfoCard(Modifier.fillMaxWidth()) {
+                // Tapping the prices changes them on the spot (no need to open the whole item form).
+                val priceTap = if (vm.canChangePrices) Modifier.clickable { editPrices = true } else Modifier
+                InfoCard(Modifier.fillMaxWidth().then(priceTap)) {
+                    if (vm.canChangePrices) {
+                        Text(t("Tap to change prices"), fontSize = 12.sp, color = Brand)
+                        Spacer(Modifier.height(6.dp))
+                    }
                     Row {
-                        if (vm.access.canSeeCost) Kv(t("Purchase Price"), money(i.purchasePrice), Modifier.weight(1f))
-                        Kv(t("Sale Price"), money(i.salePrice), Modifier.weight(1f))
+                        if (vm.access.canSeeCost) Kv(t("Purchase price"), money(i.purchasePrice), Modifier.weight(1f))
+                        Kv(t("Sale price"), money(i.salePrice), Modifier.weight(1f))
                         if (i.wholesalePrice > 0) Kv(t("Wholesale"), money(i.wholesalePrice), Modifier.weight(1f))
                     }
                     if (vm.access.canSeeCost) {
                         Spacer(Modifier.height(8.dp))
                         Row {
-                            Kv(t("Avg. Purchase Price"), money(avg), Modifier.weight(1f))
-                            Kv(t("Stock Value"), money(stock * avg), Modifier.weight(1f))
+                            Kv(t("Avg. purchase price"), money(avg), Modifier.weight(1f))
+                            Kv(t("Stock value"), money(stock * avg), Modifier.weight(1f))
                         }
                     }
                     val extra = listOfNotNull(
@@ -239,9 +246,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                             Text(e.numberStr, fontSize = 12.sp, color = TextMuted)
                         }
                         Text(
-                            vm.shop.party(e.partyId)?.name ?: e.otherStoreId?.let {
-                                vm.shop.store(it)?.name?.let(::t)
-                            } ?: "-",
+                            entryWho(vm.shop, e),
                             fontWeight = FontWeight.Medium,
                         )
                         Text(
@@ -270,6 +275,14 @@ fun ItemDetailScreen(nav: NavController, id: String) {
             nav.navigate(Routes.entryEdit(type = kind, item = i.id))
         }
     }
+    if (editPrices) {
+        PriceDialog(i, vm.access.canSeeCost, vm.shop.settings.currency, onDismiss = {
+            editPrices = false
+        }) { sale, buy ->
+            val r = vm.savePrices(sale, buy)
+            if (r.ok) editPrices = false else (r as? SaveResult.Denied)?.let { toast(ctx, it.reason) }
+        }
+    }
 }
 
 @Composable
@@ -278,4 +291,33 @@ fun Kv(k: String, v: String, modifier: Modifier = Modifier, color: Color = Color
         Text(k, fontSize = 12.sp, color = TextMuted)
         Text(v, fontWeight = FontWeight.SemiBold, color = color)
     }
+}
+
+/** Changes an item's sale price (and purchase price, for those who see costs) from its page. */
+@Composable
+internal fun PriceDialog(
+    i: Item,
+    showCost: Boolean,
+    currency: String,
+    onDismiss: () -> Unit,
+    onSave: (Double, Double?) -> Unit,
+) {
+    var sale by remember { mutableStateOf(i.salePrice.field()) }
+    var buy by remember { mutableStateOf(i.purchasePrice.field()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(t("Change prices")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(i.name, fontWeight = FontWeight.SemiBold)
+                Field(sale, { sale = it }, t("Sale price"), number = true, prefix = currency)
+                if (showCost) Field(buy, { buy = it }, t("Purchase price"), number = true, prefix = currency)
+                Text(t("Bills already saved keep their prices."), fontSize = 12.sp, color = TextMuted)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(num(sale), if (showCost) num(buy) else null) }) { Text(t("Save")) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
+    )
 }

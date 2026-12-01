@@ -26,6 +26,7 @@ import com.stockbook.app.data.AppContainer
 import com.stockbook.app.data.Session
 import com.stockbook.app.data.storage.ShopStorage
 import com.stockbook.app.ui.*
+import com.stockbook.app.util.Notices
 import com.stockbook.app.util.PdfText
 
 object Routes {
@@ -88,7 +89,23 @@ class MainActivity : FragmentActivity() {
             ),
             navigationBarStyle = SystemBarStyle.light(android.graphics.Color.WHITE, android.graphics.Color.WHITE),
         )
-        setContent { AppTheme { App() } }
+        setContent {
+            AppTheme {
+                App()
+                NoticeHost()
+            }
+        }
+    }
+
+    // Messages use the app's own bar only while the app is in front (not behind the barcode camera).
+    override fun onResume() {
+        super.onResume()
+        Notices.foreground = true
+    }
+
+    override fun onPause() {
+        Notices.foreground = false
+        super.onPause()
     }
 
     // Leaving the app: make sure the last bill is on the disk before Android may stop the app.

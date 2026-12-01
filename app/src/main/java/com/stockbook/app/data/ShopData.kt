@@ -23,6 +23,7 @@ import com.stockbook.app.data.storage.BackupHost
 import com.stockbook.app.data.storage.DataKeyFile
 import com.stockbook.app.data.storage.EncryptedShopStorage
 import com.stockbook.app.data.storage.FileShopStorage
+import com.stockbook.app.data.storage.LinkSecrets
 import com.stockbook.app.data.storage.ShopFileReader
 import com.stockbook.app.data.storage.ShopJournal
 import com.stockbook.app.data.storage.ShopStorage
@@ -119,22 +120,39 @@ class ShopData(
         internal val to: ShopStorage?,
         private val write: (SnapshotWriter) -> Unit,
         internal val revAtCopy: Int,
+        /** Locked to this phone only, without a backup password (a linked staff phone, T9). */
+        internal val phoneOnly: Boolean = false,
     ) : com.stockbook.app.data.storage.DataEncryptionSwitch {
         override fun run() {
             to?.let { moveTo(it, write) }
         }
     }
 
-    override fun prepareEncryption(on: Boolean): EncryptionSwitch? {
+    override fun prepareEncryption(on: Boolean): EncryptionSwitch? = prepareEncryption(on, phoneOnly = false)
+
+    private fun prepareEncryption(on: Boolean, phoneOnly: Boolean): EncryptionSwitch? {
         val cur = storage ?: return null
-        if (deviceKey == null || (on && settings.backupKey.isBlank())) return null
+        // Encrypting needs the backup password's key, except on a staff phone (locked to the phone only).
+        val needsPassword = on && !phoneOnly
+        if (deviceKey == null || (needsPassword && settings.backupKey.isBlank())) return null
         flush()
         val to = when {
             on && cur !is EncryptedShopStorage -> EncryptedShopStorage(cur.dir, DataCrypto.newKey())
             !on && cur is EncryptedShopStorage -> FileShopStorage(cur.dir)
             else -> null
         }
-        return EncryptionSwitch(on, cur, to, journal.snapshotLists(), rev)
+        return EncryptionSwitch(on, cur, to, journal.snapshotLists(), rev, phoneOnly)
+    }
+
+    /**
+     * A linked staff phone keeps its copy of the shop encrypted (T9): staff phones are often personal phones that
+     * leave the shop. The key is locked to this phone only (no password needed: the copy can always come again from
+     * the owner phone). Null when there is nothing to do (not a staff phone, or encrypted already). Run it in the
+     * three steps of [EncryptionSwitch].
+     */
+    fun encryptStaffPhone(): EncryptionSwitch? {
+        if (settings.staffLink == null || storage is EncryptedShopStorage) return null
+        return prepareEncryption(on = true, phoneOnly = true)
     }
 
     override fun finishEncryption(switch: com.stockbook.app.data.storage.DataEncryptionSwitch): Boolean = runCatching {
@@ -148,7 +166,11 @@ class ShopData(
 
             s.on -> {
                 val enc = to as EncryptedShopStorage
-                keyFile.write(enc.dataKey, device, settings.backupKey)
+                if (s.phoneOnly) {
+                    keyFile.writeDeviceOnly(enc.dataKey, device)
+                } else {
+                    keyFile.write(enc.dataKey, device, settings.backupKey)
+                }
                 check(keyFile.openOnThisPhone(device)?.contentEquals(enc.dataKey) == true) { "key file unreadable" }
                 swapTo(enc, s.revAtCopy)
                 (s.from as? FileShopStorage)?.deleteFiles()
@@ -373,6 +395,11 @@ class ShopData(
             .takeIf { d.fromBackup },
         t("{0} damaged records could not be opened and were left out. A copy is kept on the phone.", d.skipped)
             .takeIf { d.skipped > 0 },
+        t(
+            "The phone lost power while saving last time. {0} older changes left over from before that save were " +
+                "set aside (a copy is kept on the phone); the saved data is complete.",
+            d.staleJournal,
+        ).takeIf { d.staleJournal > 0 },
     ).joinToString("\n\n").ifBlank { null }
 
     /** Puts data read by [read] into memory. Call on the main thread (only swaps lists, no parsing). */
@@ -412,7 +439,52 @@ class ShopData(
         journal.markAllWritten()
         ensureStore()
         Pins.upgradeStored(settingsRepo, staffRepo)
+        val secretsInData = openLinkSecrets(s)
+        val hsnFilled = fillLineHsn()
         if (showNow) ready = true
+        // Data from an older version: written again in full (without the staff phones' secrets, with the bills'
+        // HSN codes), so nothing older is left in the files.
+        if (secretsInData || hsnFilled) {
+            journal.compactNext()
+            save()
+        }
+    }
+
+    /** The staff phones' secrets, kept apart from the data file (T4, [LinkSecrets]). */
+    private var linkSecrets: LinkSecrets? = null
+
+    /**
+     * Puts the staff phones' secrets back into the settings from their own file. Returns true when the data file
+     * itself still had secrets (written by an older version): they move to the secrets file.
+     */
+    private fun openLinkSecrets(s: ShopStorage): Boolean {
+        val links = LinkSecrets(LinkSecrets.forDataDir(s.dir)) { deviceKey }
+        linkSecrets = links
+        val inData = LinkSecrets.of(settings).isNotEmpty()
+        settings = LinkSecrets.with(settings, links.read())
+        links.keep(settings)
+        return inData
+    }
+
+    /**
+     * T3: bills saved before lines kept their HSN code get it once, from the item as it is now (the best there is),
+     * and the next save writes them in full. Their edit stamps stay, so this is no edit for other phones. True if
+     * any bill changed.
+     */
+    private fun fillLineHsn(): Boolean {
+        val hsn = state.items.filter { it.hsn.isNotBlank() }.associate { it.id to it.hsn }
+        if (hsn.isEmpty()) return false
+        var changed = false
+        val list = w.entries
+        for (i in list.indices) {
+            val e = list[i]
+            if (e.lines.none { it.hsn.isBlank() && it.itemId in hsn }) continue
+            list[i] = e.copy(
+                lines = e.lines.map { l -> if (l.hsn.isBlank()) hsn[l.itemId]?.let { l.copy(hsn = it) } ?: l else l },
+            )
+            changed = true
+        }
+        return changed
     }
 
     /**
@@ -550,6 +622,9 @@ class ShopData(
 
     override fun applyBackup(data: ShopFileReader.Loaded) {
         putTables(data)
+        // A backup has no staff phone secrets (T4). Restored on the phone that made it, they come back from this
+        // phone's own secrets file; on another phone the staff phones are linked again.
+        linkSecrets?.let { settings = LinkSecrets.with(settings, it.read()) }
         journal.compactNext()
         ensureStore()
         Pins.upgradeStored(settingsRepo, staffRepo)
@@ -574,6 +649,8 @@ class ShopData(
         storage = null
         ready = false
         lockedDir = null
+        // The emptied settings below must not be written over this shop's staff phone secrets.
+        linkSecrets = null
         journal.reset()
         fromJson(JSONObject())
     }
@@ -612,6 +689,7 @@ class ShopData(
     /** Records what changed since the last save and writes it in the background. */
     fun save() {
         rev++
+        linkSecrets?.keep(settings)
         journal.save()
     }
 

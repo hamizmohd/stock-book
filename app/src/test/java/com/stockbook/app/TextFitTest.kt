@@ -84,8 +84,8 @@ class TextFitTest(private val language: String) {
         }
         rule.onAllNodesWithText(tr("Entries")).filter(hasClickAction()).onLast().performClick()
         rule.waitForIdle()
-        tap(tr("New Entry"))
-        check("New Entry")
+        tap(tr("New entry"))
+        check("New entry")
         tap(tr("Sale"), last = true) // the option in the sheet, not a bill in the list behind it
         check("New Sale")
         assertTrue("Text cut off without \"…\":\n" + problems.joinToString("\n"), problems.isEmpty())

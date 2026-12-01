@@ -105,10 +105,10 @@ class UiFlowTest {
         rule.waitForIdle()
     }
 
-    /** The round button on the Entries tab that opens every kind of entry (labelled "New Entry" for TalkBack). */
+    /** The round button on the Entries tab that opens every kind of entry (labelled "New entry" for TalkBack). */
     private fun newEntry() {
         step("click New Entry")
-        rule.onAllNodesWithContentDescription("New Entry").onFirst().performClick()
+        rule.onAllNodesWithContentDescription("New entry").onFirst().performClick()
         rule.waitForIdle()
     }
 
@@ -149,30 +149,30 @@ class UiFlowTest {
         see("Paracetamol")
         tab("Parties")
         see("Ravi Kirana")
-        see("Total To Receive")
+        see("Total to receive")
         tab("Entries")
         see("Sale")
         see("S-1 · ", substring = true)
         tab("Settings")
         see("Cash & Bank")
-        see("Staff & Roles")
-        see("Thermal Printer", false)
+        see("Staff & roles")
+        see("Thermal printer", false)
     }
 
     @Test fun homeActivityIsOneShortCardWithTheRestBehindMoreDetails() {
-        see("Total Sales")
+        see("Total sales")
         see("Profit")
-        assertFalse("stock in and out wait behind More details", exists("Total Stock In"))
+        assertFalse("stock in and out wait behind More details", exists("Total stock in"))
         click("More details")
-        see("Total Stock In")
-        see("Total Stock Out")
+        see("Total stock in")
+        see("Total stock out")
         click("Fewer details")
-        assertFalse(exists("Total Stock In"))
+        assertFalse(exists("Total stock in"))
     }
 
     @Test fun addItemThenSellItWithBatchAndViewBill() {
         tab("Items")
-        click("Add Item")
+        click("Add item")
         type("Item name *", "Sugar")
         click("Save")
         see("Sugar")
@@ -206,7 +206,7 @@ class UiFlowTest {
 
     @Test fun newItemFormIsShortAndAsksBeforeLosingTypedText() {
         tab("Items")
-        click("Add Item")
+        click("Add item")
         assertFalse("extra fields wait behind More details", exists("Low stock alert qty"))
         click("More details", substring = true)
         assertTrue(exists("Low stock alert qty"))
@@ -221,7 +221,7 @@ class UiFlowTest {
         tab("Settings")
         see("Cash & Bank")
         type("Search settings", "staff")
-        assertTrue("matching row stays", exists("Staff & Roles"))
+        assertTrue("matching row stays", exists("Staff & roles"))
         assertFalse("other rows hide", exists("Cash & Bank"))
     }
 
@@ -229,7 +229,7 @@ class UiFlowTest {
         val types =
             listOf(
                 "Purchase", "Sales Return", "Stock In", "Sale", "Delivery Challan", "Purchase Return", "Stock Out",
-                "Transfer to Store", "Sales Order", "Purchase Order", "Quotation", "Payment In", "Payment Out",
+                "Transfer to store", "Sales Order", "Purchase Order", "Quotation", "Payment In", "Payment Out",
                 "Expense", "Other Income",
                 "Cash / Bank Transfer",
             )
@@ -294,20 +294,20 @@ class UiFlowTest {
         see("Cash in Hand")
         see("Match with bank statement")
         click("Reconcile Bank Account")
-        see("Bank Reconciliation")
+        see("Bank reconciliation")
         see("Import statement")
         back()
         back()
-        click("Staff & Roles")
+        click("Staff & roles")
         see("Staff share this phone")
         back()
-        click("Manage Stores / Godowns")
+        click("Manage stores / godowns")
         see("Godown 2")
         back()
         click("Bill Settings")
-        see("Business Information")
+        see("Business information")
         back()
-        click("Manage Categories")
+        click("Manage categories")
         back()
         tab("Settings")
         click("Reports")
@@ -328,7 +328,7 @@ class UiFlowTest {
         tab("Items")
         click("Paracetamol")
         see("Batches")
-        see("Remaining Stock")
+        see("Remaining stock")
     }
 
     @Test fun staffLoginRestrictsScreens() {

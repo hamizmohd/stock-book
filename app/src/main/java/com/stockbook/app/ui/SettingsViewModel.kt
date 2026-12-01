@@ -1,6 +1,9 @@
 package com.stockbook.app.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -22,6 +25,12 @@ class SettingsViewModel(
     private val backup: BackupHost,
     private val lockApp: () -> Unit,
 ) : ViewModel() {
+    /** Turning fingerprint unlock on: the warning that any saved fingerprint will work is showing (T8). */
+    var fingerprintWarning by mutableStateOf(false)
+
+    /** After "Confirm it's you", shows the fingerprint warning; the owner then turns it on or not. */
+    fun askFingerprint(gate: OwnerGate) = gate.then { fingerprintWarning = true }
+
     val settings: Settings get() = settingsRepo.current
 
     fun update(f: (Settings) -> Settings) = settingsRepo.update(f)

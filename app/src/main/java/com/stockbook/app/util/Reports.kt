@@ -15,31 +15,49 @@ data class Report(
     val rightFrom: Int,
     val rows: List<List<String>>,
     val footer: List<String>? = null,
+    /** Rows that are subtotals (e.g. gross profit), shown in bold. */
+    val strong: Set<Int> = emptySet(),
 )
 
-data class ReportKind(val key: String, val title: String, val description: String, val usesPeriod: Boolean)
+/** A report: its [key], title and one-line description, whether it uses a period, and its [group] on the list. */
+data class ReportKind(
+    val key: String,
+    val title: String,
+    val description: String,
+    val usesPeriod: Boolean,
+    val group: String = "",
+)
+
+/** The groups of the Reports list, in the order shown. */
+val REPORT_GROUPS = listOf("Sales & profit", "Parties", "Stock", "Money", "GST")
 
 val REPORT_KINDS = listOf(
-    ReportKind("stock", "Stock Summary", "Remaining stock & stock value of every item", false),
-    ReportKind("low", "Low Stock Items", "Items at or below their low-stock level", false),
-    ReportKind("reorder", "Reorder Suggestions", "What to buy now, from the last 30 days of sales", false),
-    ReportKind("serials", "Serial No. / IMEI Stock", "Pieces in stock by serial number", false),
-    ReportKind("flow", "Stock In / Out Report", "Opening, in, out and closing stock per item", true),
-    ReportKind("itemwise", "Item-wise Sales & Purchase", "Quantity and amount bought and sold per item", true),
-    ReportKind("profit", "Item-wise Profit", "Sales vs average purchase cost per item", true),
-    ReportKind("daybook", "Day Book / All Entries", "Every entry in the selected period", true),
-    ReportKind("partywise", "Party-wise Report", "Sales, purchases and payments per party", true),
-    ReportKind("balances", "Party Balances", "Total to receive and to pay", false),
-    ReportKind("groups", "Party Group Report", "Sales, money received and dues per party group", true),
-    ReportKind("overdue", "Overdue Bills", "Unpaid sale bills past their due date", false),
-    ReportKind("expiry", "Expiry Report", "Batches expired or expiring in the next 90 days", false),
-    ReportKind("pnl", "Profit & Loss", "Sales, cost of goods, expenses and net profit", true),
-    ReportKind("expenses", "Expense Report", "Expenses by category", true),
-    ReportKind("cashbook", "Cash & Bank Book", "Every money in / out with running balance", true),
-    ReportKind("gstr1", "GST Sales Register (GSTR-1)", "Invoice-wise taxable value and GST on sales", true),
-    ReportKind("gstpurchase", "GST Purchase Register", "Bill-wise GST on purchases (input tax credit)", true),
-    ReportKind("hsn", "HSN Summary", "HSN-wise quantity, taxable value and tax on sales", true),
-    ReportKind("gstr3b", "GSTR-3B Summary", "Output tax, input tax credit and net GST payable", true),
+    ReportKind("stock", "Stock Summary", "Remaining stock & stock value of every item", false, "Stock"),
+    ReportKind("low", "Low Stock Items", "Items at or below their low-stock level", false, "Stock"),
+    ReportKind("reorder", "Reorder Suggestions", "What to buy now, from the last 30 days of sales", false, "Stock"),
+    ReportKind("serials", "Serial No. / IMEI Stock", "Pieces in stock by serial number", false, "Stock"),
+    ReportKind("flow", "Stock In / Out Report", "Opening, in, out and closing stock per item", true, "Stock"),
+    ReportKind(
+        "itemwise",
+        "Item-wise Sales & Purchase",
+        "Quantity and amount bought and sold per item",
+        true,
+        "Sales & profit",
+    ),
+    ReportKind("profit", "Item-wise Profit", "Sales vs average purchase cost per item", true, "Sales & profit"),
+    ReportKind("daybook", "Day Book / All Entries", "Every entry in the selected period", true, "Sales & profit"),
+    ReportKind("partywise", "Party-wise Report", "Sales, purchases and payments per party", true, "Parties"),
+    ReportKind("balances", "Party Balances", "Total to receive and to pay", false, "Parties"),
+    ReportKind("groups", "Party Group Report", "Sales, money received and dues per party group", true, "Parties"),
+    ReportKind("overdue", "Overdue Bills", "Unpaid sale bills past their due date", false, "Parties"),
+    ReportKind("expiry", "Expiry Report", "Batches expired or expiring in the next 90 days", false, "Stock"),
+    ReportKind("pnl", "Profit & Loss", "Sales, cost of goods, expenses and net profit", true, "Sales & profit"),
+    ReportKind("expenses", "Expense Report", "Expenses by category", true, "Money"),
+    ReportKind("cashbook", "Cash & Bank Book", "Every money in / out with running balance", true, "Money"),
+    ReportKind("gstr1", "GST Sales Register (GSTR-1)", "Invoice-wise taxable value and GST on sales", true, "GST"),
+    ReportKind("gstpurchase", "GST Purchase Register", "Bill-wise GST on purchases (input tax credit)", true, "GST"),
+    ReportKind("hsn", "HSN Summary", "HSN-wise quantity, taxable value and tax on sales", true, "GST"),
+    ReportKind("gstr3b", "GSTR-3B Summary", "Output tax, input tax credit and net GST payable", true, "GST"),
 )
 
 fun f2(v: Double) = inr(v)
@@ -109,7 +127,7 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
             }
             Report(
                 "Reorder Suggestions",
-                store.name + " · enough for 30 days",
+                store.name + "  •  enough for 30 days",
                 listOf("Item", "Stock", "Sold / day", "Days left", "Buy"),
                 listOf(3f, 1.4f, 1.1f, 1.1f, 1.4f),
                 1,
@@ -466,6 +484,7 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
                 1,
                 rows,
                 listOf(if (f.net >= 0) "NET PROFIT" else "NET LOSS", f2(f.net)),
+                strong = setOf(3),
             )
         }
 
@@ -576,7 +595,7 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
             inRange.filter { it.type == EntryType.SALE || it.type == EntryType.SALES_RETURN }.forEach { e ->
                 val sign = if (e.type == EntryType.SALES_RETURN) -1.0 else 1.0
                 e.lines.forEach { l ->
-                    val hsn = shop.item(l.itemId)?.hsn?.ifBlank { null } ?: "No HSN"
+                    val hsn = shop.lineHsn(l).ifBlank { null } ?: "No HSN"
                     val h = m.getOrPut("$hsn@${l.gst}") { H(rate = l.gst, unit = l.unit) }
                     h.qty += sign * l.qty
                     h.taxable += sign * l.amount.rupees()

@@ -62,7 +62,7 @@ class PickedLinesTest {
     private fun qtyBoxes() = rule.onAllNodes(hasSetTextAction() and hasText("Qty", substring = true))
 
     private fun pick(qty: String) {
-        tap("Add Items")
+        tap("Add items")
         // The picker's boxes: search, then quantity and price for each item (Pili, then Soap: sorted by name).
         rule.onAllNodes(hasSetTextAction())[3].performTextInput(qty)
         rule.waitForIdle()
@@ -89,7 +89,7 @@ class PickedLinesTest {
     }
 
     @Test fun aLineWithoutAPriceOpensInTheEditor() {
-        tap("Add Items")
+        tap("Add items")
         rule.onAllNodes(hasSetTextAction())[1].performTextInput("1") // Pili: no price yet
         rule.waitForIdle()
         tap("Add 1 item")

@@ -132,7 +132,7 @@ class NewScreensTest {
     @Test fun labelsPriceListsSyncAndCaScreensOpen() {
         show { LabelsScreen(it) }
         see("Rice Bag")
-        see("Make labels PDF")
+        see("Make PDF")
         show { PriceListsScreen(it) }
         see("Hotels")
         see("1 items")

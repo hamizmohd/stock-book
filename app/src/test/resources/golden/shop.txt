@@ -55,7 +55,7 @@ Item 29 | - | -148.9 BOX | 0 BOX
 Item 30 | - | -6.9 PCS | 0 PCS
 Item 31 | - | -0.1 KG | 0 KG
 footer: 19 items |  |  | 
-=== report reorder @ Main Store: Reorder Suggestions / Main Store · enough for 30 days
+=== report reorder @ Main Store: Reorder Suggestions / Main Store  •  enough for 30 days
 Item | Stock | Sold / day | Days left | Buy
 Item 01 | -15.8 KG | - | - | 16 KG
 Item 04 | -118.6 KG | - | - | 119 KG
@@ -1171,7 +1171,7 @@ Item | Category | Stock | Low Stock Level
 Item 17 | - | 0 BOX | 0 BOX
 Item 38 | - | -12.4 BOX | 0 BOX
 footer: 2 items |  |  | 
-=== report reorder @ Godown: Reorder Suggestions / Godown · enough for 30 days
+=== report reorder @ Godown: Reorder Suggestions / Godown  •  enough for 30 days
 Item | Stock | Sold / day | Days left | Buy
 Item 38 | -12.4 BOX | - | - | 13 BOX
 footer: 1 item |  |  |  | 
@@ -2455,7 +2455,7 @@ HDFC Bank: 190989.44
     "HsnCd": "8517",
     "Unit": "BOX",
     "CesRt": 0,
-    "CgstAmt": 124.42,
+    "CgstAmt": 124.43,
     "CesAmt": 0,
     "PrdDesc": "Item 38",
     "UnitPrice": 128.01,
@@ -2464,7 +2464,7 @@ HDFC Bank: 190989.44
     "Qty": 15,
     "SlNo": "1",
     "IgstAmt": 0,
-    "TotItemVal": 1631.35
+    "TotItemVal": 1631.36
    },
    {
     "SgstAmt": 1657.34,
@@ -2487,7 +2487,7 @@ HDFC Bank: 190989.44
    }
   ],
   "ValDtls": {
-   "CgstVal": 1781.76,
+   "CgstVal": 1781.77,
    "Discount": 0,
    "AssVal": 13220.66,
    "OthChrg": 0,
@@ -2535,7 +2535,7 @@ HDFC Bank: 190989.44
     "HsnCd": "8517",
     "Unit": "PCS",
     "CesRt": 0,
-    "CgstAmt": 194.5,
+    "CgstAmt": 194.51,
     "CesAmt": 0,
     "PrdDesc": "Item 18",
     "UnitPrice": 225.12,
@@ -2544,7 +2544,7 @@ HDFC Bank: 190989.44
     "Qty": 9.6,
     "SlNo": "1",
     "IgstAmt": 0,
-    "TotItemVal": 2550.15
+    "TotItemVal": 2550.16
    },
    {
     "SgstAmt": 892.71,
@@ -2586,7 +2586,7 @@ HDFC Bank: 190989.44
    }
   ],
   "ValDtls": {
-   "CgstVal": 1087.21,
+   "CgstVal": 1087.22,
    "Discount": 0,
    "AssVal": 35873.22,
    "OthChrg": 0,
@@ -2686,7 +2686,7 @@ HDFC Bank: 190989.44
   "Version": "1.1",
   "ItemList": [
    {
-    "SgstAmt": 19.66,
+    "SgstAmt": 19.65,
     "Discount": 0,
     "IsServc": "N",
     "TotAmt": 218.4,
@@ -2702,7 +2702,7 @@ HDFC Bank: 190989.44
     "Qty": 1,
     "SlNo": "1",
     "IgstAmt": 0,
-    "TotItemVal": 257.72
+    "TotItemVal": 257.71
    },
    {
     "SgstAmt": 20.3,
@@ -2712,7 +2712,7 @@ HDFC Bank: 190989.44
     "HsnCd": "3401",
     "Unit": "KGS",
     "CesRt": 0,
-    "CgstAmt": 20.3,
+    "CgstAmt": 20.31,
     "CesAmt": 0,
     "PrdDesc": "Item 01",
     "UnitPrice": 369.17,
@@ -2721,10 +2721,10 @@ HDFC Bank: 190989.44
     "Qty": 2.2,
     "SlNo": "2",
     "IgstAmt": 0,
-    "TotItemVal": 852.77
+    "TotItemVal": 852.78
    },
    {
-    "SgstAmt": 423.58,
+    "SgstAmt": 423.57,
     "Discount": 0,
     "IsServc": "N",
     "TotAmt": 16942.91,
@@ -2740,11 +2740,11 @@ HDFC Bank: 190989.44
     "Qty": 31.5,
     "SlNo": "3",
     "IgstAmt": 0,
-    "TotItemVal": 17790.07
+    "TotItemVal": 17790.06
    }
   ],
   "ValDtls": {
-   "CgstVal": 463.54,
+   "CgstVal": 463.55,
    "Discount": 0,
    "AssVal": 17973.48,
    "OthChrg": 8.14,
@@ -2752,7 +2752,7 @@ HDFC Bank: 190989.44
    "RndOffAmt": 0.31,
    "CesVal": 0,
    "TotInvVal": 18909,
-   "SgstVal": 463.54
+   "SgstVal": 463.52
   },
   "SellerDtls": {
    "Loc": "Indore",
@@ -2843,7 +2843,7 @@ HDFC Bank: 190989.44
  {
   "Version": "1.1",
   "ItemList": [{
-   "SgstAmt": 5.84,
+   "SgstAmt": 5.83,
    "Discount": 0,
    "IsServc": "N",
    "TotAmt": 97.28,
@@ -2859,7 +2859,7 @@ HDFC Bank: 190989.44
    "Qty": 13.4,
    "SlNo": "1",
    "IgstAmt": 0,
-   "TotItemVal": 108.96
+   "TotItemVal": 108.95
   }],
   "ValDtls": {
    "CgstVal": 5.84,
@@ -2870,7 +2870,7 @@ HDFC Bank: 190989.44
    "RndOffAmt": 0.05,
    "CesVal": 0,
    "TotInvVal": 109,
-   "SgstVal": 5.84
+   "SgstVal": 5.83
   },
   "SellerDtls": {
    "Loc": "Indore",
@@ -3266,7 +3266,7 @@ HDFC Bank: 190989.44
     "HsnCd": "3401",
     "Unit": "BOX",
     "CesRt": 0,
-    "CgstAmt": 153.04,
+    "CgstAmt": 153.05,
     "CesAmt": 0,
     "PrdDesc": "Item 17",
     "UnitPrice": 728.78,
@@ -3275,10 +3275,10 @@ HDFC Bank: 190989.44
     "Qty": 3.5,
     "SlNo": "1",
     "IgstAmt": 0,
-    "TotItemVal": 2856.81
+    "TotItemVal": 2856.82
    },
    {
-    "SgstAmt": 15.74,
+    "SgstAmt": 15.73,
     "Discount": 0,
     "IsServc": "N",
     "TotAmt": 174.83,
@@ -3294,7 +3294,7 @@ HDFC Bank: 190989.44
     "Qty": 1,
     "SlNo": "2",
     "IgstAmt": 0,
-    "TotItemVal": 206.31
+    "TotItemVal": 206.3
    },
    {
     "SgstAmt": 263.18,
@@ -3317,7 +3317,7 @@ HDFC Bank: 190989.44
    }
   ],
   "ValDtls": {
-   "CgstVal": 431.96,
+   "CgstVal": 431.97,
    "Discount": 0,
    "AssVal": 5649.77,
    "OthChrg": 0,
@@ -3325,7 +3325,7 @@ HDFC Bank: 190989.44
    "RndOffAmt": 0,
    "CesVal": 350.91,
    "TotInvVal": 6864.6,
-   "SgstVal": 431.96
+   "SgstVal": 431.95
   },
   "SellerDtls": {
    "Loc": "Indore",
@@ -3417,7 +3417,7 @@ HDFC Bank: 190989.44
   "Version": "1.1",
   "ItemList": [
    {
-    "SgstAmt": 455.12,
+    "SgstAmt": 455.11,
     "Discount": 0,
     "IsServc": "N",
     "TotAmt": 3250.82,
@@ -3433,10 +3433,10 @@ HDFC Bank: 190989.44
     "Qty": 33.4,
     "SlNo": "1",
     "IgstAmt": 0,
-    "TotItemVal": 4161.06
+    "TotItemVal": 4161.05
    },
    {
-    "SgstAmt": 16.64,
+    "SgstAmt": 16.63,
     "Discount": 37.85,
     "IsServc": "N",
     "TotAmt": 222.66,
@@ -3452,10 +3452,10 @@ HDFC Bank: 190989.44
     "Qty": 1,
     "SlNo": "2",
     "IgstAmt": 0,
-    "TotItemVal": 218.09
+    "TotItemVal": 218.08
    },
    {
-    "SgstAmt": 933.8,
+    "SgstAmt": 933.79,
     "Discount": 0,
     "IsServc": "N",
     "TotAmt": 10375.52,
@@ -3471,7 +3471,7 @@ HDFC Bank: 190989.44
     "Qty": 38,
     "SlNo": "3",
     "IgstAmt": 0,
-    "TotItemVal": 12243.12
+    "TotItemVal": 12243.11
    }
   ],
   "ValDtls": {
@@ -3483,7 +3483,7 @@ HDFC Bank: 190989.44
    "RndOffAmt": 0,
    "CesVal": 0,
    "TotInvVal": 16622.24,
-   "SgstVal": 1405.56
+   "SgstVal": 1405.53
   },
   "SellerDtls": {
    "Loc": "Indore",
@@ -3760,7 +3760,7 @@ HDFC Bank: 190989.44
    "HsnCd": "6109",
    "Unit": "PCS",
    "CesRt": 0,
-   "CgstAmt": 817.22,
+   "CgstAmt": 817.23,
    "CesAmt": 0,
    "PrdDesc": "Item 27",
    "UnitPrice": 525.48,
@@ -3769,10 +3769,10 @@ HDFC Bank: 190989.44
    "Qty": 28.8,
    "SlNo": "1",
    "IgstAmt": 0,
-   "TotItemVal": 15254.88
+   "TotItemVal": 15254.89
   }],
   "ValDtls": {
-   "CgstVal": 817.22,
+   "CgstVal": 817.23,
    "Discount": 0,
    "AssVal": 13620.44,
    "OthChrg": 0,
@@ -4029,7 +4029,7 @@ HDFC Bank: 190989.44
  {
   "Version": "1.1",
   "ItemList": [{
-   "SgstAmt": 3564.98,
+   "SgstAmt": 3564.97,
    "Discount": 0,
    "IsServc": "N",
    "TotAmt": 25464.11,
@@ -4045,7 +4045,7 @@ HDFC Bank: 190989.44
    "Qty": 34.5,
    "SlNo": "1",
    "IgstAmt": 0,
-   "TotItemVal": 32594.07
+   "TotItemVal": 32594.06
   }],
   "ValDtls": {
    "CgstVal": 3564.98,
@@ -4056,7 +4056,7 @@ HDFC Bank: 190989.44
    "RndOffAmt": -0.06,
    "CesVal": 0,
    "TotInvVal": 32594,
-   "SgstVal": 3564.98
+   "SgstVal": 3564.97
   },
   "SellerDtls": {
    "Loc": "Indore",
@@ -4088,7 +4088,7 @@ HDFC Bank: 190989.44
  {
   "Version": "1.1",
   "ItemList": [{
-   "SgstAmt": 182.8,
+   "SgstAmt": 182.79,
    "Discount": 0,
    "IsServc": "N",
    "TotAmt": 2031.07,
@@ -4104,7 +4104,7 @@ HDFC Bank: 190989.44
    "Qty": 27.8,
    "SlNo": "1",
    "IgstAmt": 0,
-   "TotItemVal": 2640.4
+   "TotItemVal": 2640.39
   }],
   "ValDtls": {
    "CgstVal": 182.8,
@@ -4115,7 +4115,7 @@ HDFC Bank: 190989.44
    "RndOffAmt": 0,
    "CesVal": 243.73,
    "TotInvVal": 2640.39,
-   "SgstVal": 182.8
+   "SgstVal": 182.79
   },
   "SellerDtls": {
    "Loc": "Indore",
@@ -4254,7 +4254,7 @@ HDFC Bank: 190989.44
     "HsnCd": "1006",
     "Unit": "PCS",
     "CesRt": 0,
-    "CgstAmt": 962.48,
+    "CgstAmt": 962.49,
     "CesAmt": 0,
     "PrdDesc": "Item 24",
     "UnitPrice": 414.15,
@@ -4263,7 +4263,7 @@ HDFC Bank: 190989.44
     "Qty": 16.6,
     "SlNo": "1",
     "IgstAmt": 0,
-    "TotItemVal": 8799.85
+    "TotItemVal": 8799.86
    },
    {
     "SgstAmt": 610.92,
@@ -4273,7 +4273,7 @@ HDFC Bank: 190989.44
     "HsnCd": "1006",
     "Unit": "KGS",
     "CesRt": 0,
-    "CgstAmt": 610.92,
+    "CgstAmt": 610.93,
     "CesAmt": 0,
     "PrdDesc": "Item 28",
     "UnitPrice": 676.64,
@@ -4282,10 +4282,10 @@ HDFC Bank: 190989.44
     "Qty": 13.2,
     "SlNo": "2",
     "IgstAmt": 0,
-    "TotItemVal": 8009.89
+    "TotItemVal": 8009.9
    },
    {
-    "SgstAmt": 260.24,
+    "SgstAmt": 260.23,
     "Discount": 0,
     "IsServc": "N",
     "TotAmt": 4337.24,
@@ -4301,11 +4301,11 @@ HDFC Bank: 190989.44
     "Qty": 37.3,
     "SlNo": "3",
     "IgstAmt": 0,
-    "TotItemVal": 4857.72
+    "TotItemVal": 4857.71
    }
   ],
   "ValDtls": {
-   "CgstVal": 1833.64,
+   "CgstVal": 1833.66,
    "Discount": 17.06,
    "AssVal": 18000.18,
    "OthChrg": 33.5,
@@ -4313,7 +4313,7 @@ HDFC Bank: 190989.44
    "RndOffAmt": 0.09,
    "CesVal": 0,
    "TotInvVal": 21684,
-   "SgstVal": 1833.64
+   "SgstVal": 1833.63
   },
   "SellerDtls": {
    "Loc": "Indore",
@@ -4365,7 +4365,7 @@ HDFC Bank: 190989.44
     "TotItemVal": 766.64
    },
    {
-    "SgstAmt": 330.02,
+    "SgstAmt": 330.01,
     "Discount": 383.74,
     "IsServc": "N",
     "TotAmt": 2740.98,
@@ -4381,7 +4381,7 @@ HDFC Bank: 190989.44
     "Qty": 3.8,
     "SlNo": "2",
     "IgstAmt": 0,
-    "TotItemVal": 3017.28
+    "TotItemVal": 3017.27
    },
    {
     "SgstAmt": 89.5,
@@ -4391,7 +4391,7 @@ HDFC Bank: 190989.44
     "HsnCd": "1006",
     "Unit": "PCS",
     "CesRt": 0,
-    "CgstAmt": 89.5,
+    "CgstAmt": 89.51,
     "CesAmt": 0,
     "PrdDesc": "Item 12",
     "UnitPrice": 463.28,
@@ -4400,11 +4400,11 @@ HDFC Bank: 190989.44
     "Qty": 3.5,
     "SlNo": "3",
     "IgstAmt": 0,
-    "TotItemVal": 1670.76
+    "TotItemVal": 1670.77
    }
   ],
   "ValDtls": {
-   "CgstVal": 419.52,
+   "CgstVal": 419.53,
    "Discount": 0,
    "AssVal": 4615.64,
    "OthChrg": 0,
@@ -4412,7 +4412,7 @@ HDFC Bank: 190989.44
    "RndOffAmt": 0,
    "CesVal": 0,
    "TotInvVal": 5454.68,
-   "SgstVal": 419.52
+   "SgstVal": 419.51
   },
   "SellerDtls": {
    "Loc": "Indore",
@@ -4471,7 +4471,7 @@ HDFC Bank: 190989.44
     "HsnCd": "1006",
     "Unit": "PCS",
     "CesRt": 0,
-    "CgstAmt": 2109.68,
+    "CgstAmt": 2109.69,
     "CesAmt": 0,
     "PrdDesc": "Item 24",
     "UnitPrice": 458.03,
@@ -4480,11 +4480,11 @@ HDFC Bank: 190989.44
     "Qty": 32.9,
     "SlNo": "2",
     "IgstAmt": 0,
-    "TotItemVal": 19288.55
+    "TotItemVal": 19288.56
    }
   ],
   "ValDtls": {
-   "CgstVal": 2109.68,
+   "CgstVal": 2109.69,
    "Discount": 0,
    "AssVal": 26224.04,
    "OthChrg": 0,
@@ -4551,7 +4551,7 @@ HDFC Bank: 190989.44
     "HsnCd": "3401",
     "Unit": "BOX",
     "CesRt": 0,
-    "CgstAmt": 222.16,
+    "CgstAmt": 222.17,
     "CesAmt": 0,
     "PrdDesc": "Item 29",
     "UnitPrice": 428.89,
@@ -4560,11 +4560,11 @@ HDFC Bank: 190989.44
     "Qty": 3.7,
     "SlNo": "2",
     "IgstAmt": 0,
-    "TotItemVal": 2031.21
+    "TotItemVal": 2031.22
    }
   ],
   "ValDtls": {
-   "CgstVal": 244.65,
+   "CgstVal": 244.66,
    "Discount": 0,
    "AssVal": 1836.76,
    "OthChrg": 0,
@@ -4763,7 +4763,7 @@ HDFC Bank: 190989.44
   "Version": "1.1",
   "ItemList": [
    {
-    "SgstAmt": 501.84,
+    "SgstAmt": 501.83,
     "Discount": 0,
     "IsServc": "N",
     "TotAmt": 3584.52,
@@ -4779,7 +4779,7 @@ HDFC Bank: 190989.44
     "Qty": 27.1,
     "SlNo": "1",
     "IgstAmt": 0,
-    "TotItemVal": 4588.2
+    "TotItemVal": 4588.19
    },
    {
     "SgstAmt": 54.32,
@@ -4789,7 +4789,7 @@ HDFC Bank: 190989.44
     "HsnCd": "8517",
     "Unit": "BOX",
     "CesRt": 0,
-    "CgstAmt": 54.32,
+    "CgstAmt": 54.33,
     "CesAmt": 0,
     "PrdDesc": "Item 38",
     "UnitPrice": 548.72,
@@ -4798,11 +4798,11 @@ HDFC Bank: 190989.44
     "Qty": 1.1,
     "SlNo": "2",
     "IgstAmt": 0,
-    "TotItemVal": 712.23
+    "TotItemVal": 712.24
    }
   ],
   "ValDtls": {
-   "CgstVal": 556.16,
+   "CgstVal": 556.17,
    "Discount": 0,
    "AssVal": 4188.11,
    "OthChrg": 0,
@@ -4810,7 +4810,7 @@ HDFC Bank: 190989.44
    "RndOffAmt": -0.43,
    "CesVal": 0,
    "TotInvVal": 5300,
-   "SgstVal": 556.16
+   "SgstVal": 556.15
   },
   "SellerDtls": {
    "Loc": "Indore",
@@ -5041,7 +5041,7 @@ HDFC Bank: 190989.44
   "Version": "1.1",
   "ItemList": [
    {
-    "SgstAmt": 38.96,
+    "SgstAmt": 38.95,
     "Discount": 0,
     "IsServc": "N",
     "TotAmt": 432.82,
@@ -5057,7 +5057,7 @@ HDFC Bank: 190989.44
     "Qty": 1,
     "SlNo": "1",
     "IgstAmt": 0,
-    "TotItemVal": 510.74
+    "TotItemVal": 510.73
    },
    {
     "SgstAmt": 285.93,
@@ -5079,7 +5079,7 @@ HDFC Bank: 190989.44
     "TotItemVal": 12009.1
    },
    {
-    "SgstAmt": 2235.54,
+    "SgstAmt": 2235.53,
     "Discount": 0,
     "IsServc": "N",
     "TotAmt": 24839.28,
@@ -5095,7 +5095,7 @@ HDFC Bank: 190989.44
     "Qty": 36,
     "SlNo": "3",
     "IgstAmt": 0,
-    "TotItemVal": 29310.36
+    "TotItemVal": 29310.35
    }
   ],
   "ValDtls": {
@@ -5107,7 +5107,7 @@ HDFC Bank: 190989.44
    "RndOffAmt": -0.18,
    "CesVal": 0,
    "TotInvVal": 41830,
-   "SgstVal": 2560.43
+   "SgstVal": 2560.41
   },
   "SellerDtls": {
    "Loc": "Indore",
@@ -5140,7 +5140,7 @@ HDFC Bank: 190989.44
   "Version": "1.1",
   "ItemList": [
    {
-    "SgstAmt": 1076.44,
+    "SgstAmt": 1076.43,
     "Discount": 0,
     "IsServc": "N",
     "TotAmt": 7688.83,
@@ -5156,7 +5156,7 @@ HDFC Bank: 190989.44
     "Qty": 19.2,
     "SlNo": "1",
     "IgstAmt": 0,
-    "TotItemVal": 9841.71
+    "TotItemVal": 9841.7
    },
    {
     "SgstAmt": 93.92,
@@ -5166,7 +5166,7 @@ HDFC Bank: 190989.44
     "HsnCd": "1006",
     "Unit": "PCS",
     "CesRt": 0,
-    "CgstAmt": 93.92,
+    "CgstAmt": 93.93,
     "CesAmt": 0,
     "PrdDesc": "Item 24",
     "UnitPrice": 23.77,
@@ -5175,7 +5175,7 @@ HDFC Bank: 190989.44
     "Qty": 29.4,
     "SlNo": "2",
     "IgstAmt": 0,
-    "TotItemVal": 858.72
+    "TotItemVal": 858.73
    },
    {
     "SgstAmt": 0,
@@ -5198,7 +5198,7 @@ HDFC Bank: 190989.44
    }
   ],
   "ValDtls": {
-   "CgstVal": 1170.36,
+   "CgstVal": 1170.37,
    "Discount": 0,
    "AssVal": 26262.14,
    "OthChrg": 0,
@@ -5206,7 +5206,7 @@ HDFC Bank: 190989.44
    "RndOffAmt": 0,
    "CesVal": 0,
    "TotInvVal": 28602.86,
-   "SgstVal": 1170.36
+   "SgstVal": 1170.35
   },
   "SellerDtls": {
    "Loc": "Indore",
@@ -5258,7 +5258,7 @@ HDFC Bank: 190989.44
     "TotItemVal": 2575.94
    },
    {
-    "SgstAmt": 2015.98,
+    "SgstAmt": 2015.97,
     "Discount": 0,
     "IsServc": "N",
     "TotAmt": 14399.81,
@@ -5274,7 +5274,7 @@ HDFC Bank: 190989.44
     "Qty": 28.6,
     "SlNo": "2",
     "IgstAmt": 0,
-    "TotItemVal": 18431.77
+    "TotItemVal": 18431.76
    },
    {
     "SgstAmt": 0,
@@ -5305,7 +5305,7 @@ HDFC Bank: 190989.44
    "RndOffAmt": 0,
    "CesVal": 0,
    "TotInvVal": 22055.38,
-   "SgstVal": 2015.98
+   "SgstVal": 2015.97
   },
   "SellerDtls": {
    "Loc": "Indore",
@@ -5357,7 +5357,7 @@ HDFC Bank: 190989.44
     "TotItemVal": 2240
    },
    {
-    "SgstAmt": 510.82,
+    "SgstAmt": 510.81,
     "Discount": 2688.49,
     "IsServc": "N",
     "TotAmt": 11202.05,
@@ -5373,7 +5373,7 @@ HDFC Bank: 190989.44
     "Qty": 14.3,
     "SlNo": "2",
     "IgstAmt": 0,
-    "TotItemVal": 9535.2
+    "TotItemVal": 9535.19
    },
    {
     "SgstAmt": 728.38,
@@ -5383,7 +5383,7 @@ HDFC Bank: 190989.44
     "HsnCd": "6109",
     "Unit": "PCS",
     "CesRt": 0,
-    "CgstAmt": 728.38,
+    "CgstAmt": 728.39,
     "CesAmt": 0,
     "PrdDesc": "Item 27",
     "UnitPrice": 438.78,
@@ -5392,11 +5392,11 @@ HDFC Bank: 190989.44
     "Qty": 37.9,
     "SlNo": "3",
     "IgstAmt": 0,
-    "TotItemVal": 13596.49
+    "TotItemVal": 13596.5
    }
   ],
   "ValDtls": {
-   "CgstVal": 1239.2,
+   "CgstVal": 1239.21,
    "Discount": 0,
    "AssVal": 22893.29,
    "OthChrg": 0,
@@ -5404,7 +5404,7 @@ HDFC Bank: 190989.44
    "RndOffAmt": 0,
    "CesVal": 0,
    "TotInvVal": 25371.69,
-   "SgstVal": 1239.2
+   "SgstVal": 1239.19
   },
   "SellerDtls": {
    "Loc": "Indore",

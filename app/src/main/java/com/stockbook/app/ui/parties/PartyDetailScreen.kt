@@ -4,7 +4,6 @@ package com.stockbook.app.ui
 
 import android.app.Activity
 import android.content.Intent
-import android.net.Uri
 import android.provider.ContactsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -120,28 +119,8 @@ fun PartyDetailScreen(nav: NavController, id: String) {
                                 Text(t("Call"))
                             }, leadingIcon = { Icon(Icons.Default.Call, null, Modifier.size(16.dp)) })
                             if (abs(balance) > 0.004) {
-                                AssistChip(onClick = {
-                                    val digits = p.phone.filter { it.isDigit() }.let {
-                                        if (it.length == 10) {
-                                            "91$it"
-                                        } else {
-                                            it
-                                        }
-                                    }
-                                    runCatching {
-                                        ctx.startActivity(
-                                            Intent(
-                                                Intent.ACTION_VIEW,
-                                                (
-                                                    "https://wa.me/$digits?text=" +
-                                                        Uri.encode(reminderText())
-                                                    ).toUri(),
-                                            ),
-                                        )
-                                    }
-                                        .onFailure { toast(ctx, t("WhatsApp is not installed")) }
-                                }, label = {
-                                    Text(t("WhatsApp Reminder"))
+                                AssistChip(onClick = { openWhatsApp(ctx, p.phone, reminderText()) }, label = {
+                                    Text(t("WhatsApp reminder"))
                                 }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.Chat, null, Modifier.size(16.dp)) })
                                 AssistChip(onClick = {
                                     runCatching {
@@ -203,10 +182,16 @@ fun PartyDetailScreen(nav: NavController, id: String) {
             item {
                 Text(t("Entries ({0})", list.size), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(4.dp))
             }
-            if (list.isEmpty()) item { EmptyState(Icons.Default.Receipt, t("No transaction added")) }
+            if (list.isEmpty()) {
+                item {
+                    EmptyState(Icons.Default.Receipt, t("No entries yet"), t("Bills and payments with them show here"))
+                }
+            }
             items(list, key = {
                 it.id
-            }) { e -> EntryRow(e, showStore = ui.showStore) { nav.navigate(Routes.entryView(e.id)) } }
+            }) { e ->
+                EntryRow(e, showStore = ui.showStore, showParty = false) { nav.navigate(Routes.entryView(e.id)) }
+            }
         }
     }
 }

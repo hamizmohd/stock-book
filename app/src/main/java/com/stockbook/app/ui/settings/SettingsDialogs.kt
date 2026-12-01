@@ -60,7 +60,7 @@ internal fun PrinterDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         containerColor = Color.White,
         shape = RoundedCornerShape(20.dp),
-        title = { Text(t("Thermal Printer"), fontWeight = FontWeight.Bold) },
+        title = { Text(t("Thermal printer"), fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(

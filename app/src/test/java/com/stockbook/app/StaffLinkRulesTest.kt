@@ -185,22 +185,34 @@ class StaffLinkRulesTest {
         assertTrue(after.linkedDevices.isEmpty())
     }
 
+    /** T1: one character per phone (A, B…), never one another phone ever had, staff phone or full-sync phone. */
     @Test fun eachPhoneGetsAShortBillSeriesOfItsOwn() {
-        assertEquals("RED", StaffLinkServer.seriesCode("Redmi", emptyList()))
-        assertEquals("RED2", StaffLinkServer.seriesCode("Redmi note", listOf("RED")))
-        assertEquals("RED3", StaffLinkServer.seriesCode("red", listOf("RED", "RED2")))
-        assertEquals("COU", StaffLinkServer.seriesCode("Counter 2", emptyList()))
-        assertEquals("PH", StaffLinkServer.seriesCode("  !! ", emptyList()))
+        assertEquals("A", StaffLinkServer.seriesCode(Settings()))
+        val linked = listOf(LinkedDevice("d1", "st1", "Redmi", "s", Role.SALES, 5, 6, series = "A"))
+        assertEquals("B", StaffLinkServer.seriesCode(Settings(linkedDevices = linked)))
+        assertEquals(
+            "a full-sync phone's code is taken too",
+            "C",
+            StaffLinkServer.seriesCode(Settings(linkedDevices = linked, syncPhones = mapOf("x" to "B"))),
+        )
+        val removed = linked.map { it.copy(removedAt = 9) }
+        val code = StaffLinkServer.seriesCode(Settings(linkedDevices = removed))
+        assertEquals("a removed phone keeps its code", "B", code)
     }
 
+    /** The secrets are never in the settings' JSON (T4): they are kept in their own file, locked to the phone. */
     @Test fun linkedPhonesAreSavedAndOldFilesStayTheSame() {
         val s = Settings(
             linkedDevices = listOf(LinkedDevice("d1", "st1", "Redmi", "secret", Role.SALES, 5, 6)),
             staffLink = StaffLink("d1", "secret", "st1", "192.168.1.8", "Gupta Mart", 5, 7, 8),
         )
         val back = Settings.from(JSONObject(s.toJson().toString()))
-        assertEquals(s.linkedDevices, back.linkedDevices)
-        assertEquals(s.staffLink, back.staffLink)
+        assertEquals(s.linkedDevices.map { it.copy(secret = "") }, back.linkedDevices)
+        assertEquals(s.staffLink!!.copy(secret = ""), back.staffLink)
+        assertFalse("no secret in the JSON", s.toJson().toString().contains("secret"))
+        // An older file with the secret inside still opens with it (it then moves to the secrets file).
+        val old = s.toJson().apply { getJSONArray("linkedDevices").getJSONObject(0).put("secret", "secret") }
+        assertEquals("secret", Settings.from(old).linkedDevices.single().secret)
         val plain = Settings().toJson()
         assertFalse(plain.has("linkedDevices"))
         assertFalse(plain.has("staffLink"))

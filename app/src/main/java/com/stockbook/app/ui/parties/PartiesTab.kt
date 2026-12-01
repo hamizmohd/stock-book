@@ -50,8 +50,8 @@ fun PartiesTab(nav: NavController) {
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatBox(t("Total To Receive"), money(ui.toReceive), Modifier.weight(1f), InGreen)
-            StatBox(t("Total To Pay"), money(ui.toPay), Modifier.weight(1f), OutRed)
+            StatBox(t("Total to receive"), money(ui.toReceive), Modifier.weight(1f), InGreen)
+            StatBox(t("Total to pay"), money(ui.toPay), Modifier.weight(1f), OutRed)
         }
         Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             SearchBox(ui.query, {
@@ -78,7 +78,7 @@ fun PartiesTab(nav: NavController) {
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            listOf("All", "Customers", "Suppliers", "To Receive", "To Pay").map { t(it) }.forEachIndexed { i, s ->
+            listOf("All", "Customers", "Suppliers", "To receive", "To pay").map { t(it) }.forEachIndexed { i, s ->
                 FilterChip(selected = ui.filter == i, onClick = {
                     vm.onEvent(PartiesEvent.Filter(i))
                 }, label = { Text(s) })
@@ -153,8 +153,8 @@ fun PartyRow(p: Party, balance: Double, onClick: () -> Unit) {
             TagBadge(
                 t(
                     when {
-                        balance > 0.004 -> "To Receive"
-                        balance < -0.004 -> "To Pay"
+                        balance > 0.004 -> "To receive"
+                        balance < -0.004 -> "To pay"
                         else -> "Settled"
                     },
                 ),

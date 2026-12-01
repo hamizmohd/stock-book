@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -62,16 +63,38 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         nav.navigate(Routes.entryEdit(id = e.id))
                     }) { Icon(Icons.Default.Edit, t("Edit")) }
                 }
-                if (ui.canCopy) {
-                    IconButton(onClick = {
-                        nav.navigate(Routes.entryCopy(e.type.name, e.id))
-                    }) { Icon(Icons.Default.ContentCopy, t("Make a copy")) }
-                    IconButton(onClick = { repeatDlg = true }) { Icon(Icons.Default.Repeat, t("Repeat")) }
-                }
-                if (ui.canDelete) {
-                    IconButton(onClick = {
-                        confirmDelete = true
-                    }) { Icon(Icons.Default.Delete, t("Delete")) }
+                // The rest in a labelled menu, Delete last and in red, away from a quick tap.
+                if (ui.canCopy || ui.canDelete) {
+                    MenuButton { close ->
+                        if (ui.canCopy) {
+                            DropdownMenuItem(
+                                text = { Text(t("Make a copy")) },
+                                leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
+                                onClick = {
+                                    close()
+                                    nav.navigate(Routes.entryCopy(e.type.name, e.id))
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(t("Repeat every week or month")) },
+                                leadingIcon = { Icon(Icons.Default.Repeat, null) },
+                                onClick = {
+                                    close()
+                                    repeatDlg = true
+                                },
+                            )
+                        }
+                        if (ui.canDelete) {
+                            DropdownMenuItem(
+                                text = { Text(t("Delete"), color = OutRed) },
+                                leadingIcon = { Icon(Icons.Default.Delete, null, tint = OutRed) },
+                                onClick = {
+                                    close()
+                                    confirmDelete = true
+                                },
+                            )
+                        }
+                    }
                 }
             }
         },
@@ -90,22 +113,25 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         colors = ButtonDefaults.buttonColors(containerColor = InGreen),
                     ) {
                         Text(
-                            when (e.type) {
-                                EntryType.PURCHASE_ORDER -> "Convert to Purchase"
-                                EntryType.DELIVERY_CHALLAN -> "Make Sale Bill from Challan"
-                                else -> "Convert to Sale"
-                            },
+                            t(
+                                when (e.type) {
+                                    EntryType.PURCHASE_ORDER -> "Convert to purchase"
+                                    EntryType.DELIVERY_CHALLAN -> "Make a sale bill from the challan"
+                                    else -> "Convert to sale"
+                                },
+                            ),
                         )
                     }
                 }
+                SettleRow(ui, vm, nav)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(onClick = {
                         if (!ui.printerSet) {
-                            toast(ctx, t("Set up your printer in Settings → Thermal Printer"))
+                            toast(ctx, t("Set up your printer in Settings → Thermal printer"))
                         } else {
                             toast(ctx, t("Printing…"))
                             ThermalPrinter.send(vm.shop, ctx, ThermalPrinter.receipt(vm.shop, e)) { err ->
-                                toast(ctx, err ?: "Printed")
+                                toast(ctx, t(err ?: "Printed"))
                             }
                         }
                     }, Modifier.weight(1f).height(52.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
@@ -123,7 +149,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         Text(t("PDF"), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Button(
-                        onClick = { shareFile(ctx, "application/pdf", "Share bill") { billPdf(vm.shop, ctx, e) } },
+                        onClick = { shareFile(ctx, "application/pdf", t("Share bill")) { billPdf(vm.shop, ctx, e) } },
                         Modifier.weight(1f).height(52.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp),
                     ) {
@@ -139,7 +165,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(12.dp)) {
             item {
                 Column(Modifier.fillMaxWidth().softCard(16).padding(16.dp)) {
-                    Text(s.businessName.ifBlank { "My Business" }, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text(s.businessName.ifBlank { t("My business") }, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     if (s.address.isNotBlank()) Text(s.address, fontSize = 12.sp, color = TextMuted)
                     if (s.phone.isNotBlank()) Text(s.phone, fontSize = 12.sp, color = TextMuted)
                     if (s.gstin.isNotBlank()) Text("GSTIN: ${s.gstin}", fontSize = 12.sp, color = TextMuted)
@@ -158,8 +184,10 @@ fun EntryViewScreen(nav: NavController, id: String) {
                     Text(t("Store: {0}", ui.storeName), fontSize = 13.sp, color = TextMuted)
                     e.otherStoreId?.let {
                         Text(
-                            (if (e.type == EntryType.TRANSFER_OUT) "Transferred to: " else "Received from: ") +
-                                (ui.otherStoreName ?: ""),
+                            t(
+                                if (e.type == EntryType.TRANSFER_OUT) "Transferred to: {0}" else "Received from: {0}",
+                                ui.otherStoreName.orEmpty(),
+                            ),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
                         )
@@ -392,13 +420,24 @@ fun EntryViewScreen(nav: NavController, id: String) {
     if (confirmDelete) {
         ConfirmDialog(
             t("Delete entry?"),
-            if (e.type.isTransfer) {
-                "This will delete both sides of the stock transfer and update stock in both stores."
-            } else {
-                "Stock and party balance will be updated. This can't be undone."
-            },
+            t(
+                if (e.type.isTransfer) {
+                    "This will delete both sides of the stock transfer and update stock in both stores."
+                } else {
+                    "Stock and party balance will be updated. You can undo it, or bring it back later from the recycle bin."
+                },
+            ),
             onDismiss = { confirmDelete = false },
-        ) { if (vm.delete()) nav.back() }
+        ) {
+            if (vm.delete()) {
+                nav.back()
+                // Undo puts the bill back at once (the same as restoring it from the recycle bin).
+                val audit = app.shop.audits.lastOrNull { it.action == "delete" && it.entryId == e.id && !it.restored }
+                Notices.show(t("{0} deleted", e.kindLabel + " " + e.numberStr), t("Undo")) {
+                    if (audit != null && app.audit.restoreDeleted(audit)) toast(ctx, t("Restored"))
+                }
+            }
+        }
     }
 }
 
@@ -462,4 +501,47 @@ private fun RepeatDialog(current: Boolean?, onDismiss: () -> Unit, onPick: (Bool
         confirmButton = { TextButton(onClick = { onPick(pick) }) { Text(t("Save")) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
     )
+}
+
+/**
+ * An unpaid bill's next step: take (or make) the payment for what is still due, and remind the party on WhatsApp.
+ * Nothing shows once the bill is paid.
+ */
+@Composable
+private fun SettleRow(ui: EntryUiState, vm: EntryViewModel, nav: NavController) {
+    val ctx = LocalContext.current
+    val with = ui.settleWith ?: return
+    val party = ui.party ?: return
+    if (ui.stillDue <= 0.004) return
+    Text(
+        t("{0} still due on this bill", money(ui.stillDue)),
+        color = OutRed,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 14.sp,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(
+            onClick = { nav.navigate(Routes.entryEdit(type = with.name, party = party.id)) },
+            Modifier.weight(1f).height(48.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = typeColor(with)),
+        ) {
+            Icon(Icons.Default.Payments, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                t(if (with == EntryType.PAYMENT_IN) "Receive payment" else "Pay supplier"),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (with == EntryType.PAYMENT_IN && party.phone.isNotBlank()) {
+            OutlinedButton(
+                onClick = { openWhatsApp(ctx, party.phone, vm.reminderText()) },
+                Modifier.weight(1f).height(48.dp),
+            ) {
+                Icon(Icons.AutoMirrored.Filled.Chat, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(t("Remind"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
 }

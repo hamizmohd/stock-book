@@ -299,6 +299,12 @@ class ShopQueries(
 
     fun account(id: String?): Account? = state.accounts.firstOrNull { it.id == id }
 
+    /**
+     * A bill line's HSN code: the one saved with the line (T3, a saved bill never changes), or for a line saved before
+     * lines kept it, the item's code today.
+     */
+    fun lineHsn(l: EntryLine): String = l.hsn.ifBlank { item(l.itemId)?.hsn.orEmpty() }
+
     /** Movement of one entry for one account (+ in, - out). */
     fun accountDelta(e: Entry, accountId: String): Double = when {
         e.type == EntryType.CONTRA && e.accountId == accountId -> -e.paid.rupees()

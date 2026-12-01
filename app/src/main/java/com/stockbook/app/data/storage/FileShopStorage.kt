@@ -59,20 +59,36 @@ class FileShopStorage(override val dir: File, snapName: String = SNAPSHOT, logNa
         }
     }
 
-    override fun writeSnapshot(write: (SnapshotWriter) -> Unit, onDone: (error: Throwable?) -> Unit) {
+    override fun writeSnapshot(write: (SnapshotWriter) -> Unit, onDone: (error: Throwable?) -> Unit) =
+        writeSnapshot(write, onDone) { header -> JournalEpoch.ofHeader(header)?.let(JournalEpoch::line) }
+
+    /**
+     * As [writeSnapshot]; [journalStart] gives the journal's first line from the snapshot's first line (the
+     * epoch, [JournalEpoch]), or null to leave the journal empty.
+     */
+    internal fun writeSnapshot(
+        write: (SnapshotWriter) -> Unit,
+        onDone: (error: Throwable?) -> Unit,
+        journalStart: (header: String?) -> String?,
+    ) {
         io.execute {
             try {
                 // Write a new file, force it to disk and swap it in; the old snapshot stays as the .bak file. A power
                 // cut leaves the old or the new snapshot (with its journal), never a half-written one. Only then is
-                // the journal emptied. If the swap fails, the error is reported and the old files stay as they were.
-                // Written line by line as the lines are made: a big shop's snapshot is never one string in memory.
+                // the journal replaced by one line naming the new snapshot's epoch: a cut before that leaves the old
+                // journal, which the epoch shows doesn't belong to the new snapshot. If the swap fails, the error is
+                // reported and the old files stay as they were. Written line by line as the lines are made: a big
+                // shop's snapshot is never one string in memory.
+                var header: String? = null
                 DiskWrite.replace(snap, keep = bak) { out ->
                     write { text ->
+                        if (header == null) header = text
                         out.write(text)
                         out.write('\n'.code)
                     }
                 }
-                DiskWrite.empty(log)
+                val start = journalStart(header)
+                if (start == null) DiskWrite.empty(log) else DiskWrite.replace(log, start + "\n")
                 onDone(null)
             } catch (e: Throwable) {
                 onDone(e)

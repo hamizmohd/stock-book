@@ -207,7 +207,11 @@ internal class QuickAction(
     val color: Color,
     val soft: Color,
     val onClick: () -> Unit,
-)
+) {
+    /** An action that makes an entry of [type], in that kind's colours ([typeColor]). */
+    constructor(label: String, icon: ImageVector, type: EntryType, onClick: () -> Unit) :
+        this(label, icon, typeColor(type), typeSoftColor(type), onClick)
+}
 
 /** Eight one-tap actions in a 4 × 2 grid: the things a shop does all day. */
 @Composable
@@ -221,20 +225,20 @@ internal fun QuickActions(nav: NavController, openSheet: (String) -> Unit, showI
     fun bill(type: EntryType) = { nav.navigate(Routes.entryEdit(type.name)) }
     val actions = buildList {
         if (vm.access.canCreate(EntryType.SALE)) {
-            add(QuickAction(t("Sale"), Icons.Default.PointOfSale, Brand, BrandSoft, bill(EntryType.SALE)))
+            add(QuickAction(t("Sale"), Icons.Default.PointOfSale, EntryType.SALE, bill(EntryType.SALE)))
         }
         if (vm.access.canCreate(EntryType.PURCHASE)) {
-            add(QuickAction(t("Purchase"), Icons.Default.LocalShipping, InGreen, InGreenSoft, bill(EntryType.PURCHASE)))
+            add(QuickAction(t("Purchase"), Icons.Default.LocalShipping, EntryType.PURCHASE, bill(EntryType.PURCHASE)))
         }
         if (vm.access.canCreate(EntryType.PAYMENT_IN)) {
-            add(QuickAction(t("Payment In"), Icons.Default.Payments, Teal, TealSoft, bill(EntryType.PAYMENT_IN)))
+            add(QuickAction(t("Payment In"), Icons.Default.Payments, EntryType.PAYMENT_IN, bill(EntryType.PAYMENT_IN)))
         }
         if (vm.access.canCreate(EntryType.EXPENSE)) {
-            add(QuickAction(t("Expense"), Icons.Default.MoneyOff, OutRed, OutRedSoft, bill(EntryType.EXPENSE)))
+            add(QuickAction(t("Expense"), Icons.Default.MoneyOff, EntryType.EXPENSE, bill(EntryType.EXPENSE)))
         }
         if (vm.access.canManageItems) {
             add(
-                QuickAction(t("Add Item"), Icons.Default.AddBox, Brand, BrandSoft) {
+                QuickAction(t("Add item"), Icons.Default.AddBox, Brand, BrandSoft) {
                     nav.navigate(Routes.itemEdit())
                 },
             )
@@ -297,15 +301,15 @@ internal fun ActivitySummary(
     Column(
         Modifier.padding(horizontal = 16.dp).fillMaxWidth().softCard().padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        SummaryLine(Icons.Default.ShoppingCart, t("Total Sales"), money(sales), Ink)
-        SummaryLine(Icons.Default.LocalShipping, t("Total Purchase"), money(purchase), Ink)
+        SummaryLine(Icons.Default.ShoppingCart, t("Total sales"), money(sales), Ink)
+        SummaryLine(Icons.Default.LocalShipping, t("Total purchase"), money(purchase), Ink)
         val profitColor = if (profit >= 0) InGreen else OutRed
         SummaryLine(Icons.AutoMirrored.Filled.TrendingUp, t("Profit"), money(profit), profitColor)
         if (more) {
             HorizontalDivider(Modifier.padding(vertical = 4.dp), color = Surface2)
             SummaryLine(Icons.Default.Receipt, t("Entries"), entries.toString(), Ink)
-            SummaryLine(Icons.Default.SouthWest, t("Total Stock In"), inQty.q(), InGreen)
-            SummaryLine(Icons.Default.NorthEast, t("Total Stock Out"), outQty.q(), OutRed)
+            SummaryLine(Icons.Default.SouthWest, t("Total stock in"), inQty.q(), InGreen)
+            SummaryLine(Icons.Default.NorthEast, t("Total stock out"), outQty.q(), OutRed)
         }
         TextButton(onClick = { more = !more }, modifier = Modifier.align(Alignment.End)) {
             Text(if (more) t("Fewer details") else t("More details"), color = Brand, fontWeight = FontWeight.SemiBold)
@@ -338,6 +342,7 @@ internal fun AttentionCard(nav: NavController, lowCount: Int) {
     val overdue by remember { derivedStateOf { vm.overdue() } }
     val expiring by remember { derivedStateOf { vm.expiring(30) } }
     val rows = backupReminders() + buildList {
+        billNumberAttention(vm.isOwner, vm.shop.settings, nav)?.let(::add)
         if (lowCount > 0) {
             add(
                 Attention(
@@ -451,5 +456,16 @@ private fun backupReminders(): List<Attention> {
                 },
             )
         }
+    }
+}
+
+/**
+ * A sale prefix set before bill numbers had a 16-character limit (T1): said on Home until it is shortened, since
+ * bills at the counter are never refused.
+ */
+private fun billNumberAttention(owner: Boolean, s: Settings, nav: NavController): Attention? {
+    if (!owner || !BillNumbers.tooLong(s.salePrefix, s.yearlyNumbers, hasPhoneCodes(s))) return null
+    return Attention(t("Bill numbers can be over 16 characters: shorten the sale prefix"), OutRed, Icons.Default.Tag) {
+        nav.navigate(Routes.BUSINESS)
     }
 }

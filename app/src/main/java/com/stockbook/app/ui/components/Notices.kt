@@ -1,0 +1,49 @@
+package com.stockbook.app.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.stockbook.app.util.Notices
+import kotlinx.coroutines.launch
+
+/**
+ * Where the app's short messages appear (quality list B15): a bar at the bottom of the screen in the app's own
+ * style, with an action such as Undo when there is one, instead of the phone's grey pop-up. While another app or
+ * screen is in front (the barcode camera) messages fall back to the phone's pop-up ([Notices]).
+ */
+@Composable
+fun NoticeHost() {
+    val host = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    DisposableEffect(host) {
+        Notices.post = { n ->
+            scope.launch {
+                host.currentSnackbarData?.dismiss()
+                val r = host.showSnackbar(
+                    n.text,
+                    actionLabel = n.action,
+                    withDismissAction = n.action != null,
+                    duration = if (n.action != null) SnackbarDuration.Long else SnackbarDuration.Short,
+                )
+                if (r == SnackbarResult.ActionPerformed) n.onAction?.invoke()
+            }
+        }
+        onDispose { Notices.post = null }
+    }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        // Above the bottom buttons and tabs, so it never hides Save or the tab bar.
+        SnackbarHost(host, Modifier.navigationBarsPadding().padding(bottom = 88.dp))
+    }
+}

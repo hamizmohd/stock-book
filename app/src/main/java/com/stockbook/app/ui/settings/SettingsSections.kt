@@ -68,13 +68,23 @@ internal class SettingsActions(
     val gate: OwnerGate,
 )
 
-/** Stores, categories, money, staff, reports and the other screens of the shop. */
+/** The shop's own set-up: bills, stores, categories, fields, price lists and other businesses. */
 internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavController, gate: OwnerGate) {
     item { SectionTitle(t("Business")) }
     item {
         SettingRow(
+            Icons.AutoMirrored.Filled.ReceiptLong,
+            t("Bill Settings"),
+            t("Business details, bank / UPI and footer on bills"),
+            {
+                nav.navigate(Routes.BUSINESS)
+            },
+        )
+    }
+    item {
+        SettingRow(
             Icons.Default.Store,
-            t("Manage Stores / Godowns"),
+            t("Manage stores / godowns"),
             tn(vm.shop.stores.size, "{0} store", "{0} stores"),
             {
                 nav.navigate(Routes.STORES)
@@ -84,12 +94,28 @@ internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavContro
     item {
         SettingRow(
             Icons.Default.Category,
-            t("Manage Categories"),
+            t("Manage categories"),
             tn(vm.shop.categories.size, "{0} category", "{0} categories"),
             {
                 nav.navigate(Routes.CATEGORIES)
             },
         )
+    }
+    item {
+        val n = vm.settings.customFields.size
+        SettingRow(
+            Icons.Default.PlaylistAdd,
+            t("Custom fields"),
+            if (n == 0) t("Your own fields for items, parties and bills") else tn(n, "{0} field", "{0} fields"),
+            { gate.then { nav.navigate(Routes.CUSTOM_FIELDS) } },
+        )
+    }
+    if (vm.access.canManageItems) {
+        item {
+            SettingRow(Icons.Default.Sell, t("Price lists"), t("Special rates for some customers"), {
+                nav.navigate(Routes.PRICE_LISTS)
+            })
+        }
     }
     // Several businesses in one app (not on a staff phone, which belongs to one shop).
     if (!vm.isStaffPhone) {
@@ -102,15 +128,12 @@ internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavContro
             )
         }
     }
-    item {
-        val n = vm.settings.customFields.size
-        SettingRow(
-            Icons.Default.PlaylistAdd,
-            t("Custom fields"),
-            if (n == 0) t("Your own fields for items, parties and bills") else tn(n, "{0} field", "{0} fields"),
-            { gate.then { nav.navigate(Routes.CUSTOM_FIELDS) } },
-        )
-    }
+    moneySection(vm, nav, gate)
+}
+
+/** Cash and bank accounts and staff; then reports, the books and the activity log; then the shop's other phones. */
+private fun LazyListScope.moneySection(vm: SettingsViewModel, nav: NavController, gate: OwnerGate) {
+    item { SectionTitle(t("Money & staff")) }
     item {
         SettingRow(
             Icons.Default.AccountBalanceWallet,
@@ -125,8 +148,9 @@ internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavContro
         } else {
             tn(vm.shop.staff.size, "{0} staff member · own PIN and role", "{0} staff · each with own PIN and role")
         }
-        SettingRow(Icons.Default.Group, t("Staff & Roles"), staffSummary, { gate.then { nav.navigate(Routes.STAFF) } })
+        SettingRow(Icons.Default.Group, t("Staff & roles"), staffSummary, { gate.then { nav.navigate(Routes.STAFF) } })
     }
+    item { SectionTitle(t("Reports & records")) }
     item {
         SettingRow(
             Icons.Default.Assessment,
@@ -157,12 +181,8 @@ internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavContro
             )
         }
     }
-    if (vm.access.canManageItems) {
-        item {
-            SettingRow(Icons.Default.Sell, t("Price lists"), t("Special rates for some customers"), {
-                nav.navigate(Routes.PRICE_LISTS)
-            })
-        }
+    if (vm.access.canSettings) {
+        item { SectionTitle(t("Phones")) }
     }
     if (vm.access.canSettings) {
         item {
@@ -174,37 +194,15 @@ internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavContro
             )
         }
     }
-    item {
-        SettingRow(
-            Icons.AutoMirrored.Filled.ReceiptLong,
-            t("Bill Settings"),
-            t("Business details, bank / UPI and footer on bills"),
-            {
-                nav.navigate(Routes.BUSINESS)
-            },
-        )
-    }
 }
 
-/** Language, currency, entry rules, alerts, app lock and printer. */
+/** How bills and stock behave: past dates, remarks, scanning, negative stock, alerts and the UPI QR code. */
 internal fun LazyListScope.appSection(vm: SettingsViewModel, ctx: Context, a: SettingsActions) {
     val s = vm.settings
     item {
         HorizontalDivider()
-        SectionTitle(t("App Settings"))
+        SectionTitle(t("Bills & stock"))
     }
-    item {
-        SettingRow(
-            Icons.Default.Language,
-            t("Language"),
-            (
-                LANGUAGES.firstOrNull { it.first == s.language }
-                    ?: LANGUAGES.first()
-                ).second,
-            a.language,
-        )
-    }
-    item { SettingRow(Icons.Default.CurrencyRupee, t("Currency"), s.currency, a.currency) }
     item {
         SettingRow(
             Icons.Default.DateRange,
@@ -275,8 +273,15 @@ internal fun LazyListScope.appSection(vm: SettingsViewModel, ctx: Context, a: Se
             Switch(s.showQrOnBill, { v -> vm.update { it.copy(showQrOnBill = v) } })
         }
     }
+    securitySection(vm, ctx, a)
+}
+
+/** The app lock, fingerprint and switching user; then language, currency and the receipt printer. */
+private fun LazyListScope.securitySection(vm: SettingsViewModel, ctx: Context, a: SettingsActions) {
+    val s = vm.settings
+    item { SectionTitle(t("Security")) }
     item {
-        SettingRow(Icons.Default.Lock, t("App Lock (PIN)"), t(if (s.pin.isEmpty()) "Off" else "On"), a.pin)
+        SettingRow(Icons.Default.Lock, t("App lock (PIN)"), t(if (s.pin.isEmpty()) "Off" else "On"), a.pin)
     }
     if (s.pin.isNotEmpty() && biometricAvailable(ctx)) {
         item {
@@ -284,9 +289,19 @@ internal fun LazyListScope.appSection(vm: SettingsViewModel, ctx: Context, a: Se
                 Icons.Default.Fingerprint,
                 t("Unlock with fingerprint"),
                 t("Owner can unlock with fingerprint instead of PIN"),
-                { a.gate.then { vm.update { it.copy(bioUnlock = !it.bioUnlock) } } },
+                {
+                    if (s.bioUnlock) {
+                        a.gate.then {
+                            vm.update { it.copy(bioUnlock = false) }
+                        }
+                    } else {
+                        vm.askFingerprint(a.gate)
+                    }
+                },
             ) {
-                Switch(s.bioUnlock, { v -> a.gate.then { vm.update { it.copy(bioUnlock = v) } } })
+                Switch(s.bioUnlock, { v ->
+                    if (v) vm.askFingerprint(a.gate) else a.gate.then { vm.update { it.copy(bioUnlock = false) } }
+                })
             }
         }
     }
@@ -302,10 +317,23 @@ internal fun LazyListScope.appSection(vm: SettingsViewModel, ctx: Context, a: Se
             )
         }
     }
+    item { SectionTitle(t("Language & printer")) }
+    item {
+        SettingRow(
+            Icons.Default.Language,
+            t("Language"),
+            (
+                LANGUAGES.firstOrNull { it.first == s.language }
+                    ?: LANGUAGES.first()
+                ).second,
+            a.language,
+        )
+    }
+    item { SettingRow(Icons.Default.CurrencyRupee, t("Currency"), s.currency, a.currency) }
     item {
         SettingRow(
             Icons.Default.Print,
-            t("Thermal Printer"),
+            t("Thermal printer"),
             if (s.printerAddress.isBlank()) {
                 t("Bluetooth 58 mm / 80 mm receipt printer")
             } else {
@@ -321,7 +349,7 @@ internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a:
     val s = vm.settings
     item {
         HorizontalDivider()
-        SectionTitle(t("Data Backup"))
+        SectionTitle(t("Data backup"))
     }
     item {
         SettingRow(
@@ -361,7 +389,7 @@ internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a:
             if (s.backupFolder.isBlank()) {
                 t("Pick e.g. Download/StockBook so backups survive uninstall")
             } else {
-                (s.backupFolder.toUri().lastPathSegment ?: t("Folder chosen"))
+                folderSummary(s.backupFolder.toUri())
             },
             a.chooseFolder,
         )
@@ -388,7 +416,7 @@ internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a:
             t("Share backup"),
             t("Send the full backup to WhatsApp, Gmail, Drive…"),
             {
-                a.gate.then {
+                a.gate.thenWithPin {
                     shareFile(ctx, "application/zip", t("Share backup")) {
                         val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
                         File(dir, "StockBook_backup_${fileStamp()}.zip").apply {
@@ -460,4 +488,19 @@ internal fun LazyListScope.helpSection(ctx: Context) {
             modifier = Modifier.fillMaxWidth().padding(24.dp),
         )
     }
+}
+
+/**
+ * The chosen backup folder and where it is (T7): a cloud folder counts as off the phone once the file is written
+ * (the cloud app uploads it later); for an unknown place the app can't tell, so it keeps reminding.
+ */
+private fun folderSummary(uri: android.net.Uri): String {
+    val name = uri.lastPathSegment ?: t("Folder chosen")
+    return name + " · " + t(
+        when (AutoBackup.placeOf(uri)) {
+            AutoBackup.Place.OFF_PHONE -> "Off this phone (the cloud app uploads it)"
+            AutoBackup.Place.ON_PHONE -> "On this phone: lost if the phone is lost"
+            AutoBackup.Place.UNKNOWN -> "We can't tell whether this folder is off the phone"
+        },
+    )
 }

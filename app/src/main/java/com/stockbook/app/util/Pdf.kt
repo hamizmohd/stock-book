@@ -305,13 +305,16 @@ class PdfWriter {
     }
 
     fun finish(ctx: Context, name: String): File {
+        val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
+        return File(dir, safeFileName(name)).also(::writeTo)
+    }
+
+    /** Ends the last page and writes the PDF to [f]. */
+    fun writeTo(f: File) {
         if (page == null) newPage()
         page?.let { doc.finishPage(it) }
-        val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
-        val f = File(dir, safeFileName(name))
         f.outputStream().use { doc.writeTo(it) }
         doc.close()
-        return f
     }
 }
 
@@ -532,7 +535,10 @@ fun openFile(ctx: Context, f: File, mime: String) {
     runCatching { ctx.startActivity(i) }.onFailure { shareFile(ctx, f, mime) }
 }
 
-fun toast(ctx: Context, msg: String) = Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+/** A short message: in the app's message bar when the app is in front, else the phone's pop-up. */
+fun toast(ctx: Context, msg: String) {
+    if (!Notices.show(msg)) Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+}
 
 /**
  * Runs [block] (making a PDF / Excel / backup file); if it fails (phone storage full, out of memory, bad data)
@@ -766,7 +772,7 @@ private fun drawBill(p: PdfWriter, shop: ShopQueries, e: Entry, copyLabel: Strin
         e.lines.forEachIndexed { i, l ->
             val expiry = if (l.expiry > 0) " Exp " + l.expiry.dateStr() else ""
             val itemFields = shop.item(l.itemId)?.let { fieldLines(itemFieldDefs, it.fields, onBill = true) }.orEmpty()
-            val hsn = (shop.item(l.itemId)?.hsn?.takeIf { it.isNotBlank() }?.let { " (HSN $it)" } ?: "") +
+            val hsn = (shop.lineHsn(l).takeIf { it.isNotBlank() }?.let { " (HSN $it)" } ?: "") +
                 (if (l.batch.isNotBlank()) " [Batch ${l.batch}$expiry]" else "") +
                 (if (itemFields.isNotEmpty()) " · " + itemFields.joinToString(", ") else "")
             val cells = mutableListOf("${i + 1}", l.name + hsn).apply {
@@ -875,7 +881,7 @@ internal class TaxRow(val hsn: String, val gst: Double, val taxable: Paise, val 
 
 /** The bill's lines grouped by HSN code and GST rate, for the tax summary (lines without GST left out). */
 internal fun taxRows(shop: ShopQueries, e: Entry): List<TaxRow> = e.lines.filter { it.gst > 0 || it.cess > 0 }
-    .groupBy { (shop.item(it.itemId)?.hsn ?: "").trim() to it.gst }
+    .groupBy { shop.lineHsn(it).trim() to it.gst }
     .map { (k, ls) ->
         TaxRow(k.first, k.second, ls.sumOfPaise { it.amount }, ls.sumOfPaise { it.tax }, ls.sumOfPaise { it.cessAmt })
     }

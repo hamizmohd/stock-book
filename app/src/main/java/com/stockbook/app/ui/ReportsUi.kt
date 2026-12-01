@@ -11,6 +11,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,22 +78,59 @@ fun ReportsScreen(nav: NavController) {
                     }
                 }
             }
-            items(REPORT_KINDS, key = { it.key }) { k ->
-                InfoCard(Modifier.fillMaxWidth().clickable { nav.navigate(Routes.report(k.key)) }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Assessment, null, tint = Brand)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(t(k.title), fontWeight = FontWeight.SemiBold)
-                            Text(t(k.description), fontSize = 12.sp, color = TextMuted)
-                        }
-                        Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
-                    }
+            REPORT_GROUPS.forEach { group ->
+                item(key = "group-$group") {
+                    Text(
+                        t(group),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = Ink,
+                        modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 2.dp),
+                    )
                 }
+                items(REPORT_KINDS.filter { it.group == group }, key = { it.key }) { k -> ReportCard(k, nav) }
             }
         }
     }
 }
+
+/** One report on the list: its own icon, title and what it shows. */
+@Composable
+private fun ReportCard(k: ReportKind, nav: NavController) {
+    InfoCard(Modifier.fillMaxWidth().clickable { nav.navigate(Routes.report(k.key)) }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconChip(reportIcon(k.key), Brand, size = 40)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(t(k.title), fontWeight = FontWeight.SemiBold)
+                Text(t(k.description), fontSize = 12.sp, color = TextMuted)
+            }
+            Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
+        }
+    }
+}
+
+/** Each report's icon, so the list reads at a glance. */
+private fun reportIcon(key: String) = REPORT_ICONS[key] ?: Icons.Default.Receipt // the GST registers
+
+private val REPORT_ICONS = mapOf(
+    "stock" to Icons.Default.Inventory2,
+    "low" to Icons.Default.Warning,
+    "reorder" to Icons.Default.ShoppingCart,
+    "serials" to Icons.Default.QrCode2,
+    "flow" to Icons.Default.SwapVert,
+    "expiry" to Icons.Default.EventBusy,
+    "itemwise" to Icons.Default.ReceiptLong,
+    "profit" to Icons.Default.TrendingUp,
+    "daybook" to Icons.Default.MenuBook,
+    "pnl" to Icons.Default.AccountBalanceWallet,
+    "partywise" to Icons.Default.People,
+    "balances" to Icons.Default.Balance,
+    "groups" to Icons.Default.Groups,
+    "overdue" to Icons.Default.Schedule,
+    "expenses" to Icons.Default.MoneyOff,
+    "cashbook" to Icons.Default.Payments,
+)
 
 @Composable
 fun ReportScreen(nav: NavController, key: String) {
@@ -157,19 +195,30 @@ fun ReportScreen(nav: NavController, key: String) {
 }
 
 @Composable
-fun ReportRow(cells: List<String>, weights: List<Float>, rightFrom: Int, header: Boolean = false) {
+fun ReportRow(
+    cells: List<String>,
+    weights: List<Float>,
+    rightFrom: Int,
+    header: Boolean = false,
+    strong: Boolean = false,
+) {
     Row(
         Modifier.fillMaxWidth().background(
-            if (header) BrandSoft else Color.White,
-        ).padding(horizontal = 8.dp, vertical = if (header) 10.dp else 8.dp),
+            when {
+                header -> BrandSoft
+                strong -> CardGray
+                else -> Color.White
+            },
+        ).padding(horizontal = 10.dp, vertical = if (header) 12.dp else 10.dp),
     ) {
         cells.forEachIndexed { i, c ->
             val number = i >= rightFrom
             Text(
                 c,
                 Modifier.weight(weights[i]).padding(horizontal = 2.dp),
-                fontSize = 12.sp,
-                fontWeight = if (header) FontWeight.SemiBold else FontWeight.Normal,
+                fontSize = 13.sp,
+                color = Ink,
+                fontWeight = if (header || strong) FontWeight.SemiBold else FontWeight.Normal,
                 textAlign = if (number) TextAlign.End else TextAlign.Start,
                 // Numbers never break across lines; text columns may use two lines.
                 maxLines = if (number) 1 else 2,
@@ -178,7 +227,7 @@ fun ReportRow(cells: List<String>, weights: List<Float>, rightFrom: Int, header:
             )
         }
     }
-    if (!header) HorizontalDivider(color = Surface2)
+    if (!header) HorizontalDivider(color = Hairline)
 }
 
 /**
@@ -193,7 +242,9 @@ fun ReportTable(r: Report, modifier: Modifier = Modifier, empty: @Composable () 
         Column(Modifier.horizontalScroll(rememberScrollState()).width(width).fillMaxHeight()) {
             ReportRow(r.headers.map { t(it) }, r.weights, r.rightFrom, header = true)
             LazyColumn(Modifier.weight(1f)) {
-                items(r.rows) { row -> ReportRow(row.map(::tLine), r.weights, r.rightFrom) }
+                itemsIndexed(r.rows) { i, row ->
+                    ReportRow(row.map(::tLine), r.weights, r.rightFrom, strong = i in r.strong)
+                }
             }
             r.footer?.let { row -> ReportRow(row.map(::tLine), r.weights, r.rightFrom, header = true) }
         }

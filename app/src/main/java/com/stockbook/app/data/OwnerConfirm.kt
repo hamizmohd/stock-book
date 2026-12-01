@@ -26,6 +26,9 @@ class OwnerConfirm(
             return uptime() - at !in 0..GRACE_MS
         }
 
+    /** The owner has a PIN (with none there is nothing to ask for). */
+    val hasPin: Boolean get() = settings.current.pin.isNotEmpty()
+
     /** Milliseconds before another PIN may be tried after too many wrong ones (0 = may try now). */
     fun waitMs(): Long = Pins.waitMs(settings)
 

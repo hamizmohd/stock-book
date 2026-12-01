@@ -143,7 +143,7 @@ fun PartyEditScreen(nav: NavController, id: String) {
 
     Scaffold(
         topBar = {
-            BackBar(t(if (existing == null) "Add Party" else "Edit Party"), { leave() }) {
+            BackBar(t(if (existing == null) "Add party" else "Edit party"), { leave() }) {
                 // Deleting a party deletes all its bills: owner / admin only, like deleting a bill.
                 if (vm.canDelete) {
                     IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, t("Delete")) }
@@ -187,10 +187,10 @@ fun PartyEditScreen(nav: NavController, id: String) {
                 }, t("Amount"), Modifier.weight(1f), number = true, prefix = vm.currency)
                 FilterChip(selected = openingReceive, onClick = {
                     openingReceive = true
-                }, label = { Text(t("To Receive")) })
+                }, label = { Text(t("To receive")) })
                 FilterChip(selected = !openingReceive, onClick = {
                     openingReceive = false
-                }, label = { Text(t("To Pay")) })
+                }, label = { Text(t("To pay")) })
             }
             GroupInput(group, vm.groups) { group = it.take(40) }
             CustomFieldInputs(vm.fieldDefs, fieldValues) { fieldValues = it }
@@ -253,7 +253,7 @@ fun PartyEditScreen(nav: NavController, id: String) {
         }
     }
     if (pickState) {
-        PickerDialog(t("Select State"), INDIAN_STATES, { it }, onDismiss = { pickState = false }) {
+        PickerDialog(t("Select state"), INDIAN_STATES, { it }, onDismiss = { pickState = false }) {
             state = it
         }
     }

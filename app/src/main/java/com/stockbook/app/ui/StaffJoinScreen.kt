@@ -40,6 +40,8 @@ fun StaffJoinScreen(onExit: () -> Unit) {
             message = ""
             runCatching { app.staffLink.join(host, code) }
                 .onSuccess {
+                    // The shop's copy on this phone is encrypted from the start (T9).
+                    app.secureStaffPhone()
                     app.staffLink.startAuto()
                     // The app now opens on the staff member's own PIN.
                     app.lock()
@@ -74,7 +76,7 @@ fun StaffJoinScreen(onExit: () -> Unit) {
                 Text(t("Link to your shop"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    t("Ask the owner for a staff phone QR code (Staff & Roles → Staff phones), then scan it."),
+                    t("Ask the owner for a staff phone QR code (Staff & roles → Staff phones), then scan it."),
                     color = TextMuted,
                 )
                 Spacer(Modifier.height(12.dp))

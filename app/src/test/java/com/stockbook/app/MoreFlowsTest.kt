@@ -122,7 +122,7 @@ class MoreFlowsTest {
 
     @Test fun doubleTapOnSaveMakesOneEntry() {
         tab("Entries")
-        clickDesc("New Entry")
+        clickDesc("New entry")
         click("Expense", last = true)
         type("Amount paid *", "99")
         val save = rule.onAllNodesWithText("Save", useUnmergedTree = true).fetchSemanticsNodes().firstNotNullOf { st ->
@@ -142,7 +142,7 @@ class MoreFlowsTest {
 
     @Test fun cashToBankTransfer() {
         tab("Entries")
-        clickDesc("New Entry")
+        clickDesc("New entry")
         click("Cash / Bank Transfer", last = true)
         type("Amount to move *", "500")
         click("Save")
@@ -154,7 +154,7 @@ class MoreFlowsTest {
         tab("Items")
         click("Rice Bag")
         click("Stock Out")
-        click("Transfer to Store", last = true)
+        click("Transfer to store", last = true)
         type("Qty", "4")
         click("Save")
         assertEquals(16.0, testShop.stockOf(rice.id), 1e-9)
@@ -196,7 +196,7 @@ class MoreFlowsTest {
         tab("Settings")
         click("Cash & Bank")
         click("Reconcile Bank Account", sub = true)
-        see("Bank Reconciliation")
+        see("Bank reconciliation")
         see("To check (1)")
         see("SMS ALERT CHARGES")
         click("Add to books")
@@ -212,7 +212,7 @@ class MoreFlowsTest {
 
     @Test fun addPartyWithAllFieldsAndEditItem() {
         tab("Parties")
-        click("Add Party")
+        click("Add party")
         type("Party name *", "Meena Stores")
         type("Mobile number", "9876500033")
         click("More details", sub = true) // address, GST and credit wait behind More details on a new party

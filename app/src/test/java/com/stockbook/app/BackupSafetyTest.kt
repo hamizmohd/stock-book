@@ -159,6 +159,12 @@ class BackupSafetyTest {
         val phoneFolder = uri("content://com.android.externalstorage.documents/tree/primary%3ADownload")
         assertFalse(AutoBackup.isOffPhone(phoneFolder))
         assertTrue(AutoBackup.isOffPhone(drive))
+        // T7: only places known to be off the phone count; a phone maker's file manager doesn't.
+        assertFalse(AutoBackup.isOffPhone(uri("content://com.vivo.filemanager.documents/tree/x")))
+        assertEquals(AutoBackup.Place.UNKNOWN, AutoBackup.placeOf(uri("content://com.sdcard.app.documents/tree/x")))
+        assertTrue(AutoBackup.isOffPhone(uri("content://com.google.android.apps.docs.storage.legacy/tree/x")))
+        assertTrue(AutoBackup.isOffPhone(uri("content://com.android.mtp.documents/tree/x")))
+        assertEquals(AutoBackup.Place.ON_PHONE, AutoBackup.placeOf(phoneFolder))
         rule.runOnUiThread {
             AutoBackup.markProblem(testShop, 5)
             AutoBackup.markChecked(testShop, downloads)

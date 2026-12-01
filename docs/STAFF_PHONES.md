@@ -64,3 +64,21 @@ its copy (it can't be wiped remotely); its data stops changing and it can't send
   is swapped in only when all of it has arrived). For four years of a busy shop that is about 300 MB for a moment.
 - Stock and credit checks on a staff phone use its last copy; the owner phone takes the bill even if, meanwhile,
   another phone sold the last piece (stock can then go below zero, as with full shop sync).
+
+## Secrets and backups
+
+The device secrets (the owner phone's list and a staff phone's own) are kept apart from the shop's data in
+`stockbook.links`, sealed with the phone's Android Keystore key (`business_links/<id>.links` for other businesses).
+No backup, export or crash report contains them, and Google's backup and phone transfer leave the file out. A backup
+restored on the phone that made it gets the secrets back from that file; restored on another phone, the shop keeps
+its list of staff phones but each is linked again (Staff & roles → Staff phones) before it can sync. Data files from
+older versions had the secrets inside; on the first start after the update they move to `stockbook.links` and the
+data file is written again without them.
+
+## Encrypted copy
+
+A staff phone's copy of the shop is always encrypted (`stockbook.enc` and its journal), from the moment it joins (or
+the first start after the update, for phones linked before). The data key is locked to the phone's Android Keystore
+only: no password, and no other phone can open it (a Google backup of a staff phone is useless elsewhere). A phone
+the owner removed is wiped when it next connects; one that never connects again keeps its encrypted copy, readable
+only on that phone with the app.

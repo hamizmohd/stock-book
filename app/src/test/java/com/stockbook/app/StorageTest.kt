@@ -117,7 +117,8 @@ class StorageTest {
         }
         testShop.flush()
         assertTrue("saving one bill took $ms ms", ms < 150)
-        assertEquals(8, File(d, "stockbook.log").readLines().size) // 4 bills, each with its activity-log row
+        // 4 bills, each with its activity-log row (after the line naming the snapshot's epoch, T2).
+        assertEquals(8, File(d, "stockbook.log").readLines().count { !it.contains("\"op\":\"epoch\"") })
 
         // totals come from the cache until something changes
         testShop.stockMap()

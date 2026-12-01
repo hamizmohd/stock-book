@@ -84,7 +84,8 @@ fun BackBar(
                     fontSize = 20.sp,
                     letterSpacing = (-0.3).sp,
                 )
-                subtitle?.let { Text(it, fontSize = 13.sp, color = TextMuted, maxLines = 1) }
+                // Two lines, so a store name with a date range isn't cut off.
+                subtitle?.let { Text(it, fontSize = 13.sp, color = TextMuted, maxLines = 2, lineHeight = 16.sp) }
             }
         },
         navigationIcon = {

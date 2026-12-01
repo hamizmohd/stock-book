@@ -72,17 +72,39 @@ object AutoBackup {
         shop.updateSettings { it.copy(lastSafeBackup = now, backupProblemAt = 0) }
     }
 
+    /** Where a chosen backup folder is: off the phone, on it, or a place the app doesn't know. */
+    enum class Place { OFF_PHONE, ON_PHONE, UNKNOWN }
+
     /**
-     * The phone's own storage (Downloads, internal storage, SD card, photos): a copy there is lost with the phone, so
-     * it doesn't count as a copy off the phone. Google Drive, OneDrive, a PC over USB and the like do.
+     * Folders known to be off the phone (T7): a copy there survives losing the phone. Only these stop the "no copy
+     * off this phone" reminder; any other place (a phone maker's file manager, an SD card app) keeps it going.
+     * Where each name comes from:
      */
+    private val OFF_PHONE = setOf(
+        // Google Drive (both names seen on the Vivo test phone, Dec 2026).
+        "com.google.android.apps.docs.storage",
+        "com.google.android.apps.docs.storage.legacy",
+        // A camera, player or drive plugged into the phone by USB (seen on the Vivo test phone).
+        "com.android.mtp.documents",
+        // Microsoft OneDrive and Dropbox, as their apps publish them (not installed on the test phones).
+        "com.microsoft.skydrive.content.StorageAccessProvider",
+        "com.dropbox.product.android.dbapp.document_provider.documents",
+    )
+
+    /** The phone's own storage (Downloads, internal storage, SD card, photos): lost with the phone. */
     private val ON_PHONE = setOf(
         "com.android.externalstorage.documents",
         "com.android.providers.downloads.documents",
         "com.android.providers.media.documents",
     )
 
-    fun isOffPhone(uri: Uri): Boolean = uri.authority !in ON_PHONE
+    fun placeOf(uri: Uri): Place = when (uri.authority) {
+        in OFF_PHONE -> Place.OFF_PHONE
+        in ON_PHONE -> Place.ON_PHONE
+        else -> Place.UNKNOWN
+    }
+
+    fun isOffPhone(uri: Uri): Boolean = placeOf(uri) == Place.OFF_PHONE
 
     /** A backup was written to [uri] and checked: a copy off the phone if [uri] is somewhere else, else just fine. */
     fun markChecked(shop: BackupHost, uri: Uri) {

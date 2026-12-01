@@ -15,6 +15,7 @@ import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.data.repo.StoreRepository
 import com.stockbook.app.util.num
 import com.stockbook.app.util.q
+import com.stockbook.app.util.t
 
 /** The business & bill settings form as typed (numbers stay text until saved). */
 data class BusinessForm(
@@ -108,15 +109,39 @@ class BusinessViewModel(private val settings: SettingsRepository, private val en
                 System.currentTimeMillis(),
                 BillNumbers.cleanPrefix(form.salePrefix),
                 form.yearlyNumbers,
+                entries?.ownPhoneCode().orEmpty(),
             )
             val key = series.ifEmpty { EntryType.SALE.prefix }
             return key + (entries?.nextIn(key) ?: 1)
         }
 
+    /**
+     * Why the bill-number settings as typed can't be saved, or null: with a phone code (this phone has one, or the
+     * shop has other phones) some bill could get a number over 16 characters, which GST doesn't allow (docs/SYNC.md).
+     */
+    val numberProblem: String?
+        get() {
+            val prefix = BillNumbers.cleanPrefix(form.salePrefix)
+            if (!BillNumbers.tooLong(prefix, form.yearlyNumbers, withCode = hasPhoneCodes(settings.current))) {
+                return null
+            }
+            return t(
+                "With other phones in the shop, bill numbers would be longer than 16 characters. Use a prefix of " +
+                    "at most 4 characters, or turn off yearly numbering.",
+            )
+        }
+
+    /** Saves the form; false (nothing saved) when [numberProblem] says the bill numbers would be too long. */
+    fun save(): Boolean {
+        if (numberProblem != null) return false
+        settings.update { form.applyTo(it) }
+        return true
+    }
+
     fun onEvent(e: BusinessEvent) {
         when (e) {
             is BusinessEvent.Edit -> form = e.change(form)
-            BusinessEvent.Save -> settings.update { form.applyTo(it) }
+            BusinessEvent.Save -> save()
         }
     }
 }
@@ -163,3 +188,8 @@ sealed interface StoresEvent {
 
     data class Delete(val id: String) : StoresEvent
 }
+
+/** Whether bill numbers on this shop's phones carry a phone code: this phone has one, or other phones are linked. */
+fun hasPhoneCodes(s: Settings): Boolean =
+    s.phoneCode.isNotEmpty() || s.staffLink != null || s.syncPeer.isNotBlank() || s.syncPhones.isNotEmpty() ||
+        s.linkedDevices.any { it.linked }

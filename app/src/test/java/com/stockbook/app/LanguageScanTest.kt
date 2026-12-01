@@ -121,7 +121,7 @@ class LanguageScanTest(private val code: String) {
 
     private fun click(en: String, last: Boolean = false, substring: Boolean = false): Boolean {
         val label = tr(en)
-        // By its text, or by its label for buttons that only show an icon (the Entries tab's round "New Entry").
+        // By its text, or by its label for buttons that only show an icon (the Entries tab's round "New entry").
         val nodes = rule.onAllNodesWithText(label, substring = substring, useUnmergedTree = true).fetchSemanticsNodes()
             .ifEmpty { rule.onAllNodesWithContentDescription(label, useUnmergedTree = true).fetchSemanticsNodes() }
         val target = (if (last) nodes.reversed() else nodes).firstNotNullOfOrNull { s ->
@@ -169,12 +169,12 @@ class LanguageScanTest(private val code: String) {
         click("S-1 · ", substring = true)
         scrollAll("Bill")
         back()
-        click("New Entry")
+        click("New entry")
         scrollAll("New Entry sheet")
         back()
         for (type in EntryType.entries.filter { it.en != "Challan Billed" && it.en != "Transfer In" }) {
             click("Entries")
-            click("New Entry")
+            click("New entry")
             if (click(type.en, last = true)) {
                 scrollAll("Editor ${type.en}")
                 back()
@@ -187,7 +187,7 @@ class LanguageScanTest(private val code: String) {
         click("Rice")
         scrollAll("Item page")
         back()
-        click("Add Item")
+        click("Add item")
         click("More details", substring = true)
         scrollAll("Item form")
         back()
@@ -196,13 +196,13 @@ class LanguageScanTest(private val code: String) {
         click("Ravi")
         scrollAll("Party page")
         back()
-        click("Add Party")
+        click("Add party")
         click("More details", substring = true)
         scrollAll("Party form")
         back()
         click("Discard")
         for (s in listOf(
-            "Bill Settings", "Cash & Bank", "Staff & Roles", "Manage Stores / Godowns", "Manage Categories",
+            "Bill Settings", "Cash & Bank", "Staff & roles", "Manage stores / godowns", "Manage categories",
             "Sync shop phones", "Price lists", "Activity log & recycle bin", "Accounts",
         )) {
             settingsScreen(s)

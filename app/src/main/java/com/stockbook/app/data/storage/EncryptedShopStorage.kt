@@ -47,8 +47,21 @@ class EncryptedShopStorage(override val dir: File, internal val dataKey: ByteArr
         onError,
     )
 
-    override fun writeSnapshot(write: (SnapshotWriter) -> Unit, onDone: (error: Throwable?) -> Unit) =
-        files.writeSnapshot({ out -> SealedSnapshot.write(dataKey, out, write) }, onDone)
+    override fun writeSnapshot(write: (SnapshotWriter) -> Unit, onDone: (error: Throwable?) -> Unit) {
+        // The journal's epoch line ([JournalEpoch]) comes from the plain header, before it is sealed.
+        var header: String? = null
+        val keepHeader: (SnapshotWriter) -> Unit = { out ->
+            write { line ->
+                if (header == null) header = line
+                out.line(line)
+            }
+        }
+        files.writeSnapshot({ out -> SealedSnapshot.write(dataKey, out, keepHeader) }, onDone) { _ ->
+            JournalEpoch.ofHeader(header)?.let {
+                DataCrypto.seal(dataKey, JournalEpoch.line(it).toByteArray(), "journal")
+            }
+        }
+    }
 
     override fun flush() = files.flush()
 
@@ -156,6 +169,17 @@ class DataKeyFile(dir: File) {
             .put("salt", b64.encodeToString(salt))
             .put("rounds", BackupCrypto.ROUNDS)
             .put("password", DataCrypto.seal(pwKey, dataKey, "data key"))
+        DiskWrite.replace(file, json.toString())
+    }
+
+    /**
+     * Writes the key file for [dataKey] locked to this phone only (T9, a linked staff phone): no backup password, so
+     * no other phone can ever open it; the staff phone gets its copy of the shop again from the owner phone instead.
+     */
+    fun writeDeviceOnly(dataKey: ByteArray, device: DeviceKey) {
+        val json = JSONObject()
+            .put("version", 1)
+            .put("device", Base64.getEncoder().encodeToString(device.wrap(dataKey)))
         DiskWrite.replace(file, json.toString())
     }
 

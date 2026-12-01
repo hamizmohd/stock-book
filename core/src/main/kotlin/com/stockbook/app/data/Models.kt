@@ -457,6 +457,11 @@ data class EntryLine(
     val serials: String = "",
     /** Pieces given (or got) free with this line, e.g. a scheme's "10 + 1": they move stock but cost nothing. */
     val free: Double = 0.0,
+    /**
+     * The item's HSN code when the bill was saved (T3): a saved bill never changes, so reprints and exports use this,
+     * not the item's code today. Blank on lines saved before (filled once from the item when the data is opened).
+     */
+    val hsn: String = "",
 ) {
     /** What moves in or out of stock: the billed quantity and the free pieces. */
     val moved: Double get() = qty + free
@@ -483,6 +488,7 @@ data class EntryLine(
             if (cess != 0.0) put("cess", cess)
             if (serials.isNotEmpty()) put("serials", serials)
             if (free != 0.0) put("free", free)
+            if (hsn.isNotEmpty()) put("hsn", hsn)
         }
 
     companion object {
@@ -491,7 +497,7 @@ data class EntryLine(
             o.optDouble("price", 0.0),
             o.optDouble("gst", 0.0),
             o.optString("unit"), o.optDouble("discPct", 0.0), o.optString("batch"), o.optLong("expiry", 0),
-            o.optDouble("cess", 0.0), o.optString("serials"), o.optDouble("free", 0.0),
+            o.optDouble("cess", 0.0), o.optString("serials"), o.optDouble("free", 0.0), o.optString("hsn"),
         )
     }
 }
@@ -737,6 +743,11 @@ data class Settings(
     val pinLockMs: Long = 0,
     val pinLockStart: Long = 0,
     /**
+     * The phone's boot count when the wait after wrong PINs started (T6): a restart sets the uptime clock back to 0,
+     * so a different count means the wait starts again in full. -1 = not known.
+     */
+    val pinLockBoot: Int = -1,
+    /**
      * When a copy of the shop last left this phone: a full backup saved where the owner chose (e.g. Google Drive), or
      * the daily backup written to the chosen backup folder. 0 = never. Daily backups on the phone itself don't count:
      * they are lost with the phone.
@@ -774,6 +785,10 @@ data class Settings(
     val scanAskQty: Boolean = false,
     /** The label paper last used (the name of a label layout, e.g. "ROLL_50X25"); blank = A4, 24 labels. */
     val labelLayout: String = "",
+    /** A phone paired by full shop sync: the code the main phone gave it for its bill numbers ("A"). */
+    val phoneCode: String = "",
+    /** The main phone: the code it gave each paired phone (device id -> code), so each keeps its own. */
+    val syncPhones: Map<String, String> = emptyMap(),
 ) {
     /** The owner's own fields of one [kind], in the order they were added. */
     fun fieldsOf(kind: FieldKind): List<CustomField> = customFields.filter { it.kind == kind }
@@ -806,7 +821,9 @@ data class Settings(
             if (salePrefix.isNotEmpty()) put("salePrefix", salePrefix)
             if (yearlyNumbers) put("yearlyNumbers", true)
             if (!showBalanceOnBill) put("showBalanceOnBill", false)
-            if (pinLockMs != 0L) put("pinLockMs", pinLockMs).put("pinLockStart", pinLockStart)
+            if (pinLockMs != 0L) {
+                put("pinLockMs", pinLockMs).put("pinLockStart", pinLockStart).put("pinLockBoot", pinLockBoot)
+            }
             if (lastSafeBackup != 0L) put("lastSafeBackup", lastSafeBackup)
             if (backupProblemAt != 0L) put("backupProblemAt", backupProblemAt)
             if (billTerms.isNotEmpty()) put("billTerms", billTerms)
@@ -822,6 +839,8 @@ data class Settings(
     private fun putLists(o: JSONObject) {
         if (scanAskQty) o.put("scanAskQty", true)
         if (labelLayout.isNotEmpty()) o.put("labelLayout", labelLayout)
+        if (phoneCode.isNotEmpty()) o.put("phoneCode", phoneCode)
+        if (syncPhones.isNotEmpty()) o.put("syncPhones", JSONObject(syncPhones as Map<*, *>))
         if (customFields.isNotEmpty()) o.put("customFields", JSONArray(customFields.map { it.toJson() }))
         if (repeats.isNotEmpty()) o.put("repeats", JSONArray(repeats.map { it.toJson() }))
     }
@@ -882,6 +901,7 @@ data class Settings(
             yearlyNumbers = o.optBoolean("yearlyNumbers", false),
             showBalanceOnBill = o.optBoolean("showBalanceOnBill", true),
             pinLockMs = o.optLong("pinLockMs", 0),
+            pinLockBoot = o.optInt("pinLockBoot", -1),
             pinLockStart = o.optLong("pinLockStart", 0),
             lastSafeBackup = o.optLong("lastSafeBackup", 0),
             backupProblemAt = o.optLong("backupProblemAt", 0),
@@ -890,6 +910,9 @@ data class Settings(
             showMrpOnBill = o.optBoolean("showMrpOnBill", false),
             scanAskQty = o.optBoolean("scanAskQty", false),
             labelLayout = o.optString("labelLayout"),
+            phoneCode = o.optString("phoneCode"),
+            syncPhones = o.optJSONObject("syncPhones")
+                ?.let { m -> m.keys().asSequence().associateWith { m.optString(it) } } ?: emptyMap(),
             billCopies = o.optInt("billCopies", 1).coerceIn(1, 3),
             billColor = o.optInt("billColor", 0) and 0xFFFFFF,
             linkedDevices = o.optJSONArray("linkedDevices")?.let { a ->
@@ -1002,13 +1025,17 @@ data class LinkedDevice(
      * connects again, the owner phone can prove who it is and tell it to wipe its copy of the shop.
      */
     val removedAt: Long = 0,
-    /** The short code in this phone's bill numbers ("S-RED/1"); unique among every phone ever linked. */
+    /**
+     * The short code in this phone's bill numbers ("S-A/1", [BillNumbers.PHONE_CODES]); unique among every phone ever
+     * linked. Phones linked before codes had one character have a longer one ("RED") until their next sync.
+     */
     val series: String = "",
 ) {
     val linked: Boolean get() = removedAt == 0L
 
+    /** Never with the [secret] (T4): it is kept apart from the data file and its backups (LinkSecrets). */
     fun toJson(): JSONObject = JSONObject().put("id", id).put("staffId", staffId).put("name", name)
-        .put("secret", secret).put("role", role.name).put("linkedAt", linkedAt).put("lastSeen", lastSeen)
+        .put("role", role.name).put("linkedAt", linkedAt).put("lastSeen", lastSeen)
         .put("removedAt", removedAt).put("series", series)
 
     companion object {
@@ -1042,10 +1069,11 @@ data class StaffLink(
     val lastOkAt: Long = 0,
     /** This phone's clock when it last sent its changes (what to send next time). */
     val sent: Long = 0,
-    /** The short code the owner phone gave this phone for its bill numbers ("S-RED/1"). */
+    /** The short code the owner phone gave this phone for its bill numbers ("S-A/1"). */
     val series: String = "",
 ) {
-    fun toJson(): JSONObject = JSONObject().put("deviceId", deviceId).put("secret", secret).put("staffId", staffId)
+    /** Never with the [secret] (T4): it is kept apart from the data file and its backups (LinkSecrets). */
+    fun toJson(): JSONObject = JSONObject().put("deviceId", deviceId).put("staffId", staffId)
         .put("ownerAddress", ownerAddress).put("shopName", shopName).put("linkedAt", linkedAt).put("since", since)
         .put("lastOkAt", lastOkAt).put("sent", sent).put("series", series)
 

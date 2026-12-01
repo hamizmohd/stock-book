@@ -31,6 +31,9 @@ class MemoryShopStorage : ShopStorage {
     override fun writeSnapshot(write: (SnapshotWriter) -> Unit, onDone: (error: Throwable?) -> Unit) {
         snapshot = buildString { write { append(it).append('\n') } }
         journal.clear()
+        JournalEpoch.ofHeader(snapshot?.substringBefore('\n'))?.let {
+            journal.append(JournalEpoch.line(it)).append('\n')
+        }
         onDone(null)
     }
 

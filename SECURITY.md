@@ -48,10 +48,12 @@ Stock Book keeps a shop's books on the owner's phone. There is no server and no 
 | The owner forgets the PIN and is locked out of the books | "Forgot PIN?" on the lock screen: the backup password (checked against the stored key) lets the owner set a new PIN |
 | A backup silently fails or is unreadable when it is needed | Each automatic backup is read back after writing; a failure is shown on Home until a good backup is made. Home also reminds the owner when no copy is off the phone or no backup password is set |
 | A backup or the data file reveals PINs at a glance | PINs are stored only as salted PBKDF2-HMAC-SHA256 hashes (100,000 rounds) |
+| A backup shared on WhatsApp (or the data file copied off the phone) is used to connect as a linked staff phone and receive the shop | The linked phones' secrets are never written to the data file, a backup, an export or a crash report. They are kept in `stockbook.links`, sealed with the phone's Android Keystore key and left out of Google's backup and phone transfer. A shop restored on another phone keeps its list of staff phones, which are linked again before they can sync |
 | Someone on the shop Wi-Fi reads sync traffic | Each connection uses ECDH (P-256) and AES-256-GCM; the pairing code is never sent |
 | Someone on the Wi-Fi alters sync traffic | AES-GCM authentication; message number and direction are authenticated, so messages can't be replayed or reflected |
 | Guessing the pairing code against the main phone | 1 s delay per wrong code, 10-minute lock-out after 5 from the same Wi-Fi address (other phones keep syncing) |
 | Someone on the shop Wi-Fi sends huge messages or many connections to crash the main phone | Before the pairing code is proved only 16 KB messages are read and the handshake must finish in 10 s; at most 2 connections at once |
+| Someone on the shop Wi-Fi (a customer on guest Wi-Fi) holds both connection slots by sending a byte every few seconds, so no phone can sync | The whole handshake has one 10-second deadline (the socket is closed when it passes, whatever it is reading), on the shop sync and the staff phone servers alike; the wrong-code memory keeps at most 256 addresses |
 | Someone between the two phones catches a proof and guesses the pairing code offline | 10-character code (about 2^50 codes, 10,000 PBKDF2 rounds each, about 10^19 hash computations); phones on the old 6-digit protocol are refused |
 | A hostile statement file or sync peer exhausts memory | Size limits on frames and on unpacked data; XML external entities are disabled |
 | A backup file shared over WhatsApp or Drive is read by someone else | With a backup password (Settings → Backup password) every backup is AES-256-GCM with a PBKDF2 key (100,000 rounds), sealed in 1 MB pieces tied to the file and their place; a wrong password, a damaged, reordered or cut-short file is refused |
@@ -79,3 +81,9 @@ Stock Book keeps a shop's books on the owner's phone. There is no server and no 
   backup file includes them. Bill photos stay on the phone that took them; other phones show a placeholder.
 - **Release builds are only signed when the upload key is present** (`keystore.properties`, never in git); without it
   `assembleRelease` makes an unsigned APK instead of failing, so CI can build it.
+- **Fingerprints:** Android accepts any fingerprint saved on the phone. Turning on fingerprint unlock says so first,
+  and the most sensitive actions (restore or share a backup, link a staff phone, change or remove the App Lock)
+  always ask for the owner PIN, never a fingerprint.
+- **Staff phones** keep their copy of the shop encrypted (AES-256-GCM, `stockbook.enc`) with a random key locked to
+  the phone's Android Keystore only, no backup password needed: the copy can always come again from the owner phone.
+  A removed phone that never connects again keeps its encrypted copy, readable only on that phone, with the app.

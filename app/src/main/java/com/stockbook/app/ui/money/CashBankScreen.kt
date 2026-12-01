@@ -71,8 +71,8 @@ fun CashBankScreen(nav: NavController) {
                 ) {
                     val total = vm.total
                     AccountCard(
-                        t("All Accounts"),
-                        t("Cash + Bank"),
+                        t("All accounts"),
+                        t("Cash + bank"),
                         total,
                         selected == null,
                         Icons.Default.AccountBalanceWallet,
@@ -154,8 +154,8 @@ fun CashBankScreen(nav: NavController) {
                 Spacer(Modifier.height(8.dp))
                 PeriodBar(vm.period, vm.from, vm.to, { p, f, t -> vm.onEvent(CashBankEvent.ChangePeriod(p, f, t)) })
                 Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatBox(t("Money In"), money(totalIn), Modifier.weight(1f), InGreen)
-                    StatBox(t("Money Out"), money(totalOut), Modifier.weight(1f), OutRed)
+                    StatBox(t("Money in"), money(totalIn), Modifier.weight(1f), InGreen)
+                    StatBox(t("Money out"), money(totalOut), Modifier.weight(1f), OutRed)
                 }
             }
             if (list.isEmpty()) {

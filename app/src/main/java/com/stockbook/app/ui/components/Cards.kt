@@ -60,7 +60,7 @@ fun IconChip(icon: ImageVector, tint: Color = Brand, size: Int = 40, shape: Shap
 
 /** Round holder with the first letter of a name. */
 @Composable
-fun LetterChip(name: String, tint: Color = Brand, shape: Shape = CircleShape, bg: Color = Color.White) {
+fun LetterChip(name: String, tint: Color = Brand, shape: Shape = CircleShape, bg: Color = tint.copy(alpha = .12f)) {
     Box(Modifier.size(44.dp).background(bg, shape), contentAlignment = Alignment.Center) {
         Text(name.take(1).uppercase(), color = tint, fontWeight = FontWeight.Bold, fontSize = 17.sp)
     }
@@ -191,8 +191,16 @@ fun EmptyState(icon: ImageVector, title: String, hint: String = "", action: Pair
             Icon(icon, null, Modifier.size(36.dp), tint = Brand)
         }
         Spacer(Modifier.height(16.dp))
-        Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Ink)
-        if (hint.isNotEmpty()) Text(hint, color = TextMuted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+        Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Ink, textAlign = TextAlign.Center)
+        if (hint.isNotEmpty()) {
+            Text(
+                hint,
+                color = TextMuted,
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
         // An empty list says what to do first, with the button right there.
         action?.let { (label, onClick) ->
             Spacer(Modifier.height(16.dp))

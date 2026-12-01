@@ -189,7 +189,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
 
     Scaffold(
         topBar = {
-            BackBar(t(if (existing == null) "Add Item" else "Edit Item"), { leave() }) {
+            BackBar(t(if (existing == null) "Add item" else "Edit item"), { leave() }) {
                 // Deleting an item also removes it from its bills: owner / admin only, like deleting a bill.
                 if (vm.canDelete) {
                     IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, t("Delete")) }
@@ -204,7 +204,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
                 if (existing == null) {
                     OutlinedButton(onClick = {
                         save(true)
-                    }, Modifier.weight(1f).height(52.dp)) { Text(t("Save & New")) }
+                    }, Modifier.weight(1f).height(52.dp)) { Text(t("Save & new")) }
                 }
                 Button(onClick = { save(false) }, Modifier.weight(1f).height(52.dp)) { Text(t("Save")) }
             }
@@ -398,16 +398,16 @@ fun ItemEditScreen(nav: NavController, id: String) {
     }
     if (pickCat) {
         PickerDialog(
-            t("Select Category"),
+            t("Select category"),
             listOf(Category(id = "", name = t("None"))) + vm.categories,
             { it.name },
             onDismiss = { pickCat = false },
             onAddNew = { newCat = true },
-            addLabel = t("Add Category"),
+            addLabel = t("Add category"),
         ) { categoryId = it.id }
     }
     if (newCat) {
-        NameDialog(t("New Category"), label = "Category name", onDismiss = { newCat = false }) { n ->
+        NameDialog(t("New category"), label = "Category name", onDismiss = { newCat = false }) { n ->
             val c = Category(name = n)
             vm.saveCategory(c)
             categoryId = c.id

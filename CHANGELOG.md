@@ -4,6 +4,93 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## Unreleased
 
+### Changed (quality pass, docs/QUALITY.md)
+- One colour per kind of entry on every screen (sales and money in green, purchases orange, expenses and returns red);
+  sentence case on labels (a test keeps it so); every tab but Home shows its own name in the header.
+- Lists say why they are empty and offer the one tap that helps ("No entries in this period" → Show all entries); a
+  bill without a party reads "Cash sale" / "Cash purchase", never "-".
+- A saved bill: Make a copy, Repeat and Delete in a labelled menu (Delete last, in red); an unpaid bill shows what is
+  still due with Receive payment / Pay supplier and Remind on WhatsApp. Deleting a bill offers Undo.
+- Messages use the app's own bar at the bottom instead of the phone's pop-up. The item page changes prices with a tap.
+- Reports grouped (Sales & profit, Parties, Stock, Money, GST) with their own icons; report tables with visible lines
+  and bold subtotals. Settings grouped (Business, Money & staff, Reports & records, Phones, Bills & stock, Security,
+  Language & printer). White status-bar icons on the PIN screen; one corner size for every dialog.
+- Fixed: the Reorder Suggestions subtitle and several messages were shown in English in the other languages.
+
+### Tests that keep the rules (G1–G4)
+- GST rules (GstRulesTest): bill numbers within 16 characters and never repeated in a financial year across the owner
+  phone, a full-sync phone and staff phones; a saved bill's tax summary, e-invoice and Tally voucher never change when
+  the item, the business settings or the bill design change; CGST + SGST always add up to the tax.
+- e-invoice JSON checked against the GST e-invoice schema (EInvoiceSchemaTest; the schema is rewritten from the rules
+  NIC publishes, which as published are not valid JSON Schema) for a sale, a credit note, IGST, cess, round-off and
+  long names.
+- A power cut at every point of a save, plain and encrypted (PowerCutTest), and four phones syncing at random with
+  clocks that differ (MultiPhoneSyncTest).
+
+### Fixed (found by those tests)
+- e-invoice: CGST and SGST were each half the tax rounded on its own, so a line with an odd paisa lost one; they now
+  add up to the line's tax exactly, as on the bill.
+- e-invoice: names longer than the portal allows (100 characters, 50 for the seller's place, 300 for an item) are cut,
+  a quote mark or backslash in a name (12" pipe) is replaced (the portal refuses them), and a name or place shorter than
+  3 letters is listed as a problem instead of being sent.
+
+### Fixed (bill preview, T10)
+- Typing in Bill Settings started bill previews that wrote the same file at once, so the preview flashed "Preview not
+  available". Previews now render one at a time, each in its own temporary file.
+
+### Security (staff phone data encrypted, T9)
+- A linked staff phone kept its copy of the shop as plain text unless someone set a backup password on it. It is now
+  always encrypted, with a key locked to the phone (no password needed), from joining or from the first start after
+  the update.
+
+### Security (fingerprints, T8)
+- Turning on fingerprint unlock now says first that every fingerprint saved on the phone will work as the owner's.
+  Restoring or sharing a backup, linking a staff phone and changing the App Lock always ask for the owner PIN, never
+  a fingerprint.
+
+### Fixed (which backup folders are off the phone, T7)
+- Any folder that wasn't one of three Android ones counted as a copy off the phone, so a phone maker's file manager
+  or an SD card app silenced the "no copy off this phone" reminder. Now only places known to be off the phone count
+  (Google Drive, OneDrive, Dropbox, a USB device); for any other the backup row says "We can't tell whether this
+  folder is off the phone" and the reminder goes on.
+
+### Security (PIN wait after a restart, T6)
+- After wrong PINs the wait is timed on the uptime clock, which a restart sets back to 0; once the new uptime passed
+  the wait's old start, the wait counted as over. The phone's boot count is now kept with the wait, so after a
+  restart it starts again in full; no restart, date change or clock change makes it shorter.
+
+### Security (slow connections, T5)
+- The 10-second handshake limit applied to each read, not the handshake: a connection sending one byte every few
+  seconds held one of the two connection slots for hours, and two of them stopped every phone syncing. The whole
+  handshake now has one deadline (both servers), and the wrong-code memory keeps at most 256 addresses.
+
+### Security (staff phone secrets out of backups, T4)
+- The linked staff phones' secrets were in the data file and in every backup: without a backup password, a backup
+  shared on WhatsApp was enough to connect as a staff phone. They now live in `stockbook.links`, locked with the
+  phone's Android Keystore key and left out of every backup; a shop restored on another phone links its staff phones
+  again (the restore message says so). Older data files are rewritten without them on the first start.
+
+### Fixed (old bills kept their HSN codes, T3)
+- Bill lines had no HSN code of their own: the bill PDF's tax summary, the e-invoice and the e-way bill looked up the
+  item's code today, so changing an item's code or deleting the item changed older bills. Each line now keeps the code
+  it was saved with; bills saved before get the item's current code once when the shop opens (the best there is).
+
+### Fixed (power cut while saving, T2)
+- A power cut after a new data snapshot was moved in but before the journal was emptied left the old journal, which
+  the next start played over the newer snapshot: records went back to older versions and deleted ones came back.
+  Every snapshot now has an epoch that the journal names; a left-over journal is set aside (a copy is kept) and the
+  owner is told. Plain and encrypted data alike; older files are read as before.
+
+### Fixed (bill numbers within 16 characters, T1)
+- A phone paired by full shop sync put 12 characters of its device id in every bill number
+  (`GM/25-26/3F2A9C81B0D4/14`, 25 characters), which the e-invoice portal refuses (16 at most). Each phone other than
+  the main one now gets a one-character code from the main phone (`GM/25-26A/14`); linked staff phones use the same
+  codes (an existing staff phone's longer code, e.g. "RED", is replaced on its next sync). Bills already made keep
+  their numbers; the e-invoice and e-way bill exports list any number over 16 characters instead of sending it.
+- Bill Settings refuses a sale prefix that would make numbers longer than 16 characters with phone codes (a 5-character
+  prefix with yearly numbering); Home says so if an older setting allows it. Sync protocol 5, staff protocol 4:
+  update every phone.
+
 ### Added (charts, 1 Dec)
 - Reports opens with the last 6 months and Home shows the last 7 days as bar charts: sales, profit, money received
   or purchases (staff who may not see costs get no profit chart). Tap a bar to see its figure; a month with a loss

@@ -76,7 +76,7 @@ fun AttendanceScreen(nav: NavController) {
                 )
             }
             if (vm.list.isEmpty()) {
-                item { EmptyState(Icons.Default.Group, t("No staff added"), t("Add staff in Staff & Roles")) }
+                item { EmptyState(Icons.Default.Group, t("No staff added"), t("Add staff in Staff & roles")) }
             }
             items(vm.list, key = { it.id }) { s ->
                 StaffDayCard(s, vm, day, vm.month(s, year, month), monthName, onPay = { paying = it }) { m ->

@@ -164,19 +164,9 @@ class SyncViewModel(private val shop: SyncHost, private val net: SyncNetwork) : 
             run {
                 busy = false
                 r.onSuccess {
-                    if (shop.settings.syncPeer != h || shop.settings.syncCode != c ||
-                        shop.settings.deviceId.isBlank()
-                    ) {
-                        shop.updateSettings { st ->
-                            st.copy(
-                                syncPeer = h, syncCode = c,
-                                deviceId = if (st.syncPeer.isBlank() || st.deviceId.isBlank()) {
-                                    java.util.UUID.randomUUID().toString()
-                                } else {
-                                    st.deviceId
-                                },
-                            )
-                        }
+                    // The sync itself gave this phone its id (and its bill-number code from the main phone).
+                    if (shop.settings.syncPeer != h || shop.settings.syncCode != c) {
+                        shop.updateSettings { st -> st.copy(syncPeer = h, syncCode = c) }
                     }
                     net.startAuto()
                     message = t("Synced: sent {0}, received {1} changes", it.sent, it.received)

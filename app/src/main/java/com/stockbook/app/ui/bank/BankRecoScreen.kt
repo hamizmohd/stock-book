@@ -113,7 +113,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
 
     Scaffold(
         topBar = {
-            BackBar(t("Bank Reconciliation"), { nav.back() }, subtitle = account.name) {
+            BackBar(t("Bank reconciliation"), { nav.back() }, subtitle = account.name) {
                 if (lines.isNotEmpty()) {
                     IconButton(onClick = {
                         share()

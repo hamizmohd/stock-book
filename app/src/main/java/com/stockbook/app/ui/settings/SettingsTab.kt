@@ -81,14 +81,14 @@ fun SettingsTab(nav: NavController) {
         SettingsActions(
             language = { langDlg = true },
             currency = { currencyDlg = true },
-            pin = { gate.then { pinDlg = true } },
+            pin = { gate.thenWithPin { pinDlg = true } },
             printer = { printerDlg = true },
             askNotify = { notifyPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS) },
             autoBackups = { gate.then { autoList = true } },
             chooseFolder = { gate.then(backup.chooseFolder) },
             backupNow = { gate.then(backup.saveNow) },
             backupPassword = { gate.then { backupPwDlg = true } },
-            restore = { gate.then { restoreLauncher.launch(arrayOf("*/*")) } },
+            restore = { gate.thenWithPin { restoreLauncher.launch(arrayOf("*/*")) } },
             gate = gate,
         )
 
@@ -147,15 +147,31 @@ fun SettingsTab(nav: NavController) {
 
     if (currencyDlg) {
         val options = listOf("₹", "$", "€", "£", "AED ", "SAR ", "Rs ", "৳", "Rp ", "RM ", "₦", "KSh ", "")
-        PickerDialog(t("Select Currency"), options, { if (it.isEmpty()) "No symbol" else it.trim() }, onDismiss = {
+        PickerDialog(t("Select currency"), options, { if (it.isEmpty()) "No symbol" else it.trim() }, onDismiss = {
             currencyDlg = false
         }) { c ->
             vm.update { it.copy(currency = c) }
         }
     }
     if (pinDlg) PinSetupDialog(onDismiss = { pinDlg = false })
+    if (vm.fingerprintWarning) {
+        // T8: said once, at the moment it is turned on.
+        ConfirmDialog(
+            t("Unlock with fingerprint?"),
+            t(
+                "Every fingerprint saved on this phone will open Stock Book as the owner and confirm owner changes. " +
+                    "Turn this on only if no one else's fingerprint is saved on this phone. Restoring or sharing a " +
+                    "backup, linking a staff phone and changing the App Lock still ask for the PIN.",
+            ),
+            t("Turn on"),
+            onDismiss = { vm.fingerprintWarning = false },
+        ) {
+            vm.fingerprintWarning = false
+            vm.update { it.copy(bioUnlock = true) }
+        }
+    }
     if (langDlg) {
-        PickerDialog(t("Select Language"), LANGUAGES, { it.second }, onDismiss = { langDlg = false }) { l ->
+        PickerDialog(t("Select language"), LANGUAGES, { it.second }, onDismiss = { langDlg = false }) { l ->
             vm.update { it.copy(language = l.first) }
         }
     }
@@ -187,7 +203,20 @@ fun SettingsTab(nav: NavController) {
                 onDismiss = { restoreFrom = null },
             ) {
                 restoreInBackground(ctx, open, null) { r ->
-                    r.onSuccess { toast(ctx, t("Data restored")) }
+                    r.onSuccess {
+                        // Backups never carry the staff phones' secrets: on a new phone they are linked again.
+                        val st = ctx.container.shop.settings
+                        val relink = st.linkedDevices.any { it.linked && it.secret.isBlank() } ||
+                            st.staffLink?.secret?.isBlank() == true
+                        toast(
+                            ctx,
+                            if (relink) {
+                                t("Data restored. Link the staff phones again (Staff & roles → Staff phones).")
+                            } else {
+                                t("Data restored")
+                            },
+                        )
+                    }
                         .onFailure { toast(ctx, t("This is not a Stock Book backup file")) }
                 }
             }

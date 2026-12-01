@@ -171,7 +171,7 @@ fun StoreSwitcher(onManage: () -> Unit) {
             HorizontalDivider(color = Hairline)
             DropdownMenuItem(
                 text = {
-                    Text(t("Add / Manage Stores"))
+                    Text(t("Add / manage stores"))
                 },
                 leadingIcon = { Icon(Icons.Default.Settings, null) },
                 onClick = {

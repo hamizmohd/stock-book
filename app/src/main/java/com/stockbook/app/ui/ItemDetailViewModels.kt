@@ -10,6 +10,7 @@ import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.repo.EntryRepository
 import com.stockbook.app.data.repo.ItemRepository
 import com.stockbook.app.data.rules.AccessPolicy
+import com.stockbook.app.util.t
 
 /**
  * The item page: the item, its stock, average cost and history, and making it from raw materials. Lookups go through
@@ -20,6 +21,7 @@ class ItemDetailViewModel(
     private val entries: EntryRepository,
     private val policy: () -> AccessPolicy,
     private val id: String,
+    private val items: ItemRepository? = null,
 ) : ViewModel() {
     /** Null once the item is gone. */
     val item: Item? get() = shop.item(id)
@@ -40,6 +42,21 @@ class ItemDetailViewModel(
      * Returns the Stock In, or null if refused.
      */
     fun produce(qty: Double): Entry? = item?.let { entries.produce(it, qty, System.currentTimeMillis(), "") }
+
+    /** The prices can be changed right here (staff who may edit items). */
+    val canChangePrices: Boolean get() = items != null && policy().canManageItems
+
+    /** Saves new prices from the price card; the purchase price only for those who may see costs. */
+    fun savePrices(sale: Double, purchase: Double?): SaveResult {
+        val i = item ?: return SaveResult.Denied(t("This item was deleted"))
+        val repo = items ?: return SaveResult.Denied(t("Not allowed"))
+        return repo.save(
+            i.copy(
+                salePrice = sale.coerceAtLeast(0.0),
+                purchasePrice = purchase?.coerceAtLeast(0.0) ?: i.purchasePrice,
+            ),
+        )
+    }
 }
 
 /** Categories: the list, adding, renaming, deleting, and choosing which items are in one. */

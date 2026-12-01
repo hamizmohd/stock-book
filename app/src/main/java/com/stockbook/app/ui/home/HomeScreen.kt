@@ -97,11 +97,13 @@ fun HomeScreen(nav: NavController) {
                 title = {
                     Column(Modifier.padding(start = 4.dp)) {
                         // One store: a friendly greeting. Several: the store switcher takes that line (the bar has room for two).
+                        // Home shows the business; the other tabs say which tab is open, with the business above it.
+                        val business = vm.businessName.ifBlank { "Stock Book" }
                         if (vm.multiStore) {
                             StoreSwitcher { nav.navigate(Routes.STORES) }
                         } else {
                             Text(
-                                greeting(vm.isOwner, vm.ownerFirstName),
+                                if (tab == 0) greeting(vm.isOwner, vm.ownerFirstName) else business,
                                 fontSize = 13.sp,
                                 color = TextMuted,
                                 fontWeight = FontWeight.Medium,
@@ -110,9 +112,7 @@ fun HomeScreen(nav: NavController) {
                             )
                         }
                         Text(
-                            vm.businessName.ifBlank {
-                                "Stock Book"
-                            },
+                            if (tab == 0) business else t(tabs[tab].first),
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 26.sp,
                             letterSpacing = (-0.6).sp,
@@ -181,11 +181,11 @@ fun HomeScreen(nav: NavController) {
                 )
             }
             when {
-                tab == 1 && vm.access.canManageItems -> fab(t("Add Item"), Icons.Default.Add) {
+                tab == 1 && vm.access.canManageItems -> fab(t("Add item"), Icons.Default.Add) {
                     nav.navigate(Routes.itemEdit())
                 }
 
-                tab == 2 && vm.access.canManageParties -> fab(t("Add Party"), Icons.Default.PersonAdd) {
+                tab == 2 && vm.access.canManageParties -> fab(t("Add party"), Icons.Default.PersonAdd) {
                     nav.navigate(Routes.partyEdit())
                 }
 
@@ -255,7 +255,7 @@ fun EntryTypeSheet(mode: String, onDismiss: () -> Unit, onPick: (String) -> Unit
                 )
                 types.forEach { t ->
                     if (t == EntryType.TRANSFER_OUT && !vm.multiStore) return@forEach
-                    val label = if (t == EntryType.TRANSFER_OUT) t("Transfer to Store") else t.label
+                    val label = if (t == EntryType.TRANSFER_OUT) t("Transfer to store") else t.label
                     KindRow(t, label, t(TYPE_HINTS[t] ?: "")) { onPick(t.name) }
                     // A proforma invoice is a quotation of its own name and numbers (PI-1, PI-2…).
                     if (t == EntryType.QUOTATION) {
@@ -351,22 +351,10 @@ private fun KindRow(icon: EntryType, label: String, hint: String, onClick: () ->
 }
 
 @Composable
-fun EntryRow(e: Entry, showStore: Boolean = false, onClick: () -> Unit) {
+fun EntryRow(e: Entry, showStore: Boolean = false, showParty: Boolean = true, onClick: () -> Unit) {
     val shop = LocalContext.current.container.shop
-    val who = shop.party(e.partyId)?.name
-        ?: (
-            if (e.type == EntryType.CONTRA) {
-                "${shop.account(e.accountId)?.name?.let(::t) ?: ""} → ${shop.account(e.toAccountId)?.name?.let(::t) ?: ""}"
-            } else {
-                null
-            }
-            )
-        ?: e.category.ifBlank { null }
-        ?: e.otherStoreId?.let {
-            (if (e.type == EntryType.TRANSFER_OUT) "To " else "From ") +
-                (shop.store(it)?.name?.let(::t) ?: "store")
-        }
-        ?: if (e.type == EntryType.SALE) t("Cash Sale") else e.remark.ifBlank { e.type.label }
+    // On a party's own page the party is known: the bill's kind and number lead instead.
+    val who = if (showParty) entryWho(shop, e) else e.kindLabel + " " + e.numberStr
     Row(Modifier.listCard(onClick), verticalAlignment = Alignment.CenterVertically) {
         IconChip(typeIcon(e.type), typeColor(e.type), size = 44)
         Spacer(Modifier.width(14.dp))
@@ -380,9 +368,9 @@ fun EntryRow(e: Entry, showStore: Boolean = false, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(2.dp))
-            TagBadge(e.kindLabel, typeColor(e.type))
+            if (showParty) TagBadge(e.kindLabel, typeColor(e.type))
             Text(
-                e.numberStr + " · " + e.date.dateStr() +
+                (if (showParty) e.numberStr + " · " else "") + e.date.dateStr() +
                     (if (!e.type.noItems) " · " + tn(e.lines.size, "{0} item", "{0} items") else "") +
                     (if (showStore) " · ${shop.store(e.storeId)?.name?.let(::t) ?: ""}" else ""),
                 fontSize = 12.sp,
@@ -445,7 +433,7 @@ private fun EntryQuickActions(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (canSale) {
-            QuickActionButton(t("Sale"), Icons.Default.NorthEast, InGreen, Modifier.weight(1f)) {
+            QuickActionButton(t("Sale"), Icons.Default.NorthEast, typeColor(EntryType.SALE), Modifier.weight(1f)) {
                 onType(EntryType.SALE)
             }
         }
@@ -456,9 +444,10 @@ private fun EntryQuickActions(
             contentColor = Color.White,
             shape = CircleShape,
             elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
-        ) { Icon(Icons.Default.Add, t("New Entry")) }
+        ) { Icon(Icons.Default.Add, t("New entry")) }
         if (canPurchase) {
-            QuickActionButton(t("Purchase"), Icons.Default.SouthWest, Marigold, Modifier.weight(1f)) {
+            val purchase = typeColor(EntryType.PURCHASE)
+            QuickActionButton(t("Purchase"), Icons.Default.SouthWest, purchase, Modifier.weight(1f)) {
                 onType(EntryType.PURCHASE)
             }
         }
@@ -486,5 +475,33 @@ private fun QuickActionButton(text: String, icon: ImageVector, color: Color, mod
             Spacer(Modifier.width(6.dp))
             Text(text, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+}
+
+/**
+ * Who or what an entry is with, as every list shows it: the party; for a transfer the two accounts or the other
+ * store; for an expense its category; a sale or purchase without a party is a cash sale / cash purchase; otherwise
+ * the remark or the kind of entry. Never a bare "-".
+ */
+fun entryWho(shop: com.stockbook.app.data.ledger.ShopQueries, e: Entry): String {
+    val party = shop.party(e.partyId)
+    val otherStore = e.otherStoreId
+    fun account(id: String?) = shop.account(id)?.name?.let(::t).orEmpty()
+    fun store(id: String) = shop.store(id)?.name?.let(::t) ?: t("another store")
+    return when {
+        party != null -> party.name
+
+        e.type == EntryType.CONTRA -> "${account(e.accountId)} → ${account(e.toAccountId)}"
+
+        e.category.isNotBlank() -> t(e.category)
+
+        otherStore != null ->
+            t(if (e.type == EntryType.TRANSFER_OUT) "To {0}" else "From {0}", store(otherStore))
+
+        e.type == EntryType.SALE || e.type == EntryType.SALES_RETURN -> t("Cash Sale")
+
+        e.type == EntryType.PURCHASE || e.type == EntryType.PURCHASE_RETURN -> t("Cash purchase")
+
+        else -> e.remark.ifBlank { e.type.label }
     }
 }

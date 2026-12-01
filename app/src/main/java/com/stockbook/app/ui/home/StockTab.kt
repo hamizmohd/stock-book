@@ -144,7 +144,7 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
             item { ActivitySummary(sales, purchase, profit, es.size, inQty, outQty) }
         }
         item {
-            SectionTitle(t("Recent Entries")) {
+            SectionTitle(t("Recent entries")) {
                 TextButton(onClick = showEntries) {
                     Text(t("All entries"), color = Brand, fontWeight = FontWeight.SemiBold)
                 }

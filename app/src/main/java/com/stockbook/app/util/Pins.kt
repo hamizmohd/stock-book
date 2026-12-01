@@ -98,35 +98,57 @@ object Pins {
     fun uptime(): Long = runCatching { android.os.SystemClock.elapsedRealtime() }
         .getOrElse { System.nanoTime() / 1_000_000 }
 
+    /** How many times the phone has been switched on (Android's boot count), or -1 where it can't be read. */
+    @Volatile var bootCount: () -> Int = { -1 }
+
     /**
      * Milliseconds to wait before the next PIN may be tried (0 = may try now). Timed on the uptime clock ([up]), which
-     * the user can't change, so setting the date forward doesn't end the wait. After a restart of the phone the
-     * uptime clock starts again from 0; then the date ([now]) is used, never longer than the wait itself.
+     * the user can't change, so setting the date forward doesn't end the wait. A restart sets the uptime clock back
+     * to 0: when the phone's [boot] count shows one (T6), or the uptime is below the wait's start, the whole wait
+     * starts again from now. No restart, date change or clock change makes a wait shorter.
      */
-    fun waitMs(settings: SettingsRepository, now: Long = System.currentTimeMillis(), up: Long = uptime()): Long {
+    fun waitMs(
+        settings: SettingsRepository,
+        now: Long = System.currentTimeMillis(),
+        up: Long = uptime(),
+        boot: Int = bootCount(),
+    ): Long {
         val s = settings.current
-        val byDate = s.pinLockUntil - now
+        val restarted = (boot >= 0 && s.pinLockBoot >= 0 && boot != s.pinLockBoot) || up < s.pinLockStart
         val left = when {
             s.pinLockUntil == 0L -> 0L
 
             // A wait started by an older version.
-            s.pinLockMs == 0L -> byDate.coerceAtMost(MAX_WAIT_MS)
+            s.pinLockMs == 0L -> (s.pinLockUntil - now).coerceAtMost(MAX_WAIT_MS)
 
-            up >= s.pinLockStart -> s.pinLockStart + s.pinLockMs - up
+            restarted -> {
+                settings.update { it.copy(pinLockStart = up, pinLockBoot = boot, pinLockUntil = now + it.pinLockMs) }
+                s.pinLockMs
+            }
 
-            // The phone restarted since.
-            else -> byDate.coerceAtMost(s.pinLockMs)
+            else -> s.pinLockStart + s.pinLockMs - up
         }
         return left.coerceAtLeast(0)
     }
 
-    fun recordFailure(settings: SettingsRepository, now: Long = System.currentTimeMillis(), up: Long = uptime()) {
+    fun recordFailure(
+        settings: SettingsRepository,
+        now: Long = System.currentTimeMillis(),
+        up: Long = uptime(),
+        boot: Int = bootCount(),
+    ) {
         val fails = settings.current.pinFails + 1
         if (fails % 5 == 0) {
             val rounds = fails / 5 // 1st round 30 s, then 60 s, 120 s … max 15 min
             val wait = (30_000L shl (rounds - 1).coerceAtMost(5)).coerceAtMost(MAX_WAIT_MS)
             settings.update {
-                it.copy(pinFails = fails, pinLockUntil = now + wait, pinLockMs = wait, pinLockStart = up)
+                it.copy(
+                    pinFails = fails,
+                    pinLockUntil = now + wait,
+                    pinLockMs = wait,
+                    pinLockStart = up,
+                    pinLockBoot = boot,
+                )
             }
         } else {
             settings.update { it.copy(pinFails = fails) }
@@ -135,7 +157,9 @@ object Pins {
 
     fun recordSuccess(settings: SettingsRepository) {
         if (settings.current.pinFails != 0 || settings.current.pinLockUntil != 0L) {
-            settings.update { it.copy(pinFails = 0, pinLockUntil = 0, pinLockMs = 0, pinLockStart = 0) }
+            settings.update {
+                it.copy(pinFails = 0, pinLockUntil = 0, pinLockMs = 0, pinLockStart = 0, pinLockBoot = -1)
+            }
         }
     }
 }

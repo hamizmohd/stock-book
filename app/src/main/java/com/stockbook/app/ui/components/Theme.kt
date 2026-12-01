@@ -139,7 +139,8 @@ private val shapes = Shapes(
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(16.dp),
     large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    // Dialogs and sheets: one corner size everywhere (some dialogs set 20 dp themselves).
+    extraLarge = RoundedCornerShape(20.dp),
 )
 
 /** A white card with a hairline border: the standard surface for grouped content. */
@@ -170,12 +171,28 @@ private val typography = Typography().let { t ->
 fun AppTheme(content: @Composable () -> Unit) =
     MaterialTheme(colorScheme = scheme, shapes = shapes, typography = typography, content = content)
 
-fun typeColor(t: EntryType): Color = when {
-    t == EntryType.CONTRA -> Brand
-    t.noItems -> if (t == EntryType.PAYMENT_IN || t == EntryType.INCOME) InGreen else OutRed
-    t.stockSign > 0 -> InGreen
-    t.stockSign < 0 -> OutRed
-    else -> Amber
+/**
+ * The colour of a kind of entry, the same on every screen: sales and money coming in green, purchases and payments
+ * to suppliers orange, expenses and returns red, stock taken in green and out red, transfers blue.
+ */
+fun typeColor(t: EntryType): Color = when (t) {
+    EntryType.SALE, EntryType.SALES_ORDER, EntryType.QUOTATION, EntryType.DELIVERY_CHALLAN,
+    EntryType.CHALLAN_BILLED, EntryType.PAYMENT_IN, EntryType.INCOME, EntryType.STOCK_IN,
+    -> InGreen
+
+    EntryType.PURCHASE, EntryType.PURCHASE_ORDER, EntryType.PAYMENT_OUT, EntryType.PURCHASE_RETURN -> Amber
+
+    EntryType.EXPENSE, EntryType.SALES_RETURN, EntryType.STOCK_OUT -> OutRed
+
+    EntryType.TRANSFER_IN, EntryType.TRANSFER_OUT, EntryType.CONTRA -> Brand
+}
+
+/** The light background behind an entry kind's icon ([typeColor]). */
+fun typeSoftColor(t: EntryType): Color = when (typeColor(t)) {
+    InGreen -> InGreenSoft
+    Amber -> MarigoldSoft
+    OutRed -> OutRedSoft
+    else -> BrandSoft
 }
 
 fun typeIcon(t: EntryType): ImageVector = when {

@@ -59,7 +59,7 @@ fun BusinessScreen(nav: NavController) {
     var showPreview by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
-            BackBar(t("Business & Bill Settings"), { nav.back() }) {
+            BackBar(t("Business & bill settings"), { nav.back() }) {
                 TextButton(onClick = { showPreview = !showPreview }) {
                     Icon(if (showPreview) Icons.Default.VisibilityOff else Icons.Default.Visibility, null)
                     Spacer(Modifier.width(4.dp))
@@ -69,9 +69,12 @@ fun BusinessScreen(nav: NavController) {
         },
         bottomBar = {
             Button(onClick = {
-                vm.onEvent(BusinessEvent.Save)
-                toast(ctx, t("Saved"))
-                nav.back()
+                if (vm.save()) {
+                    toast(ctx, t("Saved"))
+                    nav.back()
+                } else {
+                    toast(ctx, vm.numberProblem.orEmpty())
+                }
             }, modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(12.dp).height(48.dp)) {
                 Text(t("Save"))
             }
@@ -83,7 +86,7 @@ fun BusinessScreen(nav: NavController) {
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(t("Business Information"), fontWeight = FontWeight.SemiBold)
+                Text(t("Business information"), fontWeight = FontWeight.SemiBold)
                 Field(f.name, { edit { c -> c.copy(name = it) } }, t("Business name"))
                 Field(f.owner, { edit { c -> c.copy(owner = it) } }, t("Owner name"))
                 Field(f.phone, { edit { c -> c.copy(phone = it) } }, t("Phone number (shown on bill)"), phone = true)
@@ -150,6 +153,7 @@ fun BusinessScreen(nav: NavController) {
                     fontSize = 13.sp,
                     color = TextMuted,
                 )
+                vm.numberProblem?.let { Text(it, fontSize = 13.sp, color = OutRed) }
 
                 Spacer(Modifier.height(6.dp))
                 Text(t("GST scheme"), fontWeight = FontWeight.SemiBold)
@@ -187,7 +191,7 @@ fun BusinessScreen(nav: NavController) {
         }
     }
     if (pickState) {
-        PickerDialog(t("Select State"), INDIAN_STATES, { it }, onDismiss = { pickState = false }) {
+        PickerDialog(t("Select state"), INDIAN_STATES, { it }, onDismiss = { pickState = false }) {
             edit { c -> c.copy(state = it) }
         }
     }
@@ -280,12 +284,12 @@ fun StoresScreen(nav: NavController) {
     var edit by remember { mutableStateOf<Store?>(null) }
     var del by remember { mutableStateOf<Store?>(null) }
     Scaffold(
-        topBar = { BackBar(t("Manage Stores"), { nav.back() }) },
+        topBar = { BackBar(t("Manage stores"), { nav.back() }) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { edit = Store(name = "") },
                 icon = { Icon(Icons.Default.Add, null) },
-                text = { Text(t("Add New Store")) },
+                text = { Text(t("Add new store")) },
             )
         },
     ) { pad ->

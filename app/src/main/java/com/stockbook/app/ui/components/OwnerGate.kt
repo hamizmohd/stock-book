@@ -40,12 +40,21 @@ import kotlinx.coroutines.delay
  * Puts "Confirm it's you" in front of an action: `gate.then { … }` runs it straight away when no confirmation is
  * needed ([OwnerConfirm.needed]), otherwise after the owner types their PIN (or uses their fingerprint).
  */
-class OwnerGate internal constructor(
-    private val confirm: OwnerConfirm,
-    private val pending: MutableState<(() -> Unit)?>,
-) {
+class OwnerGate internal constructor(private val confirm: OwnerConfirm, private val pending: MutableState<Pending?>) {
+    /** An action waiting for the owner; [pinOnly] when only the PIN will do. */
+    internal class Pending(val action: () -> Unit, val pinOnly: Boolean)
+
     fun then(action: () -> Unit) {
-        if (confirm.needed) pending.value = action else action()
+        if (confirm.needed) pending.value = Pending(action, pinOnly = false) else action()
+    }
+
+    /**
+     * The most sensitive actions (T8): restoring or sharing a backup, linking a staff phone, changing or removing the
+     * App Lock. The owner PIN is asked every time, never a fingerprint: any fingerprint saved on the phone (a staff
+     * member's too) would pass.
+     */
+    fun thenWithPin(action: () -> Unit) {
+        if (confirm.hasPin) pending.value = Pending(action, pinOnly = true) else action()
     }
 }
 
@@ -53,11 +62,11 @@ class OwnerGate internal constructor(
 @Composable
 fun rememberOwnerGate(): OwnerGate {
     val confirm = LocalContext.current.container.ownerConfirm
-    val pending = remember { mutableStateOf<(() -> Unit)?>(null) }
-    pending.value?.let { action ->
-        ConfirmOwnerDialog(confirm, onDismiss = { pending.value = null }) {
+    val pending = remember { mutableStateOf<OwnerGate.Pending?>(null) }
+    pending.value?.let { p ->
+        ConfirmOwnerDialog(confirm, pinOnly = p.pinOnly, onDismiss = { pending.value = null }) {
             pending.value = null
-            action()
+            p.action()
         }
     }
     return remember(confirm) { OwnerGate(confirm, pending) }
@@ -65,7 +74,12 @@ fun rememberOwnerGate(): OwnerGate {
 
 /** Asks for the owner PIN (or fingerprint, when it is turned on); wrong PINs count towards the lock screen's wait. */
 @Composable
-fun ConfirmOwnerDialog(confirm: OwnerConfirm, onDismiss: () -> Unit, onConfirmed: () -> Unit) {
+fun ConfirmOwnerDialog(
+    confirm: OwnerConfirm,
+    pinOnly: Boolean = false,
+    onDismiss: () -> Unit,
+    onConfirmed: () -> Unit,
+) {
     val ctx = LocalContext.current
     val activity = ctx as? FragmentActivity
     val settings = ctx.container.settings.current
@@ -79,7 +93,7 @@ fun ConfirmOwnerDialog(confirm: OwnerConfirm, onDismiss: () -> Unit, onConfirmed
             delay(1000)
         }
     }
-    val bio = settings.bioUnlock && activity != null && biometricAvailable(ctx)
+    val bio = !pinOnly && fingerprintOffered(settings.bioUnlock, activity, ctx)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color.White,
@@ -118,7 +132,7 @@ fun ConfirmOwnerDialog(confirm: OwnerConfirm, onDismiss: () -> Unit, onConfirmed
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                if (bio) {
+                if (bio && activity != null) {
                     TextButton(onClick = {
                         askFingerprint(activity, t("Confirm it's you"), t("Owner")) {
                             confirm.confirmed()
@@ -136,3 +150,7 @@ fun ConfirmOwnerDialog(confirm: OwnerConfirm, onDismiss: () -> Unit, onConfirmed
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
     )
 }
+
+/** Fingerprint unlock is on and the phone can read one. */
+private fun fingerprintOffered(on: Boolean, activity: FragmentActivity?, ctx: android.content.Context) =
+    on && activity != null && biometricAvailable(ctx)

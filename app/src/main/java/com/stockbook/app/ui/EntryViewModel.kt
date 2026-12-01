@@ -9,6 +9,9 @@ import com.stockbook.app.data.Settings
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.repo.EntryRepository
 import com.stockbook.app.data.rules.AccessPolicy
+import com.stockbook.app.util.dateStr
+import com.stockbook.app.util.inEnglish
+import com.stockbook.app.util.moneyAbs
 import com.stockbook.app.util.t
 
 /** Everything the bill screen shows besides the bill's own fields, already looked up. */
@@ -35,6 +38,10 @@ data class EntryUiState(
     val canCopy: Boolean,
     /** An order or challan that may be turned into a bill: the bill type to make, else null. */
     val convertTo: EntryType?,
+    /** What is still unpaid on this bill (oldest bills are settled first), 0 when paid or not a credit bill. */
+    val stillDue: Double = 0.0,
+    /** The payment that settles it (Payment In for sales, Payment Out for purchases), if this user may make it. */
+    val settleWith: EntryType? = null,
 ) {
     val printerSet: Boolean get() = settings.printerAddress.isNotBlank()
 }
@@ -70,8 +77,30 @@ class EntryViewModel(
                 canDelete = p.canDelete,
                 canCopy = !e.type.isTransfer && e.type != EntryType.CHALLAN_BILLED && p.canCreate(e.type),
                 convertTo = target.takeIf { e.type.isOrder && p.canCreate(it) },
+                stillDue = stillDue(e, party),
+                settleWith = settleWith(e).takeIf { it != null && p.canCreate(it) },
             )
         }
+
+    private fun stillDue(e: Entry, party: Party?): Double {
+        if (party == null || !e.type.tracksPayment) return 0.0
+        return shop.outstandingBills(party).firstOrNull { it.first.id == e.id }?.second ?: 0.0
+    }
+
+    private fun settleWith(e: Entry): EntryType? = when (e.type) {
+        EntryType.SALE -> EntryType.PAYMENT_IN
+        EntryType.PURCHASE -> EntryType.PAYMENT_OUT
+        else -> null
+    }
+
+    /** A short WhatsApp / SMS message asking for this bill's payment. */
+    fun reminderText(): String {
+        val s = state ?: return ""
+        val e = s.entry
+        return "Hi ${s.party?.name.orEmpty()}, bill ${e.numberStr} of ${inEnglish { e.date.dateStr() }} " +
+            "for ${moneyAbs(e.billTotal.rupees())}: ${moneyAbs(s.stillDue)} is still due " +
+            "at ${shop.settings.businessName.ifBlank { "our shop" }}. Thank you!"
+    }
 
     /** An account's name (payments, transfers), or null. */
     fun accountName(accountId: String?): String? = shop.account(accountId)?.name?.let(::t)

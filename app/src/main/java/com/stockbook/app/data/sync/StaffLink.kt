@@ -3,6 +3,7 @@ package com.stockbook.app.data.sync
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.stockbook.app.data.BillNumbers
 import com.stockbook.app.data.LinkedDevice
 import com.stockbook.app.data.Role
 import com.stockbook.app.data.Staff
@@ -72,6 +73,8 @@ class StaffLinkServer(
     private val uptime: () -> Long = { android.os.SystemClock.elapsedRealtime() },
     /** [PORT]; tests use their own. */
     private val port: Int = PORT,
+    /** The whole handshake must finish within this ([Sync.handshakeDeadline]); tests use a shorter one. */
+    private val handshakeMs: Long = Sync.HANDSHAKE_TIMEOUT_MS.toLong(),
 ) {
     /** An invitation shown as a QR code: one staff member, one phone, [INVITE_MS] to use it. */
     class Invite(val id: String, val code: String, val staffId: String, val deviceName: String, val issuedAt: Long) {
@@ -84,10 +87,8 @@ class StaffLinkServer(
     private var server: ServerSocket? = null
     private val slots = Semaphore(Sync.MAX_CONNECTIONS)
 
-    /** Wrong codes in a row per Wi-Fi address; after 5 that address waits 10 minutes (as shop sync). */
-    private class Guard(var failures: Int = 0, var lockedUntil: Long = 0)
-
-    private val guards = ConcurrentHashMap<String, Guard>()
+    /** Wrong codes in a row per Wi-Fi address; after 5 that address waits 10 minutes (as shop sync, [Sync.Guard]). */
+    private val guards = ConcurrentHashMap<String, Sync.Guard>()
 
     val running: Boolean get() = server?.isClosed == false
 
@@ -172,7 +173,8 @@ class StaffLinkServer(
 
     private suspend fun serve(s: Socket) {
         s.soTimeout = Sync.HANDSHAKE_TIMEOUT_MS
-        val guard = guards.getOrPut(s.inetAddress?.hostAddress ?: "?") { Guard() }
+        val deadline = Sync.handshakeDeadline(scope, s, handshakeMs)
+        val guard = Sync.guardFor(guards, s.inetAddress?.hostAddress ?: "?")
         val inp = DataInputStream(s.getInputStream())
         val out = DataOutputStream(s.getOutputStream())
         val hello = JSONObject(Sync.readPlain(inp))
@@ -216,6 +218,7 @@ class StaffLinkServer(
             return
         }
         synchronized(guard) { guard.failures = 0 }
+        deadline.cancel()
         s.soTimeout = Sync.DATA_TIMEOUT_MS
         ch.write(JSONObject().put("ok", true).put("proof", ch.proof("server", code)).toString())
         val head = JSONObject(ch.read())
@@ -248,10 +251,14 @@ class StaffLinkServer(
             it.id == invite.staffId
         } ?: error("Staff member no longer exists")
         val wall = host.wallClock()
+        val s = host.settings
+        // The staff phone numbers bills with the owner's prefix and its own code: refuse a prefix that would make
+        // those numbers longer than GST allows, and say what to shorten.
+        if (BillNumbers.tooLong(s.salePrefix, s.yearlyNumbers, withCode = true)) error(Sync.PREFIX_TOO_LONG)
         val device = LinkedDevice(
             id = newId(), staffId = staff.id, name = invite.deviceName, secret = newSecret(), role = staff.role,
             linkedAt = wall, lastSeen = wall,
-            series = seriesCode(invite.deviceName, host.settings.linkedDevices.map { it.series }),
+            series = seriesCode(s) ?: error("This shop has no free phone codes left (34 phones)"),
         )
         host.updateSettings { it.copy(linkedDevices = it.linkedDevices + device) }
         host.saveNow()
@@ -307,16 +314,19 @@ class StaffLinkServer(
             // The phone's copy was made for another role (the staff member's role changed): send a whole new copy.
             val replace = head.optString("role") != staff.role.name
             val wall = host.wallClock()
+            // A phone linked before bill numbers had a 16-character limit has a longer code ("RED"): it gets a
+            // one-character one now. Its old bills keep their numbers.
+            val series = device.series.takeIf { it.length <= 2 } ?: seriesCode(host.settings) ?: device.series
             host.updateSettings { s ->
                 s.copy(
                     linkedDevices = s.linkedDevices.map {
-                        if (it.id == device.id) it.copy(lastSeen = wall, role = staff.role) else it
+                        if (it.id == device.id) it.copy(lastSeen = wall, role = staff.role, series = series) else it
                     },
                 )
             }
             host.saveNow()
             val changes = host.changesSource(if (replace) 0 else head.optLong("since", 0)).plus(undo)
-            val answer = JSONObject().put("ok", true).put("replace", replace)
+            val answer = JSONObject().put("ok", true).put("replace", replace).put("series", series)
                 .put("shop", StaffLinkRules.shopSettings(host.settings))
             Reply(answer, changes, staff)
         }
@@ -340,8 +350,11 @@ class StaffLinkServer(
     companion object {
         const val PORT = 47_652
 
-        /** Protocol version. 3: changes sent in pieces ([Sync.sendChanges]). */
-        const val MAGIC = "SB-STAFF-3"
+        /**
+         * Protocol version. 3: changes sent in pieces ([Sync.sendChanges]); 4: the owner phone may give a staff
+         * phone a shorter bill-number code ([BillNumbers.PHONE_CODES]).
+         */
+        const val MAGIC = "SB-STAFF-4"
         const val INVITE_MS = 5 * 60_000L
         const val MAX_DEVICES = 20
         const val NOT_LINKED = "This phone is not linked to the shop. Ask the owner for a new invitation."
@@ -351,14 +364,12 @@ class StaffLinkServer(
         private const val BIND_WAIT_MS = 100L
 
         /**
-         * A short code for a phone's bill numbers from its [name]: its first three letters or digits in capitals
-         * ("Redmi" -> "RED"), with a number added when [taken] already has it ("RED2"), so every phone ever linked
-         * keeps its own series and old bill numbers never clash.
+         * The next free one-character code for a phone's bill numbers ([BillNumbers.PHONE_CODES]): never one a
+         * phone ever linked (removed ones too) or a phone paired by full sync has, so old bill numbers never clash.
+         * Null when all are used.
          */
-        fun seriesCode(name: String, taken: List<String>): String {
-            val base = name.uppercase().filter { it in 'A'..'Z' || it in '0'..'9' }.take(3).ifEmpty { "PH" }
-            return generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base$it" }.first { it !in taken }
-        }
+        fun seriesCode(s: com.stockbook.app.data.Settings): String? =
+            BillNumbers.nextPhoneCode(s.linkedDevices.map { it.series } + s.syncPhones.values)
 
         /** 30 characters from the pairing-code alphabet (about 150 bits); never shown on a screen. */
         fun newSecret(): String = Sync.newPairingCode() + Sync.newPairingCode() + Sync.newPairingCode()
@@ -440,7 +451,7 @@ class StaffLinkClient(private val host: StaffLinkHost, private val onRemoved: ()
                 val ownerNow = Sync.readChanges(ch) { copy.add(it) }
                 onMain {
                     host.replaceAllWith(copy)
-                    synced(shop, ownerNow, mine.now)
+                    synced(shop, ownerNow, mine.now, reply.optString("series"))
                     -1
                 }
             } else {
@@ -454,18 +465,26 @@ class StaffLinkClient(private val host: StaffLinkHost, private val onRemoved: ()
                 }
                 onMain {
                     host.finishMerge(skipped)
-                    synced(shop, ownerNow, mine.now)
+                    synced(shop, ownerNow, mine.now, reply.optString("series"))
                     n
                 }
             }
         }
     }
 
-    /** After a sync: the owner's shop settings, and the marks for the next one. Saved before returning. */
-    private fun synced(shop: JSONObject, ownerNow: Long, sentUpTo: Long) {
+    /**
+     * After a sync: the owner's shop settings, the marks for the next one and this phone's bill-number code (the
+     * owner phone may have given it a shorter one). Saved before returning.
+     */
+    private fun synced(shop: JSONObject, ownerNow: Long, sentUpTo: Long, series: String = "") {
         host.updateSettings { s ->
             StaffLinkRules.withShopSettings(s, shop).copy(
-                staffLink = s.staffLink?.copy(since = ownerNow, sent = sentUpTo, lastOkAt = host.wallClock()),
+                staffLink = s.staffLink?.copy(
+                    since = ownerNow,
+                    sent = sentUpTo,
+                    lastOkAt = host.wallClock(),
+                    series = series.ifBlank { s.staffLink?.series.orEmpty() },
+                ),
             )
         }
         host.saveNow()

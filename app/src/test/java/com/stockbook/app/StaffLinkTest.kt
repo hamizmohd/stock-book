@@ -113,9 +113,9 @@ class StaffLinkTest {
         assertEquals("Gupta Mart", phone.settings.businessName)
         assertEquals(0x1A56DB, phone.settings.billColor)
         assertEquals("", phone.settings.pin)
-        // Its bills are numbered in its own short series, from the phone's name.
-        assertEquals("COU", phone.settings.staffLink!!.series)
-        assertEquals("COU", testShop.settings.linkedDevices.single().series)
+        // Its bills are numbered in its own short series: the first free phone code.
+        assertEquals("A", phone.settings.staffLink!!.series)
+        assertEquals("A", testShop.settings.linkedDevices.single().series)
         assertTrue(phone.settings.linkedDevices.isEmpty())
         // The phone is Ravi, and never the owner, whoever is signed in.
         assertEquals(Role.SALES, phone.session.role)
@@ -138,7 +138,7 @@ class StaffLinkTest {
         sync()
         val sale = testShop.entries.single { it.type == EntryType.SALE }
         assertEquals(ravi.id, sale.createdById)
-        assertEquals("the staff phone's own short series", "S-COU/1", sale.numberStr)
+        assertEquals("the staff phone's own short series", "S-A/1", sale.numberStr)
         assertEquals(8.0, testShop.stockOf(rice.id), 0.0)
         testShop.saveItem(Item(storeId = rice.storeId, name = "Sugar", salePrice = 45.0, purchasePrice = 30.0))
         sync()

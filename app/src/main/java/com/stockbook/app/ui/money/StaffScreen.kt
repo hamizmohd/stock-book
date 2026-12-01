@@ -53,7 +53,7 @@ fun StaffScreen(nav: NavController) {
     var del by remember { mutableStateOf<Staff?>(null) }
     val hasOwnerPin = vm.hasOwnerPin
     Scaffold(
-        topBar = { BackBar(t("Staff & Roles"), { nav.back() }) },
+        topBar = { BackBar(t("Staff & roles"), { nav.back() }) },
         floatingActionButton = {
             if (hasOwnerPin) {
                 ExtendedFloatingActionButton(
@@ -61,7 +61,7 @@ fun StaffScreen(nav: NavController) {
                         edit = Staff()
                     },
                     icon = { Icon(Icons.Default.PersonAdd, null) },
-                    text = { Text(t("Add Staff")) },
+                    text = { Text(t("Add staff")) },
                     containerColor = Brand,
                     contentColor = Color.White,
                     shape = CircleShape,
@@ -109,7 +109,7 @@ fun StaffScreen(nav: NavController) {
             item { SectionTitle(t("Staff ({0})", vm.list.size)) }
             if (vm.list.isEmpty()) {
                 item {
-                    EmptyState(Icons.Default.Group, t("No staff added"), if (hasOwnerPin) t("Tap Add Staff") else "")
+                    EmptyState(Icons.Default.Group, t("No staff added"), if (hasOwnerPin) t("Tap Add staff") else "")
                 }
             }
             items(vm.list, key = { it.id }) { s ->

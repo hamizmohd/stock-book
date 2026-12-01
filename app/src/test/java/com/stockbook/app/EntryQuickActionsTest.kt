@@ -50,7 +50,7 @@ class EntryQuickActionsTest {
 
     @Test fun theRoundButtonOpensEveryKindOfEntry() {
         entriesTab()
-        rule.onNodeWithContentDescription("New Entry").performClick()
+        rule.onNodeWithContentDescription("New entry").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("What would you like to add?").assertExists()
     }
@@ -65,6 +65,6 @@ class EntryQuickActionsTest {
         entriesTab()
         rule.onAllNodesWithContentDescription("Sale").assertCountEquals(1)
         rule.onAllNodesWithContentDescription("Purchase").assertCountEquals(0)
-        rule.onNodeWithContentDescription("New Entry").assertExists()
+        rule.onNodeWithContentDescription("New entry").assertExists()
     }
 }

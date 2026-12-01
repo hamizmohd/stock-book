@@ -80,13 +80,30 @@ class OwnerConfirmTest {
         assertEquals(25_000L, Pins.waitMs(testShop.settingsRepo, t0 + 3_600_000L, up + 5_000))
         // Date moved back: never more than the wait itself.
         assertEquals(20_000L, Pins.waitMs(testShop.settingsRepo, t0 - 3_600_000L, up + 10_000))
-        // The phone restarted (uptime from 0 again): the date is used, at most the wait's length.
-        assertEquals(18_000L, Pins.waitMs(testShop.settingsRepo, t0 + 12_000, 100))
-        assertEquals(30_000L, Pins.waitMs(testShop.settingsRepo, t0 - 3_600_000L, 100))
-        assertEquals(0L, Pins.waitMs(testShop.settingsRepo, t0 + 31_000, 100))
+        // The phone restarted (uptime from 0 again): the wait starts again in full, whatever the date says (T6).
+        assertEquals(30_000L, Pins.waitMs(testShop.settingsRepo, t0 + 12_000, 100))
+        assertEquals("then counts down on the new uptime", 10_000L, Pins.waitMs(testShop.settingsRepo, t0, 20_100))
+        assertEquals(0L, Pins.waitMs(testShop.settingsRepo, t0 - 3_600_000L, 30_100))
         Pins.recordSuccess(testShop.settingsRepo)
         assertEquals(0L, Pins.waitMs(testShop.settingsRepo, t0, up))
         assertEquals(0L, testShop.settings.pinLockMs)
+    }
+
+    /**
+     * T6: after a restart the uptime clock starts from 0 and soon passes the wait's old start, which made the wait look
+     * over. The phone's boot count shows the restart, so the wait starts again in full.
+     */
+    @Test fun aRestartNeverShortensTheWait() {
+        val t0 = 1_700_000_000_000L
+        repeat(5) { Pins.recordFailure(testShop.settingsRepo, t0, up = 50_000L, boot = 7) }
+        assertEquals(30_000L, Pins.waitMs(testShop.settingsRepo, t0, up = 50_000L, boot = 7))
+        // Restarted, and the new uptime is already past the old start.
+        assertEquals(30_000L, Pins.waitMs(testShop.settingsRepo, t0 + 1_000, up = 90_000L, boot = 8))
+        assertEquals(8, testShop.settings.pinLockBoot)
+        assertEquals(20_000L, Pins.waitMs(testShop.settingsRepo, t0 + 99_000, up = 100_000L, boot = 8))
+        assertEquals(0L, Pins.waitMs(testShop.settingsRepo, t0, up = 120_000L, boot = 8))
+        Pins.recordSuccess(testShop.settingsRepo)
+        assertEquals(-1, testShop.settings.pinLockBoot)
     }
 
     @Test fun theWaitIsKeptInTheDataFile() {
@@ -94,6 +111,7 @@ class OwnerConfirmTest {
         val back = com.stockbook.app.data.Settings.from(testShop.settings.toJson())
         assertEquals(30_000L, back.pinLockMs)
         assertEquals(2_000L, back.pinLockStart)
+        assertEquals(testShop.settings.pinLockBoot, back.pinLockBoot)
         assertFalse("not written when there is no wait", com.stockbook.app.data.Settings().toJson().has("pinLockMs"))
     }
 }

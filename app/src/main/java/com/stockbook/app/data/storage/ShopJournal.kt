@@ -128,9 +128,10 @@ internal class ShopJournal(
         val lists = tables().map { it to it.list().toList() }
         val st = HashMap(stamps)
         val tb = tombs.mapValues { it.value.copyOf() }
+        val epoch = JournalEpoch.new()
         return { out ->
             out.line(
-                JSONObject().put("version", 3).put("settings", s.toJson())
+                JSONObject().put("version", 3).put("epoch", epoch).put("settings", s.toJson())
                     .put(
                         "_tombs",
                         JSONObject().apply {

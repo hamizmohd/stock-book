@@ -89,7 +89,7 @@ fun ItemsTab(nav: NavController) {
                 }
                 HorizontalDivider()
                 if (ui.canManage) {
-                    DropdownMenuItem(text = { Text(t("Manage Categories")) }, leadingIcon = {
+                    DropdownMenuItem(text = { Text(t("Manage categories")) }, leadingIcon = {
                         Icon(Icons.Default.Category, null)
                     }, onClick = {
                         close()
@@ -198,7 +198,7 @@ fun ItemsTab(nav: NavController) {
             FilterChip(
                 selected = ui.lowOnly,
                 onClick = { vm.onEvent(ItemsEvent.ToggleLow) },
-                label = { Text(t("Low Stock")) },
+                label = { Text(t("Low stock")) },
                 leadingIcon = { Icon(Icons.Default.Warning, null, Modifier.size(16.dp)) },
             )
             ui.categories.forEach { c ->

@@ -48,10 +48,10 @@ fun StaffDevicesScreen(nav: NavController) {
         ) {
             StaffPhonesIntro()
             if (app.shop.settings.pin.isBlank()) {
-                Text(t("Set an Owner PIN in Settings → App Lock before linking a staff phone."), color = OutRed)
+                Text(t("Set an owner PIN in Settings → App lock before linking a staff phone."), color = OutRed)
             }
             if (app.shop.staff.isEmpty()) {
-                Text(t("Add a staff member in Staff & Roles before linking a phone."), color = OutRed)
+                Text(t("Add a staff member in Staff & roles before linking a phone."), color = OutRed)
             }
             Text(t("This phone's address: {0}", address ?: t("Connect to Wi-Fi")))
             Field(device, { device = it }, t("Staff phone name"))
@@ -59,7 +59,7 @@ fun StaffDevicesScreen(nav: NavController) {
                 Button(
                     enabled = !busy && device.isNotBlank() && app.shop.settings.pin.isNotBlank(),
                     onClick = {
-                        gate.then {
+                        gate.thenWithPin {
                             scope.launch {
                                 busy = true
                                 runCatching {

@@ -138,7 +138,7 @@ class FasterBillingTest {
         bill(EntryType.SALE, suresh, 97.0, 4)
         rule.runOnUiThread { testShop.updateSettings { it.copy(showRemark = false) } }
         open("SALE", party = ramesh.id)
-        rule.onNodeWithText("Add Items").performClick()
+        rule.onNodeWithText("Add items").performClick()
         rule.waitForIdle()
         rule.onAllNodes(hasSetTextAction())[1].performTextInput("1")
         rule.onAllNodesWithText("Add 1 item", substring = true).filter(hasClickAction()).onFirst().performClick()

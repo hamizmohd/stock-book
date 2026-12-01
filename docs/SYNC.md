@@ -12,12 +12,12 @@ All numbers are big-endian. `P` is the pairing code.
 
 | Step | Direction | Frame | Content |
 |---|---|---|---|
-| 1 | phone → main | plain | `{"magic":"SB-SYNC-4","pub":<client public key>}` |
+| 1 | phone → main | plain | `{"magic":"SB-SYNC-5","pub":<client public key>}` |
 | 2 | main → phone | plain | `{"pub":<server public key>}` or `{"error":...}` when locked out |
 | 3 | phone → main | sealed | `{"proof":<client proof>}` |
 | 4 | main → phone | sealed | `{"ok":true,"proof":<server proof>}` or `{"error":"wrong code"}` |
-| 5 | phone → main | sealed | `{"since":<n>,"wall":<phone clock>}`, then the phone's changes in pieces |
-| 6 | main → phone | sealed | `{"ok":true,"wall":<main clock>}`, then the main phone's changes in pieces |
+| 5 | phone → main | sealed | `{"since":<n>,"wall":<phone clock>,"device":<phone's id>}`, then its changes in pieces |
+| 6 | main → phone | sealed | `{"ok":true,"wall":<main clock>,"phoneCode":<code>}`, then the main phone's changes in pieces |
 
 - **Plain frame:** 4-byte length (1..8192), then UTF-8 JSON. Only the two hello messages are plain.
 - **Keys:** each side makes a fresh P-256 key pair per connection. With `S` = the ECDH shared secret and
@@ -32,7 +32,8 @@ All numbers are big-endian. `P` is the pairing code.
   role is "client" or "server" and salt is the first 16 bytes of SHA-256(T). The code itself is never sent, and no
   shop data is sent before both proofs have been checked.
 - **Limits:** until the other phone has proved the pairing code, a sealed frame is at most 16 KB (64 KB unpacked)
-  and the handshake must finish within 10 s; after that a frame is at most 8 MB (16 MB unpacked) with 60 s per
+  and the whole handshake must finish within 10 s (one deadline that closes the connection, not a limit per read,
+  so a connection sending a byte now and then can't hold a slot); after that a frame is at most 8 MB (16 MB unpacked) with 60 s per
   read, and a change set at most 5,000,000 records. The main phone serves at most 2 phones at once and closes extra
   connections straight away.
 - **Wrong codes:** the main phone waits 1 s before answering a wrong code and, after 5 in a row from one Wi-Fi
@@ -40,6 +41,29 @@ All numbers are big-endian. `P` is the pairing code.
 - **Main thread:** reading the other phone's records and writing ours as JSON run on the network thread
   (`SyncService`, made by the app container); the main thread only decides which edit wins and swaps the lists,
   one piece at a time.
+
+## Bill numbers on several phones
+
+A GST invoice number may have at most 16 characters (letters, digits, `/` and `-`) and must be unique in the
+financial year. The main phone numbers bills as set in Bill Settings (`S-14`, `GM/25-26/14`). Every other phone puts
+a one-character **phone code** in its numbers, right before the last `/`: `S-A/14`, `GM/25-26A/14`. Codes are A to Z
+and then 2 to 9 (no 0 or 1, which look like O and I), 34 in all.
+
+- The main phone hands them out (protocol 5): the phone sends its `device` id in step 5; the main phone gives it
+  the next free code, remembers it (`syncPhones`: device id → code) and sends it back as `phoneCode` in step 6. The
+  phone keeps it (`phoneCode`). A phone keeps its code for good, also after re-pairing with the same id.
+- Linked staff phones get their code from the same list when they are linked, and never one a full-sync phone has
+  (and the other way round). A staff phone linked earlier with a longer code ("RED") is given a one-character
+  code on its next sync (staff protocol 4); its old bills keep their numbers.
+- A new pairing (no phone id yet, or another main phone) makes a new phone id, so a phone restored from another
+  phone's backup never shares its numbers. Until a phone has its code (an older pairing that has not synced since
+  the update) it uses a small letter made from its id.
+- With the code, the longest number is the prefix, the year, the code and `/`, plus five digits:
+  `EXP-25-26A/12345` is 16 characters. A sale prefix of 5 characters with yearly numbers would make 17, so Bill
+  Settings refuses it on a shop with other phones, and a phone with such a prefix refuses to pair ("Shorten the sale
+  bill prefix…"). A bill at the counter is never refused.
+- Bills made before this (with 12 characters of the device id, e.g. `GM/25-26/3F2A9C81B0D4/14`) keep their numbers;
+  the e-invoice and e-way bill exports list them instead of sending them.
 
 ## Changes
 

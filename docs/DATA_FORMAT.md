@@ -44,6 +44,9 @@ Staff may have `salary` (a month's pay, or a day's with `dailyWage: true`); an e
 A bill line may have `free`: pieces given or got free (a scheme), in the primary unit; they move stock but not money.
 Written only when not zero.
 
+A bill line has `hsn`: the item's HSN code when the bill was saved, so reprints and exports never change when the item
+does. Lines saved by older versions get it once from the item when the data is opened. Written only when set.
+
 Items, parties and bills may have `fields`: the owner's own fields (Settings → Custom fields), as
 `{"<field id>": "value"}`. The field names live in the settings (`customFields`: `id`, `name`, `kind` ITEM / PARTY /
 BILL, `onBill`). Both are written only when there is something in them, so older files stay exactly as they were.
@@ -56,7 +59,8 @@ loans and assets move by transfers (`CONTRA`) and depreciation (an `EXPENSE` pai
 "Depreciation"). An older app reads LOAN and ASSET as a bank account, so phones should be on the same version.
 
 Settings may have `scanAskQty: true` (scanning on a bill asks the quantity) and `labelLayout` (the label paper last
-used). Written only when set.
+used). A phone paired by full shop sync has `phoneCode` (its one-character code in bill numbers); the main phone
+has `syncPhones` (`{"<device id>": "<code>"}`), see docs/SYNC.md. Written only when set.
 
 Money is stored as decimal rupees (for example `1051.0`). Quantities are in the item's primary unit.
 
@@ -65,7 +69,7 @@ Money is stored as decimal rupees (for example `1051.0`). Quantities are in the 
 Line 1 is a header:
 
 ```
-{"version":3,"settings":{...},"_tombs":{"entries/<id>":[editedAt,changedAt], ...}}
+{"version":3,"epoch":"<16 hex>","settings":{...},"_tombs":{"entries/<id>":[editedAt,changedAt], ...}}
 ```
 
 Every other line is one record, tab-separated:
@@ -111,6 +115,15 @@ One JSON object per line:
 ```
 
 `seq` is left out when it equals `at` (a local edit). A last line cut short by a power cut is skipped.
+
+**Epoch.** Every snapshot has a random `epoch` in its header. Writing a snapshot replaces the journal with one line
+`{"op":"epoch","id":"<epoch>"}` (forced to disk, sealed like any line in the encrypted journal) instead of leaving it
+empty. On opening, a journal whose first line names another epoch is left over from before the last snapshot (the
+power went off after the new snapshot was moved in, before the journal was replaced): it is not played over the
+newer snapshot, a copy is kept (`stockbook.json.skipped-<time>`) and the owner is told. When the snapshot is
+missing and the `.bak` one opens (a cut between the two moves), the journal still names the `.bak` snapshot's epoch
+and is played. When the current snapshot is damaged and the `.bak` one opens, the journal is played and the owner
+told, as before. Files without epochs (older versions) are read as before; older versions ignore the epoch line.
 
 ## Failures
 

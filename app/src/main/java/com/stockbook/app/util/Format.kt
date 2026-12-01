@@ -170,3 +170,14 @@ fun localToUtcPick(local: Long): Long {
         set(l.get(Calendar.YEAR), l.get(Calendar.MONTH), l.get(Calendar.DAY_OF_MONTH))
     }.timeInMillis
 }
+
+/**
+ * Opens a WhatsApp chat with [phone] (a 10-digit Indian number gets 91 in front) with [text] typed in. Says so when
+ * WhatsApp isn't installed.
+ */
+fun openWhatsApp(ctx: android.content.Context, phone: String, text: String) {
+    val digits = phone.filter { it.isDigit() }.let { if (it.length == 10) "91$it" else it }
+    val uri = android.net.Uri.parse("https://wa.me/$digits?text=" + android.net.Uri.encode(text))
+    runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri)) }
+        .onFailure { toast(ctx, t("WhatsApp is not installed")) }
+}

@@ -1,5 +1,6 @@
 package com.stockbook.app.data.sync
 
+import com.stockbook.app.data.BillNumbers
 import com.stockbook.app.data.Settings
 import org.json.JSONObject
 
@@ -68,4 +69,17 @@ interface SyncHost {
 
     /** Records the last merge skipped because their stamp was too far ahead. */
     val skippedFuture: Int
+
+    /**
+     * Main phone, main thread: the bill-number code of the paired phone with [deviceId] (docs/SYNC.md): the one it
+     * was given before, or the next free one (never a code a staff phone has). "" when there is no free code.
+     */
+    fun phoneCodeFor(deviceId: String): String {
+        if (deviceId.isBlank()) return ""
+        settings.syncPhones[deviceId]?.let { return it }
+        val taken = settings.syncPhones.values + settings.linkedDevices.map { it.series }
+        val code = BillNumbers.nextPhoneCode(taken) ?: return ""
+        updateSettings { it.copy(syncPhones = it.syncPhones + (deviceId to code)) }
+        return code
+    }
 }

@@ -28,6 +28,8 @@ object ShopFileReader {
         val tombs: Map<String, LongArray>,
         val skipped: Int = 0,
         val fromBackup: Boolean = false,
+        /** Journal lines set aside because they belong to an older snapshot (a power cut, [JournalEpoch]). */
+        val staleJournal: Int = 0,
     )
 
     /** Record lines parsed together on all cores: enough to keep every core busy, small enough to stay a few MB. */
@@ -52,12 +54,17 @@ object ShopFileReader {
         var settings: Settings? = null
         var skipped = 0
 
+        /** The snapshot's epoch ([JournalEpoch]), or null for an older snapshot. */
+        var epoch: String? = null
+        var staleJournal = 0
+
         fun clear() {
             tables.values.forEach { it.clear() }
             stamps.clear()
             tombs.clear()
             settings = null
             skipped = 0
+            epoch = null
         }
 
         fun tombsFrom(j: JSONObject?) = j?.keys()?.forEach { k ->
@@ -88,8 +95,16 @@ object ShopFileReader {
         } finally {
             pool?.shutdown()
         }
-        readJournal(s, byName, r)
-        return Loaded(r.settings, r.tables.mapValues { it.value.values }, r.stamps, r.tombs, r.skipped, fromBackup)
+        readJournal(s, byName, r, checkEpoch = !fromBackup)
+        return Loaded(
+            r.settings,
+            r.tables.mapValues { it.value.values },
+            r.stamps,
+            r.tombs,
+            r.skipped,
+            fromBackup,
+            r.staleJournal,
+        )
     }
 
     /**
@@ -165,6 +180,7 @@ object ShopFileReader {
                     val head = runCatching { JSONObject(line) }.getOrNull()
                     v3 = head?.optInt("version") == 3
                     if (v3 && head != null) {
+                        r.epoch = JournalEpoch.ofHeader(line)
                         r.settings = head.optJSONObject("settings")?.let { Settings.from(it) }
                         r.tombsFrom(head.optJSONObject("_tombs"))
                     } else {
@@ -237,17 +253,47 @@ object ShopFileReader {
         }
     }
 
-    /** The journal on top of the snapshot: what changed since it was written, one change per line. */
-    private fun readJournal(s: ShopStorage, byName: Map<String, SyncTable>, r: Result) {
+    /**
+     * The journal on top of the snapshot: what changed since it was written, one change per line. A journal whose
+     * first line names another snapshot's epoch ([JournalEpoch]) is left from before the last snapshot (a power cut
+     * between moving the new snapshot in and emptying the journal): it is set aside, not played over the newer data.
+     * When the snapshot itself was damaged and the previous one opened ([checkEpoch] false), the journal is played as
+     * before and the owner is told.
+     */
+    private fun readJournal(s: ShopStorage, byName: Map<String, SyncTable>, r: Result, checkEpoch: Boolean) {
+        var first = true
+        val stale = ArrayList<String>()
+        var isStale = false
         s.readJournal { line ->
+            if (isStale) {
+                stale += line
+                return@readJournal
+            }
             val op = runCatching { JSONObject(line) }.getOrNull() ?: return@readJournal // torn last line
+            if (first) {
+                first = false
+                if (op.optString("op") == "epoch") {
+                    isStale = checkEpoch && r.epoch != null && op.optString("id") != r.epoch
+                    return@readJournal
+                }
+            }
+            applyJournalLine(op, byName, r)
+        }
+        if (stale.isNotEmpty()) {
+            r.staleJournal = stale.size
+            s.keepSkipped(stale)
+        }
+    }
+
+    private fun applyJournalLine(op: JSONObject, byName: Map<String, SyncTable>, r: Result) {
+        run {
             val t = op.optString("t")
             val at = op.optLong("at", 0)
             val seq = op.optLong("seq", at)
             when (op.optString("op")) {
                 "put" -> {
-                    val def = byName[t] ?: return@readJournal
-                    val obj = runCatching { def.from(op.getJSONObject("v")) }.getOrNull() ?: return@readJournal
+                    val def = byName[t] ?: return
+                    val obj = runCatching { def.from(op.getJSONObject("v")) }.getOrNull() ?: return
                     val id = def.id(obj)
                     r.tables.getValue(t)[id] = obj
                     if (at > 0) {

@@ -48,24 +48,49 @@ class EntryRepository(
 
     /** The series a new bill of [type] dated [date] is numbered in, from today's settings ([BillNumbers]). */
     fun seriesFor(type: EntryType, date: Long = System.currentTimeMillis(), proforma: Boolean = false): String {
-        // A proforma invoice is a quotation numbered on its own: PI-1, PI-2…
-        val base = if (proforma) {
-            PROFORMA_PREFIX
-        } else {
-            BillNumbers.series(type, date, state.settings.salePrefix, state.settings.yearlyNumbers).ifEmpty {
-                type.prefix
-            }
-        }
         val settings = state.settings
-        // A linked staff phone numbers its bills with the short code the owner phone gave it ("S-RED/1"); a phone
-        // paired by full shop sync uses its device id. Either way two phones never pick the same number.
-        val staffCode = settings.staffLink?.series.orEmpty()
-        val device = settings.deviceId.replace("-", "").take(12)
-        return when {
-            staffCode.isNotEmpty() -> "$base$staffCode/"
-            device.length == 12 -> "$base$device/"
-            else -> base
-        }
+        val code = ownPhoneCode()
+        // A proforma invoice is a quotation numbered on its own: PI-1, PI-2… (PI-A/1 on another phone).
+        if (proforma) return if (code.isEmpty()) PROFORMA_PREFIX else "$PROFORMA_PREFIX$code/"
+        return BillNumbers.series(type, date, settings.salePrefix, settings.yearlyNumbers, code).ifEmpty { type.prefix }
+    }
+
+    /**
+     * This phone's code in bill numbers (docs/SYNC.md), so two phones never pick the same number: a linked staff
+     * phone's code from the owner phone, or the code the main phone gave a phone paired by full shop sync; none on
+     * the main phone. Until a phone gets its code (an older pairing that hasn't synced since the update), it uses a
+     * small letter made from its device id, which the given codes (capitals and digits) never use.
+     */
+    fun ownPhoneCode(): String {
+        val s = state.settings
+        val given = s.staffLink?.series?.takeIf { it.isNotEmpty() } ?: s.phoneCode
+        if (given.isNotEmpty() && given.length <= 2) return given
+        // A phone that was ever paired (or restored onto another phone) has a device id; the main phone has none.
+        val paired = s.staffLink != null || s.deviceId.isNotBlank()
+        if (!paired) return ""
+        val id = s.staffLink?.deviceId?.ifBlank { null } ?: s.deviceId
+        return ('a' + Math.floorMod(id.hashCode(), 26)).toString()
+    }
+
+    /**
+     * [e] with each line's HSN code filled in from its item where the line has none (T3): the code the bill was made
+     * with stays on it, whatever happens to the item later.
+     */
+    private fun withHsn(e: Entry): Entry {
+        if (e.lines.none { it.hsn.isBlank() }) return e
+        return e.copy(
+            lines = e.lines.map { l ->
+                if (l.hsn.isNotBlank()) {
+                    l
+                } else {
+                    l.copy(
+                        hsn = state.items.firstOrNull {
+                            it.id == l.itemId
+                        }?.hsn.orEmpty(),
+                    )
+                }
+            },
+        )
     }
 
     /** The next free number among bills counted together under [key] ([Entry.seriesKey]). */
@@ -98,7 +123,7 @@ class EntryRepository(
         }
         val isNew = old == null
         val toSave = if (e.number == 0) numbered(e) else e
-        state.entries.upsert(toSave) { it.id }
+        state.entries.upsert(withHsn(toSave)) { it.id }
         if (isNew) {
             audit.log("add", toSave, describe.added(toSave))
         } else if (old != toSave) {
@@ -190,8 +215,8 @@ class EntryRepository(
             createdBy = outE.createdBy,
             createdById = outE.createdById,
         ).let(::numbered)
-        state.entries.add(outE.copy(linkId = inE.id))
-        state.entries.add(inE)
+        state.entries.add(withHsn(outE.copy(linkId = inE.id)))
+        state.entries.add(withHsn(inE))
         save()
         return SaveResult.Ok
     }
@@ -254,8 +279,8 @@ class EntryRepository(
             createdBy = actor.userName,
             createdById = actor.userId,
         ).let(::numbered)
-        state.entries.add(outE.copy(linkId = inE.id))
-        state.entries.add(inE)
+        state.entries.add(withHsn(outE.copy(linkId = inE.id)))
+        state.entries.add(withHsn(inE))
         audit.log("add", inE, "Production: ${qty.q()} ${item.unit} ${item.name}")
         save()
         return inE

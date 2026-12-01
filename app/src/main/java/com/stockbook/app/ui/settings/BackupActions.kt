@@ -45,6 +45,9 @@ fun rememberBackupActions(): BackupActions {
                     android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
             )
         }
+        // Debug builds log which app holds the folder, to grow the list of places known to be off the phone (T7).
+        val debuggable = ctx.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+        if (debuggable) android.util.Log.d("StockBook", "Backup folder in ${uri.authority}")
         vm.update { it.copy(backupFolder = uri.toString(), autoBackup = true) }
         makeInBackground(ctx, { AutoBackup.runNow(ctx.container.backup, ctx) }) { err ->
             toast(ctx, err ?: t("Backup folder set. Backed up now."))

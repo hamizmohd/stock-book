@@ -27,6 +27,7 @@ import com.stockbook.app.util.AutoBackup
 import com.stockbook.app.util.Businesses
 import com.stockbook.app.util.DeviceKey
 import com.stockbook.app.util.KeystoreDeviceKey
+import com.stockbook.app.util.Pins
 import com.stockbook.app.util.Sync
 import com.stockbook.app.util.SyncService
 import kotlinx.coroutines.CoroutineDispatcher
@@ -55,6 +56,13 @@ class AppContainer(
         data.session.staffRecords = { data.staff }
         // A staff phone is always its staff member, never the owner (docs/STAFF_PHONES.md).
         data.session.linkedStaffId = { data.settings.staffLink?.staffId }
+        // A PIN wait that started before a restart starts again in full after it (T6).
+        val resolver = app.contentResolver
+        Pins.bootCount = {
+            runCatching {
+                android.provider.Settings.Global.getInt(resolver, android.provider.Settings.Global.BOOT_COUNT, -1)
+            }.getOrDefault(-1)
+        }
     }
 
     val shop: ShopQueries get() = data.queries
@@ -260,6 +268,18 @@ class AppContainer(
         afterLoad()
     }
 
+    /**
+     * A staff phone's copy of the shop is encrypted, locked to the phone (T9): written to the new files off the main
+     * thread, then swapped in. Nothing happens on an owner phone or when it is encrypted already.
+     */
+    fun secureStaffPhone() {
+        val switch = data.encryptStaffPhone() ?: return
+        appScope.launch {
+            val ok = withContext(Dispatchers.IO) { runCatching { switch.run() }.isSuccess }
+            if (ok) data.finishEncryption(switch)
+        }
+    }
+
     /** Once the data is in memory: open without a PIN if none is set, back up if due, start sync. */
     private fun afterLoad() {
         // No PIN and no staff: open straight away. Setting a PIN later takes effect on the next start or "Lock app now".
@@ -278,7 +298,10 @@ class AppContainer(
         if (st.syncCode.isNotBlank() && st.syncPeer.isBlank()) syncService.startServer()
         if (st.syncPeer.isNotBlank()) syncService.startAuto()
         // Linked staff phones: the owner phone listens for them; a staff phone syncs with its owner phone.
-        if (st.staffLink != null) staffLink.startAuto()
+        if (st.staffLink != null) {
+            secureStaffPhone()
+            staffLink.startAuto()
+        }
         // If the port can't be opened now, linking a phone (Staff phones) tries again and says why it can't.
         if (st.linkedDevices.any { it.linked }) appScope.launch(Dispatchers.IO) { runCatching { staffLinks.start() } }
     }

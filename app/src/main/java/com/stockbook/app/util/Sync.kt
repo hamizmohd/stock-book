@@ -3,6 +3,7 @@ package com.stockbook.app.util
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.stockbook.app.data.BillNumbers
 import com.stockbook.app.data.sync.ChangeSource
 import com.stockbook.app.data.sync.SyncHost
 import kotlinx.coroutines.CoroutineScope
@@ -58,10 +59,16 @@ object Sync {
      * Protocol version. 2: encrypted. 3: 10-character pairing codes. 4: changes sent in pieces ([sendChanges]).
      * Phones on another version are refused with a clear message (update both phones).
      */
-    internal const val MAGIC = "SB-SYNC-4"
+    // 5: the main phone gives each paired phone a short code for its bill numbers (docs/SYNC.md).
+    internal const val MAGIC = "SB-SYNC-5"
 
     /** Shown to a phone running a different Stock Book version. */
     const val UPDATE_BOTH = "The other phone has a different version of Stock Book. Update Stock Book on both phones."
+
+    /** Shown when this phone's sale prefix would make its bill numbers (with its phone code) too long for GST. */
+    const val PREFIX_TOO_LONG =
+        "Bill numbers on this phone would be longer than 16 characters. Shorten the sale bill prefix to 4 " +
+            "characters, or turn off yearly numbering, in Bill Settings."
 
     /**
      * Pairing codes: 10 characters from 32 that can't be mixed up when read out or typed (no 0/O, no 1/I), about
@@ -286,6 +293,45 @@ object Sync {
     }
 
     /**
+     * Wrong pairing codes in a row from one Wi-Fi address; after 5 that address is turned away for 10 minutes (stops
+     * code guessing). Other phones keep syncing, so one stranger can't block the whole shop. [seen] is when the
+     * address last connected, so the oldest can go when there are many ([guardFor]).
+     */
+    class Guard(var failures: Int = 0, var lockedUntil: Long = 0, @Volatile var seen: Long = 0)
+
+    /** At most this many addresses are remembered; the oldest without a lockout go first. */
+    const val MAX_GUARDS = 256
+
+    /**
+     * The [Guard] of [address] (T5): made when new, after dropping the addresses with nothing to remember (no wrong
+     * codes, no lockout running) and, if there are still [MAX_GUARDS], the ones seen longest ago. A stranger trying
+     * thousands of addresses can't grow the map without end.
+     */
+    fun guardFor(guards: MutableMap<String, Guard>, address: String, now: Long = System.currentTimeMillis()): Guard {
+        if (address !in guards && guards.size >= MAX_GUARDS) {
+            guards.entries.removeIf { (_, g) -> synchronized(g) { g.failures == 0 && g.lockedUntil <= now } }
+            if (guards.size >= MAX_GUARDS) {
+                guards.entries.sortedBy { it.value.seen }.take(guards.size - MAX_GUARDS + 1).forEach {
+                    guards.remove(it.key)
+                }
+            }
+        }
+        return guards.getOrPut(address) { Guard() }.also { it.seen = now }
+    }
+
+    /**
+     * One deadline for the whole handshake (T5). A socket's read timeout limits each read, not the handshake, so a
+     * connection sending a byte every few seconds could hold one of the two connection slots for hours; two such
+     * connections would stop every phone syncing. The job closes [s] after [ms] (ending any read still waiting)
+     * unless it is cancelled once the other phone has proved the code.
+     */
+    fun handshakeDeadline(scope: CoroutineScope, s: Socket, ms: Long = HANDSHAKE_TIMEOUT_MS.toLong()): Job =
+        scope.launch {
+            delay(ms)
+            runCatching { s.close() }
+        }
+
+    /**
      * Reads a change set sent by [sendChanges]: [piece] gets each piece (`{"puts":[…]}` or `{"dels":[…]}`) as it
      * arrives, in order. Returns the sender's `now`. Messages are numbered and sealed ([Channel]), so none can be
      * left out or swapped; the end message makes sure the set wasn't cut short.
@@ -333,6 +379,8 @@ class SyncService(
     private val shop: SyncHost,
     /** [Sync.PORT]; tests use their own. */
     private val port: Int = Sync.PORT,
+    /** The whole handshake must finish within this ([Sync.handshakeDeadline]); tests use a shorter one. */
+    private val handshakeMs: Long = Sync.HANDSHAKE_TIMEOUT_MS.toLong(),
 ) {
     private var server: ServerSocket? = null
 
@@ -355,13 +403,8 @@ class SyncService(
     var lastAutoError by mutableStateOf<String?>(null)
         private set
 
-    /**
-     * Wrong pairing codes in a row from one phone (by its Wi-Fi address); after 5 that phone is turned away for 10
-     * minutes (stops code guessing). Other phones keep syncing, so one stranger can't block the whole shop.
-     */
-    private class Guard(var failures: Int = 0, var lockedUntil: Long = 0)
-
-    private val guards = ConcurrentHashMap<String, Guard>()
+    /** Wrong codes per Wi-Fi address ([Sync.Guard]). */
+    private val guards = ConcurrentHashMap<String, Sync.Guard>()
 
     private val slots = Semaphore(Sync.MAX_CONNECTIONS)
 
@@ -411,7 +454,8 @@ class SyncService(
 
     private suspend fun serve(host: SyncHost, s: Socket) {
         s.soTimeout = Sync.HANDSHAKE_TIMEOUT_MS
-        val guard = guards.getOrPut(s.inetAddress?.hostAddress ?: "?") { Guard() }
+        val deadline = Sync.handshakeDeadline(scope, s, handshakeMs)
+        val guard = Sync.guardFor(guards, s.inetAddress?.hostAddress ?: "?")
         val inp = DataInputStream(s.getInputStream())
         val out = DataOutputStream(s.getOutputStream())
         val hello = JSONObject(Sync.readPlain(inp))
@@ -449,11 +493,14 @@ class SyncService(
             return
         }
         synchronized(guard) { guard.failures = 0 }
+        // Proved: the data exchange has its own, longer limits.
+        deadline.cancel()
         s.soTimeout = Sync.DATA_TIMEOUT_MS
         ch.write(JSONObject().put("ok", true).put("proof", ch.proof("server", code)).toString())
 
         val req = JSONObject(ch.read())
         val received = host.wallClock()
+        val phoneCode = onMain { host.phoneCodeFor(req.optString("device")) }
         onMain { if (req.has("wall")) clockSkewMs = Sync.skew(req.optLong("wall"), received, received) }
         // The other phone's changes arrive in pieces. Each is read into app records here, off the main thread; the
         // main thread only merges it. The tidy-up (clashing bill numbers, orphan bank lines) waits for the last one.
@@ -466,7 +513,7 @@ class SyncService(
             host.finishMerge(skipped)
             host.changesSource(req.optLong("since", 0))
         }
-        ch.write(JSONObject().put("ok", true).put("wall", host.wallClock()).toString())
+        ch.write(JSONObject().put("ok", true).put("wall", host.wallClock()).put("phoneCode", phoneCode).toString())
         Sync.sendChanges(ch, reply)
     }
 
@@ -476,6 +523,7 @@ class SyncService(
     /** [syncWith] on another port (tests put a listener between the two phones). */
     suspend fun syncVia(host: String, port: Int, code: String): Sync.Outcome = withContext(Dispatchers.IO) {
         val pin = code.trim()
+        val device = onMain { ownDeviceId(host.trim()) }
         val fresh = onMain { shop.settings.lastSync == 0L && shop.isEmptyShop() }
         val (mine, since) = onMain {
             val s = shop.settings
@@ -507,7 +555,7 @@ class SyncService(
                 error("the other phone does not know the pairing code")
             }
 
-            ch.write(JSONObject().put("since", since).put("wall", shop.wallClock()).toString())
+            ch.write(JSONObject().put("since", since).put("wall", shop.wallClock()).put("device", device).toString())
             val sent = Sync.sendChanges(ch, mine)
             val sentAt = shop.wallClock()
             val reply = JSONObject(ch.read())
@@ -533,6 +581,7 @@ class SyncService(
             }
             onMain {
                 clockSkewMs = skewMs
+                keepPhoneCode(reply.optString("phoneCode"))
                 shop.finishMerge(skipped)
                 if (fresh) shop.dropEmptyLocalStores()
                 // Only what was packed at [mine.now] has been sent. A bill saved while the sync was on the wire is
@@ -542,6 +591,25 @@ class SyncService(
             }
             Sync.Outcome(sent, got, skewMs, skipped)
         }
+    }
+
+    /**
+     * Main thread: this phone's id for the main phone, made before the first sync with [peer] (a new pairing gets a
+     * new id, so a phone restored from another phone's backup never shares its bill numbers). Refuses a sale prefix
+     * that would make bill numbers with a phone code longer than 16 characters.
+     */
+    private fun ownDeviceId(peer: String): String {
+        val s = shop.settings
+        if (BillNumbers.tooLong(s.salePrefix, s.yearlyNumbers, withCode = true)) error(Sync.PREFIX_TOO_LONG)
+        if (s.deviceId.isNotBlank() && s.syncPeer.trim() == peer) return s.deviceId
+        val id = java.util.UUID.randomUUID().toString()
+        shop.updateSettings { it.copy(deviceId = id) }
+        return id
+    }
+
+    /** Main thread: keeps the bill-number code the main phone gave this phone (an older main phone sends none). */
+    private fun keepPhoneCode(code: String) {
+        if (code.isNotBlank() && code != shop.settings.phoneCode) shop.updateSettings { it.copy(phoneCode = code) }
     }
 
     /** Background auto-sync every minute while the app is open (other phones only). */

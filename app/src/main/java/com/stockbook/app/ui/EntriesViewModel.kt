@@ -28,6 +28,8 @@ data class EntriesUiState(
     val entries: List<Entry>,
     val sales: Double,
     val purchases: Double,
+    /** How many entries the store has in all (so an empty period isn't mistaken for an empty shop). */
+    val allCount: Int = 0,
 ) {
     /** The filter in words, or null when none is set. */
     val filterLabel: String?
@@ -83,7 +85,7 @@ class EntriesViewModel(private val shop: ShopQueries) : ViewModel() {
     }
 
     val state: EntriesUiState
-        get() = EntriesUiState(period, from, to, typeFilter, query, list, sales, purchases)
+        get() = EntriesUiState(period, from, to, typeFilter, query, list, sales, purchases, shop.storeEntries().size)
 
     fun onEvent(e: EntriesEvent) {
         when (e) {

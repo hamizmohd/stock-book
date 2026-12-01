@@ -399,6 +399,12 @@ object EInvoice {
             ?: GST_STATE_CODES.entries.firstOrNull { it.key.equals(state, true) }?.value
             ?: ""
 
+    /**
+     * Text as the portal takes it (G2): no double quote or backslash (a quote mark becomes ″, as in 12″) and at most
+     * [max] characters.
+     */
+    private fun text(s: String, max: Int): String = s.replace('"', '″').replace('\\', '/').trim().take(max)
+
     /** Problems that would stop the portal accepting the invoice (empty = ready). */
     fun problems(shop: ShopQueries, e: Entry): List<String> {
         val s = shop.settings
@@ -408,7 +414,13 @@ object EInvoice {
         if (s.pincode.length != 6) out += "Your pincode (Bill Settings)"
         if (p == null || p.gstin.length != 15) out += "Party GSTIN"
         if (p != null && p.pincode.length != 6) out += "Party pincode (${p.name})"
-        e.lines.filter { (shop.item(it.itemId)?.hsn ?: "").length < 4 }.forEach { out += "HSN code for ${it.name}" }
+        // The portal needs at least 3 letters in names and places.
+        if (s.businessName.trim().length < 3) out += "Your business name (at least 3 letters)"
+        if (s.city.ifBlank { s.state }.trim().length < 3) out += "Your city (Bill Settings)"
+        if (p != null && p.name.trim().length < 3) out += "Party name (at least 3 letters)"
+        e.lines.filter { it.name.trim().length < 3 }.forEach { out += "Item name ${it.name} (at least 3 letters)" }
+        e.lines.filter { shop.lineHsn(it).length < 4 }.forEach { out += "HSN code for ${it.name}" }
+        if (e.numberStr.length > BillNumbers.MAX_LENGTH) out += "Bill number ${e.numberStr} (over 16 characters)"
         return out
     }
 
@@ -422,28 +434,26 @@ object EInvoice {
         var sg = 0.0
         var ig = 0.0
         e.lines.forEachIndexed { i, l ->
-            val item = shop.item(l.itemId)
             val tot = r2(l.gross.rupees())
             val disc = r2(l.gross.rupees() - l.amount.rupees())
             val ass = r2(l.amount.rupees())
             val igst = if (e.igst) r2(l.tax.rupees()) else 0.0
-            val half = if (e.igst) 0.0 else r2(l.tax.rupees() / 2)
+            // CGST and SGST add up to the line's tax exactly (an odd paisa goes to SGST), as on the bill (G1).
+            val (cgst, sgst) = if (e.igst) 0.0 to 0.0 else gstHalves(l.tax.rupees())
             ig += igst
-            cg += half
-            sg += half
+            cg += cgst
+            sg += sgst
             items.put(
                 JSONObject()
-                    .put("SlNo", "${i + 1}").put("PrdDesc", l.name).put("IsServc", "N").put("HsnCd", item?.hsn ?: "")
+                    .put("SlNo", "${i + 1}").put("PrdDesc", text(l.name, 300)).put("IsServc", "N").put("HsnCd", shop.lineHsn(l))
                     .put("Qty", r2(l.qty))
                     // Free scheme pieces: only when there are some (the field is optional).
                     .apply { if (l.free > 0) put("FreeQty", r2(l.free)) }
                     .put("Unit", UQC[l.unit.uppercase()] ?: "OTH").put("UnitPrice", r2(l.price))
                     .put("TotAmt", tot).put("Discount", disc).put("AssAmt", ass).put("GstRt", l.gst)
-                    .put("IgstAmt", igst).put(
-                        "CgstAmt",
-                        half,
-                    ).put("SgstAmt", half).put("CesRt", l.cess).put("CesAmt", r2(l.cessAmt.rupees()))
-                    .put("TotItemVal", r2(ass + igst + half * 2 + r2(l.cessAmt.rupees()))),
+                    .put("IgstAmt", igst).put("CgstAmt", cgst).put("SgstAmt", sgst)
+                    .put("CesRt", l.cess).put("CesAmt", r2(l.cessAmt.rupees()))
+                    .put("TotItemVal", r2(ass + igst + cgst + sgst + r2(l.cessAmt.rupees()))),
             )
         }
         return JSONObject()
@@ -458,33 +468,17 @@ object EInvoice {
             )
             .put(
                 "SellerDtls",
-                JSONObject().put("Gstin", s.gstin).put("LglNm", s.businessName).put(
-                    "Addr1",
-                    s.address.ifBlank {
-                        s.city
-                    }.take(100),
-                )
-                    .put(
-                        "Loc",
-                        s.city.ifBlank {
-                            s.state
-                        },
-                    ).put("Pin", s.pincode.toIntOrNull() ?: 0).put("Stcd", sellerSt),
+                JSONObject().put("Gstin", s.gstin).put("LglNm", text(s.businessName, 100))
+                    .put("Addr1", text(s.address.ifBlank { s.city }, 100))
+                    .put("Loc", text(s.city.ifBlank { s.state }, 50))
+                    .put("Pin", s.pincode.toIntOrNull() ?: 0).put("Stcd", sellerSt),
             )
             .put(
                 "BuyerDtls",
-                JSONObject().put("Gstin", p.gstin).put("LglNm", p.name).put("Pos", buyerSt).put(
-                    "Addr1",
-                    p.address.ifBlank {
-                        p.city
-                    }.take(100),
-                )
-                    .put(
-                        "Loc",
-                        p.city.ifBlank {
-                            p.state
-                        },
-                    ).put("Pin", p.pincode.toIntOrNull() ?: 0).put("Stcd", buyerSt),
+                JSONObject().put("Gstin", p.gstin).put("LglNm", text(p.name, 100)).put("Pos", buyerSt)
+                    .put("Addr1", text(p.address.ifBlank { p.city }, 100))
+                    .put("Loc", text(p.city.ifBlank { p.state }, 100))
+                    .put("Pin", p.pincode.toIntOrNull() ?: 0).put("Stcd", buyerSt),
             )
             .put("ItemList", items)
             .put(
@@ -543,7 +537,8 @@ object EWayBill {
         }
         if (e.distanceKm <= 0) out += "Distance in km"
         if (e.vehicleNo.isBlank()) out += "Vehicle no."
-        e.lines.filter { (shop.item(it.itemId)?.hsn ?: "").length < 4 }.forEach { out += "HSN code for ${it.name}" }
+        e.lines.filter { shop.lineHsn(it).length < 4 }.forEach { out += "HSN code for ${it.name}" }
+        if (e.numberStr.length > BillNumbers.MAX_LENGTH) out += "Bill number ${e.numberStr} (over 16 characters)"
         return out
     }
 
@@ -555,12 +550,11 @@ object EWayBill {
         val (cgst, sgst) = if (e.igst) 0.0 to 0.0 else gstHalves(e.tax.rupees())
         val items = JSONArray()
         e.lines.forEachIndexed { i, l ->
-            val item = shop.item(l.itemId)
             items.put(
                 JSONObject().put("itemNo", i + 1).put("productName", l.name).put("productDesc", l.name)
                     .put(
                         "hsnCode",
-                        item?.hsn?.toLongOrNull() ?: 0,
+                        shop.lineHsn(l).toLongOrNull() ?: 0,
                     ).put("quantity", r2(l.moved)).put("qtyUnit", EInvoice.uqc(l.unit))
                     .put("taxableAmount", r2(l.amount.rupees()))
                     .put("sgstRate", if (e.igst) 0.0 else l.gst / 2).put("cgstRate", if (e.igst) 0.0 else l.gst / 2)

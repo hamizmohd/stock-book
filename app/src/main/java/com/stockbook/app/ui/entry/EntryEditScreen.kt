@@ -609,7 +609,7 @@ fun EntryEditScreen(
                         Button(onClick = { pickItems = true }) {
                             Icon(Icons.Default.Add, null)
                             Spacer(Modifier.width(4.dp))
-                            Text(t("Add Items"))
+                            Text(t("Add items"))
                         }
                     }
                 }
@@ -618,7 +618,7 @@ fun EntryEditScreen(
                         InfoCard(Modifier.fillMaxWidth().clickable { pickItems = true }) {
                             Text(t("No items added"), fontWeight = FontWeight.Medium)
                             Text(
-                                t("Tap Add Items, search or scan a barcode to add items to this entry"),
+                                t("Tap Add items, search or scan a barcode to add items to this entry"),
                                 fontSize = 13.sp,
                                 color = TextMuted,
                             )
@@ -783,7 +783,7 @@ fun EntryEditScreen(
     if (pickParty) {
         val preferred = if (type.priceKind == PriceKind.SALE) PartyType.CUSTOMER else PartyType.SUPPLIER
         PickerDialog(
-            t("Select Party"),
+            t("Select party"),
             (if (type == EntryType.SALE) listOf(Party(id = "", name = "Cash Sale (no party)")) else emptyList()) +
                 vm.shop.parties.sortedWith(compareBy<Party> { it.type != preferred }.thenBy { it.name.lowercase() }),
             {
