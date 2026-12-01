@@ -143,7 +143,7 @@ fun CrashReportDialog() {
                 CrashLog.file(ctx).delete()
                 report = null
             },
-            containerColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             shape = RoundedCornerShape(20.dp),
             title = { Text(t("Sorry, Stock Book closed unexpectedly"), fontWeight = FontWeight.Bold) },
             text = {
@@ -183,7 +183,7 @@ fun SaveErrorDialog() {
     if (closedAt == app.saveFailures) return
     AlertDialog(
         onDismissRequest = { closedAt = app.saveFailures },
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(20.dp),
         title = { Text(t("Your data is not being saved"), fontWeight = FontWeight.Bold, color = OutRed) },
         text = {

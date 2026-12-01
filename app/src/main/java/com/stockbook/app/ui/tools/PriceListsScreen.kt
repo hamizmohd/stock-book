@@ -99,7 +99,7 @@ private fun PriceListEditor(vm: PriceListsViewModel, pl: PriceList, onCustomers:
     var cq by remember { mutableStateOf("") }
     var addNew by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize(), color = Color.White) {
+        Surface(Modifier.fillMaxSize(), color = Surface2) {
             Scaffold(
                 topBar = {
                     BackBar(pl.name, onClose, subtitle = t("Empty = normal sale price")) {
@@ -117,7 +117,7 @@ private fun PriceListEditor(vm: PriceListsViewModel, pl: PriceList, onCustomers:
             ) { pad ->
                 LazyColumn(Modifier.padding(pad)) {
                     item {
-                        TabRow(selectedTabIndex = tab, containerColor = Color.White) {
+                        TabRow(selectedTabIndex = tab, containerColor = Surface2) {
                             Tab(tab == 0, { tab = 0 }, text = { Text(t("Items")) })
                             Tab(tab == 1, { tab = 1 }, text = {
                                 Text(t("Customers") + " (${chosen.count { it.value }})")

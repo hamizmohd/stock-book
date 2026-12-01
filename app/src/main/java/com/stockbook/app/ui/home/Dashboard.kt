@@ -131,7 +131,7 @@ internal fun TodayCard(nav: NavController) {
     val cash = f.cashInHand
     Column(
         Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(Brand, BrandDark)))
+            .background(Brush.linearGradient(listOf(HeroBlue, HeroBlueDeep)))
             .drawBehind {
                 val rule = 26.dp.toPx()
                 var y = rule

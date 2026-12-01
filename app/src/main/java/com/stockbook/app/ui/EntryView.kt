@@ -100,7 +100,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
         },
         bottomBar = {
             Column(
-                Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().padding(12.dp),
+                Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (ui.convertTo != null) {

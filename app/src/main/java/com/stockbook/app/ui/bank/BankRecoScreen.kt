@@ -142,18 +142,18 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
                 onClick = { if (!reading) picker.launch(arrayOf("*/*")) },
                 icon = {
                     if (reading) {
-                        CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                        CircularProgressIndicator(Modifier.size(18.dp), color = OnBrand, strokeWidth = 2.dp)
                     } else {
                         Icon(Icons.Default.UploadFile, null)
                     }
                 },
-                text = { Text(if (reading) "Reading…" else "Import statement") },
+                text = { Text(if (reading) t("Reading…") else t("Import statement")) },
                 containerColor = Brand,
-                contentColor = Color.White,
+                contentColor = OnBrand,
                 shape = RoundedCornerShape(50),
             )
         },
-        containerColor = Color.White,
+        containerColor = Surface2,
     ) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 96.dp)) {
             if (lines.isEmpty()) {
@@ -259,7 +259,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
         var pw by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { lockedPdf = null },
-            containerColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             shape = RoundedCornerShape(20.dp),
             title = { Text(t("PDF is password protected"), fontWeight = FontWeight.Bold) },
             text = {
@@ -290,7 +290,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
     createFor?.let { l ->
         AlertDialog(
             onDismissRequest = { createFor = null },
-            containerColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             shape = RoundedCornerShape(20.dp),
             title = { Text(t("Add to books"), fontWeight = FontWeight.Bold) },
             text = {

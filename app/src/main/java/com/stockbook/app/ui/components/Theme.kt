@@ -3,6 +3,9 @@
 package com.stockbook.app.ui
 
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.res.Configuration
+import android.content.res.Resources
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,6 +30,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -38,9 +42,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.THEME_DARK
+import com.stockbook.app.data.THEME_LIGHT
+import com.stockbook.app.util.Display
 import com.stockbook.app.util.Period
 import com.stockbook.app.util.dateStr
 import com.stockbook.app.util.localToUtcPick
@@ -52,87 +60,159 @@ import com.stockbook.app.util.utcPickToLocal
 // Deep indigo ink and a marigold accent, from the red-and-gold ledger books Indian shops have always kept,
 // on clean white pages. Green / red keep their money meaning (in / out); amounts use tabular digits so they line up.
 
-/** Main text colour (warm near-black, easier on the eyes than pure black). */
-val Ink = Color(0xFF15172B)
+/**
+ * Whether the app shows its dark look (C17 in docs/QUALITY.md): the owner's choice in Settings > Appearance, or the
+ * phone's own dark theme when it is "Follow phone". Every colour below follows it, on screens and in code outside
+ * them. Changing the choice recomposes the screens (it is read from the settings); Android restarts the screen when
+ * the phone's dark theme is switched.
+ */
+fun darkLook(): Boolean = when (Display.settings().theme) {
+    THEME_DARK -> true
 
-/** Brand ink: buttons, selected tabs, the Today card. */
-val Brand = Color(0xFF3730A3)
+    THEME_LIGHT -> false
 
-val BrandDark = Color(0xFF1E1B4B)
+    else -> (Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        Configuration.UI_MODE_NIGHT_YES
+}
+
+/**
+ * Each colour of the app in its light and dark look. The dark ones are lighter accents on a near-black page, chosen
+ * so text still meets WCAG's 4.5:1 contrast on the page and on cards (AccessibilityTest checks both looks).
+ */
+private enum class Tone(val light: Long, val dark: Long) {
+    INK(0xFF15172B, 0xFFE7E9F0),
+    BRAND(0xFF3730A3, 0xFFA5ADFF),
+    ON_BRAND(0xFFFFFFFF, 0xFF16183A),
+    BRAND_DARK(0xFF1E1B4B, 0xFFD6DAFF),
+    BRAND_SOFT(0xFFEEF0FF, 0xFF262A4D),
+    MARIGOLD(0xFFF59E0B, 0xFFF5A524),
+    MARIGOLD_SOFT(0xFFFFF4DB, 0xFF3A2E12),
+    TEAL(0xFF0F9F8F, 0xFF2DD4BF),
+    TEAL_SOFT(0xFFE2F6F3, 0xFF10302D),
+    CARD_GRAY(0xFFF4F6F9, 0xFF1F222A),
+    CHIP_GRAY(0xFFEEF0F3, 0xFF2A2E37),
+    IN_GREEN(0xFF047857, 0xFF4ADE9B),
+    IN_GREEN_SOFT(0xFFE3F6EE, 0xFF12301F),
+    OUT_RED(0xFFC81E1E, 0xFFFF8A8A),
+    OUT_RED_SOFT(0xFFFDE8E8, 0xFF3B1A1C),
+    AMBER(0xFFB45309, 0xFFFBBF4D),
+    SURFACE(0xFFFFFFFF, 0xFF15171D),
+    TEXT_MUTED(0xFF5B6472, 0xFFA7AFBD),
+    HAIRLINE(0xFFE5E7EB, 0xFF2E333D),
+    ICON_MUTED(0xFF7B8494, 0xFF8E97A8),
+    HANDLE_GRAY(0xFFD6D6D6, 0xFF4B515E),
+    OUTLINE(0xFFCBCBCB, 0xFF4B515E),
+    ;
+
+    val color: Color get() = of(darkLook())
+
+    fun of(dark: Boolean) = Color(if (dark) this.dark else light)
+}
+
+/** Main text colour (warm near-black, easier on the eyes than pure black; near-white in the dark look). */
+val Ink: Color get() = Tone.INK.color
+
+/** Brand ink: buttons, selected tabs and chips, links. */
+val Brand: Color get() = Tone.BRAND.color
+
+/** Text and icons on a [Brand] background: white, or dark navy on the dark look's lighter brand colour. */
+val OnBrand: Color get() = Tone.ON_BRAND.color
+
+/** Text on [BrandSoft]. */
+val BrandDark: Color get() = Tone.BRAND_DARK.color
 
 /** Very light indigo for selected chips and icon backgrounds. */
-val BrandSoft = Color(0xFFEEF0FF)
+val BrandSoft: Color get() = Tone.BRAND_SOFT.color
 
 /** Marigold accent: highlights, "needs attention", the signature underline. */
-val Marigold = Color(0xFFF59E0B)
+val Marigold: Color get() = Tone.MARIGOLD.color
 
-val MarigoldSoft = Color(0xFFFFF4DB)
+val MarigoldSoft: Color get() = Tone.MARIGOLD_SOFT.color
 
 /** Calm teal for money received. */
-val Teal = Color(0xFF0F9F8F)
+val Teal: Color get() = Tone.TEAL.color
 
-val TealSoft = Color(0xFFE2F6F3)
+val TealSoft: Color get() = Tone.TEAL_SOFT.color
 
 /** Light grey used for tiles and list cards. */
-val CardGray = Color(0xFFF4F6F9)
+val CardGray: Color get() = Tone.CARD_GRAY.color
 
 /** Neutral grey for unselected pills. */
-val ChipGray = Color(0xFFEEF0F3)
+val ChipGray: Color get() = Tone.CHIP_GRAY.color
 
-// Money in / out and warnings are read as text, so they meet WCAG's 4.5:1 contrast on white and on CardGray
-// (AccessibilityTest checks it). The earlier, lighter shades were 3.4:1 (green), 4.4:1 (red on grey) and 3.5:1 (amber).
-val InGreen = Color(0xFF047857)
+// Money in / out and warnings are read as text, so they meet WCAG's 4.5:1 contrast on the page and on CardGray in
+// both looks (AccessibilityTest checks it). The earlier, lighter shades were 3.4:1 (green), 4.4:1 (red on grey) and
+// 3.5:1 (amber).
+val InGreen: Color get() = Tone.IN_GREEN.color
 
-val InGreenSoft = Color(0xFFE3F6EE)
+val InGreenSoft: Color get() = Tone.IN_GREEN_SOFT.color
 
-val OutRed = Color(0xFFC81E1E)
+val OutRed: Color get() = Tone.OUT_RED.color
 
-val OutRedSoft = Color(0xFFFDE8E8)
+val OutRedSoft: Color get() = Tone.OUT_RED_SOFT.color
 
-val Amber = Color(0xFFB45309)
+val Amber: Color get() = Tone.AMBER.color
 
-/** Screen background. */
-val Surface2 = Color.White
+/** Screen and card background: white, or near-black in the dark look. */
+val Surface2: Color get() = Tone.SURFACE.color
 
-val TextMuted = Color(0xFF5B6472)
+val TextMuted: Color get() = Tone.TEXT_MUTED.color
 
-val Hairline = Color(0xFFE5E7EB)
+val Hairline: Color get() = Tone.HAIRLINE.color
 
 /** Unselected tab icons/labels and quiet chevrons. */
-val IconMuted = Color(0xFF7B8494)
+val IconMuted: Color get() = Tone.ICON_MUTED.color
 
 /** Bottom-sheet drag handle. */
-val HandleGray = Color(0xFFD6D6D6)
+val HandleGray: Color get() = Tone.HANDLE_GRAY.color
 
-/** Error text shown on the blue lock screen (readable on Brand). */
+// The big blue areas (the Today card, the PIN screen) keep their deep indigo in both looks, with white text on them.
+
+/** Background of the PIN screen and the start of the Today card. */
+val HeroBlue = Color(0xFF3730A3)
+
+/** The end of the Today card's colour. */
+val HeroBlueDeep = Color(0xFF1E1B4B)
+
+/** Error text shown on the blue lock screen (readable on [HeroBlue]). */
 val OnBrandError = Color(0xFFFFCDD2)
 
-private val scheme = lightColorScheme(
-    primary = Brand,
-    onPrimary = Color.White,
-    primaryContainer = BrandSoft,
-    onPrimaryContainer = BrandDark,
-    secondary = Brand,
-    onSecondary = Color.White,
-    secondaryContainer = BrandSoft,
-    onSecondaryContainer = BrandDark,
-    tertiary = Brand,
-    background = Color.White,
-    onBackground = Ink,
-    surface = Color.White,
-    onSurface = Ink,
-    surfaceVariant = CardGray,
-    onSurfaceVariant = TextMuted,
-    surfaceTint = Color.White,
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color.White,
-    surfaceContainer = Color.White,
-    surfaceContainerHigh = Color.White,
-    surfaceContainerHighest = CardGray,
-    outline = Color(0xFFCBCBCB),
-    outlineVariant = Hairline,
-    error = OutRed,
-)
+private fun scheme(dark: Boolean): ColorScheme {
+    fun c(t: Tone) = t.of(dark)
+    val base = if (dark) darkColorScheme() else lightColorScheme()
+    return base.copy(
+        primary = c(Tone.BRAND),
+        onPrimary = c(Tone.ON_BRAND),
+        primaryContainer = c(Tone.BRAND_SOFT),
+        onPrimaryContainer = c(Tone.BRAND_DARK),
+        secondary = c(Tone.BRAND),
+        onSecondary = c(Tone.ON_BRAND),
+        secondaryContainer = c(Tone.BRAND_SOFT),
+        onSecondaryContainer = c(Tone.BRAND_DARK),
+        tertiary = c(Tone.BRAND),
+        background = c(Tone.SURFACE),
+        onBackground = c(Tone.INK),
+        surface = c(Tone.SURFACE),
+        onSurface = c(Tone.INK),
+        surfaceVariant = c(Tone.CARD_GRAY),
+        onSurfaceVariant = c(Tone.TEXT_MUTED),
+        surfaceTint = c(Tone.SURFACE),
+        surfaceContainerLowest = c(Tone.SURFACE),
+        surfaceContainerLow = c(Tone.SURFACE),
+        // Dialogs, menus and sheets: a step lighter than the page in the dark look, so they stand out from it.
+        surfaceContainer = c(if (dark) Tone.CARD_GRAY else Tone.SURFACE),
+        surfaceContainerHigh = c(if (dark) Tone.CARD_GRAY else Tone.SURFACE),
+        surfaceContainerHighest = c(Tone.CARD_GRAY),
+        outline = c(Tone.OUTLINE),
+        outlineVariant = c(Tone.HAIRLINE),
+        error = c(Tone.OUT_RED),
+        inverseSurface = c(Tone.INK),
+        inverseOnSurface = c(Tone.SURFACE),
+    )
+}
+
+private val lightScheme = scheme(false)
+private val darkScheme = scheme(true)
 
 private val shapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
@@ -145,7 +225,7 @@ private val shapes = Shapes(
 
 /** A white card with a hairline border: the standard surface for grouped content. */
 fun Modifier.softCard(radius: Int = 20): Modifier =
-    clip(RoundedCornerShape(radius.dp)).background(Color.White).border(1.dp, Hairline, RoundedCornerShape(radius.dp))
+    clip(RoundedCornerShape(radius.dp)).background(Surface2).border(1.dp, Hairline, RoundedCornerShape(radius.dp))
 
 private val typography = Typography().let { t ->
     // "tnum": every digit has the same width, so money and quantities line up in lists and bills.
@@ -168,8 +248,18 @@ private val typography = Typography().let { t ->
 }
 
 @Composable
-fun AppTheme(content: @Composable () -> Unit) =
-    MaterialTheme(colorScheme = scheme, shapes = shapes, typography = typography, content = content)
+fun AppTheme(content: @Composable () -> Unit) {
+    val dark = darkLook()
+    // The phone's status-bar clock and icons: dark on the light look, light on the dark one.
+    val view = LocalView.current
+    LaunchedEffect(dark) {
+        (view.context as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view) }
+            ?.isAppearanceLightStatusBars = !dark
+    }
+    MaterialTheme(colorScheme = if (dark) darkScheme else lightScheme, shapes = shapes, typography = typography) {
+        content()
+    }
+}
 
 /**
  * The colour of a kind of entry, the same on every screen: sales and money coming in green, purchases and payments

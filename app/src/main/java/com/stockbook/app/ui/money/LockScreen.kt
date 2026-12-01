@@ -98,7 +98,7 @@ fun LockScreen(onUnlock: () -> Unit) {
 
     LightStatusBarIcons()
     // Scrolls on short screens so the keypad and "Forgot PIN?" are never cut off; centred when it fits.
-    BoxWithConstraints(Modifier.fillMaxSize().background(Brand).systemBarsPadding()) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(HeroBlue).systemBarsPadding()) {
         val screenHeight = maxHeight
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Column(
@@ -220,7 +220,7 @@ private fun ForgotPinDialog(confirm: OwnerConfirm, onDismiss: () -> Unit, onOk: 
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(20.dp),
         title = { Text(t("Forgot PIN?"), fontWeight = FontWeight.Bold) },
         text = {
@@ -267,7 +267,7 @@ private fun NewPinDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(20.dp),
         title = { Text(t("Set a new PIN"), fontWeight = FontWeight.Bold) },
         text = {

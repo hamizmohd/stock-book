@@ -94,7 +94,7 @@ fun CaExportScreen(nav: NavController) {
 
     Scaffold(topBar = {
         BackBar(t("Send to CA / Tally"), { nav.back() }, subtitle = ui.businessName)
-    }, containerColor = Color.White) { pad ->
+    }, containerColor = Surface2) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 32.dp)) {
             item {
                 Spacer(Modifier.height(8.dp))

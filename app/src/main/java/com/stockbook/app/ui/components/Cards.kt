@@ -166,7 +166,7 @@ fun AmountText(
 @Composable
 fun ReadableWidth(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().background(Surface2), contentAlignment = Alignment.TopCenter) {
-        Box(Modifier.widthIn(max = 720.dp).fillMaxSize().background(Color.White)) { content() }
+        Box(Modifier.widthIn(max = 720.dp).fillMaxSize().background(Surface2)) { content() }
     }
 }
 

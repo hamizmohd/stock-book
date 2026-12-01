@@ -2,7 +2,12 @@
 
 All notable changes to Stock Book. Newest first. Versions follow `versionName` in `app/build.gradle.kts`.
 
-## Unreleased
+## 3.1
+
+### Added (dark mode, quality list C17)
+- Settings > Appearance: Follow phone (the default), Light or Dark, for this phone. Every screen has a dark look with
+  the same 4.5:1 text contrast (AccessibilityTest checks both looks); the Today card and the PIN screen keep their
+  deep blue. The phone's status-bar icons follow the look.
 
 ### Changed (quality pass, docs/QUALITY.md)
 - One colour per kind of entry on every screen (sales and money in green, purchases orange, expenses and returns red);
@@ -15,7 +20,10 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 - Reports grouped (Sales & profit, Parties, Stock, Money, GST) with their own icons; report tables with visible lines
   and bold subtotals. Settings grouped (Business, Money & staff, Reports & records, Phones, Bills & stock, Security,
   Language & printer). White status-bar icons on the PIN screen; one corner size for every dialog.
-- Fixed: the Reorder Suggestions subtitle and several messages were shown in English in the other languages.
+- Fixed: the Reorder Suggestions subtitle and several messages were shown in English in the other languages; the
+  Items and Parties empty messages, the bank statement import button and the automatic backup list too.
+- The empty message of Entries, Items and Parties sits inside the list, so its button can be reached on a small
+  screen or with large text; a search with no result offers "Clear search and filter".
 
 ### Tests that keep the rules (G1–G4)
 - GST rules (GstRulesTest): bill numbers within 16 characters and never repeated in a financial year across the owner

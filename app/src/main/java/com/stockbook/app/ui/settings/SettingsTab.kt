@@ -94,7 +94,7 @@ fun SettingsTab(nav: NavController) {
 
     var search by rememberSaveable { mutableStateOf("") }
     CompositionLocalProvider(LocalSettingsSearch provides search.trim()) {
-        LazyColumn(Modifier.fillMaxSize().background(Color.White)) {
+        LazyColumn(Modifier.fillMaxSize().background(Surface2)) {
             item {
                 SearchBox(search, {
                     search = it
@@ -112,7 +112,7 @@ fun SettingsTab(nav: NavController) {
                                 s.businessName.ifBlank {
                                     "B"
                                 }.take(1).uppercase(),
-                                color = Color.White,
+                                color = OnBrand,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 22.sp,
                             )
@@ -184,7 +184,7 @@ fun SettingsTab(nav: NavController) {
             {
                 it.name.removePrefix("StockBook_auto_").removeSuffix(".json")
             },
-            { "Saved ${it.lastModified().dateTimeStr()}" },
+            { t("Saved {0}", it.lastModified().dateTimeStr()) },
             onDismiss = { autoList = false },
         ) { f ->
             if (f.canRead()) restoreFrom = { f.inputStream() } else toast(ctx, t("Could not read backup"))
@@ -263,7 +263,7 @@ internal fun switchEncryptionInBackground(ctx: android.content.Context, on: Bool
 private fun StaffSettingsTab() {
     val vm = settingsViewModel()
     Column(
-        Modifier.fillMaxSize().background(Color.White).padding(16.dp),
+        Modifier.fillMaxSize().background(Surface2).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         LinkedShopCard()

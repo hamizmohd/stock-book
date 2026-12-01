@@ -680,6 +680,12 @@ data class Entry(
     }
 }
 
+/** [Settings.theme]: always the light look. */
+const val THEME_LIGHT = "light"
+
+/** [Settings.theme]: always the dark look. */
+const val THEME_DARK = "dark"
+
 data class Settings(
     val businessName: String = "",
     val ownerName: String = "",
@@ -785,6 +791,8 @@ data class Settings(
     val scanAskQty: Boolean = false,
     /** The label paper last used (the name of a label layout, e.g. "ROLL_50X25"); blank = A4, 24 labels. */
     val labelLayout: String = "",
+    /** The app's look on this phone: [THEME_LIGHT], [THEME_DARK] or blank to follow the phone's own dark theme. */
+    val theme: String = "",
     /** A phone paired by full shop sync: the code the main phone gave it for its bill numbers ("A"). */
     val phoneCode: String = "",
     /** The main phone: the code it gave each paired phone (device id -> code), so each keeps its own. */
@@ -839,6 +847,7 @@ data class Settings(
     private fun putLists(o: JSONObject) {
         if (scanAskQty) o.put("scanAskQty", true)
         if (labelLayout.isNotEmpty()) o.put("labelLayout", labelLayout)
+        if (theme.isNotEmpty()) o.put("theme", theme)
         if (phoneCode.isNotEmpty()) o.put("phoneCode", phoneCode)
         if (syncPhones.isNotEmpty()) o.put("syncPhones", JSONObject(syncPhones as Map<*, *>))
         if (customFields.isNotEmpty()) o.put("customFields", JSONArray(customFields.map { it.toJson() }))
@@ -910,6 +919,7 @@ data class Settings(
             showMrpOnBill = o.optBoolean("showMrpOnBill", false),
             scanAskQty = o.optBoolean("scanAskQty", false),
             labelLayout = o.optString("labelLayout"),
+            theme = o.optString("theme"),
             phoneCode = o.optString("phoneCode"),
             syncPhones = o.optJSONObject("syncPhones")
                 ?.let { m -> m.keys().asSequence().associateWith { m.optString(it) } } ?: emptyMap(),

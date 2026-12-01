@@ -1,0 +1,7 @@
+<resources>
+    <!-- The window behind the app while it starts, when the phone uses its dark theme (the app's dark look). -->
+    <style name="Theme.StockBook" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/night_page</item>
+    </style>
+</resources>

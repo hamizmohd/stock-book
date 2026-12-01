@@ -134,7 +134,7 @@ fun HomeScreen(nav: NavController) {
         bottomBar = {
             Column {
                 HorizontalDivider(color = Hairline)
-                NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
+                NavigationBar(containerColor = Surface2, tonalElevation = 0.dp) {
                     tabs.forEachIndexed { i, (label, outlined, filled) ->
                         val sel = tab == i
                         NavigationBarItem(
@@ -175,7 +175,7 @@ fun HomeScreen(nav: NavController) {
                     },
                     text = { Text(text, fontWeight = FontWeight.Bold, fontSize = 15.sp) },
                     containerColor = Brand,
-                    contentColor = Color.White,
+                    contentColor = OnBrand,
                     shape = CircleShape,
                     elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
                 )
@@ -199,7 +199,7 @@ fun HomeScreen(nav: NavController) {
                 else -> {}
             }
         },
-        containerColor = Color.White,
+        containerColor = Surface2,
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
             when (tab) {
@@ -226,7 +226,7 @@ fun EntryTypeSheet(mode: String, onDismiss: () -> Unit, onPick: (String) -> Unit
     val groups = sheetGroups(mode) { vm.access.canCreate(it) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         dragHandle = {
             Box(Modifier.padding(top = 10.dp, bottom = 6.dp).size(40.dp, 4.dp).background(HandleGray, CircleShape))
@@ -441,7 +441,7 @@ private fun EntryQuickActions(
         FloatingActionButton(
             onClick = onMore,
             containerColor = Brand,
-            contentColor = Color.White,
+            contentColor = OnBrand,
             shape = CircleShape,
             elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
         ) { Icon(Icons.Default.Add, t("New entry")) }
@@ -462,7 +462,7 @@ private fun QuickActionButton(text: String, icon: ImageVector, color: Color, mod
         // TalkBack reads this even while the button is still growing in and its text isn't shown.
         modifier = modifier.semantics { contentDescription = text },
         containerColor = color,
-        contentColor = Color.White,
+        contentColor = OnBrand,
         shape = CircleShape,
         elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
     ) {

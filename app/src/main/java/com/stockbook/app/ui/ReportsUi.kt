@@ -207,7 +207,7 @@ fun ReportRow(
             when {
                 header -> BrandSoft
                 strong -> CardGray
-                else -> Color.White
+                else -> Surface2
             },
         ).padding(horizontal = 10.dp, vertical = if (header) 12.dp else 10.dp),
     ) {

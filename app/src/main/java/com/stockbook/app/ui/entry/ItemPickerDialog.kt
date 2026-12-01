@@ -77,7 +77,7 @@ internal fun ItemPickerDialog(
         )
     }
     Dialog(onDismissRequest = leave, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxSize().background(Color.White).imePadding()) {
+        Column(Modifier.fillMaxSize().background(Surface2).imePadding()) {
             PickerTopBar(q, { q = it }, scan, leave, onAddItem)
             if (all.isEmpty()) {
                 Text(
@@ -138,7 +138,7 @@ private fun PickerTopBar(
     Column(Modifier.fillMaxWidth().background(Brand).statusBarsPadding().padding(bottom = 4.dp)) {
         Row(Modifier.padding(start = 4.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Back"), tint = Color.White)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Back"), tint = OnBrand)
             }
             SearchBox(q, onQ, t("Search item name, barcode"), Modifier.weight(1f), onScan = scan)
         }

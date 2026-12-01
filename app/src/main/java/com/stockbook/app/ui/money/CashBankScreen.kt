@@ -61,7 +61,7 @@ fun CashBankScreen(nav: NavController) {
                 AddAccountMenu { type -> edit = Account(name = "", type = type) }
             }
         },
-        containerColor = Color.White,
+        containerColor = Surface2,
     ) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 32.dp)) {
             item {
@@ -322,18 +322,18 @@ private fun AccountCard(
             if (selected) {
                 Modifier.background(Brand)
             } else {
-                Modifier.background(Color.White).border(1.dp, Hairline, RoundedCornerShape(16.dp))
+                Modifier.background(Surface2).border(1.dp, Hairline, RoundedCornerShape(16.dp))
             },
         ).clickable(onClick = onClick).padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = if (selected) Color.White else Brand, modifier = Modifier.size(20.dp))
+            Icon(icon, null, tint = if (selected) OnBrand else Brand, modifier = Modifier.size(20.dp))
             Spacer(Modifier.weight(1f))
             if (onEdit != null) {
                 Icon(
                     Icons.Default.Edit,
                     t("Edit"),
-                    tint = if (selected) Color.White else TextMuted,
+                    tint = if (selected) OnBrand else TextMuted,
                     modifier = Modifier.size(18.dp).clickable(onClick = onEdit),
                 )
             }
@@ -342,18 +342,18 @@ private fun AccountCard(
         Text(
             name,
             fontWeight = FontWeight.SemiBold,
-            color = if (selected) Color.White else Ink,
+            color = if (selected) OnBrand else Ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(sub, fontSize = 12.sp, color = if (selected) Color.White.copy(alpha = .8f) else TextMuted)
+        Text(sub, fontSize = 12.sp, color = if (selected) OnBrand.copy(alpha = .8f) else TextMuted)
         Spacer(Modifier.height(6.dp))
         Text(
             money(balance),
             fontWeight = FontWeight.Bold,
             fontSize = 18.sp,
             color = when {
-                selected -> Color.White
+                selected -> OnBrand
                 balance < 0 -> OutRed
                 else -> Ink
             },
@@ -375,7 +375,7 @@ private fun AccountDialog(a: Account, vm: CashBankViewModel, onDismiss: () -> Un
     var confirmDelete by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(20.dp),
         title = { Text(accountDialogTitle(a.type, isNew), fontWeight = FontWeight.Bold) },
         text = {

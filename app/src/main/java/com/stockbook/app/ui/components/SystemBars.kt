@@ -10,7 +10,7 @@ import androidx.core.view.WindowCompat
 
 /**
  * White clock and icons in the phone's status bar while a screen with a dark background (the PIN pad) is shown,
- * back to dark ones when it goes. The app's other screens are light, so their icons are dark.
+ * back to the look's own ones when it goes (dark icons on the light look).
  */
 @Composable
 fun LightStatusBarIcons() {
@@ -19,7 +19,8 @@ fun LightStatusBarIcons() {
         val window = view.context.findActivity()?.window
         val bars = window?.let { WindowCompat.getInsetsController(it, view) }
         bars?.isAppearanceLightStatusBars = false
-        onDispose { bars?.isAppearanceLightStatusBars = true }
+        // Back to the look's own icons: dark on the light look, light on the dark one.
+        onDispose { bars?.isAppearanceLightStatusBars = !darkLook() }
     }
 }
 

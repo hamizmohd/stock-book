@@ -109,4 +109,29 @@ class AccessibilityTest {
         assertTrue("white on Brand", contrast(Color.White, Brand) >= 4.5)
         assertTrue("Marigold on the dark card", contrast(Marigold, BrandDark) >= 4.5)
     }
+
+    /** C17: the dark look keeps the same 4.5:1 for text on its page, cards and brand buttons. */
+    @Test fun theDarkLookIsAsEasyToRead() {
+        rule.runOnUiThread { testShop.updateSettings { it.copy(theme = THEME_DARK) } }
+        try {
+            assertTrue("the dark look is on", darkLook())
+            val text = mapOf(
+                "Ink" to Ink, "Brand" to Brand, "TextMuted" to TextMuted, "InGreen" to InGreen, "OutRed" to OutRed,
+                "Amber" to Amber, "Teal" to Teal,
+            )
+            text.forEach { (name, c) ->
+                listOf("the page" to Surface2, "CardGray" to CardGray).forEach { (bgName, bg) ->
+                    val r = contrast(c, bg)
+                    assertTrue("dark: $name on $bgName is %.2f:1, needs 4.5:1".format(r), r >= 4.5)
+                }
+            }
+            assertTrue("OnBrand on Brand", contrast(OnBrand, Brand) >= 4.5)
+            assertTrue("text on BrandSoft", contrast(BrandDark, BrandSoft) >= 4.5)
+            assertTrue("white on the blue cards", contrast(Color.White, HeroBlue) >= 4.5)
+            assertTrue("the page is dark", Surface2.luminance() < 0.05f)
+        } finally {
+            rule.runOnUiThread { testShop.updateSettings { it.copy(theme = "") } }
+        }
+        assertTrue("back to the light look", !darkLook() && Surface2 == Color.White)
+    }
 }

@@ -22,7 +22,7 @@ import com.stockbook.app.util.t
 @Composable
 fun NotEnoughMemoryScreen(retry: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().background(Color.White).padding(32.dp),
+        Modifier.fillMaxSize().background(Surface2).padding(32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

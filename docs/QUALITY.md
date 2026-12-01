@@ -36,7 +36,7 @@ Status: To do / Doing / Done.
 
 | # | What | Status |
 |---|---|---|
-| 17 | Dark mode (none today) | To do |
+| 17 | Dark mode: Settings > Appearance (Follow phone, Light, Dark); every colour has a dark value with the same contrast | Done |
 
 ## D. Builder's view (from the polish list)
 

@@ -63,12 +63,12 @@ fun StaffScreen(nav: NavController) {
                     icon = { Icon(Icons.Default.PersonAdd, null) },
                     text = { Text(t("Add staff")) },
                     containerColor = Brand,
-                    contentColor = Color.White,
+                    contentColor = OnBrand,
                     shape = CircleShape,
                 )
             }
         },
-        containerColor = Color.White,
+        containerColor = Surface2,
     ) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 96.dp)) {
             item {
@@ -148,7 +148,7 @@ private fun StaffDialog(s: Staff, vm: StaffViewModel, gate: OwnerGate, onDismiss
     val pinTaken = remember(pin) { vm.pinTaken(pin, s.id) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(20.dp),
         title = { Text(t(if (s.name.isEmpty()) "Add Staff" else "Edit Staff"), fontWeight = FontWeight.Bold) },
         text = {

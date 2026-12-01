@@ -464,7 +464,7 @@ fun EntryEditScreen(
             )
         },
         bottomBar = {
-            Column(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().imePadding()) {
+            Column(Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().imePadding()) {
                 HorizontalDivider()
                 if (!type.noItems) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {

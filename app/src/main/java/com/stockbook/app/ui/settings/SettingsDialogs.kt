@@ -58,7 +58,7 @@ internal fun PrinterDialog(onDismiss: () -> Unit) {
     val s = vm.settings
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(20.dp),
         title = { Text(t("Thermal printer"), fontWeight = FontWeight.Bold) },
         text = {

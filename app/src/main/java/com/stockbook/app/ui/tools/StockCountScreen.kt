@@ -131,7 +131,7 @@ private fun CountRowView(row: CountRow, onCount: (String) -> Unit) {
 @Composable
 private fun CountSummary(ui: StockCountUiState, onApply: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().padding(12.dp),
+        Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row {

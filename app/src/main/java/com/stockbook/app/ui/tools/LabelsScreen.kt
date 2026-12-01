@@ -87,7 +87,7 @@ private fun LabelsBar(
     onPrint: (thermal: Boolean) -> Unit,
 ) {
     val o = ui.options
-    Column(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().padding(12.dp)) {
+    Column(Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(12.dp)) {
         PickField(t("Label paper"), t(o.layout.title)) { onPaper() }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!o.layout.tag) {

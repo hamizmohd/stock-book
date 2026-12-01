@@ -34,7 +34,7 @@ fun DataUnlockScreen(dir: File) {
     var busy by remember { mutableStateOf(false) }
     var wrong by remember { mutableStateOf(false) }
     var giveUp by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().background(Color.White).padding(24.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Surface2).padding(24.dp), contentAlignment = Alignment.Center) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(t("Your shop's data is locked"), fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Text(

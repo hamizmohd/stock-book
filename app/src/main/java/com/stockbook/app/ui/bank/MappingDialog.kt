@@ -55,7 +55,7 @@ internal fun MappingDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(20.dp),
         title = { Text(t("Check statement columns"), fontWeight = FontWeight.Bold) },
         text = {

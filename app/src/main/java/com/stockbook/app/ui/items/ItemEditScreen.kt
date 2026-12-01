@@ -198,7 +198,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
         },
         bottomBar = {
             Row(
-                Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().imePadding().padding(12.dp),
+                Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().imePadding().padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (existing == null) {

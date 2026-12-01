@@ -50,8 +50,8 @@ import com.stockbook.app.util.utcPickToLocal
 
 @Composable
 private fun barColors() = TopAppBarDefaults.topAppBarColors(
-    containerColor = Color.White,
-    scrolledContainerColor = Color.White,
+    containerColor = Surface2,
+    scrolledContainerColor = Surface2,
     titleContentColor = Ink,
     navigationIconContentColor = Ink,
     actionIconContentColor = Ink,

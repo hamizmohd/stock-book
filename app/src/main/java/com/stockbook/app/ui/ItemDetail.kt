@@ -101,7 +101,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
         bottomBar = {
             if (vm.canCreateAny) {
                 Row(
-                    Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().padding(12.dp),
+                    Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     if (vm.access.canCreate(EntryType.PURCHASE)) {

@@ -39,7 +39,7 @@ fun CustomFieldsScreen(nav: NavController) {
     Scaffold(
         topBar = { BackBar(t("Custom fields"), { nav.back() }) },
         bottomBar = {
-            Column(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().padding(12.dp)) {
+            Column(Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(12.dp)) {
                 Button(onClick = {
                     val kept = fields.filter { it.name.isNotBlank() }.map { it.copy(name = it.name.trim()) }
                     vm.update { s -> s.copy(customFields = kept) }

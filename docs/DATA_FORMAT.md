@@ -58,8 +58,8 @@ stored negative); a fixed asset's balance is what it is worth. Only cash and ban
 loans and assets move by transfers (`CONTRA`) and depreciation (an `EXPENSE` paid from the asset, category
 "Depreciation"). An older app reads LOAN and ASSET as a bank account, so phones should be on the same version.
 
-Settings may have `scanAskQty: true` (scanning on a bill asks the quantity) and `labelLayout` (the label paper last
-used). A phone paired by full shop sync has `phoneCode` (its one-character code in bill numbers); the main phone
+Settings may have `scanAskQty: true` (scanning on a bill asks the quantity), `labelLayout` (the label paper last
+used) and `theme` (`"light"` or `"dark"`; missing = follow the phone's dark theme). A phone paired by full shop sync has `phoneCode` (its one-character code in bill numbers); the main phone
 has `syncPhones` (`{"<device id>": "<code>"}`), see docs/SYNC.md. Written only when set.
 
 Money is stored as decimal rupees (for example `1051.0`). Quantities are in the item's primary unit.

@@ -89,7 +89,7 @@ internal fun UnmatchedCard(
             Text(t("Possible match"), fontSize = 12.sp, color = TextMuted)
             cands.forEach { e ->
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(10.dp)).background(Color.White)
+                    Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(10.dp)).background(Surface2)
                         .clickable { onMatch(e) }.padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

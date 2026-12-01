@@ -68,7 +68,7 @@ fun ConfirmDialog(
             }) { Text(t(confirm), color = OutRed, fontWeight = FontWeight.Bold) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel"), color = Ink) } },
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(20.dp),
     )
 }
@@ -110,7 +110,7 @@ fun <T> PickerDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, fontWeight = FontWeight.Bold) },
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(20.dp),
         text = {
             Column {
@@ -158,7 +158,7 @@ fun MenuButton(content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
         IconButton(onClick = { open = true }) { Icon(Icons.Default.MoreVert, t("More")) }
         DropdownMenu(expanded = open, onDismissRequest = {
             open = false
-        }, containerColor = Color.White, shape = RoundedCornerShape(12.dp)) {
+        }, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(12.dp)) {
             content { open = false }
         }
     }

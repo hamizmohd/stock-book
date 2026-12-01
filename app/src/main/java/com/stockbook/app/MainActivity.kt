@@ -130,7 +130,7 @@ fun App() {
     }
     if (!app.ready) {
         Box(
-            Modifier.fillMaxSize().background(Color.White),
+            Modifier.fillMaxSize().background(Surface2),
             contentAlignment = Alignment.Center,
         ) { CircularProgressIndicator(color = Brand) }
         return

@@ -15,6 +15,8 @@ import com.stockbook.app.ui.InGreen
 import com.stockbook.app.ui.ItemDetailScreen
 import com.stockbook.app.ui.ItemsTab
 import com.stockbook.app.ui.OutRed
+import com.stockbook.app.ui.SettingsTab
+import com.stockbook.app.ui.darkLook
 import com.stockbook.app.ui.entryWho
 import com.stockbook.app.ui.typeColor
 import com.stockbook.app.util.Notices
@@ -70,6 +72,30 @@ class QualityTest {
         assertEquals(Amber, typeColor(EntryType.PAYMENT_OUT))
         assertEquals(OutRed, typeColor(EntryType.EXPENSE))
         assertEquals(OutRed, typeColor(EntryType.SALES_RETURN))
+    }
+
+    /** C17: Settings > Appearance switches the app to the dark look and back. */
+    @Test fun appearanceSwitchesTheLook() {
+        rule.setContent {
+            AppTheme {
+                val nav = rememberNavController()
+                NavHost(nav, "x") { composable("x") { SettingsTab(nav) } }
+            }
+        }
+        rule.waitForIdle()
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Appearance"))
+        rule.onNodeWithText("Appearance").performClick()
+        rule.onNodeWithText("Dark").performClick()
+        rule.waitForIdle()
+        assertEquals(THEME_DARK, testShop.settings.theme)
+        assertTrue(darkLook())
+        rule.onNodeWithText("Dark").assertExists() // the row now says which look is on
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Appearance"))
+        rule.onNodeWithText("Appearance").performClick()
+        rule.onNodeWithText("Follow phone").performClick()
+        rule.waitForIdle()
+        assertEquals("", testShop.settings.theme)
+        assertFalse(darkLook())
     }
 
     @Test fun aBillWithoutAPartyIsNeverADash() {

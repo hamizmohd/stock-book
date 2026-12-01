@@ -312,6 +312,7 @@ private fun LazyListScope.securitySection(vm: SettingsViewModel, ctx: Context, a
             a.language,
         )
     }
+    item { AppearanceRow(vm) }
     item { SettingRow(Icons.Default.CurrencyRupee, t("Currency"), s.currency, a.currency) }
     item {
         SettingRow(
@@ -324,6 +325,24 @@ private fun LazyListScope.securitySection(vm: SettingsViewModel, ctx: Context, a
             },
             a.printer,
         )
+    }
+}
+
+/** Light, dark or the phone's own choice (C17): this phone only (staff and synced phones keep their own). */
+@Composable
+private fun AppearanceRow(vm: SettingsViewModel) {
+    var open by remember { mutableStateOf(false) }
+    val looks = listOf("" to t("Follow phone"), THEME_LIGHT to t("Light"), THEME_DARK to t("Dark"))
+    SettingRow(
+        Icons.Default.DarkMode,
+        t("Appearance"),
+        looks.firstOrNull { it.first == vm.settings.theme }?.second ?: looks.first().second,
+        { open = true },
+    )
+    if (open) {
+        PickerDialog(t("Appearance"), looks, { it.second }, onDismiss = { open = false }) { l ->
+            vm.update { it.copy(theme = l.first) }
+        }
     }
 }
 

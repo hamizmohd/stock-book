@@ -100,7 +100,7 @@ internal fun GettingStartedCard(steps: List<SetupStep>, onHide: () -> Unit) {
         LinearProgressIndicator(
             progress = { done / steps.size.toFloat() },
             color = Brand,
-            trackColor = Color.White,
+            trackColor = Surface2,
             modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).height(6.dp).clip(CircleShape),
         )
         steps.forEach { s ->

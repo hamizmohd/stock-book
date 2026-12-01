@@ -52,7 +52,7 @@ import com.stockbook.app.util.utcPickToLocal
 @Composable
 private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedContainerColor = CardGray,
-    focusedContainerColor = Color.White,
+    focusedContainerColor = Surface2,
     unfocusedBorderColor = Hairline,
     focusedBorderColor = Brand,
     focusedLabelColor = Brand,
@@ -146,7 +146,7 @@ fun SearchBox(
         shape = CircleShape,
         colors = OutlinedTextFieldDefaults.colors(
             unfocusedContainerColor = CardGray,
-            focusedContainerColor = Color.White,
+            focusedContainerColor = Surface2,
             unfocusedBorderColor = Hairline,
             focusedBorderColor = Brand,
             cursorColor = Brand,

@@ -80,7 +80,7 @@ fun PeriodBar(
                         Icons.Default.CalendarToday,
                         null,
                         Modifier.size(15.dp),
-                        tint = if (selected) Color.White else Ink,
+                        tint = if (selected) OnBrand else Ink,
                     )
                     Spacer(Modifier.width(6.dp))
                 }
@@ -90,7 +90,7 @@ fun PeriodBar(
                     } else {
                         p.label
                     },
-                    color = if (selected) Color.White else Ink,
+                    color = if (selected) OnBrand else Ink,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -155,7 +155,7 @@ fun StoreSwitcher(onManage: () -> Unit) {
         }
         DropdownMenu(expanded = open, onDismissRequest = {
             open = false
-        }, containerColor = Color.White, shape = RoundedCornerShape(12.dp)) {
+        }, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(12.dp)) {
             shop.stores.forEach { s ->
                 DropdownMenuItem(
                     text = {
