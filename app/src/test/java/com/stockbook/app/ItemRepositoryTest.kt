@@ -14,14 +14,13 @@ class ItemRepositoryTest {
     private val state = shop.writer()
     private var role = Role.OWNER
     private var saves = 0
-    private var tidied = 0
     private val photos = Files.createTempDirectory("photos").toFile()
     private val repo = ItemRepository(
         state,
         policy = { AccessPolicy(role) },
         refuse = { ok, _ -> if (ok) null else SaveResult.Denied("not allowed") },
         photo = { File(photos, "$it.jpg") },
-        afterLinesRemoved = { tidied++ },
+        deny = { SaveResult.Denied(it) },
         save = { saves++ },
     )
 
@@ -31,29 +30,31 @@ class ItemRepositoryTest {
     private fun bill(id: String, vararg items: Item) =
         Entry(id = id, type = EntryType.SALE, lines = items.map { EntryLine(it.id, it.name, 1.0, 10.0, 0.0, it.unit) })
 
-    @Test fun renamingAnItemRenamesItOnItsBills() {
+    /** Saved bills stay as they were (the owner's rule, docs/AUDIT.md finding 1). */
+    @Test fun renamingAnItemLeavesItsSavedBillsAsTheyWere() {
         repo.save(rice)
         state.entries += bill("b1", rice, dal)
+        val before = state.entries.single()
         assertEquals(SaveResult.Ok, repo.save(rice.copy(name = "Basmati Rice", unit = "BAG")))
-        val line = state.entries.single().lines.first { it.itemId == "rice" }
-        assertEquals("Basmati Rice", line.name)
-        assertEquals("BAG", line.unit)
+        assertEquals(before, state.entries.single())
         assertEquals(listOf("Basmati Rice"), repo.all.map { it.name })
         assertEquals(2, saves)
     }
 
-    @Test fun deletingAnItemTakesItOffBillsAndDropsEmptyBills() {
+    @Test fun anItemOnABillCantBeDeletedButOneOnNoBillCan() {
         repo.save(rice)
         repo.save(dal)
-        state.entries += bill("both", rice, dal)
         state.entries += bill("riceOnly", rice)
-        File(photos, "rice.jpg").writeText("photo")
-        assertEquals(SaveResult.Ok, repo.delete("rice"))
-        assertEquals(listOf("dal"), repo.all.map { it.id })
-        assertEquals(listOf("both"), state.entries.map { it.id })
-        assertEquals(listOf("dal"), state.entries.single().lines.map { it.itemId })
-        assertFalse("the photo goes too", File(photos, "rice.jpg").exists())
-        assertEquals(1, tidied)
+        val before = state.entries.toList()
+        val refused = repo.delete("rice")
+        assertTrue(refused is SaveResult.Denied)
+        assertTrue((refused as SaveResult.Denied).reason, refused.reason.contains("1 bill"))
+        assertEquals(before, state.entries.toList())
+        assertEquals(1, repo.billsWith("rice"))
+        File(photos, "dal.jpg").writeText("photo")
+        assertEquals(SaveResult.Ok, repo.delete("dal"))
+        assertEquals(listOf("rice"), repo.all.map { it.id })
+        assertFalse("the photo goes too", File(photos, "dal.jpg").exists())
     }
 
     @Test fun rolesThatMayNotAreRefusedAndNothingChanges() {

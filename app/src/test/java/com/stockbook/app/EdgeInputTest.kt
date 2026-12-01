@@ -138,8 +138,9 @@ class EdgeInputTest {
                 ),
             ),
         )
-        testShop.deleteItem(i.id)
-        assertEquals(5.0, testShop.partyBalance(testShop.party(p.id)!!), 1e-9) // the bill keeps only Dal
+        // Saved bills stay as they were (docs/AUDIT.md finding 1): an item on a bill can't be deleted.
+        assertFalse(testShop.deleteItem(i.id).ok)
+        assertEquals(15.0, testShop.partyBalance(testShop.party(p.id)!!), 1e-9) // the bill keeps Rice and Dal
         testShop.deleteParty(p.id)
         assertTrue(testShop.entries.none { it.partyId == p.id })
         assertTrue(testShop.recycleBin().isNotEmpty()) // the bill is in the recycle bin

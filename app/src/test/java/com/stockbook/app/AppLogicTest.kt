@@ -452,11 +452,13 @@ class AppLogicTest {
         assertEquals("Sale", EntryType.SALE.label)
     }
 
-    @Test fun renamingItemUpdatesOldBills() {
+    /** Saved bills stay as they were (the owner's rule, docs/AUDIT.md finding 1): a renamed item keeps its old name there. */
+    @Test fun renamingAnItemLeavesOldBillsAsTheyWere() {
         val rice = item("Rice", open = 10.0)
         entry(EntryType.SALE, line(rice, 1.0))
         testShop.saveItem(testShop.item(rice.id)!!.copy(name = "Basmati Rice"))
-        assertEquals("Basmati Rice", testShop.entries.single().lines.single().name)
+        assertEquals("Rice", testShop.entries.single().lines.single().name)
+        assertEquals("Basmati Rice", testShop.item(rice.id)!!.name)
     }
 
     @Test fun formatting() {

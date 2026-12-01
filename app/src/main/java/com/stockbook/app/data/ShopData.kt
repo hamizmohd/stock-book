@@ -329,7 +329,7 @@ class ShopData(
             policy = { session.policy },
             refuse = ::refuse,
             photo = { File(imagesDir, "$it.jpg") },
-            afterLinesRemoved = ::unlinkOrphanBankLines,
+            deny = { denied(it) },
             save = ::save,
         )
     }

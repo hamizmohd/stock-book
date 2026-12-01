@@ -53,7 +53,7 @@ class ItemDetailViewModelsTest {
         String,
     ) -> SaveResult.Denied? = { ok, _ -> if (ok) null else SaveResult.Denied("role") }
     private val queries = ShopQueries(shop, revision = { rev })
-    private val items = ItemRepository(w, policy, refuse, { File("x.jpg") }, {}, { rev++ })
+    private val items = ItemRepository(w, policy, refuse, { File("x.jpg") }, { SaveResult.Denied(it) }, { rev++ })
     private val audit = AuditRepository(w, policy, refuse, { "Owner" }, { 1 }, { rev++ })
     private val entries = EntryRepository(
         w,

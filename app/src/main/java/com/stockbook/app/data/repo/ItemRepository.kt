@@ -8,20 +8,24 @@ import com.stockbook.app.data.mapInPlace
 import com.stockbook.app.data.newId
 import com.stockbook.app.data.rules.AccessPolicy
 import com.stockbook.app.data.upsert
+import com.stockbook.app.util.tn
 import java.io.File
 
 /**
- * Items and their categories: saving, deleting and copying them between stores, with what that changes in bills.
+ * Items and their categories: saving, deleting and copying them between stores.
  *
- * [refuse] turns a check that failed into the on-screen refusal (ShopData.refuse); [photo] is the item's photo file;
- * [afterLinesRemoved] tidies bank lines whose bill disappeared; [save] writes what changed (ShopData's save).
+ * A saved bill never changes because of its items (the owner's rule, docs/AUDIT.md finding 1): renaming an item leaves
+ * the name on old bills as it was, and an item that is on a bill can't be deleted.
+ *
+ * [refuse] turns a check that failed into the on-screen refusal (ShopData.refuse); [deny] shows any other refusal;
+ * [photo] is the item's photo file; [save] writes what changed (ShopData's save).
  */
 class ItemRepository(
     private val state: ShopState.Writer,
     private val policy: () -> AccessPolicy,
     private val refuse: (allowed: Boolean, action: String) -> SaveResult.Denied?,
     private val photo: (itemId: String) -> File,
-    private val afterLinesRemoved: () -> Unit,
+    private val deny: (reason: String) -> SaveResult.Denied,
     private val save: () -> Unit,
 ) {
     val all: List<Item> get() = state.items
@@ -32,33 +36,30 @@ class ItemRepository(
     fun save(i: Item): SaveResult {
         refuse(policy().canManageItems, "save item")?.let { return it }
         state.items.upsert(i) { it.id }
-        // keep line names in sync with renamed items
-        val renamed = state.entries.any { e -> e.lines.any { it.itemId == i.id && it.name != i.name } }
-        if (renamed) {
-            state.entries.mapInPlace { e ->
-                if (e.lines.none { it.itemId == i.id }) {
-                    e
-                } else {
-                    e.copy(lines = e.lines.map { if (it.itemId == i.id) it.copy(name = i.name, unit = i.unit) else it })
-                }
-            }
-        }
         save()
         return SaveResult.Ok
     }
 
     fun delete(id: String): SaveResult {
         refuse(policy().canDelete, "delete item")?.let { return it }
+        val bills = billsWith(id)
+        if (bills > 0) {
+            return deny(
+                tn(
+                    bills,
+                    "This item is on {0} bill. Saved bills stay as they were, so it can't be deleted.",
+                    "This item is on {0} bills. Saved bills stay as they were, so it can't be deleted.",
+                ),
+            )
+        }
         state.items.removeAll { it.id == id }
         photo(id).delete()
-        state.entries.mapInPlace { e ->
-            if (e.lines.any { it.itemId == id }) e.copy(lines = e.lines.filter { it.itemId != id }) else e
-        }
-        state.entries.removeAll { !it.type.noItems && it.lines.isEmpty() }
-        afterLinesRemoved()
         save()
         return SaveResult.Ok
     }
+
+    /** How many saved bills have item [id] on a line. */
+    fun billsWith(id: String): Int = state.entries.count { e -> e.lines.any { it.itemId == id } }
 
     val categories: List<Category> get() = state.categories
 

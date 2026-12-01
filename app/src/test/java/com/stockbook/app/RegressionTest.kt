@@ -78,7 +78,7 @@ class RegressionTest {
         assertTrue(testShop.reconciledIds().isEmpty())
     }
 
-    @Test fun deletingAnItemOrStoreUnticksBankLines() {
+    @Test fun deletingABillOrStoreUnticksBankLines() {
         val other = Store(name = "Godown").also { testShop.saveStore(it) }
         val rice = item("Rice")
         val sugar = item("Sugar", store = other.id)
@@ -111,7 +111,8 @@ class RegressionTest {
         testShop.matchBankLine(testShop.bankLines[0].id, s1.id)
         testShop.matchBankLine(testShop.bankLines[1].id, s2.id)
 
-        testShop.deleteItem(rice.id) // its only bill has no lines left and is removed
+        assertFalse("an item on a bill stays (saved bills don't change)", testShop.deleteItem(rice.id).ok)
+        testShop.deleteEntry(s1.id) // its bill is deleted
         testShop.deleteStore(other.id) // its bills go with it
 
         assertTrue(testShop.bankLines.none { it.matched })

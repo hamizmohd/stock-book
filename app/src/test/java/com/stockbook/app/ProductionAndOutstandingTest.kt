@@ -21,7 +21,7 @@ class ProductionAndOutstandingTest {
     private val policy = { AccessPolicy(Role.OWNER) }
     private lateinit var entries: EntryRepository
     private val audit = AuditRepository(state, policy, refuse, { "Owner" }, { entries.nextIn(it) }, {})
-    private val items = ItemRepository(state, policy, refuse, { File("none") }, {}, {})
+    private val items = ItemRepository(state, policy, refuse, { File("none") }, { SaveResult.Denied(it) }, {})
 
     init {
         entries = EntryRepository(

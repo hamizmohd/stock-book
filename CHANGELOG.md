@@ -4,6 +4,11 @@ All notable changes to Stock Book. Newest first. Versions follow `versionName` i
 
 ## 3.1
 
+### Changed (saved bills never change)
+- Renaming an item no longer changes the name on bills already saved, and an item that is on a bill can't be
+  deleted (the app says on how many bills it is). Before, deleting an item took its lines off old bills and changed
+  their totals. GST checks compare reprints and exports with the original, so a saved bill must stay as it was.
+
 ### Changed (attendance & salary, rebuilt)
 - The month at a glance (salary still to pay, paid, who has no salary set), the day's attendance with one tap per
   person and "Mark the rest present".

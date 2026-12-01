@@ -22,7 +22,8 @@ class AccountStaffRepositoryTest {
     private val accounts =
         AccountRepository(state, { AccessPolicy(role) }, refuse, { SaveResult.Denied(it) }, { saves++ })
     private val staff = StaffRepository(state, { AccessPolicy(role) }, refuse, { saves++ })
-    private val items = ItemRepository(state, { AccessPolicy(role) }, refuse, { File("none") }, {}, { saves++ })
+    private val items =
+        ItemRepository(state, { AccessPolicy(role) }, refuse, { File("none") }, { SaveResult.Denied(it) }, { saves++ })
 
     @Test fun deletingABankAccountMovesItsMoneyToCash() {
         accounts.save(Account(id = "hdfc", name = "HDFC", type = AccountType.BANK))

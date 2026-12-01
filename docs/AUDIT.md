@@ -38,7 +38,7 @@ It is **not yet ahead overall**. Three things would stop a Vyapar or myBillBook 
 
 | # | Finding | Kind | Suggestion |
 |---|---|---|---|
-| 1 | Renaming an item changes its name on bills already saved; deleting an item removes it from old bills (totals change). The app warns before a delete. | Misleading for tax records | Old bills keep their lines; an item on bills can't be deleted (archive it instead). **Needs your decision.** |
+| 1 | Renaming an item changed its name on bills already saved; deleting an item removed it from old bills (totals changed). | Misleading for tax records | **Done (owner's decision, 1 Dec)**: saved bills stay exactly as they were; an item on a bill can't be deleted and the app says why. An "archive" to hide such items is a possible next step. |
 | 2 | No import of parties, opening balances or bills (CSV / Excel, or Vyapar / Khatabook exports) | Missing, blocks switching | Party CSV import first (name, phone, GSTIN, balance), then items with stock |
 | 3 | A party's GSTIN is not checked (any text is accepted) and its state is not filled in from the first two digits | Error-prone | Offline check of the 15 characters and check digit; fill the state from the code |
 | 4 | Item prices can only be entered before GST; retail shops think in prices with GST (MRP) | Behind Vyapar | "Sale price includes GST" on the item |

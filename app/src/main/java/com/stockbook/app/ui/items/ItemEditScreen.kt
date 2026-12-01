@@ -440,12 +440,29 @@ fun ItemEditScreen(nav: NavController, id: String) {
         }
     }
     if (confirmDelete) {
-        ConfirmDialog(
-            t("Delete item?"),
-            t(
-                "You will lose all the data of this item (it will also be removed from its entries) and will not be able to get it back.",
-            ),
-            onDismiss = { confirmDelete = false },
-        ) { if (vm.delete()) nav.popBackStack("home", false) }
+        val bills = vm.billCount
+        if (bills > 0) {
+            // Saved bills stay as they were (docs/AUDIT.md finding 1), so an item on bills stays too.
+            AlertDialog(
+                onDismissRequest = { confirmDelete = false },
+                title = { Text(t("This item can't be deleted")) },
+                text = {
+                    Text(
+                        tn(
+                            bills,
+                            "It is on {0} saved bill. Saved bills stay as they were; renaming it doesn't change them.",
+                            "It is on {0} saved bills. Saved bills stay as they were; renaming it doesn't change them.",
+                        ),
+                    )
+                },
+                confirmButton = { TextButton(onClick = { confirmDelete = false }) { Text(t("OK")) } },
+            )
+        } else {
+            ConfirmDialog(
+                t("Delete item?"),
+                t("It is on no bill. Its details and photo are deleted and can't be brought back."),
+                onDismiss = { confirmDelete = false },
+            ) { if (vm.delete()) nav.popBackStack("home", false) }
+        }
     }
 }

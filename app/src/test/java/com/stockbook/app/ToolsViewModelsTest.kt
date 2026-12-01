@@ -42,7 +42,8 @@ class ToolsViewModelsTest {
         String,
     ) -> SaveResult.Denied? = { ok, _ -> if (ok) null else SaveResult.Denied("role") }
     private val queries = ShopQueries(shop, revision = { rev })
-    private val items = ItemRepository(w, { AccessPolicy(role) }, refuse, { File("x.jpg") }, {}, { rev++ })
+    private val items =
+        ItemRepository(w, { AccessPolicy(role) }, refuse, { File("x.jpg") }, { SaveResult.Denied(it) }, { rev++ })
     private val parties = PartyRepository(w, { AccessPolicy(role) }, refuse, { _, _ -> }, {}, { rev++ })
 
     @Test fun labelsCountCopiesAndGiveMissingBarcodes() {

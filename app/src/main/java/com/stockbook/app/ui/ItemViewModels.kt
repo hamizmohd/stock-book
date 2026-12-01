@@ -151,6 +151,9 @@ class ItemEditViewModel(
     /** A new item goes into the store being shown. */
     val storeId: String = existing?.storeId ?: shop.storeId
 
+    /** Saved bills this item is on: such an item can't be deleted (saved bills stay as they were). */
+    val billCount: Int get() = existing?.let { items.billsWith(it.id) } ?: 0
+
     /** The owner's own item fields (Settings → Custom fields). */
     val fieldDefs: List<com.stockbook.app.data.CustomField>
         get() = shop.settings.fieldsOf(com.stockbook.app.data.FieldKind.ITEM)
