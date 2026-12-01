@@ -445,7 +445,8 @@ object EInvoice {
             sg += sgst
             items.put(
                 JSONObject()
-                    .put("SlNo", "${i + 1}").put("PrdDesc", text(l.name, 300)).put("IsServc", "N").put("HsnCd", shop.lineHsn(l))
+                    .put("SlNo", "${i + 1}").put("PrdDesc", text(l.name, 300)).put("IsServc", "N")
+                    .put("HsnCd", shop.lineHsn(l))
                     .put("Qty", r2(l.qty))
                     // Free scheme pieces: only when there are some (the field is optional).
                     .apply { if (l.free > 0) put("FreeQty", r2(l.free)) }

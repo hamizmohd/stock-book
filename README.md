@@ -122,7 +122,7 @@ other apps plus the features still to build: [docs/COMPETITORS.md](docs/COMPETIT
 | `util/Books.kt`, `ui/Accounts.kt` | Double-entry books: ledgers, trial balance, P&L, balance sheet |
 | `util/Labels.kt` | Barcode label sheets (Code 128, A4 3×8) |
 | `util/Sync.kt`, `ui/SyncScreen.kt` | Phone-to-phone sync on the shop Wi-Fi (pairing code, encrypted connection, newer edit wins, deletes carry over, clashing bill numbers renumbered). All phones must run the same app version |
-| `data/sync/StaffLink.kt`, `StaffLinkRules.kt` | Linked staff phones (docs/STAFF_PHONES.md): the owner phone's server and the staff phone's client; what each role may send (checked on the owner phone) and see |
+| `data/sync/StaffLinkHost.kt`, `StaffLinkServer.kt`, `StaffLinkClient.kt`, `StaffLinkRules.kt` | Linked staff phones (docs/STAFF_PHONES.md): the owner phone's server and the staff phone's client; what each role may send (checked on the owner phone) and see |
 | `ui/StaffDevicesScreen.kt`, `StaffJoinScreen.kt` | Owner: Staff & Roles → Staff phones (link, list, remove). Staff phone: Settings → Sync shop phones → Use this as a staff phone; afterwards the normal app for the staff member's role |
 | `ui/tools/` | Barcode labels, price lists, activity log & recycle bin screens, one file each |
 | `util/Marathi.kt`, `Gujarati.kt`, `Tamil.kt`, `Telugu.kt`, `Kannada.kt`, `Malayalam.kt` | Regional languages; every screen is translated (`LanguageScanTest` fails on leftover English) |

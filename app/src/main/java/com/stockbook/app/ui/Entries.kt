@@ -94,8 +94,9 @@ fun EntriesTab(nav: NavController) {
                 modifier = Modifier.padding(horizontal = 16.dp).clickable { vm.onEvent(EntriesEvent.Filter("")) },
             )
         }
-        if (list.isEmpty()) EntriesEmpty(ui) { vm.onEvent(it) }
         LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
+            // Inside the list, so its button can be scrolled to on a small screen or with large text.
+            if (list.isEmpty()) item(key = "empty") { EntriesEmpty(ui) { vm.onEvent(it) } }
             items(list, key = { it.id }) { e -> EntryRow(e) { nav.navigate(Routes.entryView(e.id)) } }
         }
     }

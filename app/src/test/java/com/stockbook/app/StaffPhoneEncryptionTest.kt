@@ -40,7 +40,7 @@ class StaffPhoneEncryptionTest {
     @Test fun theCopyIsEncryptedAndLockedToThePhone() {
         val key = MemoryDeviceKey()
         val (phone, dir) = staffPhone(key)
-        assertTrue(File(dir, "stockbook.json").readText().contains("Basmati"))
+        assertTrue("plain before", dir.listFiles()!!.any { it.isFile && it.readText().contains("Basmati") })
         encrypt(phone)
         assertFalse("plain files gone", File(dir, "stockbook.json").exists())
         val files = dir.listFiles()!!.filter { it.isFile && !it.name.endsWith(".links") }

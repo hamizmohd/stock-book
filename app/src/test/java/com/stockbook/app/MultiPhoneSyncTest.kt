@@ -71,6 +71,7 @@ class MultiPhoneSyncTest {
         for ((p, s) in listOf(counter to ravi, godown to asha)) {
             val invite = links.approve(s.id, s.name + " phone")
             background { StaffLinkClient(p).join("127.0.0.1", invite.text, staffPort) }.getOrThrow()
+            check(p.settings.staffLink != null) { "${s.name}'s phone has no link right after joining" }
         }
     }
 
@@ -90,7 +91,10 @@ class MultiPhoneSyncTest {
         return result.get() ?: error("Timed out")
     }
 
+    /** One phone syncs with the owner phone (the owner phone itself only answers: nothing to do there). */
     private fun sync(p: ShopData) {
+        if (p === testShop) return
+        check(p === full || p.settings.staffLink != null) { "a staff phone lost its link" }
         val r = if (p === full) {
             background { SyncService(full).syncVia("127.0.0.1", syncPort, CODE) }
         } else {
@@ -118,14 +122,19 @@ class MultiPhoneSyncTest {
         }
         repeat(80) {
             val p = phones[random.nextInt(phones.size)]
-            when (random.nextInt(6)) {
+            val op = random.nextInt(6)
+            when (op) {
                 0, 1 -> bill(p, EntryType.SALE, 1.0 + random.nextInt(3), staffOf(p))
+
                 // A sales operator's phone may not make purchases: refused there, never reaches the owner.
                 2 -> bill(p, EntryType.PURCHASE, 2.0, staffOf(p))
+
                 3 -> p.entries.lastOrNull { it.type == EntryType.SALE }?.let { e ->
                     p.saveEntry(e.copy(lines = e.lines.map { l -> l.copy(qty = l.qty + 1) }))
                 }
+
                 4 -> if (p === testShop || p === full) p.entries.randomOrNull(random)?.let { p.deleteEntry(it.id) }
+
                 else -> sync(p)
             }
         }
@@ -136,11 +145,17 @@ class MultiPhoneSyncTest {
         fun key(e: Entry) = Triple(e.numberStr, e.billTotal, e.lines.map { it.qty })
         val fullPhone = full.entries.associateBy { it.id }.mapValues { key(it.value) }
         assertEquals("the owner and the full-sync phone agree", owner.mapValues { key(it.value) }, fullPhone)
-        for (staffPhone in listOf(counter, godown)) {
+        for ((staffPhone, staff) in listOf(counter to ravi, godown to asha)) {
+            // A role that can't see cost gets purchase-side bills with their quantities but no amounts.
+            val seesCost = com.stockbook.app.data.rules.AccessPolicy(staff.role).canSeeCost
             staffPhone.entries.forEach { e ->
                 val o = owner[e.id]
                 assertNotNull("${e.numberStr} on a staff phone is the owner's too", o)
-                assertEquals(key(o!!), key(e))
+                if (seesCost || e.type.priceKind != PriceKind.PURCHASE) {
+                    assertEquals(key(o!!), key(e))
+                } else {
+                    assertEquals(o!!.numberStr to o.lines.map { it.qty }, e.numberStr to e.lines.map { it.qty })
+                }
             }
         }
         val numbers = testShop.entries.map { BillNumbers.financialYear(it.date) + " " + it.numberStr }

@@ -57,6 +57,8 @@ class LanguageScanTest(private val code: String) {
             "IMEI|IRN|" +
             "CMP-08|GSTR-1|B2B|Wi-Fi|Bluetooth|Stock|Book|Store|mm|am|pm|[A-Z]{2,5}-[^A-Za-z]+|" +
             "OK|DDMMYYYY|e-Invoice|e-invoice|e-way|ewaybillgst\\.gov\\.in|v\\d.*|[A-Z]{1,4}-?\\d*|₹.*|" +
+            // Bill Settings: colour codes (#1A56DB), a bill-number prefix example (GM/), the GST split (CGST+SGST).
+            "#[0-9A-F]{6}|[A-Z]{1,5}/|CGST\\+SGST|" +
             "[\\d.,:%/ ()+\\-×·•₹*#@]+)$",
     )
     private val languageEnding = Regex("""-?[^\x00-\x7F]+$""")

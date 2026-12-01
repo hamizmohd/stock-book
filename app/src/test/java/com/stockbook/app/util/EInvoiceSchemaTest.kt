@@ -39,7 +39,8 @@ class EInvoiceSchemaTest {
         }
         if (value is String) {
             if (s.has("minLength") && value.length < s.getInt("minLength")) out += "$path '$value' is too short"
-            if (s.has("maxLength") && value.length > s.getInt("maxLength")) out += "$path is longer than ${s.getInt("maxLength")}"
+            val max = s.optInt("maxLength", Int.MAX_VALUE)
+            if (value.length > max) out += "$path is longer than $max"
             s.optString("pattern").takeIf { it.isNotEmpty() }?.let { p ->
                 if (!Regex(p).containsMatchIn(value)) out += "$path '$value' doesn't match $p"
             }
@@ -51,10 +52,14 @@ class EInvoiceSchemaTest {
         }
         if (value is JSONObject) {
             s.optJSONArray("required")?.let { r ->
-                (0 until r.length()).map { r.getString(it) }.filter { !value.has(it) }.forEach { out += "$path.$it is missing" }
+                (0 until r.length()).map {
+                    r.getString(it)
+                }.filter { !value.has(it) }.forEach { out += "$path.$it is missing" }
             }
             s.optJSONObject("properties")?.let { props ->
-                props.keys().forEach { k -> if (value.has(k)) out += check(value.get(k), props.getJSONObject(k), "$path.$k") }
+                props.keys().forEach { k ->
+                    if (value.has(k)) out += check(value.get(k), props.getJSONObject(k), "$path.$k")
+                }
             }
         }
         if (value is JSONArray) {
@@ -76,7 +81,8 @@ class EInvoiceSchemaTest {
         testShop.updateSettings {
             it.copy(
                 language = "en", pin = "", gstin = "23AAKPR5678M1Z3", pincode = "452010", state = "Madhya Pradesh",
-                city = "Indore", address = "12 MG Road", businessName = "Asha Stores \\ Wholesale \"since 1990\" " +
+                city = "Indore", address = "12 MG Road",
+                businessName = "Asha Stores \\ Wholesale \"since 1990\" " +
                     "of Indore, dealers in rice, pulses, oil, spices and every kind of grocery for homes and hotels",
             )
         }
@@ -86,7 +92,9 @@ class EInvoiceSchemaTest {
             name = "Ravi Traders " + "and Sons ".repeat(15), gstin = "23ABCDE1234F1Z5", pincode = "452001",
             state = "Madhya Pradesh", city = "Indore", address = "Shop 4, Siyaganj",
         )
-        delhi = Party(name = "Delhi Mart", gstin = "07ABCDE1234F1Z5", pincode = "110001", state = "Delhi", city = "Delhi")
+        delhi = Party(
+            name = "Delhi Mart", gstin = "07ABCDE1234F1Z5", pincode = "110001", state = "Delhi", city = "Delhi",
+        )
         testShop.saveParty(ravi)
         testShop.saveParty(delhi)
     }

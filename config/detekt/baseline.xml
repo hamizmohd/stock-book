@@ -52,8 +52,8 @@
     <ID>CyclomaticComplexMethod:StatementReader.kt$StatementReader.Xlsx$private fun sheet(b: ByteArray, shared: List&lt;String&gt;): List&lt;List&lt;String&gt;&gt;</ID>
     <ID>CyclomaticComplexMethod:ThermalPrinter.kt$ThermalPrinter$private fun receiptInEnglish(shop: ShopQueries, e: Entry): ByteArray</ID>
     <ID>CyclomaticComplexMethod:Totals.kt$Totals$fun batches(items: List&lt;Item&gt;, entries: List&lt;Entry&gt;): Map&lt;String, List&lt;Batch&gt;&gt;</ID>
-    <ID>InstanceOfCheckForException:Pdf.kt$e !is OutOfMemoryError</ID>
-    <ID>InstanceOfCheckForException:Pdf.kt$e is VirtualMachineError</ID>
+    <ID>InstanceOfCheckForException:FileHandoff.kt$e !is OutOfMemoryError</ID>
+    <ID>InstanceOfCheckForException:FileHandoff.kt$e is VirtualMachineError</ID>
     <ID>LongMethod:Accounts.kt$@Composable fun AccountsScreen(nav: NavController)</ID>
     <ID>LongMethod:BankRecoScreen.kt$@Composable fun BankRecoScreen(nav: NavController, accountId: String)</ID>
     <ID>LongMethod:BillRules.kt$BillRules$fun check( shop: ShopQueries, settings: Settings, draft: Entry, editing: Entry?, source: Entry?, typedDiscount: Double = draft.discount.rupees(), creditAgreed: Boolean = false, isOwner: Boolean = true, ): Result</ID>
@@ -90,7 +90,7 @@
     <ID>LongParameterList:Dashboard.kt$Dashboard$( val items: List&lt;Item&gt;, val entries: List&lt;Entry&gt;, val stockValue: Double, val saleValue: Double, val inQty: Double, val outQty: Double, val sales: Double, val purchase: Double, val profit: Double, val low: List&lt;Item&gt;, val recent: List&lt;Entry&gt;, )</ID>
     <ID>LongParameterList:EntryEditScreen.kt$LineState$( item: Item, qty: Double, price: Double, gst: Double, useSec: Boolean, disc: Double = 0.0, batch: String = "", expiry: Long = 0, cess: Double = 0.0, serials: String = "", incl: Boolean = false, )</ID>
     <ID>LongParameterList:EntryRepository.kt$EntryRepository$( private val state: ShopState.Writer, private val policy: () -&gt; AccessPolicy, private val refuse: (allowed: Boolean, action: String) -&gt; SaveResult.Denied?, private val deny: (reason: String) -&gt; SaveResult.Denied, private val audit: AuditRepository, private val avgCost: () -&gt; Map&lt;String, Double&gt;, private val describe: Describe, private val save: () -&gt; Unit, )</ID>
-    <ID>LongParameterList:SettingsSections.kt$SettingsActions$( val language: () -&gt; Unit, val currency: () -&gt; Unit, val pin: () -&gt; Unit, val printer: () -&gt; Unit, /** Asks for the notification permission (Android 13 and later). */ val askNotify: () -&gt; Unit, val autoBackups: () -&gt; Unit, val chooseFolder: () -&gt; Unit, val backupNow: () -&gt; Unit, val backupPassword: () -&gt; Unit, val restore: () -&gt; Unit, /** "Confirm it's you" in front of changes that could lock the owner out or hand the shop to someone else. */ val gate: OwnerGate, )</ID>
+    <ID>LongParameterList:SettingsActions.kt$SettingsActions$( val language: () -&gt; Unit, val currency: () -&gt; Unit, val pin: () -&gt; Unit, val printer: () -&gt; Unit, /** Asks for the notification permission (Android 13 and later). */ val askNotify: () -&gt; Unit, val autoBackups: () -&gt; Unit, val chooseFolder: () -&gt; Unit, val backupNow: () -&gt; Unit, val backupPassword: () -&gt; Unit, val restore: () -&gt; Unit, /** "Confirm it's you" in front of changes that could lock the owner out or hand the shop to someone else. */ val gate: OwnerGate, )</ID>
     <ID>LoopWithTooManyJumpStatements:BillRules.kt$BillRules$for</ID>
     <ID>LoopWithTooManyJumpStatements:StatementReader.kt$PdfStatement$for</ID>
     <ID>LoopWithTooManyJumpStatements:StatementReader.kt$StatementReader.Xls$for</ID>
@@ -98,7 +98,6 @@
     <ID>LoopWithTooManyJumpStatements:SyncMerger.kt$SyncMerger$for</ID>
     <ID>MatchingDeclarationName:Feedback.kt$CrashLog</ID>
     <ID>MatchingDeclarationName:GettingStarted.kt$SetupStep</ID>
-    <ID>MatchingDeclarationName:SettingsSections.kt$SettingsActions</ID>
     <ID>NestedBlockDepth:BillRules.kt$BillRules$fun check( shop: ShopQueries, settings: Settings, draft: Entry, editing: Entry?, source: Entry?, typedDiscount: Double = draft.discount.rupees(), creditAgreed: Boolean = false, isOwner: Boolean = true, ): Result</ID>
     <ID>NestedBlockDepth:ItemEditScreen.kt$@Composable fun ItemEditScreen(nav: NavController, id: String)</ID>
     <ID>NestedBlockDepth:Reports.kt$fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: String): Report</ID>
@@ -114,12 +113,11 @@
     <ID>ReturnCount:BillRules.kt$BillRules$fun check( shop: ShopQueries, settings: Settings, draft: Entry, editing: Entry?, source: Entry?, typedDiscount: Double = draft.discount.rupees(), creditAgreed: Boolean = false, isOwner: Boolean = true, ): Result</ID>
     <ID>ReturnCount:EntryRepository.kt$EntryRepository$fun saveTransfer(out: Entry): SaveResult</ID>
     <ID>ReturnCount:ItemEditScreen.kt$fun save(andNew: Boolean)</ID>
-    <ID>ReturnCount:Pins.kt$Pins$fun matches(typed: String, stored: String): Boolean</ID>
     <ID>SwallowedException:BackupCrypto.kt$BackupCrypto$e: AEADBadTagException</ID>
     <ID>SwallowedException:PdfText.kt$PdfText$e: InvalidPasswordException</ID>
     <ID>TooGenericExceptionCaught:FileShopStorage.kt$FileShopStorage$e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:Pdf.kt$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:Pdf.kt$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:FileHandoff.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:FileHandoff.kt$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:ShopData.kt$ShopData$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:ShopFileReader.kt$ShopFileReader$e: Exception</ID>
   </CurrentIssues>

@@ -53,20 +53,24 @@ object Pins {
         if (stored.startsWith("p2:") && roundsOf(stored) >= ROUNDS) null else hash(typed)
 
     /** True if [typed] is the PIN behind [stored] (also accepts old plain-text PINs until they are converted). */
-    fun matches(typed: String, stored: String): Boolean {
-        if (stored.isEmpty() || typed.isEmpty()) return false
-        if (!isHashed(stored)) return MessageDigest.isEqual(typed.toByteArray(), stored.toByteArray())
+    fun matches(typed: String, stored: String): Boolean = when {
+        stored.isEmpty() || typed.isEmpty() -> false
+        !isHashed(stored) -> MessageDigest.isEqual(typed.toByteArray(), stored.toByteArray())
+        else -> matchesHash(typed, stored)
+    }
+
+    /** A typed PIN against a stored hash: p1:<salt>:<hash> or p2:<rounds>:<salt>:<hash>. */
+    private fun matchesHash(typed: String, stored: String): Boolean {
         val rounds = roundsOf(stored)
-        if (rounds == 0) return false
         val p = stored.split(':')
-        // p1:<salt>:<hash>  /  p2:<rounds>:<salt>:<hash>
-        val (salt, hash) = when {
+        val parts = when {
+            rounds == 0 -> null
             stored.startsWith("p1:") && p.size == 3 -> p[1] to p[2]
             stored.startsWith("p2:") && p.size == 4 -> p[2] to p[3]
-            else -> return false
-        }
+            else -> null
+        } ?: return false
         return runCatching {
-            MessageDigest.isEqual(derive(typed, unb64(salt), rounds), unb64(hash))
+            MessageDigest.isEqual(derive(typed, unb64(parts.first), rounds), unb64(parts.second))
         }.getOrDefault(false)
     }
 

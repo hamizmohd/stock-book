@@ -218,20 +218,36 @@ fun ItemsTab(nav: NavController) {
             color = TextMuted,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
-        if (list.isEmpty()) {
-            EmptyState(
-                Icons.Default.Inventory2,
-                if (ui.storeEmpty) "No items in this store" else "No item found",
-                if (ui.storeEmpty) "Tap Add Item to add your first item" else "",
-                action =
-                if (ui.storeEmpty && ui.canManage) {
-                    t("Add your first item") to { nav.navigate(Routes.itemEdit()) }
-                } else {
-                    null
-                },
-            )
-        }
         LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
+            // Inside the list, so its button can be scrolled to on a small screen or with large text.
+            if (list.isEmpty()) {
+                item(key = "empty") {
+                    if (ui.storeEmpty) {
+                        EmptyState(
+                            Icons.Default.Inventory2,
+                            t("No items in this store yet"),
+                            t("Add the items you sell or buy to keep their stock"),
+                            action = if (ui.canManage) {
+                                t("Add your first item") to {
+                                    nav.navigate(Routes.itemEdit())
+                                }
+                            } else {
+                                null
+                            },
+                        )
+                    } else {
+                        EmptyState(
+                            Icons.Default.SearchOff,
+                            t("Nothing matches"),
+                            t("Try other words, or clear the search and filter"),
+                            t("Clear search and filter") to {
+                                vm.onEvent(ItemsEvent.Search(""))
+                                vm.onEvent(ItemsEvent.ShowAll)
+                            },
+                        )
+                    }
+                }
+            }
             items(list, key = { it.first.id }) { (i, st) -> ItemRow(i, st) { nav.navigate(Routes.itemDetail(i.id)) } }
         }
     }

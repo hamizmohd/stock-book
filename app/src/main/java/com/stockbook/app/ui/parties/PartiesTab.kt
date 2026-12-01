@@ -85,14 +85,30 @@ fun PartiesTab(nav: NavController) {
             }
             if (ui.groups.isNotEmpty()) GroupChip(ui.group, ui.groups) { vm.onEvent(PartiesEvent.Group(it)) }
         }
-        if (ui.rows.isEmpty()) {
-            EmptyState(
-                Icons.Default.People,
-                if (ui.noParties) "No party added yet" else "Results not found",
-                if (ui.noParties) "Add customers and suppliers to track dues" else "",
-            )
-        }
         LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
+            // Inside the list, so its button can be scrolled to on a small screen or with large text.
+            if (ui.rows.isEmpty()) {
+                item(key = "empty") {
+                    if (ui.noParties) {
+                        EmptyState(
+                            Icons.Default.People,
+                            t("No parties yet"),
+                            t("Add customers and suppliers to see what each owes"),
+                        )
+                    } else {
+                        EmptyState(
+                            Icons.Default.SearchOff,
+                            t("Nothing matches"),
+                            t("Try other words, or clear the search and filter"),
+                            t("Clear search and filter") to {
+                                vm.onEvent(PartiesEvent.Search(""))
+                                vm.onEvent(PartiesEvent.Filter(0))
+                                vm.onEvent(PartiesEvent.Group(""))
+                            },
+                        )
+                    }
+                }
+            }
             items(ui.rows, key = {
                 it.first.id
             }) { (p, b) -> PartyRow(p, b) { nav.navigate(Routes.partyDetail(p.id)) } }

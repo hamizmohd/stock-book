@@ -51,23 +51,6 @@ import java.io.File
 // The four groups of rows on the owner's Settings tab. SettingsTab keeps the dialogs and pickers; the rows open them
 // through SettingsActions. Each row hides itself while a search doesn't match it (LocalSettingsSearch).
 
-/** What the settings rows open: dialogs and pickers that live in SettingsTab. */
-internal class SettingsActions(
-    val language: () -> Unit,
-    val currency: () -> Unit,
-    val pin: () -> Unit,
-    val printer: () -> Unit,
-    /** Asks for the notification permission (Android 13 and later). */
-    val askNotify: () -> Unit,
-    val autoBackups: () -> Unit,
-    val chooseFolder: () -> Unit,
-    val backupNow: () -> Unit,
-    val backupPassword: () -> Unit,
-    val restore: () -> Unit,
-    /** "Confirm it's you" in front of changes that could lock the owner out or hand the shop to someone else. */
-    val gate: OwnerGate,
-)
-
 /** The shop's own set-up: bills, stores, categories, fields, price lists and other businesses. */
 internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavController, gate: OwnerGate) {
     item { SectionTitle(t("Business")) }

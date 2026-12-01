@@ -13,6 +13,7 @@ import com.stockbook.app.ui.EntriesTab
 import com.stockbook.app.ui.EntryViewScreen
 import com.stockbook.app.ui.InGreen
 import com.stockbook.app.ui.ItemDetailScreen
+import com.stockbook.app.ui.ItemsTab
 import com.stockbook.app.ui.OutRed
 import com.stockbook.app.ui.entryWho
 import com.stockbook.app.ui.typeColor
@@ -109,9 +110,25 @@ class QualityTest {
         }
         rule.waitForIdle()
         rule.onNodeWithText("No entries in this period").assertExists()
-        rule.onNodeWithText("Show all entries").performClick()
+        rule.onNodeWithText("Show all entries").performScrollTo().performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Ravi").assertExists()
+    }
+
+    @Test fun anItemSearchWithNoMatchOffersToClearIt() {
+        rule.setContent {
+            AppTheme {
+                val nav = rememberNavController()
+                NavHost(nav, "x") { composable("x") { ItemsTab(nav) } }
+            }
+        }
+        rule.waitForIdle()
+        rule.onAllNodes(hasSetTextAction()).onFirst().performTextInput("zzz")
+        rule.waitForIdle()
+        rule.onNodeWithText("Nothing matches").assertExists()
+        rule.onNodeWithText("Clear search and filter").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Soap").assertExists()
     }
 
     @Test fun anUnpaidBillOffersThePayment() {

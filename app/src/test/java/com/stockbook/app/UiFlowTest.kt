@@ -277,7 +277,7 @@ class UiFlowTest {
         see("Scan with any UPI app", substring = true)
         back()
         click("DC-1 · ", substring = true)
-        click("Make Sale Bill from Challan")
+        click("Make a sale bill from the challan")
         click("Save")
         assertEquals(
             EntryType.CHALLAN_BILLED,

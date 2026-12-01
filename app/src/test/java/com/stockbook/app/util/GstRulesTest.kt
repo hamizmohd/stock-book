@@ -49,8 +49,13 @@ class GstRulesTest {
     private fun day(y: Int, m: Int, d: Int) = Calendar.getInstance().apply { set(y, m - 1, d, 11, 0, 0) }.timeInMillis
 
     private fun bill(type: EntryType, date: Long, vararg lines: EntryLine): Entry {
-        val e = Entry(type = type, storeId = testShop.storeId, partyId = ravi.id, date = date, lines = lines.toList())
-        assertTrue(testShop.saveEntry(e).ok)
+        val by = testShop.session.user
+        val e = Entry(
+            type = type, storeId = testShop.storeId, partyId = ravi.id, date = date, lines = lines.toList(),
+            createdBy = by?.name.orEmpty(), createdById = by?.id.orEmpty(),
+        )
+        val saved = testShop.saveEntry(e)
+        assertTrue("$type not saved: $saved", saved.ok)
         return testShop.entry(e.id)!!
     }
 
@@ -59,22 +64,32 @@ class GstRulesTest {
 
     /** The owner phone, a full-sync phone (code B) and a staff phone (code A), each making bills of every GST kind. */
     @Test fun billNumbersFitAndNeverRepeatAcrossPhones() {
+        // The staff phone is used by a store admin (who may make every kind of bill).
+        val admin = Staff(name = "Asha", pin = "1111", role = Role.ADMIN).also { testShop.staffRepo.save(it) }
         val phones = listOf<(Settings) -> Settings>(
             { it.copy(phoneCode = "", deviceId = "", syncPeer = "", staffLink = null) },
             { it.copy(phoneCode = "B", deviceId = "full-sync", syncPeer = "192.168.1.2", staffLink = null) },
-            { it.copy(phoneCode = "", deviceId = "", syncPeer = "", staffLink = StaffLink("st", series = "A")) },
+            {
+                val link = StaffLink("st", staffId = admin.id, series = "A")
+                it.copy(phoneCode = "", deviceId = "", syncPeer = "", staffLink = link)
+            },
         )
         val gst = listOf(EntryType.SALE, EntryType.SALES_RETURN, EntryType.DELIVERY_CHALLAN, EntryType.PURCHASE_RETURN)
         val numbers = mutableMapOf<String, MutableSet<String>>() // financial year -> numbers
         for (prefix in listOf("", "GM/", "SHOP")) {
             for (yearly in listOf(false, true)) {
                 testShop.updateSettings { it.copy(salePrefix = prefix, yearlyNumbers = yearly) }
-                for (phone in phones) {
+                for ((i, phone) in phones.withIndex()) {
                     testShop.updateSettings(phone)
+                    // On the staff phone the admin is signed in; on the others, the owner.
+                    testShop.session.user = admin.takeIf { i == 2 }
                     for (date in listOf(day(2026, 3, 31), day(2026, 4, 1))) {
                         for (t in gst + EntryType.EXPENSE) {
                             val e = if (t == EntryType.EXPENSE) {
-                                Entry(type = t, storeId = testShop.storeId, date = date, paid = Paise.of(5.0))
+                                Entry(
+                                    type = t, storeId = testShop.storeId, date = date, paid = Paise.of(5.0),
+                                    createdById = testShop.session.user?.id.orEmpty(),
+                                )
                                     .also { assertTrue(testShop.saveEntry(it).ok) }.let { testShop.entry(it.id)!! }
                             } else {
                                 bill(t, date, line(soap, 1.0))
@@ -89,7 +104,8 @@ class GstRulesTest {
                 }
             }
         }
-        assertTrue(numbers.values.sumOf { it.size } > 200)
+        // 3 prefixes x 2 numbering styles x 3 phones x 2 dates x 5 kinds: every bill got its own number.
+        assertEquals(3 * 2 * 3 * 2 * 5, numbers.values.sumOf { it.size })
     }
 
     /** Everything a reprint or an export reads from a bill. */

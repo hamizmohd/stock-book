@@ -119,7 +119,8 @@ For each record the edit with the larger `at` wins.
 
 ## Linked staff phones
 
-Staff members' own phones use a separate protocol, `SB-STAFF-3` on port 47652 (`data/sync/StaffLink.kt`), with the
+Staff members' own phones use a separate protocol, `SB-STAFF-4` on port 47652 (`data/sync/StaffLinkServer.kt` on the
+owner phone, `StaffLinkClient.kt` on the staff phone, `StaffLinkHost.kt` for what both need from the shop), with the
 same handshake and encryption as above but a per-phone device secret instead of the pairing code, and the same change
 sets in the same pieces, passed through the owner phone's role checks (`StaffLinkRules`) one change at a time. A
 staff phone's whole copy (when it joins, or when its role changes) is collected aside as it arrives and swapped in
