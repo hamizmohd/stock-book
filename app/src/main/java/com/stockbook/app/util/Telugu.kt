@@ -2,6 +2,12 @@ package com.stockbook.app.util
 
 /** English → Telugu for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val TELUGU: Map<String, String> = mapOf(
+    "Archived" to "భద్రపరిచినవి",
+    "Archive item" to "వస్తువును భద్రపరచు",
+    "Restore item" to "వస్తువును తిరిగి తీసుకురా",
+    "Item archived" to "వస్తువు భద్రపరచబడింది",
+    "Item restored" to "వస్తువు తిరిగి తీసుకురాబడింది",
+    "{0} is archived. Restore it before adding it to a new bill." to "{0} భద్రపరచబడింది. కొత్త బిల్లులో చేర్చే ముందు దాన్ని తిరిగి తీసుకురండి.",
     "Changes waiting to sync: {0}" to "సింక్ కోసం వేచి ఉన్న మార్పులు: {0}",
     "Automatic sync failed: {0}" to "ఆటోమేటిక్ సింక్ విఫలమైంది: {0}",
     "Approve staff phones" to "సిబ్బంది ఫోన్లను ఆమోదించండి",

@@ -49,7 +49,7 @@ class EntryEditViewModel(
         val since = shop.now() - 30 * 86_400_000L
         val used = shop.storeEntries().filter { it.type == type && it.date >= since }
             .flatMap { e -> e.lines.map { it.itemId } }.groupingBy { it }.eachCount()
-        return shop.items.filter { it.storeId == storeId }
+        return shop.items.filter { it.storeId == storeId && !it.archived }
             .sortedWith(compareByDescending<Item> { used[it.id] ?: 0 }.thenBy { it.name.lowercase() })
             .take(n)
     }

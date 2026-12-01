@@ -30,6 +30,7 @@ data class ItemsUiState(
     /** Category id to show, or "" for all. */
     val category: String,
     val lowOnly: Boolean,
+    val archivedOnly: Boolean,
     /** 0 name, 1 stock low → high, 2 stock high → low, 3 newest first. */
     val sort: Int,
     /** The items shown, each with its stock. */
@@ -55,6 +56,8 @@ sealed interface ItemsEvent {
 
     data object ShowAll : ItemsEvent
 
+    data object ShowArchived : ItemsEvent
+
     data class Sort(val by: Int) : ItemsEvent
 }
 
@@ -66,11 +69,13 @@ class ItemsViewModel(
     private var query by mutableStateOf("")
     private var category by mutableStateOf("")
     private var lowOnly by mutableStateOf(false)
+    private var archivedOnly by mutableStateOf(false)
     private var sort by mutableIntStateOf(0)
 
     private val rows by derivedStateOf {
         val stock = shop.stockMap()
         shop.storeItems()
+            .filter { it.archived == archivedOnly }
             .filter {
                 query.isBlank() || it.name.contains(query, true) || it.barcode.contains(query) ||
                     it.hsn.contains(query) || it.fields.values.any { v -> v.contains(query, true) }
@@ -93,7 +98,7 @@ class ItemsViewModel(
             val avg = shop.avgCostMap()
             val p = policy()
             return ItemsUiState(
-                query, category, lowOnly, sort, rows,
+                query, category, lowOnly, archivedOnly, sort, rows,
                 rows.sumOf { (i, s) -> s * (avg[i.id] ?: 0.0) },
                 shop.categories.sortedBy { it.name.lowercase() },
                 t(shop.currentStore.name),
@@ -112,11 +117,21 @@ class ItemsViewModel(
                 category = if (category == e.id) "" else e.id
             }
 
-            ItemsEvent.ToggleLow -> lowOnly = !lowOnly
+            ItemsEvent.ToggleLow -> {
+                lowOnly = !lowOnly
+                archivedOnly = false
+            }
 
             ItemsEvent.ShowAll -> {
                 category = ""
                 lowOnly = false
+                archivedOnly = false
+            }
+
+            ItemsEvent.ShowArchived -> {
+                category = ""
+                lowOnly = false
+                archivedOnly = true
             }
 
             is ItemsEvent.Sort -> sort = e.by

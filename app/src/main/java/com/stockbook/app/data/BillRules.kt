@@ -56,6 +56,14 @@ object BillRules {
             return Result.Ok
         }
         if (draft.lines.isEmpty()) return Result.Stop(t("Please enter quantity for at least 1 item"))
+        val previousIds = ((editing?.lines ?: emptyList()) + (source?.lines ?: emptyList()))
+            .map { it.itemId }.toSet()
+        val archived = draft.lines.firstOrNull { line ->
+            line.itemId !in previousIds && shop.item(line.itemId)?.archived == true
+        }
+        if (archived != null) {
+            return Result.Stop(t("{0} is archived. Restore it before adding it to a new bill.", archived.name))
+        }
         if (draft.lines.any { it.price < 0 } || typedDiscount < 0 || draft.charges < Paise.ZERO ||
             draft.paid < Paise.ZERO
         ) {

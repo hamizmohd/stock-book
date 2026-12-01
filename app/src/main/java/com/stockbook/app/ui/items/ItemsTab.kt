@@ -192,7 +192,7 @@ fun ItemsTab(nav: NavController) {
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FilterChip(selected = ui.category.isEmpty() && !ui.lowOnly, onClick = {
+            FilterChip(selected = ui.category.isEmpty() && !ui.lowOnly && !ui.archivedOnly, onClick = {
                 vm.onEvent(ItemsEvent.ShowAll)
             }, label = { Text(t("All")) })
             FilterChip(
@@ -200,6 +200,12 @@ fun ItemsTab(nav: NavController) {
                 onClick = { vm.onEvent(ItemsEvent.ToggleLow) },
                 label = { Text(t("Low stock")) },
                 leadingIcon = { Icon(Icons.Default.Warning, null, Modifier.size(16.dp)) },
+            )
+            FilterChip(
+                selected = ui.archivedOnly,
+                onClick = { vm.onEvent(if (ui.archivedOnly) ItemsEvent.ShowAll else ItemsEvent.ShowArchived) },
+                label = { Text(t("Archived")) },
+                leadingIcon = { Icon(Icons.Default.Inventory2, null, Modifier.size(16.dp)) },
             )
             ui.categories.forEach { c ->
                 FilterChip(selected = ui.category == c.id, onClick = {

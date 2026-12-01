@@ -318,6 +318,8 @@ data class Item(
     val bom: List<BomLine> = emptyList(),
     /** The owner's own fields ([CustomField] id -> value), e.g. brand or material. */
     val fields: Map<String, String> = emptyMap(),
+    /** Hidden from new bills and the active item list, but retained for saved bills and reports. */
+    val archived: Boolean = false,
 ) {
     val hasSecUnit: Boolean get() = secUnit.isNotBlank() && conversion > 0
 
@@ -328,6 +330,7 @@ data class Item(
         .put("purchasePrice", purchasePrice).put("salePrice", salePrice).put("mrp", mrp).put("gst", gst)
         .put("hsn", hsn).put("barcode", barcode).put("openingStock", openingStock).put("lowStock", lowStock)
         .put("location", location).put("createdAt", createdAt)
+        .put("archived", archived)
         .put(
             "cess",
             cess,
@@ -372,6 +375,7 @@ data class Item(
                 }
             } ?: emptyList(),
             fields = fieldsFrom(o),
+            archived = o.optBoolean("archived", false),
         )
     }
 }

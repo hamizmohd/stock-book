@@ -2,6 +2,12 @@ package com.stockbook.app.util
 
 /** English → Malayalam for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val MALAYALAM: Map<String, String> = mapOf(
+    "Archived" to "ആർക്കൈവിൽ",
+    "Archive item" to "ഇനം ആർക്കൈവിലേക്ക് മാറ്റുക",
+    "Restore item" to "ഇനം തിരികെ കൊണ്ടുവരുക",
+    "Item archived" to "ഇനം ആർക്കൈവിലേക്ക് മാറ്റി",
+    "Item restored" to "ഇനം തിരികെ കൊണ്ടുവന്നു",
+    "{0} is archived. Restore it before adding it to a new bill." to "{0} ആർക്കൈവിലാണ്. പുതിയ ബില്ലിൽ ചേർക്കുന്നതിന് മുമ്പ് തിരികെ കൊണ്ടുവരുക.",
     "Changes waiting to sync: {0}" to "സമന്വയത്തിനായി കാത്തിരിക്കുന്ന മാറ്റങ്ങൾ: {0}",
     "Automatic sync failed: {0}" to "സ്വയമേവയുള്ള സമന്വയം പരാജയപ്പെട്ടു: {0}",
     "Approve staff phones" to "ജീവനക്കാരുടെ ഫോണുകൾ അംഗീകരിക്കുക",

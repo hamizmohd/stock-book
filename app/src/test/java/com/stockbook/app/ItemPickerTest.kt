@@ -115,4 +115,14 @@ class ItemPickerTest {
         rule.onAllNodesWithText("Rice").assertCountEquals(0)
         rule.onNodeWithText("Sugar").assertExists()
     }
+
+    @Test fun archivedItemIsNotOfferedOnANewBill() {
+        rule.runOnUiThread {
+            val sugar = testShop.items.single { it.name == "Sugar" }
+            testShop.saveItem(sugar.copy(archived = true))
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("Rice").assertExists()
+        rule.onAllNodesWithText("Sugar").assertCountEquals(0)
+    }
 }

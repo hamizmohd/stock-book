@@ -1,9 +1,12 @@
 package com.stockbook.app
 
+import com.stockbook.app.data.BillRules
 import com.stockbook.app.data.Category
 import com.stockbook.app.data.Entry
+import com.stockbook.app.data.EntryLine
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Item
+import com.stockbook.app.data.Paise
 import com.stockbook.app.data.Role
 import com.stockbook.app.data.SaveResult
 import com.stockbook.app.data.ShopState
@@ -13,12 +16,14 @@ import com.stockbook.app.data.repo.AuditRepository
 import com.stockbook.app.data.repo.EntryRepository
 import com.stockbook.app.data.repo.ItemRepository
 import com.stockbook.app.data.rules.AccessPolicy
+import com.stockbook.app.ui.ItemDetailViewModel
 import com.stockbook.app.ui.ItemEditViewModel
 import com.stockbook.app.ui.ItemsEvent
 import com.stockbook.app.ui.ItemsViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -80,6 +85,36 @@ class ItemViewModelsTest {
         assertTrue(s.canCopy)
         assertEquals("Oil", vm.findByBarcode("890")?.name)
         assertNull("other stores' items are not found", vm.findByBarcode("nope"))
+    }
+
+    @Test fun archivingHidesNewBillChoicesWithoutChangingOldBills() {
+        val old = shop.items.single { it.id == "a" }
+        val bill = Entry(
+            id = "old-sale",
+            type = EntryType.SALE,
+            storeId = "s1",
+            lines = listOf(EntryLine(old.id, old.name, 1.0, 20.0, 0.0, old.unit)),
+            paid = Paise.of(20.0),
+        )
+        w.entries += bill
+        rev++
+        val detail = ItemDetailViewModel(queries, entries, policy, old.id, items)
+        assertTrue(detail.toggleArchive().ok)
+        assertTrue(detail.item!!.archived)
+        assertTrue(Item.from(detail.item!!.toJson()).archived)
+        assertFalse(Item.from(old.toJson().apply { remove("archived") }).archived)
+        assertEquals(bill, shop.entries.single())
+        val list = ItemsViewModel(queries, items, policy)
+        assertEquals(listOf("Oil"), list.state.rows.map { it.first.name })
+        list.onEvent(ItemsEvent.ShowArchived)
+        assertEquals(listOf("Soap"), list.state.rows.map { it.first.name })
+        assertTrue(
+            BillRules.check(queries, shop.settings, bill.copy(id = "new-sale"), null, null) is BillRules.Result.Stop,
+        )
+        assertSame(BillRules.Result.Ok, BillRules.check(queries, shop.settings, bill, bill, null))
+        assertTrue(detail.toggleArchive().ok)
+        list.onEvent(ItemsEvent.ShowAll)
+        assertEquals(listOf("Oil", "Soap"), list.state.rows.map { it.first.name })
     }
 
     @Test fun filtersSortAndSearch() {

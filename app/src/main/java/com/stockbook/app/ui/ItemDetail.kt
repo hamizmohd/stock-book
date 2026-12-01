@@ -67,7 +67,12 @@ fun ItemDetailScreen(nav: NavController, id: String) {
 
     Scaffold(
         topBar = {
-            BackBar(i.name, { nav.back() }, subtitle = vm.shop.store(i.storeId)?.name?.let(::t)) {
+            BackBar(
+                i.name,
+                { nav.back() },
+                subtitle = listOfNotNull(vm.shop.store(i.storeId)?.name?.let(::t), t("Archived").takeIf { i.archived })
+                    .joinToString(" · "),
+            ) {
                 IconButton(onClick = {
                     val rows = history.map { e ->
                         val q = e.lines.filter { it.itemId == i.id }.sumOf { it.moved }
@@ -93,13 +98,23 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                 }) { Icon(Icons.Default.PictureAsPdf, "PDF") }
                 if (vm.access.canManageItems) {
                     IconButton(onClick = {
+                        if (vm.toggleArchive().ok) {
+                            toast(ctx, t(if (i.archived) "Item restored" else "Item archived"))
+                        }
+                    }) {
+                        Icon(
+                            if (i.archived) Icons.Default.Unarchive else Icons.Default.Archive,
+                            t(if (i.archived) "Restore item" else "Archive item"),
+                        )
+                    }
+                    IconButton(onClick = {
                         nav.navigate(Routes.itemEdit(i.id))
                     }) { Icon(Icons.Default.Edit, t("Edit")) }
                 }
             }
         },
         bottomBar = {
-            if (vm.canCreateAny) {
+            if (vm.canCreateAny && !i.archived) {
                 Row(
                     Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),

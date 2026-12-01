@@ -57,6 +57,13 @@ class ItemDetailViewModel(
             ),
         )
     }
+
+    /** Keep the item and its bill history while removing it from new-bill choices. */
+    fun toggleArchive(): SaveResult {
+        val i = item ?: return SaveResult.Denied(t("This item was deleted"))
+        val repo = items ?: return SaveResult.Denied(t("Not allowed"))
+        return repo.save(i.copy(archived = !i.archived))
+    }
 }
 
 /** Categories: the list, adding, renaming, deleting, and choosing which items are in one. */

@@ -2,6 +2,12 @@ package com.stockbook.app.util
 
 /** English → Marathi for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val MARATHI: Map<String, String> = mapOf(
+    "Archived" to "संग्रहित",
+    "Archive item" to "वस्तू संग्रहित करा",
+    "Restore item" to "वस्तू परत आणा",
+    "Item archived" to "वस्तू संग्रहित केली",
+    "Item restored" to "वस्तू परत आणली",
+    "{0} is archived. Restore it before adding it to a new bill." to "{0} संग्रहित आहे. नवीन बिलात जोडण्यापूर्वी ती परत आणा.",
     "Changes waiting to sync: {0}" to "सिंकची प्रतीक्षा असलेले बदल: {0}",
     "Automatic sync failed: {0}" to "स्वयंचलित सिंक अयशस्वी: {0}",
     "Approve staff phones" to "कर्मचाऱ्यांचे फोन मंजूर करा",

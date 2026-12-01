@@ -2,6 +2,12 @@ package com.stockbook.app.util
 
 /** English → Gujarati for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val GUJARATI: Map<String, String> = mapOf(
+    "Archived" to "સંગ્રહિત",
+    "Archive item" to "વસ્તુ સંગ્રહિત કરો",
+    "Restore item" to "વસ્તુ પાછી લાવો",
+    "Item archived" to "વસ્તુ સંગ્રહિત થઈ",
+    "Item restored" to "વસ્તુ પાછી આવી",
+    "{0} is archived. Restore it before adding it to a new bill." to "{0} સંગ્રહિત છે. નવા બિલમાં ઉમેરતા પહેલાં તેને પાછી લાવો.",
     "Changes waiting to sync: {0}" to "સિંકની રાહમાં ફેરફારો: {0}",
     "Automatic sync failed: {0}" to "આપમેળે સિંક નિષ્ફળ: {0}",
     "Approve staff phones" to "કર્મચારીઓના ફોન મંજૂર કરો",

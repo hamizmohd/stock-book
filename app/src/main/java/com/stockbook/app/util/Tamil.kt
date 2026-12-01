@@ -2,6 +2,12 @@ package com.stockbook.app.util
 
 /** English → Tamil for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val TAMIL: Map<String, String> = mapOf(
+    "Archived" to "காப்பகத்தில்",
+    "Archive item" to "பொருளைக் காப்பகத்தில் சேர்",
+    "Restore item" to "பொருளை மீட்டெடு",
+    "Item archived" to "பொருள் காப்பகத்தில் சேர்க்கப்பட்டது",
+    "Item restored" to "பொருள் மீட்டெடுக்கப்பட்டது",
+    "{0} is archived. Restore it before adding it to a new bill." to "{0} காப்பகத்தில் உள்ளது. புதிய பில்லில் சேர்ப்பதற்கு முன் அதை மீட்டெடுக்கவும்.",
     "Changes waiting to sync: {0}" to "ஒத்திசைக்க காத்திருக்கும் மாற்றங்கள்: {0}",
     "Automatic sync failed: {0}" to "தானியங்கி ஒத்திசைவு தோல்வி: {0}",
     "Approve staff phones" to "பணியாளர் தொலைபேசிகளை அனுமதிக்கவும்",

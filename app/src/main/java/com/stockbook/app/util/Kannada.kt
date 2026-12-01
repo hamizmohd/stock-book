@@ -2,6 +2,12 @@ package com.stockbook.app.util
 
 /** English → Kannada for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val KANNADA: Map<String, String> = mapOf(
+    "Archived" to "ಸಂಗ್ರಹಿತ",
+    "Archive item" to "ವಸ್ತುವನ್ನು ಸಂಗ್ರಹಿಸಿ",
+    "Restore item" to "ವಸ್ತುವನ್ನು ಮರಳಿ ತರಿ",
+    "Item archived" to "ವಸ್ತುವನ್ನು ಸಂಗ್ರಹಿಸಲಾಗಿದೆ",
+    "Item restored" to "ವಸ್ತುವನ್ನು ಮರಳಿ ತರಲಾಗಿದೆ",
+    "{0} is archived. Restore it before adding it to a new bill." to "{0} ಸಂಗ್ರಹಿತವಾಗಿದೆ. ಹೊಸ ಬಿಲ್‌ಗೆ ಸೇರಿಸುವ ಮೊದಲು ಅದನ್ನು ಮರಳಿ ತರಿ.",
     "Changes waiting to sync: {0}" to "ಸಿಂಕ್‌ಗಾಗಿ ಕಾಯುತ್ತಿರುವ ಬದಲಾವಣೆಗಳು: {0}",
     "Automatic sync failed: {0}" to "ಸ್ವಯಂ ಸಿಂಕ್ ವಿಫಲವಾಗಿದೆ: {0}",
     "Approve staff phones" to "ಸಿಬ್ಬಂದಿಯ ಫೋನ್‌ಗಳನ್ನು ಅನುಮೋದಿಸಿ",

@@ -257,7 +257,7 @@ fun EntryEditScreen(
     var askScanQty by remember { mutableStateOf<Pair<Item, () -> Unit>?>(null) }
     // Batch scan: the camera opens again after every barcode until Back; each scan adds one, or asks how many.
     val scanToBill = rememberBatchScanner { code, next ->
-        val found = vm.shop.items.firstOrNull { it.barcode == code && it.storeId == storeId }
+        val found = vm.shop.items.firstOrNull { it.barcode == code && it.storeId == storeId && !it.archived }
         when {
             found == null -> {
                 toast(ctx, t("No item with barcode {0}", code))

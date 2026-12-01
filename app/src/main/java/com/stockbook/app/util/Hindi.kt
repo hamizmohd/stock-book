@@ -6,6 +6,12 @@ package com.stockbook.app.util
  * Please have a native speaker review: shop owners may prefer some English words (Stock, Bill, GST) as they are.
  */
 val HINDI: Map<String, String> = mapOf(
+    "Archived" to "संग्रहित",
+    "Archive item" to "आइटम संग्रहित करें",
+    "Restore item" to "आइटम वापस लाएँ",
+    "Item archived" to "आइटम संग्रहित किया गया",
+    "Item restored" to "आइटम वापस लाया गया",
+    "{0} is archived. Restore it before adding it to a new bill." to "{0} संग्रहित है। नए बिल में जोड़ने से पहले इसे वापस लाएँ।",
     "Changes waiting to sync: {0}" to "सिंक की प्रतीक्षा में बदलाव: {0}",
     "Automatic sync failed: {0}" to "स्वचालित सिंक विफल: {0}",
     "Approve staff phones" to "कर्मचारियों के फ़ोन मंज़ूर करें",
