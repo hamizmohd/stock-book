@@ -8,8 +8,24 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 class PartyImportTest {
+    @Test fun compressedExcelBombIsRejectedBeforeParsing() {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zip ->
+            zip.putNextEntry(ZipEntry("xl/worksheets/sheet1.xml"))
+            val block = ByteArray(1_000_000)
+            repeat(21) { zip.write(block) }
+            zip.closeEntry()
+        }
+        val result = PartyImport.read(out.toByteArray(), emptyList())
+        assertFalse(result.ready)
+        assertTrue(result.problem, result.problem.contains("too large"))
+    }
+
     @Test fun fiveHundredPartiesFromExcelHaveExactBalances() {
         val bytes = requireNotNull(javaClass.getResourceAsStream("/party-import-500.xlsx")).use { it.readBytes() }
         val result = PartyImport.read(bytes, emptyList())

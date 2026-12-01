@@ -167,18 +167,44 @@ object StatementReader {
     // ---------------- .xlsx (Office Open XML) ----------------
 
     object Xlsx {
+        private const val MAX_ENTRY_BYTES = 20_000_000
+        private const val MAX_TOTAL_BYTES = 40_000_000
+        private const val MAX_ENTRIES = 256
+
         fun read(bytes: ByteArray): List<List<String>> {
             val files = HashMap<String, ByteArray>()
             ZipInputStream(ByteArrayInputStream(bytes)).use { z ->
                 var e = z.nextEntry
+                var entries = 0
+                var total = 0
                 while (e != null) {
-                    if (!e.isDirectory) files[e.name.removePrefix("/")] = z.readBytes()
+                    entries++
+                    require(entries <= MAX_ENTRIES) { "Excel file has too many parts" }
+                    if (!e.isDirectory) {
+                        val part = readPart(z, MAX_TOTAL_BYTES - total)
+                        total += part.size
+                        files[e.name.removePrefix("/")] = part
+                    }
                     e = z.nextEntry
                 }
             }
             val shared = files["xl/sharedStrings.xml"]?.let { sharedStrings(it) } ?: emptyList()
             val sheetPath = firstSheetPath(files) ?: error("no worksheet")
             return sheet(files[sheetPath] ?: error("missing $sheetPath"), shared)
+        }
+
+        private fun readPart(z: ZipInputStream, remaining: Int): ByteArray {
+            val out = ByteArrayOutputStream()
+            val buffer = ByteArray(8_192)
+            while (true) {
+                val n = z.read(buffer)
+                if (n < 0) break
+                require(out.size() + n <= minOf(MAX_ENTRY_BYTES, remaining)) {
+                    "Excel file is too large after opening"
+                }
+                out.write(buffer, 0, n)
+            }
+            return out.toByteArray()
         }
 
         private fun doc(b: ByteArray) = DocumentBuilderFactory.newInstance().apply {
