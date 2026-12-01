@@ -88,7 +88,11 @@ class PhoneCodesTest {
     }
 
     @Test fun theEInvoiceLeavesOutANumberOver16Characters() {
-        testShop.updateSettings { it.copy(gstin = "23AAKPR5678M1Z3", pincode = "452010", state = "Madhya Pradesh") }
+        testShop.updateSettings {
+            it.copy(
+                businessName = "Asha Stores", gstin = "23AAKPR5678M1Z3", pincode = "452010", state = "Madhya Pradesh",
+            )
+        }
         val soap = Item(storeId = testShop.storeId, name = "Soap", hsn = "3401", salePrice = 10.0, gst = 18.0)
         testShop.saveItem(soap)
         val ravi = Party(name = "Ravi", gstin = "23ABCDE1234F1Z5", pincode = "452001", state = "Madhya Pradesh")

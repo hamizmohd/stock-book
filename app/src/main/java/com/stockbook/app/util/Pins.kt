@@ -102,9 +102,6 @@ object Pins {
     fun uptime(): Long = runCatching { android.os.SystemClock.elapsedRealtime() }
         .getOrElse { System.nanoTime() / 1_000_000 }
 
-    /** How many times the phone has been switched on (Android's boot count), or -1 where it can't be read. */
-    @Volatile var bootCount: () -> Int = { -1 }
-
     /**
      * Milliseconds to wait before the next PIN may be tried (0 = may try now). Timed on the uptime clock ([up]), which
      * the user can't change, so setting the date forward doesn't end the wait. A restart sets the uptime clock back
@@ -115,7 +112,7 @@ object Pins {
         settings: SettingsRepository,
         now: Long = System.currentTimeMillis(),
         up: Long = uptime(),
-        boot: Int = bootCount(),
+        boot: Int = settings.bootCount(),
     ): Long {
         val s = settings.current
         val restarted = (boot >= 0 && s.pinLockBoot >= 0 && boot != s.pinLockBoot) || up < s.pinLockStart
@@ -139,7 +136,7 @@ object Pins {
         settings: SettingsRepository,
         now: Long = System.currentTimeMillis(),
         up: Long = uptime(),
-        boot: Int = bootCount(),
+        boot: Int = settings.bootCount(),
     ) {
         val fails = settings.current.pinFails + 1
         if (fails % 5 == 0) {

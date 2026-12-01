@@ -61,7 +61,10 @@ class ShopJournalTest {
         journal.compactNext()
         journal.save()
         assertNotNull(storage.snapshot)
-        assertTrue("the journal starts again", storage.journal.isEmpty())
+        // The journal starts again, with only the line naming the new snapshot's epoch (T2).
+        val left = storage.journal.lines().filter { it.isNotEmpty() }
+        assertEquals("the journal starts again", 1, left.size)
+        assertEquals("epoch", org.json.JSONObject(left.single()).getString("op"))
         val back = ShopFileReader.read(storage, tables)!!
         assertEquals(listOf("Soap"), back.tables.getValue("items").map { (it as Item).name })
         assertTrue("stamps are kept in the snapshot", back.stamps.containsKey("items/a"))

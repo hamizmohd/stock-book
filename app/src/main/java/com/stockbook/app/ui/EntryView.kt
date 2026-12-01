@@ -433,7 +433,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
                 nav.back()
                 // Undo puts the bill back at once (the same as restoring it from the recycle bin).
                 val audit = app.shop.audits.lastOrNull { it.action == "delete" && it.entryId == e.id && !it.restored }
-                Notices.show(t("{0} deleted", e.kindLabel + " " + e.numberStr), t("Undo")) {
+                app.notices.show(t("{0} deleted", e.kindLabel + " " + e.numberStr), t("Undo")) {
                     if (audit != null && app.audit.restoreDeleted(audit)) toast(ctx, t("Restored"))
                 }
             }

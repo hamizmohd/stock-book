@@ -111,7 +111,9 @@ class RepeatBillsTest {
             }
         }
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("Repeat").performClick()
+        // In the bill page's menu (quality pass: one labelled menu instead of a row of icons).
+        rule.onNodeWithContentDescription("More").performClick()
+        rule.onNodeWithText("Repeat every week or month").performClick()
         rule.onNodeWithText("Every month").performClick()
         rule.onNodeWithText("Save").performClick()
         rule.waitForIdle()

@@ -2,9 +2,10 @@ package com.stockbook.app.util
 
 /**
  * Short messages ("Saved", "Bill deleted · Undo"). Shown by the app's own message bar ([com.stockbook.app.ui.NoticeHost])
- * while the app is in front; otherwise [show] returns false and the caller uses the phone's pop-up.
+ * while the app is in front; otherwise [show] returns false and the caller uses the phone's pop-up. One per app, made
+ * by the app container ([com.stockbook.app.data.AppContainer.notices]).
  */
-object Notices {
+class Notices {
     /** One message, with an optional action (e.g. "Undo") and what it does. */
     data class Notice(val text: String, val action: String? = null, val onAction: (() -> Unit)? = null)
 

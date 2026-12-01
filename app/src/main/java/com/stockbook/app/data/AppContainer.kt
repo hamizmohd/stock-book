@@ -58,11 +58,21 @@ class AppContainer(
         data.session.linkedStaffId = { data.settings.staffLink?.staffId }
         // A PIN wait that started before a restart starts again in full after it (T6).
         val resolver = app.contentResolver
-        Pins.bootCount = {
+        data.settingsRepo.bootCount = {
             runCatching {
                 android.provider.Settings.Global.getInt(resolver, android.provider.Settings.Global.BOOT_COUNT, -1)
             }.getOrDefault(-1)
         }
+    }
+
+    /** The app's short messages (shown by NoticeHost while the app is in front). */
+    val notices = com.stockbook.app.util.Notices()
+
+    /** Whether the phone can check a fingerprint (tests stand in a phone with a reader). */
+    @Volatile var fingerprintReader: (Context) -> Boolean = { ctx ->
+        androidx.biometric.BiometricManager.from(ctx).canAuthenticate(
+            androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK,
+        ) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
     }
 
     val shop: ShopQueries get() = data.queries

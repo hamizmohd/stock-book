@@ -12,6 +12,9 @@ import com.stockbook.app.data.ShopState
 class SettingsRepository(private val state: ShopState.Writer, private val save: () -> Unit) {
     val current: Settings get() = state.settings
 
+    /** How many times the phone has been switched on (Android's boot count), or -1 where it can't be read (T6). */
+    @Volatile var bootCount: () -> Int = { -1 }
+
     fun update(f: (Settings) -> Settings) {
         state.settings = f(state.settings)
         save()

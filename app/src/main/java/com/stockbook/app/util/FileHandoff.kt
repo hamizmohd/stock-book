@@ -57,7 +57,7 @@ fun openFile(ctx: Context, f: File, mime: String) {
 
 /** A short message: in the app's message bar when the app is in front, else the phone's pop-up. */
 fun toast(ctx: Context, msg: String) {
-    if (!Notices.show(msg)) Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+    if (!ctx.container.notices.show(msg)) Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
 }
 
 /**

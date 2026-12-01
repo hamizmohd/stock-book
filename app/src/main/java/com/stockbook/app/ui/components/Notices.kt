@@ -14,21 +14,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.stockbook.app.util.Notices
+import com.stockbook.app.container
 import kotlinx.coroutines.launch
 
 /**
  * Where the app's short messages appear (quality list B15): a bar at the bottom of the screen in the app's own
  * style, with an action such as Undo when there is one, instead of the phone's grey pop-up. While another app or
- * screen is in front (the barcode camera) messages fall back to the phone's pop-up ([Notices]).
+ * screen is in front (the barcode camera) messages fall back to the phone's pop-up ([com.stockbook.app.util.Notices]).
  */
 @Composable
 fun NoticeHost() {
     val host = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val notices = LocalContext.current.container.notices
     DisposableEffect(host) {
-        Notices.post = { n ->
+        notices.post = { n ->
             scope.launch {
                 host.currentSnackbarData?.dismiss()
                 val r = host.showSnackbar(
@@ -40,7 +42,7 @@ fun NoticeHost() {
                 if (r == SnackbarResult.ActionPerformed) n.onAction?.invoke()
             }
         }
-        onDispose { Notices.post = null }
+        onDispose { notices.post = null }
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         // Above the bottom buttons and tabs, so it never hides Save or the tab bar.

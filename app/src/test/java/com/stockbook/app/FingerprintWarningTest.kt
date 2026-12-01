@@ -8,8 +8,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.test.core.app.ApplicationProvider
 import com.stockbook.app.ui.AppTheme
-import com.stockbook.app.ui.BiometricCheck
 import com.stockbook.app.ui.SettingsTab
 import com.stockbook.app.ui.rememberOwnerGate
 import com.stockbook.app.util.Pins
@@ -40,14 +40,15 @@ class FingerprintWarningTest {
             // Confirmed a moment ago: ordinary owner changes don't ask again.
             testShop.session.confirmedAt = Pins.uptime()
         }
-        real = BiometricCheck.available
-        BiometricCheck.available = { true } // a phone with a fingerprint reader
+        val app = ApplicationProvider.getApplicationContext<android.content.Context>().container
+        real = app.fingerprintReader
+        app.fingerprintReader = { true } // a phone with a fingerprint reader
     }
 
     private var real: (android.content.Context) -> Boolean = { false }
 
     @After fun noReader() {
-        BiometricCheck.available = real
+        ApplicationProvider.getApplicationContext<android.content.Context>().container.fingerprintReader = real
     }
 
     @Test fun turningItOnWarnsFirst() {

@@ -26,7 +26,6 @@ import com.stockbook.app.data.AppContainer
 import com.stockbook.app.data.Session
 import com.stockbook.app.data.storage.ShopStorage
 import com.stockbook.app.ui.*
-import com.stockbook.app.util.Notices
 import com.stockbook.app.util.PdfText
 
 object Routes {
@@ -100,11 +99,11 @@ class MainActivity : FragmentActivity() {
     // Messages use the app's own bar only while the app is in front (not behind the barcode camera).
     override fun onResume() {
         super.onResume()
-        Notices.foreground = true
+        container.notices.foreground = true
     }
 
     override fun onPause() {
-        Notices.foreground = false
+        container.notices.foreground = false
         super.onPause()
     }
 

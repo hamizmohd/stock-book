@@ -45,16 +45,9 @@ import kotlinx.coroutines.delay
 
 // ======================= Lock screen (owner PIN, staff PIN, fingerprint) =======================
 
-fun biometricAvailable(ctx: android.content.Context): Boolean = BiometricCheck.available(ctx)
+fun biometricAvailable(ctx: android.content.Context): Boolean = ctx.container.fingerprintReader(ctx)
 
 /** Whether the phone can read a fingerprint; tests without a fingerprint reader put their own answer here. */
-object BiometricCheck {
-    @Volatile var available: (android.content.Context) -> Boolean = { ctx ->
-        BiometricManager.from(ctx).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) ==
-            BiometricManager.BIOMETRIC_SUCCESS
-    }
-}
-
 fun askFingerprint(activity: FragmentActivity, title: String, subtitle: String, onOk: () -> Unit) {
     val prompt =
         BiometricPrompt(

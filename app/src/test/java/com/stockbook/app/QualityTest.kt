@@ -162,14 +162,13 @@ class QualityTest {
     }
 
     @Test fun messagesUseTheAppsBarOnlyWhileTheAppIsInFront() {
+        val notices = Notices()
         val shown = mutableListOf<Notices.Notice>()
-        Notices.post = { shown += it }
-        Notices.foreground = false
-        assertFalse("behind the camera: the phone's pop-up", Notices.show("Saved"))
-        Notices.foreground = true
-        assertTrue(Notices.show("Sale S-1 deleted", "Undo") {})
+        notices.post = { shown += it }
+        notices.foreground = false
+        assertFalse("behind the camera: the phone's pop-up", notices.show("Saved"))
+        notices.foreground = true
+        assertTrue(notices.show("Sale S-1 deleted", "Undo") {})
         assertEquals("Undo", shown.single().action)
-        Notices.post = null
-        Notices.foreground = false
     }
 }
