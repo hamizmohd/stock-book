@@ -34,15 +34,18 @@ plan to 10 (T1–T10, G1–G5, H1–H4, R1–R4), then one phone test and a push
 | Plan | H3 shrink detekt baseline | Done: 120 → 118 | 94dc115 |
 | Plan | H4 string resources (optional) | Left out: the app's own phrase books cover the 8 languages; optional in the plan | |
 | Plan | R1–R4 release, beta, targets, accessibility | R1 version 3.1 + release.yml done; R2–R4 owner (docs/RELEASE_3_1.md) | |
-| End | Final full check and phone test | To do | |
+| End | Final full check and phone test | Done (one test waits on the owner) | |
 
 ## Where work stands (for picking up again)
 
-- Code is in the git worktree `../StockBook-quality`, branch `feat/quality` (from `feat/batch-3`), committed:
-  94dc115 (quality pass, T1–T10, G1–G4, release 3.1), 2322856 (test fixes, empty lists, file splits), 90ece53 (no
-  global state; tests follow the quality pass), 395f2b6 (dark mode). Nothing pushed.
-- Last: full check 30 running (scratchpad full_check30.log). Then: README test count, phone test on the Vivo (light
-  and dark look, empty lists, Appearance), restore its data, ask the owner to push and to decide the saved-bill rule.
+- Code is in the git worktree `../StockBook-quality`, branch `feat/quality` (from `feat/batch-3`), all committed,
+  nothing pushed. After the plan: dark mode, Attendance & salary and Custom fields rebuilt (the owner asked), workers
+  without the app, an honest audit (docs/AUDIT.md) with its quick fixes.
+- Last full check (31): style, detekt, lint, both builds and core coverage pass; 525 app tests, one failing on
+  purpose until the owner decides (GstRulesTest.aSavedBillNeverChanges, AUDIT finding 1). A second failure it found
+  (the message bar covering Edit) is fixed and its tests pass.
+- Phone test on the Vivo done (light and dark look, bills, PDF, attendance, custom fields); its data restored
+  byte for byte. Next: the owner's decisions and consent to push.
 
 ### Open after test run 2 (07:10)
 

@@ -45,8 +45,9 @@ fun NoticeHost() {
         onDispose { notices.post = null }
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        // At the top, over the title: screens keep their buttons at the bottom (Save, Receive payment, the tabs),
-        // and the height of those differs from screen to screen, so a message at the bottom covered some of them.
-        SnackbarHost(host, Modifier.statusBarsPadding().padding(top = 8.dp))
+        // Just below the title bar: screens keep their buttons at the bottom (Save, Receive payment, the tabs) and
+        // in the title bar (Edit, the menu), so a message at the bottom covered Receive payment, and one over the
+        // title covered Edit right after saving.
+        SnackbarHost(host, Modifier.statusBarsPadding().padding(top = 72.dp))
     }
 }

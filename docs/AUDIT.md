@@ -77,4 +77,4 @@ decide which, if any, become optional.
 Thermal printing (no printer here), sync between phones and staff phones (needs a second phone), backup and restore
 on the phone, bank statement import, label printing, e-Invoice / e-Way Bill upload to the government portals and
 Tally import (no portal or Tally access), a small 2 GB phone, TalkBack. These are covered by the unit tests
-(516 in the app, 32 in the core), and earlier phone tests, but not repeated today.
+(525 in the app, 32 in the core), and earlier phone tests, but not repeated today.
