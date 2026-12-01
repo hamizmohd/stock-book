@@ -10,6 +10,8 @@ import com.stockbook.app.data.Account
 import com.stockbook.app.data.AccountType
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.Payroll
+import com.stockbook.app.data.Presence
 import com.stockbook.app.data.Role
 import com.stockbook.app.data.SaveResult
 import com.stockbook.app.data.Staff
@@ -207,8 +209,9 @@ class LockViewModel(
 // ======================= Attendance & salary =======================
 
 /**
- * Attendance & salary (Staff & Roles → Attendance & salary): marks for a day, each staff member's month
- * ([com.stockbook.app.data.Payroll]), and paying them (an expense paid to them).
+ * Attendance & salary (Staff & roles → Attendance & salary): marks for a day, each staff member's month with what is
+ * carried from earlier months ([Payroll]), paying salary or an advance (an expense paid to them), and setting a
+ * staff member's salary.
  */
 class AttendanceViewModel(
     private val shop: ShopQueries,
@@ -217,29 +220,50 @@ class AttendanceViewModel(
     private val policy: () -> com.stockbook.app.data.rules.AccessPolicy,
 ) : ViewModel() {
     val list: List<Staff> get() = shop.staff
+
+    /** Marking and paying: the owner and admins (salaries are money). */
     val canMark: Boolean get() = policy().canSeeMoney
 
-    fun presence(staffId: String, day: Int): com.stockbook.app.data.Presence? =
+    /** Setting a salary: the owner only (as every other change to staff). */
+    val canEditStaff: Boolean get() = policy().role == Role.OWNER
+
+    fun staffById(id: String): Staff? = shop.staff.firstOrNull { it.id == id }
+
+    fun presence(staffId: String, day: Int): Presence? =
         staff.attendance.firstOrNull { it.staffId == staffId && it.day == day }?.presence
 
-    fun mark(staffId: String, day: Int, p: com.stockbook.app.data.Presence?): SaveResult = staff.mark(staffId, day, p)
+    fun mark(staffId: String, day: Int, p: Presence?): SaveResult = staff.mark(staffId, day, p)
 
-    fun month(s: Staff, year: Int, month: Int): com.stockbook.app.data.Payroll.Month =
-        com.stockbook.app.data.Payroll.month(s, staff.attendance, shop.entries, year, month)
+    /** Marks everyone not yet marked on [day] present (a day already marked keeps its mark). Returns how many. */
+    fun markAllPresent(day: Int): Int = list.filter { presence(it.id, day) == null }
+        .count { staff.mark(it.id, day, Presence.PRESENT) is SaveResult.Ok }
+
+    fun month(s: Staff, year: Int, month: Int): Payroll.Month =
+        Payroll.month(s, staff.attendance, shop.entries, year, month)
+
+    fun dayMarks(s: Staff, year: Int, month: Int): Map<Int, Presence> =
+        Payroll.dayMarks(s, staff.attendance, year, month)
+
+    fun setSalary(s: Staff, salary: Double, daily: Boolean): SaveResult =
+        staff.save(s.copy(salary = salary, dailyWage = daily))
 
     /**
-     * Pays [s] [amount] from [accountId] for [year]/[month]: an expense "Salary", dated today, or the month's last
-     * day when paying for a month already over (so it counts in that month).
+     * Pays [s] [amount] from [accountId] for [yearMonth] (yyyyMM): an expense "Salary" (or "Salary advance" when
+     * [advance]), dated today, or the month's last day when paying for a month already over (so it counts in that
+     * month).
      */
-    fun pay(s: Staff, amount: Double, accountId: String, year: Int, month: Int, monthName: String): SaveResult {
-        val range = com.stockbook.app.data.Payroll.monthRange(year, month)
-        val now = System.currentTimeMillis()
+    fun pay(s: Staff, amount: Double, accountId: String, yearMonth: Int, advance: Boolean = false): SaveResult {
+        val year = yearMonth / 100
+        val month = yearMonth % 100
+        val monthName = monthEnglish(year, month)
+        val range = Payroll.monthRange(year, month)
         val p = policy()
+        val kind = if (advance) Payroll.ADVANCE else Payroll.SALARY
         return entries.save(
-            com.stockbook.app.data.Entry(
-                type = com.stockbook.app.data.EntryType.EXPENSE, storeId = shop.storeId,
-                date = minOf(now, range.last), paid = com.stockbook.app.data.Paise.of(amount), accountId = accountId,
-                category = "Salary", remark = "Salary $monthName · ${s.name}", paidTo = s.id,
+            Entry(
+                type = EntryType.EXPENSE, storeId = shop.storeId,
+                date = minOf(System.currentTimeMillis(), range.last), paid = com.stockbook.app.data.Paise.of(amount),
+                accountId = accountId, category = kind, remark = "$kind $monthName · ${s.name}", paidTo = s.id,
                 createdBy = p.userName, createdById = p.userId,
             ),
         )

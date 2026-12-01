@@ -11,6 +11,7 @@ import com.stockbook.app.data.sync.StaffLinkRules
 import com.stockbook.app.ui.AppTheme
 import com.stockbook.app.ui.AttendanceScreen
 import com.stockbook.app.ui.AttendanceViewModel
+import com.stockbook.app.ui.StaffPayScreen
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -100,7 +101,7 @@ class PayrollTest {
         val vm =
             AttendanceViewModel(testShop.queries, testShop.staffRepo, testShop.entriesRepo) { testShop.session.policy }
         // Paying for a month that is over: dated its last day, so it counts there.
-        assertEquals(SaveResult.Ok, vm.pay(ravi, 10_000.0, CASH_ACCOUNT, 2026, 10, "Oct 2026"))
+        assertEquals(SaveResult.Ok, vm.pay(ravi, 10_000.0, CASH_ACCOUNT, 202610))
         val paid = testShop.entries.single { it.type == EntryType.EXPENSE }
         assertEquals(ravi.id, paid.paidTo)
         assertEquals("Salary", paid.category)
@@ -135,9 +136,69 @@ class PayrollTest {
             }
         }
         rule.waitForIdle()
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Absent"))
         rule.onAllNodesWithText("Absent").onFirst().performClick()
         rule.waitForIdle()
         assertEquals(1, testShop.staffRepo.attendance.count { it.presence == Presence.ABSENT })
-        rule.onAllNodesWithText("due", substring = true).onFirst().assertExists()
+        rule.onAllNodesWithText("to pay").onFirst().assertExists()
+    }
+
+    private fun vm() =
+        AttendanceViewModel(testShop.queries, testShop.staffRepo, testShop.entriesRepo) { testShop.session.policy }
+
+    /** Salary not paid in one month is still owed in the next; an advance is taken off the next months' pay. */
+    @Test fun whatIsLeftIsCarriedIntoTheNextMonth() {
+        val vm = vm()
+        rule.runOnUiThread { assertEquals(SaveResult.Ok, vm.pay(ravi, 10_000.0, CASH_ACCOUNT, 202610)) }
+        val nov = vm.month(ravi, 2026, 11)
+        assertEquals("October's unpaid 20,000", 20_000.0, nov.carried, 0.0)
+        assertEquals(50_000.0, nov.due, 0.0)
+
+        // A daily-wage worker given an advance before working: paid ahead, and it comes off the next month.
+        rule.runOnUiThread { assertEquals(SaveResult.Ok, vm.pay(asha, 2_000.0, CASH_ACCOUNT, 202610, advance = true)) }
+        val oct = vm.month(asha, 2026, 10)
+        assertEquals(Payroll.ADVANCE, oct.payments.single().category)
+        assertEquals(2_000.0, oct.advances, 0.0)
+        assertEquals(-2_000.0, oct.due, 0.0)
+        (1..10).forEach { mark(asha, 20261100 + it, Presence.PRESENT) }
+        val novAsha = vm.month(asha, 2026, 11)
+        assertEquals(-2_000.0, novAsha.carried, 0.0)
+        assertEquals("10 days at 500, less the advance", 3_000.0, novAsha.due, 0.0)
+    }
+
+    @Test fun nothingIsCarriedFromBeforeTheFirstMarkOrPayment() {
+        mark(ravi, 20261115, Presence.ABSENT)
+        assertEquals(0.0, vm().month(ravi, 2026, 11).carried, 0.0)
+        assertEquals("November's pay is owed in December", 29_000.0, vm().month(ravi, 2026, 12).carried, 0.0)
+    }
+
+    @Test fun markTheRestPresentKeepsMarksAlreadyMade() {
+        mark(ravi, 20261120, Presence.ABSENT)
+        val n = rule.runOnUiThread<Int> { vm().markAllPresent(20261120) }
+        assertEquals(1, n)
+        assertEquals(Presence.ABSENT, vm().presence(ravi.id, 20261120))
+        assertEquals(Presence.PRESENT, vm().presence(asha.id, 20261120))
+    }
+
+    @Test fun theStaffPageWorksOutThePayAndSetsASalary() {
+        val noPay = Staff(name = "Mohan", pin = "2222", role = Role.SALES)
+        rule.runOnUiThread { testShop.staffRepo.save(noPay) }
+        rule.setContent {
+            AppTheme {
+                val nav = rememberNavController()
+                NavHost(nav, "x") { composable("x") { StaffPayScreen(nav, noPay.id, 202611) } }
+            }
+        }
+        rule.waitForIdle()
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Set salary"))
+        rule.onNodeWithText("No salary set").assertExists()
+        rule.onNodeWithText("Set salary").performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("15000")
+        rule.onNodeWithText("Save").performClick()
+        rule.waitForIdle()
+        assertEquals(15_000.0, testShop.staff.first { it.id == noPay.id }.salary, 0.0)
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Balance to pay"))
+        rule.onNodeWithText("Balance to pay").assertExists()
+        rule.onNodeWithText("Earned this month").assertExists()
     }
 }

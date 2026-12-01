@@ -3,10 +3,13 @@
 package com.stockbook.app.ui
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.graphics.drawable.ColorDrawable
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
@@ -42,7 +46,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.view.WindowCompat
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.stockbook.app.data.EntryType
@@ -250,11 +253,21 @@ private val typography = Typography().let { t ->
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
     val dark = darkLook()
-    // The phone's status-bar clock and icons: dark on the light look, light on the dark one.
+    // The phone's bars follow the look: dark clock and icons on the light look, light ones on the dark look, and the
+    // window behind the navigation bar in the page colour. Set as the screen is put together (before a screen inside
+    // it, such as the blue PIN screen, sets its own), not afterwards, so it never overrides that screen.
     val view = LocalView.current
-    LaunchedEffect(dark) {
-        (view.context as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view) }
-            ?.isAppearanceLightStatusBars = !dark
+    DisposableEffect(dark) {
+        (view.context as? ComponentActivity)?.let { a ->
+            val page = Tone.SURFACE.of(dark).toArgb()
+            a.window.setBackgroundDrawable(ColorDrawable(page))
+            val clear = android.graphics.Color.TRANSPARENT
+            a.enableEdgeToEdge(
+                statusBarStyle = if (dark) SystemBarStyle.dark(clear) else SystemBarStyle.light(clear, clear),
+                navigationBarStyle = if (dark) SystemBarStyle.dark(page) else SystemBarStyle.light(page, page),
+            )
+        }
+        onDispose {}
     }
     MaterialTheme(colorScheme = if (dark) darkScheme else lightScheme, shapes = shapes, typography = typography) {
         content()

@@ -53,6 +53,9 @@ object Routes {
     fun entryCopy(type: String, id: String) = "entryEdit?type=$type&id=&party=&item=&from=&bank=&copy=$id"
     fun bankReco(accountId: String) = "bankReco/$accountId"
     fun entryView(id: String) = "entryView/$id"
+
+    /** A staff member's month in Attendance & salary ([yearMonth] = yyyyMM). */
+    fun staffPay(id: String, yearMonth: Int) = "staffPay/$id?ym=$yearMonth"
     fun report(key: String) = "report/$key"
     const val STORES = "stores"
     const val CATEGORIES = "categories"
@@ -219,6 +222,13 @@ private fun androidx.navigation.NavGraphBuilder.toolScreens(nav: androidx.naviga
     composable(Routes.STOCK_COUNT) { StockCountScreen(nav) }
     composable(Routes.CUSTOM_FIELDS) { CustomFieldsScreen(nav) }
     composable(Routes.ATTENDANCE) { AttendanceScreen(nav) }
+    composable("staffPay/{id}?ym={ym}", strArgs("ym")) {
+        StaffPayScreen(
+            nav,
+            it.arguments?.getString("id").orEmpty(),
+            it.arguments?.getString("ym")?.toIntOrNull() ?: 0,
+        )
+    }
     composable(Routes.BUSINESSES) { BusinessesScreen(nav) }
     composable(Routes.PRICE_LISTS) { PriceListsScreen(nav) }
     composable(Routes.ACTIVITY) { ActivityScreen(nav) }

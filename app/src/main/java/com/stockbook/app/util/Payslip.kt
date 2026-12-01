@@ -20,9 +20,12 @@ fun payslipPdf(shop: ShopQueries, ctx: Context, m: Payroll.Month, monthName: Str
     p.pair("Present: ${m.present}   Half days: ${m.half}", "Absent: ${m.absent}   Paid leave: ${m.leave}")
     p.pair("Days paid", m.paidDays.q())
     p.rule()
-    p.pair("Earned", money(m.earned), 11f, bold = true)
+    p.pair("Earned this month", money(m.earned), 11f, bold = true)
+    if (m.carried > 0) p.pair("Still owed from earlier months", money(m.carried))
+    if (m.carried < 0) p.pair("Advance from earlier months", "- " + money(-m.carried))
     m.payments.forEach { e ->
-        p.pair("Paid ${e.date.dateStr()}" + e.remark.let { if (it.isBlank()) "" else " · $it" }, money(e.paid.rupees()))
+        val kind = if (e.category == Payroll.ADVANCE) "Advance" else "Paid"
+        p.pair("$kind ${e.date.dateStr()}", money(e.paid.rupees()))
     }
     p.pair("Total paid", money(m.paid), bold = true)
     p.rule()
