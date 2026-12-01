@@ -5,6 +5,7 @@ import android.app.ApplicationExitInfo
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.stockbook.app.ui.CrashLog
+import com.stockbook.app.ui.problemReportText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -20,6 +21,24 @@ import org.robolectric.shadows.ShadowActivityManager.ApplicationExitInfoBuilder
 @RunWith(RobolectricTestRunner::class)
 class CrashLogTest {
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
+
+    @Test fun helpReportIncludesThePhoneAndScrubbedCrash() {
+        val file = CrashLog.file(ctx)
+        try {
+            file.writeText(
+                "java.lang.IllegalStateException: Ravi owes money\n" +
+                    "\tat com.stockbook.app.Shop.save(Shop.kt:12)",
+            )
+            val report = problemReportText(ctx)
+            assertTrue(report.contains("What happened:"))
+            assertTrue(report.contains("Stock Book"))
+            assertTrue(report.contains("Android"))
+            assertTrue(report.contains("Shop.kt:12"))
+            assertFalse(report.contains("Ravi owes money"))
+        } finally {
+            file.delete()
+        }
+    }
 
     @Test fun reportsLeaveOutTheErrorsMessages() {
         val trace = """

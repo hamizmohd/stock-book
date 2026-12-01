@@ -469,10 +469,10 @@ internal fun LazyListScope.helpSection(ctx: Context) {
     item {
         SettingRow(
             Icons.Default.Feedback,
-            t("Send feedback"),
+            t("Send a problem report"),
             t("Report a problem or ask for a feature on WhatsApp or email"),
             {
-                sendFeedback(ctx)
+                sendProblemReport(ctx)
             },
         )
     }

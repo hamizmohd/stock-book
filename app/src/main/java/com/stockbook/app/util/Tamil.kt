@@ -2,6 +2,7 @@ package com.stockbook.app.util
 
 /** English → Tamil for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val TAMIL: Map<String, String> = mapOf(
+    "Send a problem report" to "சிக்கல் அறிக்கையை அனுப்பு",
     "Archived" to "காப்பகத்தில்",
     "Archive item" to "பொருளைக் காப்பகத்தில் சேர்",
     "Restore item" to "பொருளை மீட்டெடு",

@@ -103,14 +103,16 @@ fun shareText(ctx: Context, text: String, title: String) {
 }
 
 /** Feedback message the shop owner sends over WhatsApp / email (they pick the app and the recipient). */
-fun sendFeedback(ctx: Context) {
-    shareText(
-        ctx,
-        "Stock Book feedback\n\nWhat I was doing:\n\nWhat went wrong / what I want:\n\n---\n" + CrashLog.deviceInfo(
-            ctx,
-        ),
-        t("Send feedback"),
-    )
+fun problemReportText(ctx: Context): String {
+    val saved = runCatching { CrashLog.file(ctx).takeIf(File::exists)?.readText() }.getOrNull()
+        ?: CrashLog.lastFreeze(ctx)?.also { runCatching { CrashLog.file(ctx).writeText(it) } }
+    return "Stock Book problem report\n\nWhat happened:\n\nSteps to repeat it:\n\n---\n" +
+        CrashLog.deviceInfo(ctx) + "\n\n" +
+        (saved?.let(CrashLog::scrub) ?: "No saved crash or freeze trace.")
+}
+
+fun sendProblemReport(ctx: Context) {
+    shareText(ctx, problemReportText(ctx), t("Send a problem report"))
 }
 
 fun rateApp(ctx: Context) {

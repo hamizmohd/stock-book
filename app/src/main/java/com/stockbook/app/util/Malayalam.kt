@@ -2,6 +2,7 @@ package com.stockbook.app.util
 
 /** English → Malayalam for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val MALAYALAM: Map<String, String> = mapOf(
+    "Send a problem report" to "പ്രശ്ന റിപ്പോർട്ട് അയയ്ക്കുക",
     "Archived" to "ആർക്കൈവിൽ",
     "Archive item" to "ഇനം ആർക്കൈവിലേക്ക് മാറ്റുക",
     "Restore item" to "ഇനം തിരികെ കൊണ്ടുവരുക",

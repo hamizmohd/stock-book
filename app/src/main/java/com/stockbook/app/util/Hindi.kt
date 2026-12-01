@@ -6,6 +6,7 @@ package com.stockbook.app.util
  * Please have a native speaker review: shop owners may prefer some English words (Stock, Bill, GST) as they are.
  */
 val HINDI: Map<String, String> = mapOf(
+    "Send a problem report" to "समस्या की रिपोर्ट भेजें",
     "Archived" to "संग्रहित",
     "Archive item" to "आइटम संग्रहित करें",
     "Restore item" to "आइटम वापस लाएँ",

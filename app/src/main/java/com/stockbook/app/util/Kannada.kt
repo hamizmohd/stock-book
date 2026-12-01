@@ -2,6 +2,7 @@ package com.stockbook.app.util
 
 /** English → Kannada for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val KANNADA: Map<String, String> = mapOf(
+    "Send a problem report" to "ಸಮಸ್ಯೆಯ ವರದಿ ಕಳುಹಿಸಿ",
     "Archived" to "ಸಂಗ್ರಹಿತ",
     "Archive item" to "ವಸ್ತುವನ್ನು ಸಂಗ್ರಹಿಸಿ",
     "Restore item" to "ವಸ್ತುವನ್ನು ಮರಳಿ ತರಿ",
