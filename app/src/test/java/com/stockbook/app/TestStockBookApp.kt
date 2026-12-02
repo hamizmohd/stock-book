@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
  */
 class TestStockBookApp : StockBookApp() {
     override fun newShop(): ShopData = testShop
+    override val showFirstRunSetup: Boolean = false
 
     override fun onCreate() {
         super.onCreate()

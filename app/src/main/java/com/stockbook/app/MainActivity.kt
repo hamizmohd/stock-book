@@ -23,6 +23,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.stockbook.app.data.AppContainer
+import com.stockbook.app.data.Role
 import com.stockbook.app.data.Session
 import com.stockbook.app.data.storage.ShopStorage
 import com.stockbook.app.ui.*
@@ -61,6 +62,7 @@ object Routes {
     const val CATEGORIES = "categories"
     const val REPORTS = "reports"
     const val BUSINESS = "business"
+    const val SETUP = "setup"
     const val COPY_ITEMS = "copyItems"
     const val CASH_BANK = "cashBank"
     const val STAFF = "staff"
@@ -149,10 +151,19 @@ fun App() {
     MakingFileNotice()
     RemovedPhoneNotice()
     val nav = rememberNavController()
+    val host = LocalContext.current.applicationContext as StockBookApp
+    val firstRoute = remember {
+        if (host.showFirstRunSetup && !app.settings.current.setupComplete && app.policy().role == Role.OWNER) {
+            Routes.SETUP
+        } else {
+            "home"
+        }
+    }
 
     ReadableWidth {
-        NavHost(nav, startDestination = "home") {
+        NavHost(nav, startDestination = firstRoute) {
             composable("home") { HomeScreen(nav) }
+            composable(Routes.SETUP) { SetupScreen(nav) }
             composable("itemEdit?id={id}", strArgs("id")) {
                 ItemEditScreen(nav, it.arguments?.getString("id").orEmpty())
             }

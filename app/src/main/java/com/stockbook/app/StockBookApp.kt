@@ -15,6 +15,9 @@ open class StockBookApp : Application() {
     /** The shop's data; screen tests hand in the one their plain tests share. */
     protected open fun newShop(): ShopData = ShopData()
 
+    /** Tests that open established-shop screens may bypass the first-run route. */
+    open val showFirstRunSetup: Boolean = true
+
     override fun onCreate() {
         super.onCreate()
         // Debug builds log disk and network use on the main thread, so slow work there is noticed early.

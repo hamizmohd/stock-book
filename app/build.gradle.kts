@@ -12,7 +12,12 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.stockbook.app"
+        // A separate, disposable install for first-run trials on an owner's phone; never shares the live app's data.
+        applicationId = if (providers.gradleProperty("stockbook.qaTrial").orNull == "true") {
+            "com.stockbook.app.qatrial"
+        } else {
+            "com.stockbook.app"
+        }
         minSdk = 26
         targetSdk = 37
         versionCode = 4

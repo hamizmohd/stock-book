@@ -787,6 +787,10 @@ data class Settings(
     val billColor: Int = 0,
     /** The owner closed the "Get started" checklist. */
     val hideGettingStarted: Boolean = false,
+    /** First-run setup is opt-in for existing shop files and required for a new shop. */
+    val setupComplete: Boolean = false,
+    /** Stable identifier for the shop's primary trade, used for setup suggestions. */
+    val shopKind: String = "",
     /** Sale bills' own prefix (e.g. "GM/"); blank = S-. See [BillNumbers]. */
     val salePrefix: String = "",
     /** Every kind of bill starts again at 1 each financial year (1 April), with the year in the number. */
@@ -838,6 +842,7 @@ data class Settings(
             deviceId,
         ).put("syncPeer", syncPeer).put("syncCode", syncCode).put("lastSync", lastSync).put("peerClock", peerClock)
         .put("pinFails", pinFails).put("pinLockUntil", pinLockUntil).put("hideGettingStarted", hideGettingStarted)
+        .put("setupComplete", setupComplete).put("shopKind", shopKind)
         .apply {
             // Written only when changed, so files from before these settings stay exactly as they were.
             if (salePrefix.isNotEmpty()) put("salePrefix", salePrefix)
@@ -920,6 +925,9 @@ data class Settings(
             pinFails = o.optInt("pinFails", 0),
             pinLockUntil = o.optLong("pinLockUntil", 0),
             hideGettingStarted = o.optBoolean("hideGettingStarted", false),
+            // A missing flag means this shop predates the wizard: never interrupt an existing owner's work.
+            setupComplete = o.optBoolean("setupComplete", true),
+            shopKind = o.optString("shopKind"),
             salePrefix = o.optString("salePrefix"),
             yearlyNumbers = o.optBoolean("yearlyNumbers", false),
             showBalanceOnBill = o.optBoolean("showBalanceOnBill", true),

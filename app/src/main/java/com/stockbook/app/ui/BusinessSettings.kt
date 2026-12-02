@@ -56,6 +56,7 @@ fun BusinessScreen(nav: NavController) {
 
     fun edit(change: (BusinessForm) -> BusinessForm) = vm.onEvent(BusinessEvent.Edit(change))
     var pickState by remember { mutableStateOf(false) }
+    var pickKind by remember { mutableStateOf(false) }
     var showPreview by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
@@ -88,6 +89,10 @@ fun BusinessScreen(nav: NavController) {
             ) {
                 Text(t("Business information"), fontWeight = FontWeight.SemiBold)
                 Field(f.name, { edit { c -> c.copy(name = it) } }, t("Business name"))
+                val kindLabel = shopKinds.firstOrNull { it.first == f.shopKind }?.second?.let(::t) ?: t("Other")
+                PickField(t("Shop type"), kindLabel) {
+                    pickKind = true
+                }
                 Field(f.owner, { edit { c -> c.copy(owner = it) } }, t("Owner name"))
                 Field(f.phone, { edit { c -> c.copy(phone = it) } }, t("Phone number (shown on bill)"), phone = true)
                 Field(f.email, { edit { c -> c.copy(email = it) } }, t("Email"))
@@ -193,6 +198,11 @@ fun BusinessScreen(nav: NavController) {
     if (pickState) {
         PickerDialog(t("Select state"), INDIAN_STATES, { it }, onDismiss = { pickState = false }) {
             edit { c -> c.copy(state = it) }
+        }
+    }
+    if (pickKind) {
+        PickerDialog(t("Shop type"), shopKinds, { t(it.second) }, onDismiss = { pickKind = false }) {
+            edit { c -> c.copy(shopKind = it.first) }
         }
     }
 }
