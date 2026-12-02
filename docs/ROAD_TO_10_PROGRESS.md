@@ -14,7 +14,7 @@ Source: `Stock-Book-Road-to-10.pdf` supplied by the owner on 1 December 2026. Th
 
 ## Next checks and dependencies
 
-- The full local CI-equivalent run on `8a04c26` passed in 48m 35s: 539 app unit tests, zero failures, seven skipped; coverage verification and HTML reports; Android lint; debug and release APKs; detekt and ktlint. The test report is in `app/build/test-results/testDebugUnitTest` and the coverage report in `app/build/reports/kover/htmlAll`. The newer setup-choice code has passed focused barcode, translation and language tests plus detekt and ktlint; it still needs the full gate before another push.
+- The full local CI-equivalent run on `ca674d7` passed in 1h 3m 53s: 540 app unit tests, zero failures, seven skipped; two timing tests and two large-shop tests, all passing; coverage verification and HTML reports; Android lint; debug and release APKs; detekt and ktlint. The test report is in `app/build/test-results/testDebugUnitTest` and the coverage report in `app/build/reports/kover/htmlAll`.
 - Repeat the import trial on a physical phone before release. The emulator trial used only a disposable shop and synthetic fixture; no owner's shop data was used. The vivo's QA store has been used only for reversible archive/restore and share-chooser checks.
 - F2 needs genuine export files from Vyapar, myBillBook and Khatabook. The owner cannot obtain these now, so automatic recognition and the real-export acceptance check are blocked. Their column layouts and edge cases cannot be verified from guesses.
 - F3, F4, B9, S3, S4, S6 and E3 are the remaining development tasks listed for phase 1. S1 needs a timed first-owner trial and a complete physical barcode scan.
