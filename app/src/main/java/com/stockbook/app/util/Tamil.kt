@@ -1488,4 +1488,11 @@ val TAMIL: Map<String, String> = mapOf(
     "Card" to "கார்டு",
     "Credit" to "கடன்",
     "Select party for credit" to "கடனுக்கு வாடிக்கையாளரைத் தேர்ந்தெடுக்கவும்",
+    "Step {0} of 4" to "படி {0} / 4",
+    "Choose how to add items" to "பொருட்களைச் சேர்க்கும் முறையைத் தேர்ந்தெடுக்கவும்",
+    "Kirana starter list" to "கிரானா தொடக்கப் பட்டியல்",
+    "Use starter list" to "தொடக்கப் பட்டியலைச் சேர்க்கவும்",
+    "Prices and stock start at zero. Set them before billing." to "விலையும் இருப்பும் பூஜ்ஜியத்தில் தொடங்கும். ரசீதுக்கு முன் அவற்றை அமைக்கவும்.",
+    "Import the selected CSV? Matching item names will be updated." to "தேர்ந்த CSV ஐ இறக்குமதி செய்யவா? ஒரே பெயருள்ள பொருட்கள் புதுப்பிக்கப்படும்.",
+    "No items were imported" to "பொருட்கள் எதுவும் இறக்குமதி செய்யப்படவில்லை",
 )

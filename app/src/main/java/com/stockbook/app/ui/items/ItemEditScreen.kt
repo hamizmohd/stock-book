@@ -40,7 +40,8 @@ import com.stockbook.app.util.*
 import java.io.File
 
 @Composable
-fun ItemEditScreen(nav: NavController, id: String) {
+@Suppress("LongMethod", "CyclomaticComplexMethod", "NestedBlockDepth")
+fun ItemEditScreen(nav: NavController, id: String, scannedBarcode: String = "") {
     val ctx = LocalContext.current
     val app = ctx.container
     val vm = viewModel(key = "item-edit-$id") { ItemEditViewModel(app.shop, app.items, app.entries, app.policy, id) }
@@ -58,7 +59,7 @@ fun ItemEditScreen(nav: NavController, id: String) {
     var mrp by rememberSaveable { mutableStateOf(base.mrp.field()) }
     var gst by rememberSaveable { mutableDoubleStateOf(base.gst) }
     var hsn by rememberSaveable { mutableStateOf(base.hsn) }
-    var barcode by rememberSaveable { mutableStateOf(base.barcode) }
+    var barcode by rememberSaveable { mutableStateOf(base.barcode.ifBlank { scannedBarcode }) }
     var opening by rememberSaveable { mutableStateOf(base.openingStock.field()) }
     var low by rememberSaveable { mutableStateOf(base.lowStock.field()) }
     var location by rememberSaveable { mutableStateOf(base.location) }

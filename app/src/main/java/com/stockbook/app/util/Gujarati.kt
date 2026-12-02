@@ -1473,4 +1473,11 @@ val GUJARATI: Map<String, String> = mapOf(
     "Card" to "કાર્ડ",
     "Credit" to "ઉધાર",
     "Select party for credit" to "ઉધાર માટે ગ્રાહક પસંદ કરો",
+    "Step {0} of 4" to "પગલું {0} / 4",
+    "Choose how to add items" to "વસ્તુઓ ઉમેરવાની રીત પસંદ કરો",
+    "Kirana starter list" to "કિરાણા શરૂઆતની યાદી",
+    "Use starter list" to "શરૂઆતની યાદી ઉમેરો",
+    "Prices and stock start at zero. Set them before billing." to "કિંમત અને સ્ટોક શૂન્યથી શરૂ થાય છે. બિલ પહેલાં સેટ કરો.",
+    "Import the selected CSV? Matching item names will be updated." to "પસંદ કરેલી CSV આયાત કરવી? સમાન નામવાળી વસ્તુઓ અપડેટ થશે.",
+    "No items were imported" to "કોઈ વસ્તુ આયાત થઈ નથી",
 )

@@ -1484,4 +1484,11 @@ val TELUGU: Map<String, String> = mapOf(
     "Card" to "కార్డ్",
     "Credit" to "అరువు",
     "Select party for credit" to "అరువు కోసం కస్టమర్‌ను ఎంచుకోండి",
+    "Step {0} of 4" to "దశ {0} / 4",
+    "Choose how to add items" to "వస్తువులను జోడించే విధానాన్ని ఎంచుకోండి",
+    "Kirana starter list" to "కిరాణా ప్రారంభ జాబితా",
+    "Use starter list" to "ప్రారంభ జాబితాను జోడించండి",
+    "Prices and stock start at zero. Set them before billing." to "ధర మరియు స్టాక్ సున్నా నుంచి మొదలవుతాయి. బిల్లు ముందు సెట్ చేయండి.",
+    "Import the selected CSV? Matching item names will be updated." to "ఎంచుకున్న CSV దిగుమతి చేయాలా? ఒకే పేరున్న వస్తువులు నవీకరించబడతాయి.",
+    "No items were imported" to "ఏ వస్తువూ దిగుమతి కాలేదు",
 )

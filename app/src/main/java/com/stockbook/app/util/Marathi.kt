@@ -1476,4 +1476,11 @@ val MARATHI: Map<String, String> = mapOf(
     "Card" to "कार्ड",
     "Credit" to "उधार",
     "Select party for credit" to "उधारीसाठी ग्राहक निवडा",
+    "Step {0} of 4" to "पायरी {0} / 4",
+    "Choose how to add items" to "वस्तू जोडण्याची पद्धत निवडा",
+    "Kirana starter list" to "किराणा सुरुवातीची यादी",
+    "Use starter list" to "सुरुवातीची यादी जोडा",
+    "Prices and stock start at zero. Set them before billing." to "किंमत आणि साठा शून्यापासून सुरू होतो. बिल करण्यापूर्वी भरा.",
+    "Import the selected CSV? Matching item names will be updated." to "निवडलेली CSV आयात करायची? समान नावाच्या वस्तू अपडेट होतील.",
+    "No items were imported" to "एकही वस्तू आयात झाली नाही",
 )

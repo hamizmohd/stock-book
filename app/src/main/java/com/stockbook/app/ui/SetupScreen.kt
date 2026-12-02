@@ -1,5 +1,7 @@
 package com.stockbook.app.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,9 +19,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,7 +34,9 @@ import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.container
 import com.stockbook.app.util.LANGUAGES
+import com.stockbook.app.util.importItemsCsv
 import com.stockbook.app.util.t
+import com.stockbook.app.util.toast
 
 internal val shopKinds = listOf(
     "grocery" to "Kirana / grocery",
@@ -51,19 +57,68 @@ private fun canContinueSetup(step: Int, name: String, hasGst: Boolean, gstin: St
 private fun setupStepTitle(step: Int): String = when (step) {
     0 -> "Select language"
     1 -> "Shop details"
-    else -> "GST details"
+    2 -> "GST details"
+    else -> "Add your first item"
 }
 
-/** Three short steps for a new owner, followed by the existing item editor. */
+private val kiranaStarterItems = listOf(
+    "Rice" to "KG", "Wheat flour" to "KG", "Sugar" to "KG", "Salt" to "KG", "Tea" to "PCS",
+    "Milk" to "L", "Cooking oil" to "L", "Dal" to "KG", "Biscuits" to "PCS", "Soap" to "PCS",
+)
+
+private fun kiranaStarterCsv(): String =
+    "Item Name,Unit\n" + kiranaStarterItems.joinToString("\n") { (name, unit) -> "$name,$unit" }
+
+private fun setupActionLabel(step: Int, itemPath: String): String = when {
+    step < 3 -> "Next"
+    itemPath == "scan" -> "Scan barcode"
+    itemPath == "import" -> "Import items from Excel (CSV)"
+    itemPath == "starter" -> "Use starter list"
+    else -> "Add your first item"
+}
+
+/** Four short steps for a new owner, ending with a deliberate first-item path. */
 @Composable
+@Suppress("LongMethod", "CyclomaticComplexMethod")
 fun SetupScreen(nav: NavController) {
-    val app = LocalContext.current.container
+    val ctx = LocalContext.current
+    val app = ctx.container
     val current = app.settings.current
     var step by rememberSaveable { mutableIntStateOf(0) }
     var name by rememberSaveable { mutableStateOf(current.businessName) }
     var kind by rememberSaveable { mutableStateOf(current.shopKind.ifBlank { "grocery" }) }
     var hasGst by rememberSaveable { mutableStateOf(current.gstin.isNotBlank()) }
     var gstin by rememberSaveable { mutableStateOf(current.gstin) }
+    var itemPath by rememberSaveable { mutableStateOf("manual") }
+    var importText by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(kind) {
+        if (kind != "grocery" && itemPath == "starter") itemPath = "manual"
+    }
+
+    fun finish(next: String? = null) {
+        app.settings.update {
+            it.copy(
+                businessName = name.trim(),
+                shopKind = kind,
+                gstin = if (hasGst) gstin.trim().uppercase() else "",
+                setupComplete = true,
+            )
+        }
+        nav.navigate("home") { popUpTo(Routes.SETUP) { inclusive = true } }
+        if (next != null) nav.navigate(next)
+    }
+
+    val scan = rememberScanner { code -> finish(Routes.itemEdit(barcode = code)) }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+                    ?: error("Could not open CSV")
+            }
+                .onSuccess { importText = it }
+                .onFailure { toast(ctx, t("Could not read the file")) }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -74,24 +129,26 @@ fun SetupScreen(nav: NavController) {
         bottomBar = {
             Button(
                 onClick = {
-                    if (step < 2) {
+                    if (step < 3) {
                         step++
                     } else {
-                        app.settings.update {
-                            it.copy(
-                                businessName = name.trim(),
-                                shopKind = kind,
-                                gstin = if (hasGst) gstin.trim().uppercase() else "",
-                                setupComplete = true,
-                            )
+                        when (itemPath) {
+                            "scan" -> scan()
+
+                            "import" -> importLauncher.launch(arrayOf("text/*"))
+
+                            "starter" -> {
+                                val result = importItemsCsv(app.shop, app.items, kiranaStarterCsv())
+                                if (result.added > 0) finish() else toast(ctx, t("No items were imported"))
+                            }
+
+                            else -> finish(Routes.itemEdit())
                         }
-                        nav.navigate("home") { popUpTo("setup") { inclusive = true } }
-                        nav.navigate(Routes.itemEdit())
                     }
                 },
                 enabled = canContinueSetup(step, name, hasGst, gstin),
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(16.dp),
-            ) { Text(t(if (step == 2) "Add your first item" else "Next")) }
+            ) { Text(t(setupActionLabel(step, itemPath))) }
         },
     ) { padding ->
         LazyColumn(
@@ -100,15 +157,56 @@ fun SetupScreen(nav: NavController) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Text(t("Step {0} of 3", step + 1), fontWeight = FontWeight.Bold)
+                Text(t("Step {0} of 4", step + 1), fontWeight = FontWeight.Bold)
                 Text(t(setupStepTitle(step)))
             }
             item {
                 when (step) {
                     0 -> LanguageStep(current.language) { code -> app.settings.update { it.copy(language = code) } }
                     1 -> ShopStep(name, { name = it }, kind, { kind = it })
-                    else -> GstStep(hasGst, { hasGst = it }, gstin, { gstin = it.take(15) })
+                    2 -> GstStep(hasGst, { hasGst = it }, gstin, { gstin = it.take(15) })
+                    else -> ItemPathStep(kind, itemPath) { itemPath = it }
                 }
+            }
+        }
+    }
+    importText?.let { text ->
+        ConfirmDialog(
+            t("Import items?"),
+            t("Import the selected CSV? Matching item names will be updated."),
+            "Import",
+            onDismiss = { importText = null },
+        ) {
+            val result = importItemsCsv(app.shop, app.items, text)
+            if (result.added + result.updated > 0) {
+                toast(ctx, t("{0} added, {1} updated", result.added, result.updated))
+                finish()
+            } else {
+                toast(ctx, result.skipped.firstOrNull() ?: t("No items were imported"))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ItemPathStep(kind: String, selected: String, onSelect: (String) -> Unit) {
+    Column {
+        Text(t("Choose how to add items"))
+        listOf(
+            "manual" to "Add your first item",
+            "scan" to "Scan barcode",
+            "import" to "Import items from Excel (CSV)",
+        ).forEach { (code, label) ->
+            FilterChip(selected = selected == code, onClick = { onSelect(code) }, label = { Text(t(label)) })
+        }
+        if (kind == "grocery") {
+            FilterChip(
+                selected = selected == "starter", onClick = { onSelect("starter") },
+                label = { Text(t("Kirana starter list")) },
+            )
+            if (selected == "starter") {
+                Text(kiranaStarterItems.joinToString(", ") { it.first })
+                Text(t("Prices and stock start at zero. Set them before billing."))
             }
         }
     }

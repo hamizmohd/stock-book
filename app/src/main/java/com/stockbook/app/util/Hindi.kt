@@ -1527,4 +1527,11 @@ val HINDI: Map<String, String> = mapOf(
     "Card" to "कार्ड",
     "Credit" to "उधार",
     "Select party for credit" to "उधार के लिए ग्राहक चुनें",
+    "Step {0} of 4" to "चरण {0} / 4",
+    "Choose how to add items" to "आइटम जोड़ने का तरीका चुनें",
+    "Kirana starter list" to "किराना शुरुआती सूची",
+    "Use starter list" to "शुरुआती सूची जोड़ें",
+    "Prices and stock start at zero. Set them before billing." to "कीमत और स्टॉक शून्य से शुरू होते हैं। बिल बनाने से पहले इन्हें भरें।",
+    "Import the selected CSV? Matching item names will be updated." to "चुनी हुई CSV आयात करें? समान नाम वाली वस्तुएँ अपडेट होंगी।",
+    "No items were imported" to "कोई आइटम आयात नहीं हुआ",
 )

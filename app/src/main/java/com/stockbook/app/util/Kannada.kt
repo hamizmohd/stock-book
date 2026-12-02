@@ -1480,4 +1480,11 @@ val KANNADA: Map<String, String> = mapOf(
     "Card" to "ಕಾರ್ಡ್",
     "Credit" to "ಸಾಲ",
     "Select party for credit" to "ಸಾಲಕ್ಕೆ ಗ್ರಾಹಕರನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+    "Step {0} of 4" to "ಹಂತ {0} / 4",
+    "Choose how to add items" to "ವಸ್ತುಗಳನ್ನು ಸೇರಿಸುವ ವಿಧಾನ ಆಯ್ಕೆಮಾಡಿ",
+    "Kirana starter list" to "ಕಿರಾಣಿ ಆರಂಭಿಕ ಪಟ್ಟಿ",
+    "Use starter list" to "ಆರಂಭಿಕ ಪಟ್ಟಿಯನ್ನು ಸೇರಿಸಿ",
+    "Prices and stock start at zero. Set them before billing." to "ಬೆಲೆ ಮತ್ತು ಸ್ಟಾಕ್ ಶೂನ್ಯದಿಂದ ಆರಂಭವಾಗುತ್ತವೆ. ಬಿಲ್ ಮಾಡುವ ಮೊದಲು ಹೊಂದಿಸಿ.",
+    "Import the selected CSV? Matching item names will be updated." to "ಆಯ್ಕೆಮಾಡಿದ CSV ಆಮದು ಮಾಡಬೇಕೆ? ಒಂದೇ ಹೆಸರಿನ ವಸ್ತುಗಳು ನವೀಕರಿಸಲ್ಪಡುತ್ತವೆ.",
+    "No items were imported" to "ಯಾವ ವಸ್ತುವೂ ಆಮದಾಗಿಲ್ಲ",
 )
