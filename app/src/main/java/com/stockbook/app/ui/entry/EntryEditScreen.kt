@@ -215,6 +215,19 @@ fun EntryEditScreen(
                 ?: CASH_ACCOUNT,
         )
     }
+    var paymentChoice by remember {
+        mutableStateOf(
+            when {
+                editing?.paid?.isZero == true && editing.partyId != null -> "Credit"
+                editing?.accountId == CASH_ACCOUNT -> "Cash"
+                editing?.mode == "Card" -> "Card"
+                editing != null -> "UPI"
+                party != null -> "Credit"
+                else -> "Cash"
+            },
+        )
+    }
+    var paymentChoiceTouched by remember { mutableStateOf(editing != null) }
     var toAccount by remember {
         mutableStateOf(
             editing?.toAccountId ?: copyOf?.toAccountId ?: bankLine?.let {
@@ -376,14 +389,20 @@ fun EntryEditScreen(
         draft0
     }
     // For cash sales without a party the full amount is considered received.
-    LaunchedEffect(draft.billTotal, party) {
+    LaunchedEffect(draft.billTotal, party, paymentChoice) {
         // Always a dot as the decimal mark: on phones set to a comma-decimal language "12,50" would be read back as 1250.
-        if (type.tracksPayment && !paidTouched && party == null) {
-            paid =
-                draft.billTotal.takeIf { it > Paise.ZERO }?.let { "%.2f".format(java.util.Locale.US, it.rupees()) }
-                    ?: ""
+        if (type == EntryType.SALE && !paymentChoiceTouched) {
+            paymentChoice = if (party == null) "Cash" else "Credit"
         }
-        if (type.tracksPayment && !paidTouched && party != null) paid = ""
+        if (type.tracksPayment && !paidTouched) {
+            paid = if (party == null || (type == EntryType.SALE && paymentChoice != "Credit")) {
+                draft.billTotal.takeIf { it > Paise.ZERO }?.let {
+                    "%.2f".format(java.util.Locale.US, it.rupees())
+                } ?: ""
+            } else {
+                ""
+            }
+        }
     }
 
     fun doSave(view: Boolean) {
@@ -406,6 +425,10 @@ fun EntryEditScreen(
 
     fun trySave(view: Boolean) {
         viewAfterSave = view
+        if (type == EntryType.SALE && paymentChoice == "Credit" && party == null) {
+            toast(ctx, t("Select party for credit"))
+            return
+        }
         missingRequired(billFieldDefs, billFields).firstOrNull()?.let {
             toast(ctx, t("Fill in {0}", it))
             return
@@ -513,6 +536,47 @@ fun EntryEditScreen(
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            if (type == EntryType.SALE && editing == null) {
+                item {
+                    InfoCard(Modifier.fillMaxWidth()) {
+                        Text(t("Payment type"), fontWeight = FontWeight.SemiBold)
+                        BillPaymentTypeChips(paymentChoice) { chosen ->
+                            paymentChoice = chosen
+                            paymentChoiceTouched = true
+                            when (chosen) {
+                                "Cash" -> {
+                                    account = CASH_ACCOUNT
+                                    mode = "Cash"
+                                    paidTouched = false
+                                }
+
+                                "UPI", "Card" -> {
+                                    account = upiBankAccount(settings, vm.shop.accounts)
+                                    mode = chosen
+                                    paidTouched = false
+                                }
+
+                                else -> {
+                                    account = CASH_ACCOUNT
+                                    mode = "Cash"
+                                    paid = ""
+                                    paidTouched = true
+                                    if (party == null) pickParty = true
+                                }
+                            }
+                        }
+                        if (paymentChoice == "UPI" || paymentChoice == "Card") {
+                            Text(
+                                t("Received in") + " " + t(vm.shop.account(account)?.name.orEmpty()),
+                                color = TextMuted,
+                            )
+                        }
+                        if (paymentChoice == "Credit" && party == null) {
+                            Text(t("Select party for credit"), color = Amber)
+                        }
+                    }
+                }
+            }
             item {
                 InfoCard(Modifier.fillMaxWidth()) {
                     // Party (or target store) first and full width: names are long; the date is short.
@@ -521,7 +585,7 @@ fun EntryEditScreen(
                             PickField(
                                 t(if (type.isPayment) "Party *" else "Party"),
                                 vm.shop.party(party)?.name ?: t(
-                                    if (type == EntryType.SALE) "Cash Sale" else "Select party",
+                                    if (type == EntryType.SALE) "Walk-in sale" else "Select party",
                                 ),
                             ) { pickParty = true }
                         }
@@ -757,6 +821,7 @@ fun EntryEditScreen(
                                 mode = mode,
                                 onMode = { mode = it },
                                 isCashAccount = isCashAccount,
+                                showAccountPicker = type != EntryType.SALE || editing != null,
                             )
                         }
                     }
@@ -788,7 +853,7 @@ fun EntryEditScreen(
         val preferred = if (type.priceKind == PriceKind.SALE) PartyType.CUSTOMER else PartyType.SUPPLIER
         PickerDialog(
             t("Select party"),
-            (if (type == EntryType.SALE) listOf(Party(id = "", name = "Cash Sale (no party)")) else emptyList()) +
+            (if (type == EntryType.SALE) listOf(Party(id = "", name = t("Walk-in sale"))) else emptyList()) +
                 vm.shop.parties.sortedWith(compareBy<Party> { it.type != preferred }.thenBy { it.name.lowercase() }),
             {
                 it.name

@@ -498,7 +498,7 @@ fun entryWho(shop: com.stockbook.app.data.ledger.ShopQueries, e: Entry): String 
         otherStore != null ->
             t(if (e.type == EntryType.TRANSFER_OUT) "To {0}" else "From {0}", store(otherStore))
 
-        e.type == EntryType.SALE || e.type == EntryType.SALES_RETURN -> t("Cash Sale")
+        e.type == EntryType.SALE || e.type == EntryType.SALES_RETURN -> t("Walk-in sale")
 
         e.type == EntryType.PURCHASE || e.type == EntryType.PURCHASE_RETURN -> t("Cash purchase")
 

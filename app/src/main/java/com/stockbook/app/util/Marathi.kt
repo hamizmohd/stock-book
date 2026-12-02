@@ -1164,6 +1164,7 @@ val MARATHI: Map<String, String> = mapOf(
     "Sale {0}" to "विक्री {0}",
     "Low stock" to "कमी स्टॉक",
     "Cash Sale" to "रोख विक्री",
+    "Walk-in sale" to "ग्राहकाविना विक्री",
     "{0} items" to "{0} वस्तू",
     "Qty {0}" to "प्रमाण {0}",
     "Due {0}" to "बाकी {0}",
@@ -1470,4 +1471,9 @@ val MARATHI: Map<String, String> = mapOf(
     "Yes" to "होय",
     "No" to "नाही",
     "GSTIN must be 15 letters or numbers." to "GSTIN मध्ये 15 अक्षरे किंवा अंक असणे आवश्यक आहे.",
+    "UPI bank account" to "UPI बँक खाते",
+    "Payment type" to "पेमेंटचा प्रकार",
+    "Card" to "कार्ड",
+    "Credit" to "उधार",
+    "Select party for credit" to "उधारीसाठी ग्राहक निवडा",
 )

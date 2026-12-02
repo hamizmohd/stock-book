@@ -1165,6 +1165,7 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Sale {0}" to "വിൽപ്പന {0}",
     "Low stock" to "കുറഞ്ഞ സ്റ്റോക്ക്",
     "Cash Sale" to "ക്യാഷ് വിൽപ്പന",
+    "Walk-in sale" to "ഉപഭോക്താവില്ലാത്ത വിൽപ്പന",
     "{0} items" to "{0} ഇനങ്ങൾ",
     "Qty {0}" to "അളവ് {0}",
     "Due {0}" to "ബാക്കി {0}",
@@ -1472,4 +1473,9 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Yes" to "ഉണ്ട്",
     "No" to "ഇല്ല",
     "GSTIN must be 15 letters or numbers." to "GSTIN ൽ 15 അക്ഷരങ്ങളോ അക്കങ്ങളോ ഉണ്ടായിരിക്കണം.",
+    "UPI bank account" to "UPI ബാങ്ക് അക്കൗണ്ട്",
+    "Payment type" to "പണമടയ്ക്കൽ തരം",
+    "Card" to "കാർഡ്",
+    "Credit" to "കടം",
+    "Select party for credit" to "കടത്തിന് ഉപഭോക്താവിനെ തിരഞ്ഞെടുക്കുക",
 )

@@ -119,6 +119,7 @@ internal fun PaymentFields(
     mode: String,
     onMode: (String) -> Unit,
     isCashAccount: Boolean,
+    showAccountPicker: Boolean = true,
 ) {
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -128,8 +129,10 @@ internal fun PaymentFields(
             onPaid("%.2f".format(java.util.Locale.US, billTotal.coerceAtLeast(Paise.ZERO).rupees()))
         }) { Text(t("Full")) }
     }
-    AccountChips(account, onChange = onAccount)
-    if (!isCashAccount) ModeChips(mode, onMode)
+    if (showAccountPicker) {
+        AccountChips(account, onChange = onAccount)
+        if (!isCashAccount) ModeChips(mode, onMode)
+    }
     if (due > Paise.of(0.004)) {
         Text(
             t("Balance due: {0}", money(due.rupees())) +

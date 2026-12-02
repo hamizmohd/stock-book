@@ -1166,6 +1166,7 @@ val KANNADA: Map<String, String> = mapOf(
     "Sale {0}" to "ಮಾರಾಟ {0}",
     "Low stock" to "ಕಡಿಮೆ ಸ್ಟಾಕ್",
     "Cash Sale" to "ನಗದು ಮಾರಾಟ",
+    "Walk-in sale" to "ಗ್ರಾಹಕರಿಲ್ಲದ ಮಾರಾಟ",
     "{0} items" to "{0} ವಸ್ತುಗಳು",
     "Qty {0}" to "ಪ್ರಮಾಣ {0}",
     "Due {0}" to "ಬಾಕಿ {0}",
@@ -1474,4 +1475,9 @@ val KANNADA: Map<String, String> = mapOf(
     "Yes" to "ಹೌದು",
     "No" to "ಇಲ್ಲ",
     "GSTIN must be 15 letters or numbers." to "GSTIN 15 ಅಕ್ಷರಗಳು ಅಥವಾ ಅಂಕಿಗಳನ್ನು ಹೊಂದಿರಬೇಕು.",
+    "UPI bank account" to "UPI ಬ್ಯಾಂಕ್ ಖಾತೆ",
+    "Payment type" to "ಪಾವತಿ ಪ್ರಕಾರ",
+    "Card" to "ಕಾರ್ಡ್",
+    "Credit" to "ಸಾಲ",
+    "Select party for credit" to "ಸಾಲಕ್ಕೆ ಗ್ರಾಹಕರನ್ನು ಆಯ್ಕೆಮಾಡಿ",
 )

@@ -815,6 +815,8 @@ data class Settings(
     val phoneCode: String = "",
     /** The main phone: the code it gave each paired phone (device id -> code), so each keeps its own. */
     val syncPhones: Map<String, String> = emptyMap(),
+    /** The bank account that receives UPI sales; the built-in bank account is the default. */
+    val upiAccountId: String = BANK_ACCOUNT,
 ) {
     /** The owner's own fields of one [kind], in the order they were added. */
     fun fieldsOf(kind: FieldKind): List<CustomField> = customFields.filter { it.kind == kind }
@@ -829,6 +831,7 @@ data class Settings(
         .put("autoBackup", autoBackup).put("backupFolder", backupFolder).put("lastAutoBackup", lastAutoBackup)
         .put("businessName", businessName).put("ownerName", ownerName).put("phone", phone).put("email", email)
         .put("address", address).put("gstin", gstin).put("upi", upi).put("bankDetails", bankDetails)
+        .put("upiAccountId", upiAccountId)
         .put("currency", currency).put("allowBackDate", allowBackDate).put("showRemark", showRemark)
         .put("blockNegativeStock", blockNegativeStock).put("pin", pin).put("currentStoreId", currentStoreId)
         .put("billFooter", billFooter)
@@ -888,6 +891,7 @@ data class Settings(
             address = o.optString("address"),
             gstin = o.optString("gstin"),
             upi = o.optString("upi"),
+            upiAccountId = o.optString("upiAccountId", BANK_ACCOUNT),
             bankDetails = o.optString("bankDetails"),
             currency = o.optString("currency", "₹"),
             allowBackDate = o.optBoolean("allowBackDate", true),

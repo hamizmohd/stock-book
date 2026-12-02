@@ -1171,6 +1171,7 @@ val TAMIL: Map<String, String> = mapOf(
     "Sale {0}" to "விற்பனை {0}",
     "Low stock" to "குறைந்த சரக்கு",
     "Cash Sale" to "ரொக்க விற்பனை",
+    "Walk-in sale" to "வாடிக்கையாளர் இல்லாத விற்பனை",
     "{0} items" to "{0} பொருட்கள்",
     "Qty {0}" to "அளவு {0}",
     "Due {0}" to "நிலுவை {0}",
@@ -1482,4 +1483,9 @@ val TAMIL: Map<String, String> = mapOf(
     "Yes" to "ஆம்",
     "No" to "இல்லை",
     "GSTIN must be 15 letters or numbers." to "GSTIN இல் 15 எழுத்துகள் அல்லது எண்கள் இருக்க வேண்டும்.",
+    "UPI bank account" to "UPI வங்கிக் கணக்கு",
+    "Payment type" to "பணம் செலுத்தும் வகை",
+    "Card" to "கார்டு",
+    "Credit" to "கடன்",
+    "Select party for credit" to "கடனுக்கு வாடிக்கையாளரைத் தேர்ந்தெடுக்கவும்",
 )

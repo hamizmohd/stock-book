@@ -1169,6 +1169,7 @@ val TELUGU: Map<String, String> = mapOf(
     "Sale {0}" to "అమ్మకం {0}",
     "Low stock" to "తక్కువ స్టాక్",
     "Cash Sale" to "నగదు అమ్మకం",
+    "Walk-in sale" to "కస్టమర్ లేని అమ్మకం",
     "{0} items" to "{0} వస్తువులు",
     "Qty {0}" to "పరిమాణం {0}",
     "Due {0}" to "బాకీ {0}",
@@ -1478,4 +1479,9 @@ val TELUGU: Map<String, String> = mapOf(
     "Yes" to "అవును",
     "No" to "కాదు",
     "GSTIN must be 15 letters or numbers." to "GSTINలో 15 అక్షరాలు లేదా అంకెలు ఉండాలి.",
+    "UPI bank account" to "UPI బ్యాంక్ ఖాతా",
+    "Payment type" to "చెల్లింపు రకం",
+    "Card" to "కార్డ్",
+    "Credit" to "అరువు",
+    "Select party for credit" to "అరువు కోసం కస్టమర్‌ను ఎంచుకోండి",
 )

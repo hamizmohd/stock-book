@@ -1083,6 +1083,7 @@ val HINDI: Map<String, String> = mapOf(
     "All accounts" to "सभी खाते",
     "Cash + bank" to "नकद + बैंक",
     "Cash Sale" to "नकद बिक्री",
+    "Walk-in sale" to "बिना ग्राहक के बिक्री",
     "Due {0}" to "बकाया {0}",
     "Entries ({0})" to "एंट्री ({0})",
     "Low stock! Alert level: {0}" to "कम स्टॉक! चेतावनी सीमा: {0}",
@@ -1521,4 +1522,9 @@ val HINDI: Map<String, String> = mapOf(
     "Yes" to "हाँ",
     "No" to "नहीं",
     "GSTIN must be 15 letters or numbers." to "GSTIN में 15 अक्षर या अंक होने चाहिए।",
+    "UPI bank account" to "UPI बैंक खाता",
+    "Payment type" to "भुगतान का प्रकार",
+    "Card" to "कार्ड",
+    "Credit" to "उधार",
+    "Select party for credit" to "उधार के लिए ग्राहक चुनें",
 )

@@ -1,6 +1,7 @@
 package com.stockbook.app
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.navigation.compose.NavHost
@@ -120,6 +121,26 @@ class FasterBillingTest {
         rule.waitForIdle()
     }
 
+    @Test fun oneUpiTapShowsTheConfiguredReceivingBank() {
+        rule.runOnUiThread {
+            testShop.saveAccount(Account("upi-bank", "UPI Bank", AccountType.BANK))
+            testShop.updateSettings { it.copy(upiAccountId = "upi-bank") }
+        }
+        open("SALE")
+        rule.onNodeWithText("UPI").performClick()
+        rule.onNodeWithText("Received in UPI Bank").assertExists()
+        showText("Add items")
+        rule.onNodeWithText("Add items").performClick()
+        rule.onAllNodes(hasSetTextAction())[1].performTextInput("1")
+        rule.onAllNodesWithText("Add 1 item", substring = true).filter(hasClickAction()).onFirst().performClick()
+        rule.onNodeWithText("Save").performClick()
+        rule.waitForIdle()
+        val sale = testShop.entries.single { it.type == EntryType.SALE }
+        assertEquals("upi-bank", sale.accountId)
+        assertEquals("UPI", sale.mode)
+        assertEquals(sale.billTotal, sale.paid)
+    }
+
     @Test fun aCopyIsANewBillFilledInLikeTheOld() {
         val old = bill(EntryType.SALE, ramesh, 88.0, 3, qty = 3.0, discount = 4.0)
         open("SALE", copy = old.id)
@@ -138,6 +159,7 @@ class FasterBillingTest {
         bill(EntryType.SALE, suresh, 97.0, 4)
         rule.runOnUiThread { testShop.updateSettings { it.copy(showRemark = false) } }
         open("SALE", party = ramesh.id)
+        showText("Add items")
         rule.onNodeWithText("Add items").performClick()
         rule.waitForIdle()
         rule.onAllNodes(hasSetTextAction())[1].performTextInput("1")
@@ -148,8 +170,9 @@ class FasterBillingTest {
         rule.waitForIdle()
         showText("Earlier sale prices")
         rule.onNodeWithText("Ramesh last: ₹92.00", substring = true).assertExists()
-        rule.onNodeWithText("₹97.00 ·", substring = true).performClick()
+        rule.onNodeWithText("₹97.00 ·", substring = true).performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
+        showText("Rice")
         rule.onAllNodes(hasSetTextAction() and hasText("97")).assertCountEquals(1)
         // The owner sees the profit on the bill (no purchase price yet, so it says the profit shows too high).
         showText("Profit on this bill")

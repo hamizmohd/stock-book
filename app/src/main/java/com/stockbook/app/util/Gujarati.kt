@@ -1163,6 +1163,7 @@ val GUJARATI: Map<String, String> = mapOf(
     "Sale {0}" to "વેચાણ {0}",
     "Low stock" to "ઓછો સ્ટોક",
     "Cash Sale" to "રોકડ વેચાણ",
+    "Walk-in sale" to "ગ્રાહક વગરનું વેચાણ",
     "{0} items" to "{0} વસ્તુઓ",
     "Qty {0}" to "જથ્થો {0}",
     "Due {0}" to "બાકી {0}",
@@ -1467,4 +1468,9 @@ val GUJARATI: Map<String, String> = mapOf(
     "Yes" to "હા",
     "No" to "ના",
     "GSTIN must be 15 letters or numbers." to "GSTIN માં 15 અક્ષરો અથવા અંકો હોવા જોઈએ.",
+    "UPI bank account" to "UPI બેંક ખાતું",
+    "Payment type" to "ચુકવણીનો પ્રકાર",
+    "Card" to "કાર્ડ",
+    "Credit" to "ઉધાર",
+    "Select party for credit" to "ઉધાર માટે ગ્રાહક પસંદ કરો",
 )

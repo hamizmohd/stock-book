@@ -57,6 +57,8 @@ fun BusinessScreen(nav: NavController) {
     fun edit(change: (BusinessForm) -> BusinessForm) = vm.onEvent(BusinessEvent.Edit(change))
     var pickState by remember { mutableStateOf(false) }
     var pickKind by remember { mutableStateOf(false) }
+    var pickUpiBank by remember { mutableStateOf(false) }
+    val bankAccounts = ctx.container.shop.accounts.filter { it.type == AccountType.BANK }
     var showPreview by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
@@ -112,6 +114,10 @@ fun BusinessScreen(nav: NavController) {
                 Spacer(Modifier.height(6.dp))
                 Text(t("Payment details on bill"), fontWeight = FontWeight.SemiBold)
                 Field(f.upi, { edit { c -> c.copy(upi = it) } }, t("UPI ID"))
+                PickField(
+                    t("UPI bank account"),
+                    bankAccounts.firstOrNull { it.id == f.upiAccountId }?.name?.let(::t) ?: t("Bank Account"),
+                ) { pickUpiBank = true }
                 Field(f.bank, {
                     edit { c -> c.copy(bank = it) }
                 }, t("Bank details (name, account no., IFSC)"), singleLine = false, minLines = 3)
@@ -200,10 +206,25 @@ fun BusinessScreen(nav: NavController) {
             edit { c -> c.copy(state = it) }
         }
     }
-    if (pickKind) {
-        PickerDialog(t("Shop type"), shopKinds, { t(it.second) }, onDismiss = { pickKind = false }) {
-            edit { c -> c.copy(shopKind = it.first) }
-        }
+    ShopKindPicker(pickKind, onDismiss = { pickKind = false }) { kind ->
+        edit { c -> c.copy(shopKind = kind) }
+    }
+    UpiBankPicker(pickUpiBank, bankAccounts, onDismiss = { pickUpiBank = false }) { id ->
+        edit { c -> c.copy(upiAccountId = id) }
+    }
+}
+
+@Composable
+private fun ShopKindPicker(open: Boolean, onDismiss: () -> Unit, onSelect: (String) -> Unit) {
+    if (open) {
+        PickerDialog(t("Shop type"), shopKinds, { t(it.second) }, onDismiss = onDismiss) { onSelect(it.first) }
+    }
+}
+
+@Composable
+private fun UpiBankPicker(open: Boolean, accounts: List<Account>, onDismiss: () -> Unit, onSelect: (String) -> Unit) {
+    if (open) {
+        PickerDialog(t("UPI bank account"), accounts, { t(it.name) }, onDismiss = onDismiss) { onSelect(it.id) }
     }
 }
 

@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.stockbook.app.data.BANK_ACCOUNT
 import com.stockbook.app.data.BillNumbers
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.SaveResult
@@ -47,6 +48,7 @@ data class BusinessForm(
     val copies: Int = 1,
     val color: Int = 0,
     val shopKind: String = "",
+    val upiAccountId: String = BANK_ACCOUNT,
 ) {
     /** The settings with this form applied: text trimmed, GSTIN in capitals, numbers checked. */
     fun applyTo(s: Settings): Settings = s.copy(
@@ -78,6 +80,7 @@ data class BusinessForm(
         billCopies = copies.coerceIn(1, 3),
         billColor = color and 0xFFFFFF,
         shopKind = shopKind,
+        upiAccountId = upiAccountId,
     )
 
     companion object {
@@ -85,7 +88,7 @@ data class BusinessForm(
             s.businessName, s.ownerName, s.phone, s.email, s.address, s.gstin, s.state, s.city, s.pincode, s.upi,
             s.bankDetails, s.billFooter, s.billTheme, s.roundOff, s.composition, s.compositionRate.q(), s.loyalty,
             s.pointsPer100.q(), s.pointValue.q(), s.salePrefix, s.yearlyNumbers, s.showBalanceOnBill,
-            s.billTerms, s.showTaxSummary, s.showMrpOnBill, s.billCopies, s.billColor, s.shopKind,
+            s.billTerms, s.showTaxSummary, s.showMrpOnBill, s.billCopies, s.billColor, s.shopKind, s.upiAccountId,
         )
     }
 }

@@ -33,6 +33,22 @@ import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 
+/** The configured UPI destination, falling back to a real bank account when one was removed. */
+internal fun upiBankAccount(settings: Settings, accounts: List<Account>): String =
+    accounts.firstOrNull { it.type == AccountType.BANK && it.id == settings.upiAccountId }?.id
+        ?: accounts.firstOrNull { it.type == AccountType.BANK }?.id
+        ?: BANK_ACCOUNT
+
+/** Payment type appears before bill items so a counter sale needs only one choice. */
+@Composable
+internal fun BillPaymentTypeChips(selected: String, onChange: (String) -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf("Cash", "UPI", "Card", "Credit").forEach { method ->
+            FilterChip(selected = selected == method, onClick = { onChange(method) }, label = { Text(t(method)) })
+        }
+    }
+}
+
 /** Payment method for bank accounts (UPI, cheque, ...). */
 @Composable
 internal fun ModeChips(mode: String, onChange: (String) -> Unit) {
