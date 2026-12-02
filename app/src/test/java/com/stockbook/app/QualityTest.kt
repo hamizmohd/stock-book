@@ -101,7 +101,7 @@ class QualityTest {
 
     @Test fun aBillWithoutAPartyIsNeverADash() {
         val cash = sale(null, 1.0, 10.0)
-        assertEquals("Cash Sale", entryWho(testShop.queries, cash))
+        assertEquals("Walk-in sale", entryWho(testShop.queries, cash))
         val bought = Entry(type = EntryType.PURCHASE, storeId = testShop.storeId)
         assertEquals("Cash purchase", entryWho(testShop.queries, bought))
         assertEquals("Ravi", entryWho(testShop.queries, sale(ravi, 1.0, 0.0)))

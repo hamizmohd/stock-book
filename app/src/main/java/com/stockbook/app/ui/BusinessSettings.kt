@@ -116,7 +116,7 @@ fun BusinessScreen(nav: NavController) {
                 Field(f.upi, { edit { c -> c.copy(upi = it) } }, t("UPI ID"))
                 PickField(
                     t("UPI bank account"),
-                    bankAccounts.firstOrNull { it.id == f.upiAccountId }?.name?.let(::t) ?: t("Bank Account"),
+                    bankAccounts.firstOrNull { it.id == f.upiAccountId }?.name?.let(::t) ?: t("Bank account"),
                 ) { pickUpiBank = true }
                 Field(f.bank, {
                     edit { c -> c.copy(bank = it) }
