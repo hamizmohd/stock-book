@@ -104,6 +104,7 @@ class BatchScanTest {
     @Test fun theCameraKeepsScanningUntilBack() {
         val camera = FakeCamera(listOf("111", "222", "111", "999", "111"))
         showBill(camera)
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Scan barcode"))
         rule.onNodeWithContentDescription("Scan barcode").performClick()
         rule.waitForIdle()
         assertEquals("five barcodes, then Back", 6, camera.launches)
@@ -117,6 +118,7 @@ class BatchScanTest {
         rule.runOnUiThread { testShop.updateSettings { it.copy(scanAskQty = true) } }
         val camera = FakeCamera(listOf("111", "222"))
         showBill(camera)
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Scan barcode"))
         rule.onNodeWithContentDescription("Scan barcode").performClick()
         rule.waitForIdle()
         rule.onNode(hasSetTextAction() and hasText("Quantity", substring = true)).performTextReplacement("12")
