@@ -58,9 +58,10 @@ class EncryptedDataTest {
         assertFalse("plain files are gone", File(dir, FileShopStorage.SNAPSHOT).exists())
         assertTrue(File(dir, EncryptedShopStorage.SNAPSHOT).exists() && File(dir, DataKeyFile.NAME).exists())
         val disk = filesText()
+        // A short fragment such as "Dal" can occur by chance in Base64 ciphertext.
         assertFalse(
             "nothing readable on disk",
-            disk.contains("Basmati") || disk.contains("Ravi") || disk.contains("Dal"),
+            disk.contains("Basmati Rice") || disk.contains("Ravi Traders") || disk.contains("Toor Dal"),
         )
 
         testShop.reopen(dir)
