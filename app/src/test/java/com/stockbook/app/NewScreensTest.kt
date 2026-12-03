@@ -71,7 +71,7 @@ class NewScreensTest {
                 Entry(
                     type = EntryType.PURCHASE,
                     storeId = testShop.storeId,
-                    lines = listOf(EntryLine(phone.id, "Phone", 2.0, 9000.0, 0.0, "PCS", serials = "IMEI-A, IMEI-B")),
+                    lines = listOf(EntryLine(phone.id, "Phone", 2.0, 50.0, 0.0, "PCS", serials = "IMEI-A, IMEI-B")),
                 ),
             )
             val e =

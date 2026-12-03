@@ -295,6 +295,7 @@ fun EntryEditScreen(
     var pickDate by remember { mutableStateOf(false) }
     var pickStore by remember { mutableStateOf(false) }
     var confirmNeg by remember { mutableStateOf<List<String>?>(null) }
+    var confirmWarnings by remember { mutableStateOf<List<String>?>(null) }
     val stock = vm.shop.stockMap()
 
     fun lineQtyPrimary(ls: LineState): Double {
@@ -405,7 +406,7 @@ fun EntryEditScreen(
         }
     }
 
-    fun doSave(view: Boolean) {
+    fun performSave(view: Boolean) {
         if (saving) return
         saving = true
         val before = vm.shop.stockMap()
@@ -421,6 +422,16 @@ fun EntryEditScreen(
         toast(ctx, t("Saved successfully"))
         nav.back()
         if (view && saved != null) nav.navigate(Routes.entryView(saved))
+    }
+
+    fun doSave(view: Boolean) {
+        val warnings = BillWarnings.find(vm.shop, draft, editing, vm.canSeeCost)
+        if (warnings.isNotEmpty()) {
+            viewAfterSave = view
+            confirmWarnings = warnings
+        } else {
+            performSave(view)
+        }
     }
 
     fun trySave(view: Boolean) {
@@ -951,6 +962,20 @@ fun EntryEditScreen(
                 }) { Text(t("Save anyway")) }
             },
             dismissButton = { TextButton(onClick = { confirmNeg = null }) { Text(t("Cancel")) } },
+        )
+    }
+    confirmWarnings?.let { warnings ->
+        AlertDialog(
+            onDismissRequest = { confirmWarnings = null },
+            title = { Text(t("Check this bill")) },
+            text = { Text(warnings.joinToString("\n\n")) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmWarnings = null
+                    performSave(viewAfterSave)
+                }) { Text(t("Save anyway")) }
+            },
+            dismissButton = { TextButton(onClick = { confirmWarnings = null }) { Text(t("Cancel")) } },
         )
     }
 }

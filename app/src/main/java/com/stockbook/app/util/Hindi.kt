@@ -1541,4 +1541,8 @@ val HINDI: Map<String, String> = mapOf(
     "Check the PAN in the GSTIN." to "GSTIN में PAN जाँचें।",
     "Check the GSTIN registration code." to "GSTIN का पंजीकरण कोड जाँचें।",
     "GSTIN check digit does not match." to "GSTIN का जाँच अंक मेल नहीं खाता।",
+    "Check this bill" to "यह बिल जाँचें",
+    "{0}: sale price is below purchase cost." to "{0}: बिक्री मूल्य खरीद लागत से कम है।",
+    "{0}: check the quantity {1}." to "{0}: मात्रा {1} जाँचें।",
+    "A matching bill was saved in the last minute. Check before saving again." to "पिछले एक मिनट में ऐसा ही बिल सेव हुआ था। दोबारा सेव करने से पहले जाँचें।",
 )

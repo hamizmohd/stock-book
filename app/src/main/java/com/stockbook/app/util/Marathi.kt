@@ -1490,4 +1490,8 @@ val MARATHI: Map<String, String> = mapOf(
     "Check the PAN in the GSTIN." to "GSTIN मधील PAN तपासा.",
     "Check the GSTIN registration code." to "GSTIN नोंदणी कोड तपासा.",
     "GSTIN check digit does not match." to "GSTIN चा तपासणी अंक जुळत नाही.",
+    "Check this bill" to "हे बिल तपासा",
+    "{0}: sale price is below purchase cost." to "{0}: विक्री किंमत खरेदी खर्चापेक्षा कमी आहे.",
+    "{0}: check the quantity {1}." to "{0}: प्रमाण {1} तपासा.",
+    "A matching bill was saved in the last minute. Check before saving again." to "गेल्या एका मिनिटात असेच बिल सेव्ह झाले आहे. पुन्हा सेव्ह करण्यापूर्वी तपासा.",
 )

@@ -36,7 +36,10 @@ class FreeQuantityTest {
             testShop.updateSettings { it.copy(language = "en", pin = "", roundOff = false) }
             testShop.session.user = null
             testShop.session.unlocked = true
-            soap = Item(storeId = testShop.storeId, name = "Soap", openingStock = 10.0, purchasePrice = 50.0)
+            soap = Item(
+                storeId = testShop.storeId, name = "Soap", openingStock = 10.0,
+                purchasePrice = 50.0, salePrice = 80.0,
+            )
             testShop.saveItem(soap)
             ravi = Party(name = "Ravi")
             testShop.saveParty(ravi)

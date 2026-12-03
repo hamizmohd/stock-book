@@ -1498,4 +1498,8 @@ val TELUGU: Map<String, String> = mapOf(
     "Check the PAN in the GSTIN." to "GSTIN లోని PAN ను తనిఖీ చేయండి.",
     "Check the GSTIN registration code." to "GSTIN నమోదు కోడ్‌ను తనిఖీ చేయండి.",
     "GSTIN check digit does not match." to "GSTIN తనిఖీ అంకె సరిపోలడం లేదు.",
+    "Check this bill" to "ఈ బిల్లును తనిఖీ చేయండి",
+    "{0}: sale price is below purchase cost." to "{0}: అమ్మకపు ధర కొనుగోలు ఖర్చు కంటే తక్కువగా ఉంది.",
+    "{0}: check the quantity {1}." to "{0}: పరిమాణం {1} తనిఖీ చేయండి.",
+    "A matching bill was saved in the last minute. Check before saving again." to "గత ఒక నిమిషంలో ఇలాంటి బిల్లు సేవ్ అయింది. మళ్లీ సేవ్ చేసే ముందు తనిఖీ చేయండి.",
 )

@@ -1502,4 +1502,8 @@ val TAMIL: Map<String, String> = mapOf(
     "Check the PAN in the GSTIN." to "GSTIN இல் உள்ள PAN ஐச் சரிபார்க்கவும்.",
     "Check the GSTIN registration code." to "GSTIN பதிவுக் குறியீட்டைச் சரிபார்க்கவும்.",
     "GSTIN check digit does not match." to "GSTIN சரிபார்ப்பு இலக்கம் பொருந்தவில்லை.",
+    "Check this bill" to "இந்தப் பில்லைச் சரிபார்க்கவும்",
+    "{0}: sale price is below purchase cost." to "{0}: விற்பனை விலை கொள்முதல் செலவை விடக் குறைவு.",
+    "{0}: check the quantity {1}." to "{0}: அளவு {1} ஐச் சரிபார்க்கவும்.",
+    "A matching bill was saved in the last minute. Check before saving again." to "கடந்த ஒரு நிமிடத்தில் இதே போன்ற பில் சேமிக்கப்பட்டது. மீண்டும் சேமிப்பதற்கு முன் சரிபார்க்கவும்.",
 )

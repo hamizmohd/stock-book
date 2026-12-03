@@ -1494,4 +1494,8 @@ val KANNADA: Map<String, String> = mapOf(
     "Check the PAN in the GSTIN." to "GSTIN ನಲ್ಲಿನ PAN ಪರಿಶೀಲಿಸಿ.",
     "Check the GSTIN registration code." to "GSTIN ನೋಂದಣಿ ಕೋಡ್ ಪರಿಶೀಲಿಸಿ.",
     "GSTIN check digit does not match." to "GSTIN ಪರಿಶೀಲನಾ ಅಂಕಿ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.",
+    "Check this bill" to "ಈ ಬಿಲ್ ಪರಿಶೀಲಿಸಿ",
+    "{0}: sale price is below purchase cost." to "{0}: ಮಾರಾಟ ಬೆಲೆ ಖರೀದಿ ವೆಚ್ಚಕ್ಕಿಂತ ಕಡಿಮೆ ಇದೆ.",
+    "{0}: check the quantity {1}." to "{0}: ಪ್ರಮಾಣ {1} ಪರಿಶೀಲಿಸಿ.",
+    "A matching bill was saved in the last minute. Check before saving again." to "ಕಳೆದ ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಇದೇ ರೀತಿಯ ಬಿಲ್ ಉಳಿಸಲಾಗಿದೆ. ಮತ್ತೆ ಉಳಿಸುವ ಮೊದಲು ಪರಿಶೀಲಿಸಿ.",
 )
