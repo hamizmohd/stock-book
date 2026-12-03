@@ -1534,4 +1534,11 @@ val HINDI: Map<String, String> = mapOf(
     "Prices and stock start at zero. Set them before billing." to "कीमत और स्टॉक शून्य से शुरू होते हैं। बिल बनाने से पहले इन्हें भरें।",
     "Import the selected CSV? Matching item names will be updated." to "चुनी हुई CSV आयात करें? समान नाम वाली वस्तुएँ अपडेट होंगी।",
     "No items were imported" to "कोई आइटम आयात नहीं हुआ",
+    "Enter your 15-character GSTIN." to "अपना 15 अक्षरों वाला GSTIN दर्ज करें।",
+    "State and PAN will be filled from GSTIN when saved." to "सेव करने पर राज्य और PAN, GSTIN से भर दिए जाएँगे।",
+    "GSTIN must have 15 letters or digits." to "GSTIN में 15 अक्षर या अंक होने चाहिए।",
+    "GSTIN has an unknown state code." to "GSTIN का राज्य कोड पहचाना नहीं गया।",
+    "Check the PAN in the GSTIN." to "GSTIN में PAN जाँचें।",
+    "Check the GSTIN registration code." to "GSTIN का पंजीकरण कोड जाँचें।",
+    "GSTIN check digit does not match." to "GSTIN का जाँच अंक मेल नहीं खाता।",
 )

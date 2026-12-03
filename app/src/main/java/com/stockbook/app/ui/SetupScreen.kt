@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.container
+import com.stockbook.app.util.Gstin
 import com.stockbook.app.util.LANGUAGES
 import com.stockbook.app.util.importItemsCsv
 import com.stockbook.app.util.t
@@ -50,7 +51,7 @@ internal val shopKinds = listOf(
 
 private fun canContinueSetup(step: Int, name: String, hasGst: Boolean, gstin: String): Boolean = when (step) {
     1 -> name.isNotBlank()
-    2 -> !hasGst || (gstin.trim().length == 15 && gstin.trim().all(Char::isLetterOrDigit))
+    2 -> !hasGst || (gstin.isNotBlank() && Gstin.problem(gstin) == null)
     else -> true
 }
 
@@ -101,6 +102,7 @@ fun SetupScreen(nav: NavController) {
                 businessName = name.trim(),
                 shopKind = kind,
                 gstin = if (hasGst) gstin.trim().uppercase() else "",
+                state = if (hasGst) Gstin.state(gstin) ?: it.state else it.state,
                 setupComplete = true,
             )
         }
@@ -255,7 +257,8 @@ private fun GstStep(hasGst: Boolean, onHasGst: (Boolean) -> Unit, gstin: String,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text(t("GSTIN must be 15 letters or numbers."))
+            Gstin.problem(gstin)?.let { Text(t(it)) }
+            if (gstin.isBlank()) Text(t("Enter your 15-character GSTIN."))
         }
         Text(t("You can change these details later in Bill Settings."))
     }

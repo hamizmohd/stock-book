@@ -1483,4 +1483,11 @@ val MARATHI: Map<String, String> = mapOf(
     "Prices and stock start at zero. Set them before billing." to "किंमत आणि साठा शून्यापासून सुरू होतो. बिल करण्यापूर्वी भरा.",
     "Import the selected CSV? Matching item names will be updated." to "निवडलेली CSV आयात करायची? समान नावाच्या वस्तू अपडेट होतील.",
     "No items were imported" to "एकही वस्तू आयात झाली नाही",
+    "Enter your 15-character GSTIN." to "तुमचा १५ अक्षरी GSTIN टाका.",
+    "State and PAN will be filled from GSTIN when saved." to "सेव्ह केल्यावर राज्य आणि PAN, GSTIN मधून भरले जातील.",
+    "GSTIN must have 15 letters or digits." to "GSTIN मध्ये १५ अक्षरे किंवा अंक असणे आवश्यक आहे.",
+    "GSTIN has an unknown state code." to "GSTIN मधील राज्य कोड ओळखला गेला नाही.",
+    "Check the PAN in the GSTIN." to "GSTIN मधील PAN तपासा.",
+    "Check the GSTIN registration code." to "GSTIN नोंदणी कोड तपासा.",
+    "GSTIN check digit does not match." to "GSTIN चा तपासणी अंक जुळत नाही.",
 )

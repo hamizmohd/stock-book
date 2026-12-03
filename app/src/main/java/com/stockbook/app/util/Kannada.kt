@@ -1487,4 +1487,11 @@ val KANNADA: Map<String, String> = mapOf(
     "Prices and stock start at zero. Set them before billing." to "ಬೆಲೆ ಮತ್ತು ಸ್ಟಾಕ್ ಶೂನ್ಯದಿಂದ ಆರಂಭವಾಗುತ್ತವೆ. ಬಿಲ್ ಮಾಡುವ ಮೊದಲು ಹೊಂದಿಸಿ.",
     "Import the selected CSV? Matching item names will be updated." to "ಆಯ್ಕೆಮಾಡಿದ CSV ಆಮದು ಮಾಡಬೇಕೆ? ಒಂದೇ ಹೆಸರಿನ ವಸ್ತುಗಳು ನವೀಕರಿಸಲ್ಪಡುತ್ತವೆ.",
     "No items were imported" to "ಯಾವ ವಸ್ತುವೂ ಆಮದಾಗಿಲ್ಲ",
+    "Enter your 15-character GSTIN." to "ನಿಮ್ಮ 15 ಅಕ್ಷರಗಳ GSTIN ನಮೂದಿಸಿ.",
+    "State and PAN will be filled from GSTIN when saved." to "ಉಳಿಸಿದಾಗ ರಾಜ್ಯ ಮತ್ತು PAN ಅನ್ನು GSTIN ನಿಂದ ತುಂಬಲಾಗುತ್ತದೆ.",
+    "GSTIN must have 15 letters or digits." to "GSTIN ನಲ್ಲಿ 15 ಅಕ್ಷರಗಳು ಅಥವಾ ಅಂಕಿಗಳು ಇರಬೇಕು.",
+    "GSTIN has an unknown state code." to "GSTIN ನ ರಾಜ್ಯ ಕೋಡ್ ಗುರುತಿಸಲಾಗಿಲ್ಲ.",
+    "Check the PAN in the GSTIN." to "GSTIN ನಲ್ಲಿನ PAN ಪರಿಶೀಲಿಸಿ.",
+    "Check the GSTIN registration code." to "GSTIN ನೋಂದಣಿ ಕೋಡ್ ಪರಿಶೀಲಿಸಿ.",
+    "GSTIN check digit does not match." to "GSTIN ಪರಿಶೀಲನಾ ಅಂಕಿ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.",
 )

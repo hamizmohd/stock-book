@@ -71,6 +71,7 @@ fun PartyEditScreen(nav: NavController, id: String) {
     // The owner's own fields (Settings → Custom fields); values of fields deleted since stay on the party.
     var fieldValues by remember { mutableStateOf(base.fields) }
     var err by remember { mutableStateOf<String?>(null) }
+    var gstinError by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     // A new party shows type, name, phone and opening balance; address, GST, credit and prices open with "More details".
     var showDetails by rememberSaveable { mutableStateOf(existing != null) }
@@ -118,8 +119,9 @@ fun PartyEditScreen(nav: NavController, id: String) {
                 name = name.trim(), phone = phone.trim(), type = type,
                 openingBalance = Paise.of(ob),
                 address = address.trim(),
-                gstin = gstin.trim().uppercase(),
-                state = state, city = city.trim(), pincode = pincode.trim(), pan = pan.trim().uppercase(),
+                gstin = Gstin.normalized(gstin),
+                state = Gstin.state(gstin) ?: state, city = city.trim(), pincode = pincode.trim(),
+                pan = Gstin.pan(gstin) ?: pan.trim().uppercase(),
                 creditDays =
                 creditDays.toIntOrNull()?.coerceIn(0, 365) ?: 0,
                 wholesale = wholesale,
@@ -134,6 +136,11 @@ fun PartyEditScreen(nav: NavController, id: String) {
             PartySave.NO_NAME -> err = "Please enter party name"
 
             PartySave.DUPLICATE -> err = "This party already exists"
+
+            PartySave.INVALID_GSTIN -> {
+                gstinError = Gstin.problem(gstin)?.let(::t)
+                showDetails = true
+            }
 
             PartySave.REFUSED -> Unit
 
@@ -208,7 +215,13 @@ fun PartyEditScreen(nav: NavController, id: String) {
                     singleLine = false,
                     minLines = 2,
                 )
-                Field(gstin, { gstin = it }, t("GSTIN (optional)"))
+                Field(gstin, {
+                    gstin = it
+                    gstinError = null
+                }, t("GSTIN (optional)"), error = gstinError)
+                if (Gstin.problem(gstin) == null && gstin.isNotBlank()) {
+                    Text(t("State and PAN will be filled from GSTIN when saved."), color = TextMuted)
+                }
                 PickField(t("State"), state.ifBlank { t("Select state (for IGST)") }) { pickState = true }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Field(city, { city = it }, t("City"), Modifier.weight(1f))

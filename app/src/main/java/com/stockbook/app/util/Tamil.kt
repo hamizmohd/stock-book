@@ -1495,4 +1495,11 @@ val TAMIL: Map<String, String> = mapOf(
     "Prices and stock start at zero. Set them before billing." to "விலையும் இருப்பும் பூஜ்ஜியத்தில் தொடங்கும். ரசீதுக்கு முன் அவற்றை அமைக்கவும்.",
     "Import the selected CSV? Matching item names will be updated." to "தேர்ந்த CSV ஐ இறக்குமதி செய்யவா? ஒரே பெயருள்ள பொருட்கள் புதுப்பிக்கப்படும்.",
     "No items were imported" to "பொருட்கள் எதுவும் இறக்குமதி செய்யப்படவில்லை",
+    "Enter your 15-character GSTIN." to "உங்கள் 15 எழுத்து GSTIN ஐ உள்ளிடவும்.",
+    "State and PAN will be filled from GSTIN when saved." to "சேமிக்கும்போது மாநிலமும் PAN எண்ணும் GSTIN இலிருந்து நிரப்பப்படும்.",
+    "GSTIN must have 15 letters or digits." to "GSTIN இல் 15 எழுத்துகள் அல்லது எண்கள் இருக்க வேண்டும்.",
+    "GSTIN has an unknown state code." to "GSTIN இன் மாநிலக் குறியீடு தெரியவில்லை.",
+    "Check the PAN in the GSTIN." to "GSTIN இல் உள்ள PAN ஐச் சரிபார்க்கவும்.",
+    "Check the GSTIN registration code." to "GSTIN பதிவுக் குறியீட்டைச் சரிபார்க்கவும்.",
+    "GSTIN check digit does not match." to "GSTIN சரிபார்ப்பு இலக்கம் பொருந்தவில்லை.",
 )

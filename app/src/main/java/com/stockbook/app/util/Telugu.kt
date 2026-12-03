@@ -1491,4 +1491,11 @@ val TELUGU: Map<String, String> = mapOf(
     "Prices and stock start at zero. Set them before billing." to "ధర మరియు స్టాక్ సున్నా నుంచి మొదలవుతాయి. బిల్లు ముందు సెట్ చేయండి.",
     "Import the selected CSV? Matching item names will be updated." to "ఎంచుకున్న CSV దిగుమతి చేయాలా? ఒకే పేరున్న వస్తువులు నవీకరించబడతాయి.",
     "No items were imported" to "ఏ వస్తువూ దిగుమతి కాలేదు",
+    "Enter your 15-character GSTIN." to "మీ 15 అక్షరాల GSTIN నమోదు చేయండి.",
+    "State and PAN will be filled from GSTIN when saved." to "సేవ్ చేసినప్పుడు రాష్ట్రం మరియు PAN, GSTIN నుండి నింపబడతాయి.",
+    "GSTIN must have 15 letters or digits." to "GSTIN లో 15 అక్షరాలు లేదా అంకెలు ఉండాలి.",
+    "GSTIN has an unknown state code." to "GSTIN లోని రాష్ట్ర కోడ్ గుర్తించబడలేదు.",
+    "Check the PAN in the GSTIN." to "GSTIN లోని PAN ను తనిఖీ చేయండి.",
+    "Check the GSTIN registration code." to "GSTIN నమోదు కోడ్‌ను తనిఖీ చేయండి.",
+    "GSTIN check digit does not match." to "GSTIN తనిఖీ అంకె సరిపోలడం లేదు.",
 )

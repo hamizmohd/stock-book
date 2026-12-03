@@ -1485,4 +1485,11 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Prices and stock start at zero. Set them before billing." to "വിലയും സ്റ്റോക്കും പൂജ്യത്തിൽ തുടങ്ങും. ബില്ലിന് മുമ്പ് അവ നൽകുക.",
     "Import the selected CSV? Matching item names will be updated." to "തിരഞ്ഞെടുത്ത CSV ഇറക്കുമതി ചെയ്യണോ? ഒരേ പേരുള്ള ഇനങ്ങൾ പുതുക്കും.",
     "No items were imported" to "ഇനങ്ങളൊന്നും ഇറക്കുമതി ചെയ്തില്ല",
+    "Enter your 15-character GSTIN." to "നിങ്ങളുടെ 15 അക്ഷരങ്ങളുള്ള GSTIN നൽകുക.",
+    "State and PAN will be filled from GSTIN when saved." to "സേവ് ചെയ്യുമ്പോൾ സംസ്ഥാനവും PAN-ഉം GSTIN-ൽ നിന്ന് പൂരിപ്പിക്കും.",
+    "GSTIN must have 15 letters or digits." to "GSTIN-ൽ 15 അക്ഷരങ്ങളോ അക്കങ്ങളോ ഉണ്ടായിരിക്കണം.",
+    "GSTIN has an unknown state code." to "GSTIN-ലെ സംസ്ഥാന കോഡ് തിരിച്ചറിഞ്ഞില്ല.",
+    "Check the PAN in the GSTIN." to "GSTIN-ലെ PAN പരിശോധിക്കുക.",
+    "Check the GSTIN registration code." to "GSTIN രജിസ്ട്രേഷൻ കോഡ് പരിശോധിക്കുക.",
+    "GSTIN check digit does not match." to "GSTIN പരിശോധനാ അക്കം പൊരുത്തപ്പെടുന്നില്ല.",
 )

@@ -79,4 +79,18 @@ class PartyImportTest {
         assertEquals("Market, Road\nNear station", result.parties.single().address)
         assertEquals(Paise(-2_050), result.parties.single().openingBalance)
     }
+
+    @Test fun importedGstinMustBeValidAndFillsPanAndState() {
+        val invalid = PartyImport.read(
+            "Name,Type,GSTIN\nShop,Customer,27AKUPD0205A2ZS\n".toByteArray(), emptyList(),
+        )
+        assertFalse(invalid.ready)
+        assertTrue(invalid.rows.single().problem.contains("check digit"))
+        val valid = PartyImport.read(
+            "Name,Type,GSTIN\nShop,Customer,27AKUPD0205A2ZR\n".toByteArray(), emptyList(),
+        )
+        assertTrue(valid.ready)
+        assertEquals("AKUPD0205A", valid.parties.single().pan)
+        assertEquals("Maharashtra", valid.parties.single().state)
+    }
 }

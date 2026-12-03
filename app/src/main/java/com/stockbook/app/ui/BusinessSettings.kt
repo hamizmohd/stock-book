@@ -49,6 +49,7 @@ import java.io.File
 // Business & bill settings (logo, signature, bill design, GST scheme, loyalty) and stores.
 
 @Composable
+@Suppress("CyclomaticComplexMethod", "LongMethod")
 fun BusinessScreen(nav: NavController) {
     val ctx = LocalContext.current
     val vm = viewModel { BusinessViewModel(ctx.container.settings, ctx.container.entries) }
@@ -76,7 +77,7 @@ fun BusinessScreen(nav: NavController) {
                     toast(ctx, t("Saved"))
                     nav.back()
                 } else {
-                    toast(ctx, vm.numberProblem.orEmpty())
+                    toast(ctx, vm.gstinProblem ?: vm.numberProblem.orEmpty())
                 }
             }, modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(12.dp).height(48.dp)) {
                 Text(t("Save"))
@@ -101,7 +102,12 @@ fun BusinessScreen(nav: NavController) {
                 Field(f.address, {
                     edit { c -> c.copy(address = it) }
                 }, t("Business address"), singleLine = false, minLines = 2)
-                Field(f.gstin, { edit { c -> c.copy(gstin = it) } }, t("GSTIN (optional)"))
+                Field(
+                    f.gstin,
+                    { value -> edit { form -> form.copy(gstin = value) } },
+                    t("GSTIN (optional)"),
+                    error = vm.gstinProblem?.let(::t),
+                )
                 PickField(t("State (for IGST / CGST+SGST)"), f.state.ifBlank { t("Select state") }) { pickState = true }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Field(f.city, { edit { c -> c.copy(city = it) } }, t("City"), Modifier.weight(1f))

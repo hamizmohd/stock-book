@@ -79,7 +79,7 @@ object PartyImport {
             val name = c(columns.name)
             val type = partyType(c(columns.type))
             val phone = c(columns.phone)
-            val gstin = c(columns.gst).uppercase()
+            val gstin = Gstin.normalized(c(columns.gst))
             val named = planned.filter { matchesNamePhone(it, name, phone) }
             val candidates = planned.filter { matchesParty(it, gstin, named) }
             val base = candidates.singleOrNull()
@@ -95,10 +95,11 @@ object PartyImport {
                 phone = phone.ifBlank { base?.phone.orEmpty() },
                 type = requireNotNull(type),
                 gstin = gstin.ifBlank { base?.gstin.orEmpty() },
+                pan = Gstin.pan(gstin) ?: base?.pan.orEmpty(),
                 openingBalance = balance ?: base?.openingBalance ?: Paise.ZERO,
                 creditDays = days ?: base?.creditDays ?: 0,
                 address = c(columns.address).ifBlank { base?.address.orEmpty() },
-                state = c(columns.state).ifBlank { base?.state.orEmpty() },
+                state = Gstin.state(gstin) ?: c(columns.state).ifBlank { base?.state.orEmpty() },
                 city = c(columns.city).ifBlank { base?.city.orEmpty() },
                 pincode = c(columns.pin).ifBlank { base?.pincode.orEmpty() },
             )
@@ -139,7 +140,7 @@ object PartyImport {
 
             base != null && base.type != type -> "A matching party has the other type"
 
-            gstin.isNotBlank() && gstin.length != 15 -> "GSTIN must have 15 characters"
+            Gstin.problem(gstin) != null -> requireNotNull(Gstin.problem(gstin))
 
             else -> ""
         }

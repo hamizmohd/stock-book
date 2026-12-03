@@ -14,6 +14,7 @@ import com.stockbook.app.data.PriceList
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.repo.PartyRepository
 import com.stockbook.app.data.rules.AccessPolicy
+import com.stockbook.app.util.Gstin
 import com.stockbook.app.util.Period
 import com.stockbook.app.util.Report
 import com.stockbook.app.util.balanceLabel
@@ -106,7 +107,7 @@ class PartiesViewModel(private val shop: ShopQueries) : ViewModel() {
 // ======================= Add / edit party =======================
 
 /** What saving the party form came to. */
-enum class PartySave { SAVED, NO_NAME, DUPLICATE, REFUSED }
+enum class PartySave { SAVED, NO_NAME, DUPLICATE, INVALID_GSTIN, REFUSED }
 
 /**
  * The add / edit party screen's data: the party being edited, the price lists to choose from, and saving and
@@ -137,6 +138,7 @@ class PartyEditViewModel(
     /** Saves [p] after checking it has a name and isn't a second copy of a party (same name and phone). */
     fun save(p: Party): PartySave {
         if (p.name.isBlank()) return PartySave.NO_NAME
+        if (Gstin.problem(p.gstin) != null) return PartySave.INVALID_GSTIN
         if (shop.parties.any { it.id != p.id && it.name.equals(p.name, true) && it.phone == p.phone }) {
             return PartySave.DUPLICATE
         }

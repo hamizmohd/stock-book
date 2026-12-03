@@ -14,6 +14,7 @@ import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.repo.EntryRepository
 import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.data.repo.StoreRepository
+import com.stockbook.app.util.Gstin
 import com.stockbook.app.util.num
 import com.stockbook.app.util.q
 import com.stockbook.app.util.t
@@ -57,8 +58,8 @@ data class BusinessForm(
         phone = phone.trim(),
         email = email.trim(),
         address = address.trim(),
-        gstin = gstin.trim().uppercase(),
-        state = state,
+        gstin = Gstin.normalized(gstin),
+        state = Gstin.state(gstin) ?: state,
         city = city.trim(),
         pincode = pincode.trim(),
         upi = upi.trim(),
@@ -136,9 +137,11 @@ class BusinessViewModel(private val settings: SettingsRepository, private val en
             )
         }
 
+    val gstinProblem: String? get() = Gstin.problem(form.gstin)
+
     /** Saves the form; false (nothing saved) when [numberProblem] says the bill numbers would be too long. */
     fun save(): Boolean {
-        if (numberProblem != null) return false
+        if (numberProblem != null || gstinProblem != null) return false
         settings.update { form.applyTo(it) }
         return true
     }
