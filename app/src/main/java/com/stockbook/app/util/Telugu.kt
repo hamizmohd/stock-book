@@ -2,6 +2,42 @@ package com.stockbook.app.util
 
 /** English → Telugu for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val TELUGU: Map<String, String> = mapOf(
+    "Orders and quotes" to
+        "ఆర్డర్లు మరియు ధర అంచనాలు",
+    "Create orders, quotations and delivery notes" to
+        "ఆర్డర్లు, ధర అంచనాలు, డెలివరీ నోట్లు సృష్టించండి",
+    "Choose how the customer will pay." to
+        "కస్టమర్ ఎలా చెల్లిస్తారో ఎంచుకోండి.",
+    "Tap Add items or scan a barcode." to
+        "వస్తువులు జోడించు నొక్కండి లేదా బార్‌కోడ్ స్కాన్ చేయండి.",
+    "Check the quantity and price of each item." to
+        "ప్రతి వస్తువు పరిమాణం మరియు ధరను తనిఖీ చేయండి.",
+    "Check the total, then tap Save & View Bill." to
+        "మొత్తం తనిఖీ చేసి, సేవ్ చేసి బిల్లు చూడండి నొక్కండి.",
+    "What the shop owns and owes today" to
+        "ఈ రోజు దుకాణానికి ఉన్నవి మరియు చెల్లించాల్సినవి",
+    "Sales and other income minus costs and expenses" to
+        "అమ్మకాలు మరియు ఇతర ఆదాయం నుంచి ఖర్చులను తీసివేస్తే",
+    "A check that all account totals balance" to
+        "అన్ని ఖాతాల మొత్తాలు సరిపోతున్నాయో తనిఖీ",
+    "Every change in each account" to
+        "ప్రతి ఖాతాలో ప్రతి మార్పు",
+    "Features" to
+        "ఫీచర్లు",
+    "Simple mode" to
+        "సులభ మోడ్",
+    "Show everyday tools first; choose optional tools below" to
+        "రోజువారీ పనుల సాధనాలను ముందు చూపించండి; అదనపు సాధనాలను కింద ఎంచుకోండి",
+    "Optional tools" to
+        "అదనపు సాధనాలు",
+    "Choose which extra tools appear" to
+        "ఏ అదనపు సాధనాలు కనిపించాలో ఎంచుకోండి",
+    "Skip tips" to
+        "చిట్కాలను దాటవేయి",
+    "Match {0} statement" to
+        "{0} స్టేట్‌మెంట్‌ను సరిపోల్చండి",
+    "Money owed before you started using Stock Book" to
+        "స్టాక్ బుక్ వాడకముందు ఉన్న బాకీ",
     "Old Unpaid Sale" to "పాత చెల్లించని అమ్మకం బిల్లు",
     "Old Unpaid Purchase" to "పాత చెల్లించని కొనుగోలు బిల్లు",
     "Add old unpaid bill" to "పాత బకాయి బిల్లు జోడించండి",

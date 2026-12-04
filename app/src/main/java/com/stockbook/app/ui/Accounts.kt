@@ -47,6 +47,13 @@ fun AccountsScreen(nav: NavController) {
                     Tab(tab == i, { vm.onEvent(AccountsEvent.SelectTab(i)) }, text = { Text(t(s)) })
                 }
             }
+            val explanation = listOf(
+                "What the shop owns and owes today",
+                "Sales and other income minus costs and expenses",
+                "A check that all account totals balance",
+                "Every change in each account",
+            )
+            Text(t(explanation[tab]), color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(16.dp, 8.dp))
             if (tab == 0) {
                 // On a phone the two sides are stacked; the PDF keeps the classic side-by-side layout.
                 val bs = ui.sheet

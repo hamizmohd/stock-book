@@ -78,28 +78,28 @@ internal fun LazyListScope.featuresSection(vm: SettingsViewModel) {
             listOf(
                 Triple(
                     ShopFeature.ORDERS,
-                    "Orders, quotes & delivery notes",
+                    "Orders and quotes",
                     "Create orders, quotations and delivery notes",
                 ),
-                Triple(ShopFeature.TRANSFERS, "Store transfers", "Move stock between stores"),
+                Triple(ShopFeature.TRANSFERS, "Transfer to store", "Move stock to another store / godown"),
                 Triple(
                     ShopFeature.BANK_TRANSFERS,
-                    "Cash and bank transfers",
-                    "Move money between cash and bank accounts",
+                    "Cash / Bank Transfer",
+                    "Deposit cash in bank, withdraw cash, move between accounts",
                 ),
                 Triple(
                     ShopFeature.ACCOUNTING,
-                    "Accounting books",
-                    "Ledgers, trial balance and balance sheet",
+                    "Accounts",
+                    "Ledgers, trial balance, balance sheet",
                 ),
-                Triple(ShopFeature.PRICE_LISTS, "Price lists", "Special rates for groups of customers"),
-                Triple(ShopFeature.STAFF, "Staff tools", "Roles, attendance and salary"),
+                Triple(ShopFeature.PRICE_LISTS, "Price lists", "Special rates for some customers"),
+                Triple(ShopFeature.STAFF, "Staff & roles", "Give each staff member their own PIN and role"),
                 Triple(
                     ShopFeature.CUSTOM_FIELDS,
                     "Custom fields",
-                    "Your own fields on items, parties and bills",
+                    "Your own fields for items, parties and bills",
                 ),
-                Triple(ShopFeature.STORES, "More stores", "Manage stores and godowns"),
+                Triple(ShopFeature.STORES, "Manage stores / godowns", "Move stock to another store / godown"),
             ).forEach { (key, label, hint) ->
                 val enabled = vm.settings.showsFeature(key)
                 SettingRow(Icons.Default.AddCircleOutline, t(label), t(hint), {

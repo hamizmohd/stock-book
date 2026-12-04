@@ -2,6 +2,42 @@ package com.stockbook.app.util
 
 /** English → Tamil for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val TAMIL: Map<String, String> = mapOf(
+    "Orders and quotes" to
+        "ஆர்டர்களும் விலை மதிப்பீடுகளும்",
+    "Create orders, quotations and delivery notes" to
+        "ஆர்டர், விலை மதிப்பீடு, டெலிவரி குறிப்பு உருவாக்கு",
+    "Choose how the customer will pay." to
+        "வாடிக்கையாளர் எப்படிப் பணம் செலுத்துவார் என்பதைத் தேர்ந்தெடு.",
+    "Tap Add items or scan a barcode." to
+        "பொருள் சேர் என்பதைத் தட்டு அல்லது பார்கோடை ஸ்கேன் செய்.",
+    "Check the quantity and price of each item." to
+        "ஒவ்வொரு பொருளின் அளவையும் விலையையும் சரிபார்.",
+    "Check the total, then tap Save & View Bill." to
+        "மொத்தத்தைச் சரிபார்த்து, சேமித்து பில்லைப் பார் என்பதைத் தட்டு.",
+    "What the shop owns and owes today" to
+        "இன்று கடைக்கு உள்ளதும் கடை செலுத்த வேண்டியதும்",
+    "Sales and other income minus costs and expenses" to
+        "விற்பனை மற்றும் பிற வருமானத்திலிருந்து செலவுகளைக் கழித்தது",
+    "A check that all account totals balance" to
+        "அனைத்துக் கணக்குகளின் மொத்தம் பொருந்துகிறதா என்ற சோதனை",
+    "Every change in each account" to
+        "ஒவ்வொரு கணக்கிலும் ஏற்பட்ட ஒவ்வொரு மாற்றமும்",
+    "Features" to
+        "அம்சங்கள்",
+    "Simple mode" to
+        "எளிய முறை",
+    "Show everyday tools first; choose optional tools below" to
+        "தினசரி கருவிகளை முதலில் காட்டு; கூடுதல் கருவிகளை கீழே தேர்ந்தெடு",
+    "Optional tools" to
+        "கூடுதல் கருவிகள்",
+    "Choose which extra tools appear" to
+        "காட்ட வேண்டிய கூடுதல் கருவிகளைத் தேர்ந்தெடு",
+    "Skip tips" to
+        "குறிப்புகளைத் தவிர்",
+    "Match {0} statement" to
+        "{0} வங்கி அறிக்கையைப் பொருத்து",
+    "Money owed before you started using Stock Book" to
+        "ஸ்டாக் புக் பயன்படுத்தத் தொடங்குவதற்கு முன் நிலுவைத் தொகை",
     "Old Unpaid Sale" to "பழைய செலுத்தப்படாத விற்பனை பில்",
     "Old Unpaid Purchase" to "பழைய செலுத்தப்படாத கொள்முதல் பில்",
     "Add old unpaid bill" to "பழைய நிலுவை பில்லைச் சேர்க்கவும்",

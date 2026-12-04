@@ -2,6 +2,42 @@ package com.stockbook.app.util
 
 /** English → Gujarati for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val GUJARATI: Map<String, String> = mapOf(
+    "Orders and quotes" to
+        "ઓર્ડર અને ભાવપત્રક",
+    "Create orders, quotations and delivery notes" to
+        "ઓર્ડર, ભાવપત્રક અને ડિલિવરી નોટ બનાવો",
+    "Choose how the customer will pay." to
+        "ગ્રાહક કેવી રીતે ચૂકવશે તે પસંદ કરો.",
+    "Tap Add items or scan a barcode." to
+        "આઇટમ ઉમેરો પર ટૅપ કરો અથવા બારકોડ સ્કેન કરો.",
+    "Check the quantity and price of each item." to
+        "દરેક આઇટમનો જથ્થો અને કિંમત તપાસો.",
+    "Check the total, then tap Save & View Bill." to
+        "કુલ રકમ તપાસો, પછી સાચવો અને બિલ જુઓ પર ટૅપ કરો.",
+    "What the shop owns and owes today" to
+        "આજે દુકાન પાસે શું છે અને કેટલું ચૂકવવાનું છે",
+    "Sales and other income minus costs and expenses" to
+        "વેચાણ અને અન્ય આવકમાંથી ખર્ચ અને કિંમત બાદ કરો",
+    "A check that all account totals balance" to
+        "બધા ખાતાની કુલ રકમ મેળ ખાતી હોવાની તપાસ",
+    "Every change in each account" to
+        "દરેક ખાતામાં થયેલો દરેક ફેરફાર",
+    "Features" to
+        "સુવિધાઓ",
+    "Simple mode" to
+        "સરળ મોડ",
+    "Show everyday tools first; choose optional tools below" to
+        "રોજિંદા કામનાં સાધનો પહેલાં બતાવો; વધારાનાં સાધનો નીચે પસંદ કરો",
+    "Optional tools" to
+        "વધારાનાં સાધનો",
+    "Choose which extra tools appear" to
+        "કયાં વધારાનાં સાધનો દેખાય તે પસંદ કરો",
+    "Skip tips" to
+        "સૂચનો છોડો",
+    "Match {0} statement" to
+        "{0}નું સ્ટેટમેન્ટ મેળવો",
+    "Money owed before you started using Stock Book" to
+        "સ્ટોક બુક વાપરવાનું શરૂ કરતા પહેલાંની બાકી રકમ",
     "Old Unpaid Sale" to "જૂનું બાકી વેચાણ બિલ",
     "Old Unpaid Purchase" to "જૂનું બાકી ખરીદી બિલ",
     "Add old unpaid bill" to "જૂનું બાકી બિલ ઉમેરો",

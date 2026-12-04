@@ -2,6 +2,42 @@ package com.stockbook.app.util
 
 /** English → Malayalam for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val MALAYALAM: Map<String, String> = mapOf(
+    "Orders and quotes" to
+        "ഓർഡറുകളും വിലക്കുറിപ്പുകളും",
+    "Create orders, quotations and delivery notes" to
+        "ഓർഡർ, വിലക്കുറിപ്പ്, ഡെലിവറി കുറിപ്പ് എന്നിവ തയ്യാറാക്കുക",
+    "Choose how the customer will pay." to
+        "ഉപഭോക്താവ് എങ്ങനെ പണമടയ്ക്കുമെന്ന് തിരഞ്ഞെടുക്കുക.",
+    "Tap Add items or scan a barcode." to
+        "ഇനം ചേർക്കുക അമർത്തുക അല്ലെങ്കിൽ ബാർകോഡ് സ്കാൻ ചെയ്യുക.",
+    "Check the quantity and price of each item." to
+        "ഓരോ ഇനത്തിന്റെയും അളവും വിലയും പരിശോധിക്കുക.",
+    "Check the total, then tap Save & View Bill." to
+        "ആകെ തുക പരിശോധിച്ച് സേവ് ചെയ്ത് ബിൽ കാണുക അമർത്തുക.",
+    "What the shop owns and owes today" to
+        "ഇന്ന് കടയ്ക്കുള്ളതും കട കൊടുക്കാനുള്ളതും",
+    "Sales and other income minus costs and expenses" to
+        "വിൽപ്പനയും മറ്റ് വരുമാനവും കുറച്ച് ചെലവുകൾ",
+    "A check that all account totals balance" to
+        "എല്ലാ അക്കൗണ്ടുകളുടെയും ആകെ തുക പൊരുത്തപ്പെടുന്നുവെന്ന പരിശോധന",
+    "Every change in each account" to
+        "ഓരോ അക്കൗണ്ടിലെയും ഓരോ മാറ്റവും",
+    "Features" to
+        "സൗകര്യങ്ങൾ",
+    "Simple mode" to
+        "ലളിതമായ രീതി",
+    "Show everyday tools first; choose optional tools below" to
+        "ദിവസേന ഉപയോഗിക്കുന്ന ഉപകരണങ്ങൾ ആദ്യം കാണിക്കുക; അധിക ഉപകരണങ്ങൾ താഴെ തിരഞ്ഞെടുക്കുക",
+    "Optional tools" to
+        "അധിക ഉപകരണങ്ങൾ",
+    "Choose which extra tools appear" to
+        "കാണിക്കേണ്ട അധിക ഉപകരണങ്ങൾ തിരഞ്ഞെടുക്കുക",
+    "Skip tips" to
+        "സൂചനകൾ ഒഴിവാക്കുക",
+    "Match {0} statement" to
+        "{0} സ്റ്റേറ്റ്മെന്റ് ഒത്തുനോക്കുക",
+    "Money owed before you started using Stock Book" to
+        "സ്റ്റോക്ക് ബുക്ക് ഉപയോഗിക്കാൻ തുടങ്ങുന്നതിന് മുമ്പുള്ള കുടിശ്ശിക",
     "Old Unpaid Sale" to "പഴയ അടയ്ക്കാത്ത വിൽപ്പന ബിൽ",
     "Old Unpaid Purchase" to "പഴയ അടയ്ക്കാത്ത വാങ്ങൽ ബിൽ",
     "Add old unpaid bill" to "പഴയ കുടിശ്ശിക ബിൽ ചേർക്കുക",

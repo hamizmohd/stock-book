@@ -2,6 +2,42 @@ package com.stockbook.app.util
 
 /** English → Marathi for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val MARATHI: Map<String, String> = mapOf(
+    "Orders and quotes" to
+        "ऑर्डर आणि कोटेशन",
+    "Create orders, quotations and delivery notes" to
+        "ऑर्डर, कोटेशन आणि डिलिव्हरी नोट तयार करा",
+    "Choose how the customer will pay." to
+        "ग्राहक कसे पैसे देईल ते निवडा.",
+    "Tap Add items or scan a barcode." to
+        "आयटम जोडा वर टॅप करा किंवा बारकोड स्कॅन करा.",
+    "Check the quantity and price of each item." to
+        "प्रत्येक आयटमचे प्रमाण आणि किंमत तपासा.",
+    "Check the total, then tap Save & View Bill." to
+        "एकूण रक्कम तपासा, मग सेव्ह करून बिल पाहा वर टॅप करा.",
+    "What the shop owns and owes today" to
+        "आज दुकानाकडे काय आहे आणि किती देणे आहे",
+    "Sales and other income minus costs and expenses" to
+        "विक्री व इतर उत्पन्नातून खर्च आणि किंमत वजा करा",
+    "A check that all account totals balance" to
+        "सर्व खात्यांची बेरीज जुळते का याची तपासणी",
+    "Every change in each account" to
+        "प्रत्येक खात्यातील प्रत्येक बदल",
+    "Features" to
+        "वैशिष्ट्ये",
+    "Simple mode" to
+        "सोपा मोड",
+    "Show everyday tools first; choose optional tools below" to
+        "रोजच्या कामाची साधने आधी दाखवा; अतिरिक्त साधने खाली निवडा",
+    "Optional tools" to
+        "अतिरिक्त साधने",
+    "Choose which extra tools appear" to
+        "कोणती अतिरिक्त साधने दिसतील ते निवडा",
+    "Skip tips" to
+        "सूचना वगळा",
+    "Match {0} statement" to
+        "{0} चे स्टेटमेंट जुळवा",
+    "Money owed before you started using Stock Book" to
+        "स्टॉक बुक वापरण्यापूर्वीची थकबाकी",
     "Old Unpaid Sale" to "जुने थकीत विक्री बिल",
     "Old Unpaid Purchase" to "जुने थकीत खरेदी बिल",
     "Add old unpaid bill" to "जुने थकीत बिल जोडा",

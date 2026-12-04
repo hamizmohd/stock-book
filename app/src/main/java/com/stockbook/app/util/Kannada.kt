@@ -2,6 +2,42 @@ package com.stockbook.app.util
 
 /** English → Kannada for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val KANNADA: Map<String, String> = mapOf(
+    "Orders and quotes" to
+        "ಆರ್ಡರ್‌ಗಳು ಮತ್ತು ಬೆಲೆ ಪ್ರಸ್ತಾವನೆಗಳು",
+    "Create orders, quotations and delivery notes" to
+        "ಆರ್ಡರ್, ಬೆಲೆ ಪ್ರಸ್ತಾವನೆ ಮತ್ತು ವಿತರಣಾ ಚೀಟಿ ರಚಿಸಿ",
+    "Choose how the customer will pay." to
+        "ಗ್ರಾಹಕರು ಹೇಗೆ ಹಣ ಪಾವತಿಸುವರು ಎಂದು ಆಯ್ಕೆಮಾಡಿ.",
+    "Tap Add items or scan a barcode." to
+        "ಐಟಂ ಸೇರಿಸಿ ಟ್ಯಾಪ್ ಮಾಡಿ ಅಥವಾ ಬಾರ್‌ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ.",
+    "Check the quantity and price of each item." to
+        "ಪ್ರತಿ ಐಟಂನ ಪ್ರಮಾಣ ಮತ್ತು ಬೆಲೆಯನ್ನು ಪರಿಶೀಲಿಸಿ.",
+    "Check the total, then tap Save & View Bill." to
+        "ಒಟ್ಟು ಮೊತ್ತ ಪರಿಶೀಲಿಸಿ, ನಂತರ ಉಳಿಸಿ ಬಿಲ್ ನೋಡಿ ಟ್ಯಾಪ್ ಮಾಡಿ.",
+    "What the shop owns and owes today" to
+        "ಇಂದು ಅಂಗಡಿಯಲ್ಲಿರುವುದು ಮತ್ತು ಕೊಡಬೇಕಿರುವುದು",
+    "Sales and other income minus costs and expenses" to
+        "ಮಾರಾಟ ಮತ್ತು ಇತರ ಆದಾಯದಿಂದ ವೆಚ್ಚಗಳನ್ನು ಕಳೆಯಿರಿ",
+    "A check that all account totals balance" to
+        "ಎಲ್ಲ ಖಾತೆಗಳ ಮೊತ್ತ ಸರಿಹೊಂದುತ್ತದೆ ಎಂಬ ಪರಿಶೀಲನೆ",
+    "Every change in each account" to
+        "ಪ್ರತಿ ಖಾತೆಯಲ್ಲಿನ ಪ್ರತಿ ಬದಲಾವಣೆ",
+    "Features" to
+        "ವೈಶಿಷ್ಟ್ಯಗಳು",
+    "Simple mode" to
+        "ಸರಳ ವಿಧಾನ",
+    "Show everyday tools first; choose optional tools below" to
+        "ದಿನನಿತ್ಯದ ಕೆಲಸದ ಸಾಧನಗಳನ್ನು ಮೊದಲು ತೋರಿಸಿ; ಹೆಚ್ಚುವರಿ ಸಾಧನಗಳನ್ನು ಕೆಳಗೆ ಆಯ್ಕೆಮಾಡಿ",
+    "Optional tools" to
+        "ಹೆಚ್ಚುವರಿ ಸಾಧನಗಳು",
+    "Choose which extra tools appear" to
+        "ಯಾವ ಹೆಚ್ಚುವರಿ ಸಾಧನಗಳು ಕಾಣಬೇಕು ಎಂದು ಆಯ್ಕೆಮಾಡಿ",
+    "Skip tips" to
+        "ಸಲಹೆಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಿ",
+    "Match {0} statement" to
+        "{0} ಸ್ಟೇಟ್‌ಮೆಂಟ್ ಹೊಂದಿಸಿ",
+    "Money owed before you started using Stock Book" to
+        "ಸ್ಟಾಕ್ ಬುಕ್ ಬಳಸುವ ಮೊದಲು ಬಾಕಿ ಇದ್ದ ಹಣ",
     "Old Unpaid Sale" to "ಹಳೆಯ ಪಾವತಿಸದ ಮಾರಾಟ ಬಿಲ್",
     "Old Unpaid Purchase" to "ಹಳೆಯ ಪಾವತಿಸದ ಖರೀದಿ ಬಿಲ್",
     "Add old unpaid bill" to "ಹಳೆಯ ಬಾಕಿ ಬಿಲ್ ಸೇರಿಸಿ",

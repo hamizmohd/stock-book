@@ -6,6 +6,42 @@ package com.stockbook.app.util
  * Please have a native speaker review: shop owners may prefer some English words (Stock, Bill, GST) as they are.
  */
 val HINDI: Map<String, String> = mapOf(
+    "Orders and quotes" to
+        "ऑर्डर और कोटेशन",
+    "Create orders, quotations and delivery notes" to
+        "ऑर्डर, कोटेशन और डिलीवरी नोट बनाएँ",
+    "Choose how the customer will pay." to
+        "ग्राहक कैसे भुगतान करेगा, यह चुनें।",
+    "Tap Add items or scan a barcode." to
+        "आइटम जोड़ें पर टैप करें या बारकोड स्कैन करें।",
+    "Check the quantity and price of each item." to
+        "हर आइटम की मात्रा और कीमत जाँचें।",
+    "Check the total, then tap Save & View Bill." to
+        "कुल राशि जाँचें, फिर सेव करें और बिल देखें पर टैप करें।",
+    "What the shop owns and owes today" to
+        "आज दुकान के पास क्या है और उसे कितना देना है",
+    "Sales and other income minus costs and expenses" to
+        "बिक्री और दूसरी आमदनी में से लागत और खर्च घटाएँ",
+    "A check that all account totals balance" to
+        "जाँच कि सभी खातों के कुल मिलते हैं",
+    "Every change in each account" to
+        "हर खाते में हुआ हर बदलाव",
+    "Features" to
+        "सुविधाएँ",
+    "Simple mode" to
+        "सरल मोड",
+    "Show everyday tools first; choose optional tools below" to
+        "रोज़ के काम के विकल्प पहले दिखाएँ; अतिरिक्त विकल्प नीचे चुनें",
+    "Optional tools" to
+        "अतिरिक्त विकल्प",
+    "Choose which extra tools appear" to
+        "दिखने वाले अतिरिक्त विकल्प चुनें",
+    "Skip tips" to
+        "सुझाव छोड़ें",
+    "Match {0} statement" to
+        "{0} के बैंक स्टेटमेंट से मिलाएँ",
+    "Money owed before you started using Stock Book" to
+        "स्टॉक बुक शुरू करने से पहले का बकाया",
     "Old Unpaid Sale" to "पुराना बकाया बिक्री बिल",
     "Old Unpaid Purchase" to "पुराना बकाया खरीद बिल",
     "Add old unpaid bill" to "पुराना बकाया बिल जोड़ें",

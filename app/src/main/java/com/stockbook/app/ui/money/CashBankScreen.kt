@@ -143,7 +143,7 @@ fun CashBankScreen(nav: NavController) {
                                 }, shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = Brand)) {
                                     Icon(Icons.Default.AccountBalance, null, Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text(t("Reconcile {0}", t(b.name)) + if (open > 0) " ($open)" else "")
+                                    Text(t("Match {0} statement", t(b.name)) + if (open > 0) " ($open)" else "")
                                 }
                             }
                         }

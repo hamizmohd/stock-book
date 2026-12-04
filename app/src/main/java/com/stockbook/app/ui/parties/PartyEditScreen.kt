@@ -192,6 +192,11 @@ fun PartyEditScreen(nav: NavController, id: String) {
                 }) { Icon(Icons.Default.Contacts, t("Add from contacts")) }
             })
             Text(t("Opening balance"), fontSize = 13.sp, color = TextMuted)
+            Text(
+                t("Money owed before you started using Stock Book"),
+                fontSize = 12.sp,
+                color = TextMuted,
+            )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field(opening, {
                     opening = it
