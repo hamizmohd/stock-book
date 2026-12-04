@@ -204,6 +204,41 @@ class UiFlowTest {
         assertEquals("one new sale", salesBefore + 1, testShop.entries.count { it.type == EntryType.SALE })
     }
 
+    @Test fun fiveItemCashSaleTakesAtMostTwelveTaps() {
+        val extra = listOf("Sugar", "Lentils", "Oil").map { name ->
+            Item(storeId = testShop.storeId, name = name, openingStock = 10.0, salePrice = 10.0)
+        }
+        rule.runOnUiThread { extra.forEach(testShop::saveItem) }
+        rule.waitForIdle()
+        val before = testShop.entries.map { it.id }.toSet()
+        var taps = 0
+        fun tap(action: () -> Unit) {
+            action()
+            taps++
+        }
+
+        tap { tab("Entries") }
+        tap { newEntry() }
+        tap { click("Sale", last = true) }
+        tap { click("Add items") }
+        val pickerOrder = (listOf(rice, med) + extra).sortedWith(
+            compareByDescending<Item> { it.id == rice.id }.thenBy { it.name.lowercase() },
+        )
+        pickerOrder.forEachIndexed { index, item ->
+            val tag = "add-${item.id}"
+            rule.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToIndex(index)
+            rule.waitForIdle()
+            tap { rule.onNodeWithTag(tag).performClick() }
+        }
+        tap { click("Add 5 items") }
+        tap { click("Save") }
+
+        assertTrue("five-item sale took $taps taps", taps <= 12)
+        val saved = testShop.entries.single { it.type == EntryType.SALE && it.id !in before }
+        assertEquals(5, saved.lines.size)
+        assertEquals(Paise.of(190.0), saved.billTotal)
+    }
+
     @Test fun newItemFormIsShortAndAsksBeforeLosingTypedText() {
         tab("Items")
         click("Add item")

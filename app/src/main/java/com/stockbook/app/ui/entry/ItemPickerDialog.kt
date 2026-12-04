@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -197,17 +198,24 @@ private fun PickerItemRow(
             color = if (stock <= 0.0) OutRed else TextMuted,
         )
         Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { onQty((num(qty) - 1).coerceAtLeast(0.0).q()) }, Modifier.size(48.dp)) {
+                Icon(Icons.Default.Remove, t("Less"))
+            }
             PickerNumberField(qty, { onQty(decimal(it)) }, t("Quantity"), per, null, Modifier.weight(1f))
-            PickerNumberField(
-                price,
-                { onPrice(decimal(it)) },
-                t("Price") + " " + money(usualPrice),
-                per,
-                money(usualPrice),
-                Modifier.weight(1f),
-            )
+            IconButton(onClick = { onQty((num(qty) + 1).q()) }, Modifier.size(48.dp).testTag("add-${item.id}")) {
+                Icon(Icons.Default.Add, t("More"))
+            }
         }
+        Spacer(Modifier.height(6.dp))
+        PickerNumberField(
+            price,
+            { onPrice(decimal(it)) },
+            t("Price") + " " + money(usualPrice),
+            per,
+            money(usualPrice),
+            Modifier.fillMaxWidth(),
+        )
     }
     HorizontalDivider()
 }
