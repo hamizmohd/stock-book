@@ -45,6 +45,7 @@ import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.container
 import com.stockbook.app.data.*
+import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.util.*
 import com.stockbook.app.util.Period
 
@@ -366,7 +367,7 @@ fun EntryRow(
         else -> e.kindLabel + " " + e.numberStr
     }
     val showItemCount = !e.type.noItems && !e.type.isOldDue
-    val dueAmount = remainingDue ?: e.due.rupees()
+    val dueAmount = rowDueAmount(shop, e, remainingDue)
     Row(Modifier.listCard(onClick), verticalAlignment = Alignment.CenterVertically) {
         IconChip(typeIcon(e.type), typeColor(e.type), size = 44)
         Spacer(Modifier.width(14.dp))
@@ -412,6 +413,13 @@ fun EntryRow(
             }
         }
     }
+}
+
+internal fun rowDueAmount(shop: ShopQueries, e: Entry, remainingDue: Double?): Double {
+    if (remainingDue != null) return remainingDue
+    if (!e.type.isOldDue) return e.due.rupees()
+    val party = shop.party(e.partyId) ?: return 0.0
+    return shop.outstandingBills(party).firstOrNull { it.first.id == e.id }?.second ?: 0.0
 }
 
 /** "Good morning, Ravi" for the header; the owner's first name only, and just the greeting when none is set. */

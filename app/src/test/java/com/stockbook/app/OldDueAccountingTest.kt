@@ -10,6 +10,7 @@ import com.stockbook.app.data.Store
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.rules.AccessPolicy
 import com.stockbook.app.ui.PartyDetailViewModel
+import com.stockbook.app.ui.rowDueAmount
 import com.stockbook.app.util.Books
 import com.stockbook.app.util.ThermalPrinter
 import com.stockbook.app.util.buildReport
@@ -48,6 +49,7 @@ class OldDueAccountingTest {
         assertEquals(listOf("OLD-1", "OLD-2"), page.state!!.overdue.map { it.first.numberStr })
         assertEquals(listOf(700.0, 500.0), page.state!!.overdue.map { it.second })
         assertEquals(700.0, page.state!!.outstanding[writer.entries[0].id]!!, 0.001)
+        assertEquals(700.0, rowDueAmount(shop, writer.entries[0], null), 0.001)
         val statement = page.statement()!!
         assertEquals("OLD-1", statement.rows[1][1])
         assertEquals("OLD-2", statement.rows[2][1])
