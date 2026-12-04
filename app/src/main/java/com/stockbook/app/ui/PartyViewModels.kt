@@ -22,6 +22,7 @@ import com.stockbook.app.util.buildReport
 import com.stockbook.app.util.dateStr
 import com.stockbook.app.util.inr
 import com.stockbook.app.util.moneyAbs
+import com.stockbook.app.util.startOfDay
 
 // ======================= Parties tab =======================
 
@@ -157,6 +158,7 @@ data class PartyDetailUiState(
     val entries: List<Entry>,
     /** Unpaid bills past their due date, with what is still owed on each. */
     val overdue: List<Pair<Entry, Double>>,
+    val outstanding: Map<String, Double>,
     val canManage: Boolean,
     /** The bill types this person may make for this party (sale, payment in, return… or the purchase side). */
     val actions: List<EntryType>,
@@ -178,11 +180,13 @@ class PartyDetailViewModel(
             } else {
                 listOf(EntryType.PURCHASE, EntryType.PAYMENT_OUT, EntryType.PURCHASE_RETURN)
             }
+            val outstanding = shop.outstandingBills(p)
             return PartyDetailUiState(
                 party = p,
                 balance = shop.partyBalance(p),
                 entries = shop.partyEntries(p.id).sortedByDescending { it.date },
-                overdue = shop.outstandingBills(p).filter { (b, _) -> b.dueDate in 1 until now },
+                overdue = outstanding.filter { (b, _) -> b.dueDate in 1 until startOfDay(now) },
+                outstanding = outstanding.associate { (bill, amount) -> bill.id to amount },
                 canManage = policy().canManageParties,
                 actions = acts.filter { policy().canCreate(it) },
                 showStore = shop.stores.size > 1,
@@ -193,7 +197,9 @@ class PartyDetailViewModel(
     fun statement(): Report? {
         val s = state ?: return null
         val p = s.party
-        var run = p.openingBalance.rupees()
+        val applied = shop.partyEntries(p.id).filter { it.type.isOldDue }.sumOf { it.openingApplied.rupees() }
+        val sign = if (p.type == PartyType.SUPPLIER) -1 else 1
+        var run = p.openingBalance.rupees() - sign * applied
         val rows = mutableListOf(listOf("", "", "Opening Balance", "", "", inr(run)))
         shop.partyEntries(p.id).filter { !it.partyDelta.isZero }.sortedBy { it.date }.forEach { e ->
             run += e.partyDelta.rupees()
@@ -213,7 +219,7 @@ class PartyDetailViewModel(
             listOf(1.4f, 1f, 2.8f, 1.3f, 1.3f, 1.4f),
             3,
             rows,
-            listOf("", "", "Closing Balance", "", "", balanceLabel(s.balance)),
+            listOf("", "", "Closing Balance", "", "", inr(s.balance)),
         )
     }
 

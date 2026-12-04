@@ -351,10 +351,22 @@ private fun KindRow(icon: EntryType, label: String, hint: String, onClick: () ->
 }
 
 @Composable
-fun EntryRow(e: Entry, showStore: Boolean = false, showParty: Boolean = true, onClick: () -> Unit) {
+fun EntryRow(
+    e: Entry,
+    showStore: Boolean = false,
+    showParty: Boolean = true,
+    remainingDue: Double? = null,
+    onClick: () -> Unit,
+) {
     val shop = LocalContext.current.container.shop
     // On a party's own page the party is known: the bill's kind and number lead instead.
-    val who = if (showParty) entryWho(shop, e) else e.kindLabel + " " + e.numberStr
+    val who = when {
+        showParty -> entryWho(shop, e)
+        e.type.isOldDue -> e.kindLabel
+        else -> e.kindLabel + " " + e.numberStr
+    }
+    val showItemCount = !e.type.noItems && !e.type.isOldDue
+    val dueAmount = remainingDue ?: e.due.rupees()
     Row(Modifier.listCard(onClick), verticalAlignment = Alignment.CenterVertically) {
         IconChip(typeIcon(e.type), typeColor(e.type), size = 44)
         Spacer(Modifier.width(14.dp))
@@ -370,8 +382,8 @@ fun EntryRow(e: Entry, showStore: Boolean = false, showParty: Boolean = true, on
             Spacer(Modifier.height(2.dp))
             if (showParty) TagBadge(e.kindLabel, typeColor(e.type))
             Text(
-                (if (showParty) e.numberStr + " · " else "") + e.date.dateStr() +
-                    (if (!e.type.noItems) " · " + tn(e.lines.size, "{0} item", "{0} items") else "") +
+                (if (showParty || e.type.isOldDue) e.numberStr + " · " else "") + e.date.dateStr() +
+                    (if (showItemCount) " · " + tn(e.lines.size, "{0} item", "{0} items") else "") +
                     (if (showStore) " · ${shop.store(e.storeId)?.name?.let(::t) ?: ""}" else ""),
                 fontSize = 12.sp,
                 color = TextMuted,
@@ -382,7 +394,7 @@ fun EntryRow(e: Entry, showStore: Boolean = false, showParty: Boolean = true, on
         Spacer(Modifier.width(8.dp))
         Column(Modifier.widthIn(max = 140.dp), horizontalAlignment = Alignment.End) {
             AmountText(money(e.amount.rupees()), fontSize = 16.sp, textAlign = TextAlign.End)
-            if (!e.type.noItems) {
+            if (showItemCount) {
                 Text(
                     t("Qty {0}", e.totalQty.q()),
                     fontSize = 12.sp,
@@ -390,9 +402,9 @@ fun EntryRow(e: Entry, showStore: Boolean = false, showParty: Boolean = true, on
                     fontWeight = FontWeight.Medium,
                 )
             }
-            if (e.due > Paise.of(0.004)) {
+            if (dueAmount > 0.004) {
                 Text(
-                    t("Due {0}", money(e.due.rupees())),
+                    t("Due {0}", money(dueAmount)),
                     fontSize = 12.sp,
                     color = Amber,
                     fontWeight = FontWeight.SemiBold,

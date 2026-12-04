@@ -14,7 +14,7 @@ class AccessPolicy(val role: Role, val userName: String = "", val userId: String
     /** Create a new entry of type [t]. */
     fun canCreate(t: EntryType): Boolean = when (role) {
         Role.OWNER, Role.ADMIN -> true
-        Role.SALES_PURCHASE -> t != EntryType.CONTRA && t != EntryType.INCOME
+        Role.SALES_PURCHASE -> t != EntryType.CONTRA && t != EntryType.INCOME && !t.isOldDue
         Role.SALES -> t in SALES_TYPES
         Role.VIEWER -> false
     }

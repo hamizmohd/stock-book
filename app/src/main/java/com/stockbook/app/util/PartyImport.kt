@@ -192,7 +192,7 @@ object PartyImport {
     }
 
     /** Quoted commas, escaped quotes and addresses with line breaks are kept in one cell. */
-    private fun csvRows(text: String): List<List<String>> {
+    internal fun csvRows(text: String): List<List<String>> {
         val headerLine = text.lineSequence().firstOrNull().orEmpty()
         val delimiter = listOf(',', ';', '\t').maxBy { d -> headerLine.count { it == d } }
         return CsvParser(delimiter).parse(text)

@@ -17,7 +17,7 @@ class AccessPolicyTest {
     private val creates = mapOf(
         Role.OWNER to all,
         Role.ADMIN to all,
-        Role.SALES_PURCHASE to all - CONTRA - INCOME,
+        Role.SALES_PURCHASE to all - CONTRA - INCOME - OLD_RECEIVABLE - OLD_PAYABLE,
         Role.SALES to salesOnly,
         Role.VIEWER to emptySet(),
     )

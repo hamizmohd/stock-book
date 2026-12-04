@@ -47,6 +47,8 @@ enum class EntryType(
     EXPENSE("Expense", "EXP-", 0, 0, PriceKind.PURCHASE, noItems = true),
     INCOME("Other Income", "INC-", 0, 0, PriceKind.SALE, noItems = true),
     CONTRA("Cash / Bank Transfer", "CT-", 0, 0, PriceKind.PURCHASE, noItems = true),
+    OLD_RECEIVABLE("Old Unpaid Sale", "OBR-", 0, 1, PriceKind.SALE),
+    OLD_PAYABLE("Old Unpaid Purchase", "OBP-", 0, -1, PriceKind.PURCHASE),
     ;
 
     val label: String get() = Messages.current.translate(en)
@@ -61,6 +63,7 @@ enum class EntryType(
     }
     val usesCategory: Boolean get() = this == EXPENSE || this == INCOME
     val isTransfer: Boolean get() = this == TRANSFER_IN || this == TRANSFER_OUT
+    val isOldDue: Boolean get() = this == OLD_RECEIVABLE || this == OLD_PAYABLE
 
     /** Documents that can be converted into a sale / purchase bill. */
     val isOrder: Boolean get() = this == SALES_ORDER || this == PURCHASE_ORDER || this == QUOTATION ||
@@ -575,6 +578,12 @@ data class Entry(
     val attachments: List<String> = emptyList(),
     /** An expense paid to a staff member (salary, advance): their staff id. */
     val paidTo: String? = null,
+    /** Outstanding amount of a pre-app bill; this is not new sales, tax, stock, or cash. */
+    val oldDueAmount: Paise = Paise.ZERO,
+    /** Its original invoice number, kept separate from StockBook's unique series number. */
+    val oldBillRef: String = "",
+    /** Portion already counted in this party's opening balance, to avoid counting the debt twice. */
+    val openingApplied: Paise = Paise.ZERO,
 ) {
     /** What kind of bill this is, as shown: a proforma invoice is a quotation of its own name. */
     val kindLabel: String get() = if (proforma) Messages.current.translate("Proforma Invoice") else type.label
@@ -582,7 +591,7 @@ data class Entry(
     /** Bills sharing this count together: the series, or the kind of bill's own prefix. */
     val seriesKey: String get() = series.ifEmpty { type.prefix }
 
-    val numberStr: String get() = seriesKey + number
+    val numberStr: String get() = if (type.isOldDue && oldBillRef.isNotBlank()) oldBillRef else seriesKey + number
 
     // Worked out once per bill (a bill is never changed in place; an edit makes a new one).
     val subtotal: Paise = lines.sumOfPaise { it.amount }
@@ -593,6 +602,8 @@ data class Entry(
 
     /** Total before round-off. Everything here is whole paise, so the sums are exact. */
     val rawTotal: Paise get() = when {
+        type.isOldDue -> oldDueAmount
+
         type.noItems -> Paise.ZERO
 
         // Reverse charge: the GST is the shop's to pay to the government, not part of the supplier's bill.
@@ -639,6 +650,9 @@ data class Entry(
         if (reverseCharge) o.put("reverseCharge", true)
         if (attachments.isNotEmpty()) o.put("attachments", JSONArray(attachments))
         paidTo?.let { o.put("paidTo", it) }
+        if (oldDueAmount != Paise.ZERO) o.put("oldDueAmount", oldDueAmount.rupees())
+        if (oldBillRef.isNotBlank()) o.put("oldBillRef", oldBillRef)
+        if (openingApplied != Paise.ZERO) o.put("openingApplied", openingApplied.rupees())
     }
 
     companion object {
@@ -689,6 +703,9 @@ data class Entry(
                     (0 until a.length()).mapNotNull { a.optString(it).ifBlank { null } }
                 } ?: emptyList(),
                 paidTo = o.optString("paidTo").ifBlank { null },
+                oldDueAmount = Paise.of(o.optDouble("oldDueAmount", 0.0)),
+                oldBillRef = o.optString("oldBillRef"),
+                openingApplied = Paise.of(o.optDouble("openingApplied", 0.0)),
             )
         }
     }

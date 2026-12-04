@@ -3,6 +3,7 @@ package com.stockbook.app.util
 import android.content.Context
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.PartyType
 import com.stockbook.app.data.ledger.ShopQueries
 import java.io.File
 
@@ -449,13 +450,14 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
         "overdue" -> {
             val now = shop.now()
             var total = 0.0
-            val rows = shop.parties.sortedBy { it.name.lowercase() }.flatMap { p ->
-                shop.outstandingBills(p).filter { (b, _) -> b.dueDate in 1 until now }.map { (b, o) ->
-                    total += o
-                    val days = ((now - b.dueDate) / 86_400_000L)
-                    listOf(p.name, b.numberStr, b.date.dateStr(), b.dueDate.dateStr(), "$days", f2(o))
+            val rows = shop.parties.filter { it.type == PartyType.CUSTOMER }
+                .sortedBy { it.name.lowercase() }.flatMap { p ->
+                    shop.outstandingBills(p).filter { (b, _) -> b.dueDate in 1 until startOfDay(now) }.map { (b, o) ->
+                        total += o
+                        val days = ((now - b.dueDate) / 86_400_000L)
+                        listOf(p.name, b.numberStr, b.date.dateStr(), b.dueDate.dateStr(), "$days", f2(o))
+                    }
                 }
-            }
             Report(
                 "Overdue Bills",
                 "As of ${now.dateStr()}  •  Set credit days on a party to get due dates",

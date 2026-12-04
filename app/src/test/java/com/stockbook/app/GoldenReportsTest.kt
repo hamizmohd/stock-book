@@ -111,7 +111,9 @@ class GoldenReportsTest {
         }
         testShop.savePriceList(PriceList(id = "pl-hotels", name = "Hotels", prices = mapOf(items[0].id to 99.5)))
 
-        val types = EntryType.entries.filter { it != EntryType.CHALLAN_BILLED && it != EntryType.TRANSFER_IN }
+        val types = EntryType.entries.filter {
+            it != EntryType.CHALLAN_BILLED && it != EntryType.TRANSFER_IN && !it.isOldDue
+        }
         var serial = 0
         repeat(620) { step ->
             val date = dateIn()

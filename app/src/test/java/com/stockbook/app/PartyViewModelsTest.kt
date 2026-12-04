@@ -18,6 +18,8 @@ import com.stockbook.app.ui.PartiesViewModel
 import com.stockbook.app.ui.PartyDetailViewModel
 import com.stockbook.app.ui.PartyEditViewModel
 import com.stockbook.app.ui.PartySave
+import com.stockbook.app.util.buildReport
+import com.stockbook.app.util.startOfDay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -100,5 +102,17 @@ class PartyViewModelsTest {
         assertEquals("opening balance and the sale", 2, r.rows.size)
         assertTrue(vm.reminderText().contains("Chai Corner"))
         assertNull(PartyDetailViewModel(queries, { AccessPolicy(role) }, "gone").state)
+    }
+
+    @Test fun dueTodayIsNotOverdueUntilTheNextCalendarDay() {
+        w.entries += Entry(
+            id = "today", type = EntryType.SALE, number = 2,
+            date = now - day, dueDate = startOfDay(now), storeId = "s1", partyId = "c",
+            lines = listOf(EntryLine("i1", "Tea", 1.0, 50.0, 0.0, "PCS")),
+        )
+        val page = PartyDetailViewModel(queries, { AccessPolicy(role) }, "c")
+        assertEquals(listOf("s"), page.state!!.overdue.map { it.first.id })
+        val report = buildReport(queries, "overdue", 0L..now, "All")
+        assertEquals(1, report.rows.size)
     }
 }

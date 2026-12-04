@@ -5,6 +5,8 @@ import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryLine
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Item
+import com.stockbook.app.data.Paise
+import com.stockbook.app.data.PartyType
 import com.stockbook.app.data.SaveResult
 import com.stockbook.app.data.ShopState
 import com.stockbook.app.data.mapInPlace
@@ -121,6 +123,9 @@ class EntryRepository(
         if (old == null && actor.userId.isNotEmpty() && e.createdById != actor.userId) {
             return deny("Staff identity does not match the signed-in user")
         }
+        if (e.type.isOldDue) {
+            oldBillIssue(e, state.entries.filter { it.id != e.id })?.let { return deny(it) }
+        }
         val isNew = old == null
         val toSave = if (e.number == 0) numbered(e) else e
         state.entries.upsert(withHsn(toSave)) { it.id }
@@ -136,6 +141,60 @@ class EntryRepository(
         }
         save()
         return SaveResult.Ok
+    }
+
+    /** Save a reviewed file in one shop write; a bad row cannot leave a half-imported file. */
+    fun saveOldBills(bills: List<Entry>): SaveResult {
+        if (bills.isEmpty()) return deny("No old bills to import")
+        if (bills.any { !it.type.isOldDue || !policy().canCreate(it.type) }) return deny("Not allowed")
+        reviewOldBills(bills)?.let { return deny(it) }
+        bills.forEach { bill ->
+            val saved = numbered(bill)
+            state.entries.add(saved)
+            audit.log("add", saved, describe.added(saved))
+        }
+        save()
+        return SaveResult.Ok
+    }
+
+    private fun reviewOldBills(bills: List<Entry>): String? {
+        val staged = state.entries.toMutableList()
+        for (e in bills) {
+            if (staged.any { it.id == e.id }) return "Duplicate old bill identity"
+            oldBillIssue(e, staged)?.let { return it }
+            staged.add(e)
+        }
+        return null
+    }
+
+    private fun oldBillIssue(e: Entry, others: List<Entry>): String? {
+        val party = state.parties.firstOrNull { it.id == e.partyId }
+            ?: return "Choose a party for the old bill"
+        val expected = if (party.type == PartyType.SUPPLIER) EntryType.OLD_PAYABLE else EntryType.OLD_RECEIVABLE
+        val related = others.filter { it.type.isOldDue && it.partyId == party.id }
+        val duplicate = related.any { it.oldBillRef.trim().equals(e.oldBillRef.trim(), ignoreCase = true) }
+        val debtSign = if (party.type == PartyType.SUPPLIER) {
+            party.openingBalance < Paise.ZERO
+        } else {
+            party.openingBalance > Paise.ZERO
+        }
+        val applied = related.sumOf { it.openingApplied.v } + e.openingApplied.v
+        return when {
+            e.type != expected || invalidOldBillFields(e) -> "Check the old bill amount and party"
+            duplicate -> "This old bill number already exists for the party"
+            e.openingApplied > Paise.ZERO && !debtSign -> "Opening balance has the wrong sign for this party"
+            applied > kotlin.math.abs(party.openingBalance.v) -> "Old bills exceed opening balance"
+            else -> null
+        }
+    }
+
+    private fun invalidOldBillFields(e: Entry): Boolean {
+        val amount = e.oldDueAmount <= Paise.ZERO || e.openingApplied < Paise.ZERO ||
+            e.openingApplied > e.oldDueAmount
+        val content = e.oldBillRef.isBlank() || e.lines.isNotEmpty() || e.paid != Paise.ZERO
+        val dates = e.date > System.currentTimeMillis() || e.dueDate < e.date
+        val extras = e.discount != Paise.ZERO || e.charges != Paise.ZERO || e.roundOff != Paise.ZERO
+        return listOf(amount, content, dates, extras).any { it }
     }
 
     private fun maySave(old: Entry?, next: Entry, actor: AccessPolicy): Boolean = if (old == null) {

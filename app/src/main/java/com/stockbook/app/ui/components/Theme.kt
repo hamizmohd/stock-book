@@ -281,9 +281,12 @@ fun AppTheme(content: @Composable () -> Unit) {
 fun typeColor(t: EntryType): Color = when (t) {
     EntryType.SALE, EntryType.SALES_ORDER, EntryType.QUOTATION, EntryType.DELIVERY_CHALLAN,
     EntryType.CHALLAN_BILLED, EntryType.PAYMENT_IN, EntryType.INCOME, EntryType.STOCK_IN,
+    EntryType.OLD_RECEIVABLE,
     -> InGreen
 
-    EntryType.PURCHASE, EntryType.PURCHASE_ORDER, EntryType.PAYMENT_OUT, EntryType.PURCHASE_RETURN -> Amber
+    EntryType.PURCHASE, EntryType.PURCHASE_ORDER, EntryType.PAYMENT_OUT, EntryType.PURCHASE_RETURN,
+    EntryType.OLD_PAYABLE,
+    -> Amber
 
     EntryType.EXPENSE, EntryType.SALES_RETURN, EntryType.STOCK_OUT -> OutRed
 

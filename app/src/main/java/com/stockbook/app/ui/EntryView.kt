@@ -208,16 +208,33 @@ fun EntryViewScreen(nav: NavController, id: String) {
                         if (p.phone.isNotBlank()) Text(p.phone, fontSize = 13.sp)
                         if (p.gstin.isNotBlank()) Text("GSTIN: ${p.gstin}", fontSize = 12.sp, color = TextMuted)
                     }
-                    if (e.dueDate > 0 && e.due > Paise.of(0.004)) {
+                    if (e.dueDate > 0 && ui.stillDue > 0.004) {
                         Text(
                             t("Payment due by {0}", e.dueDate.dateStr()) +
-                                if (e.dueDate < System.currentTimeMillis()) "  " + t("(overdue)") else "",
+                                if (e.dueDate < startOfDay(System.currentTimeMillis())) {
+                                    "  " + t("(overdue)")
+                                } else {
+                                    ""
+                                },
                             fontSize = 13.sp,
-                            color = if (e.dueDate < System.currentTimeMillis()) OutRed else TextMuted,
+                            color = if (e.dueDate < startOfDay(System.currentTimeMillis())) OutRed else TextMuted,
                         )
                     }
                     HorizontalDivider(Modifier.padding(vertical = 10.dp))
-                    if (e.type.noItems) {
+                    if (e.type.isOldDue) {
+                        Row {
+                            Text(t("Grand Total"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                            Text(money(e.oldDueAmount.rupees()), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        }
+                        Row {
+                            Text(t("Balance due"), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                            Text(
+                                money(ui.stillDue),
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (ui.stillDue > 0.004) Amber else Color.Unspecified,
+                            )
+                        }
+                    } else if (e.type.noItems) {
                         if (e.category.isNotBlank()) {
                             Row {
                                 Text(t("Category"), Modifier.weight(1f), color = TextMuted)
@@ -316,9 +333,9 @@ fun EntryViewScreen(nav: NavController, id: String) {
                             Row {
                                 Text(t("Balance due"), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                                 Text(
-                                    money(e.due.rupees()),
+                                    money(ui.stillDue),
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (e.due > Paise.of(0.004)) Amber else Color.Unspecified,
+                                    color = if (ui.stillDue > 0.004) Amber else Color.Unspecified,
                                 )
                             }
                             ui.billBalance?.let { (before, total) ->

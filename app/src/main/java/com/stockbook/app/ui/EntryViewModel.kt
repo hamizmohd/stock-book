@@ -73,9 +73,10 @@ class EntryViewModel(
                 billBalance = shop.billBalance(e),
                 bankLine = bank,
                 bankAccountName = bank?.let { shop.account(it.accountId)?.name?.let(::t) },
-                canEdit = !e.type.isTransfer && p.canEdit(e),
+                canEdit = !e.type.isTransfer && !e.type.isOldDue && p.canEdit(e),
                 canDelete = p.canDelete,
-                canCopy = !e.type.isTransfer && e.type != EntryType.CHALLAN_BILLED && p.canCreate(e.type),
+                canCopy = !e.type.isTransfer && !e.type.isOldDue &&
+                    e.type != EntryType.CHALLAN_BILLED && p.canCreate(e.type),
                 convertTo = target.takeIf { e.type.isOrder && p.canCreate(it) },
                 stillDue = stillDue(e, party),
                 settleWith = settleWith(e).takeIf { it != null && p.canCreate(it) },
@@ -90,6 +91,8 @@ class EntryViewModel(
     private fun settleWith(e: Entry): EntryType? = when (e.type) {
         EntryType.SALE -> EntryType.PAYMENT_IN
         EntryType.PURCHASE -> EntryType.PAYMENT_OUT
+        EntryType.OLD_RECEIVABLE -> EntryType.PAYMENT_IN
+        EntryType.OLD_PAYABLE -> EntryType.PAYMENT_OUT
         else -> null
     }
 

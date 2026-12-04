@@ -2,6 +2,26 @@ package com.stockbook.app.util
 
 /** English → Kannada for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val KANNADA: Map<String, String> = mapOf(
+    "Old Unpaid Sale" to "ಹಳೆಯ ಪಾವತಿಸದ ಮಾರಾಟ ಬಿಲ್",
+    "Old Unpaid Purchase" to "ಹಳೆಯ ಪಾವತಿಸದ ಖರೀದಿ ಬಿಲ್",
+    "Add old unpaid bill" to "ಹಳೆಯ ಬಾಕಿ ಬಿಲ್ ಸೇರಿಸಿ",
+    "Record an unpaid bill from before StockBook. It will not change sales, tax, stock or cash." to
+        "ಸ್ಟಾಕ್ ಬುಕ್‌ಗಿಂತ ಹಿಂದಿನ ಬಾಕಿ ಬಿಲ್ಲನ್ನು ದಾಖಲಿಸಿ. ಇದು ಮಾರಾಟ, ತೆರಿಗೆ, ದಾಸ್ತಾನು ಅಥವಾ ನಗದನ್ನು ಬದಲಾಯಿಸುವುದಿಲ್ಲ.",
+    "Original bill number" to "ಮೂಲ ಬಿಲ್ ಸಂಖ್ಯೆ",
+    "Amount still unpaid" to "ಇನ್ನೂ ಬಾಕಿಯಿರುವ ಮೊತ್ತ",
+    "Bill date" to "ಬಿಲ್ ದಿನಾಂಕ",
+    "Due date" to "ಪಾವತಿ ಗಡುವಿನ ದಿನಾಂಕ",
+    "Already included in opening balance ({0})" to "ಆರಂಭಿಕ ಬಾಕಿಯಲ್ಲಿ ಈಗಾಗಲೇ ಸೇರಿದೆ ({0})",
+    "Enter the original bill number" to "ಮೂಲ ಬಿಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ",
+    "Enter a valid unpaid amount" to "ಸರಿಯಾದ ಬಾಕಿ ಮೊತ್ತವನ್ನು ನಮೂದಿಸಿ",
+    "Bill date cannot be in the future" to "ಬಿಲ್ ದಿನಾಂಕ ಭವಿಷ್ಯದಲ್ಲಿರಬಾರದು",
+    "Due date cannot be before bill date" to "ಪಾವತಿ ದಿನಾಂಕ ಬಿಲ್ ದಿನಾಂಕಕ್ಕಿಂತ ಮೊದಲು ಇರಬಾರದು",
+    "Amount exceeds the remaining opening balance" to "ಮೊತ್ತ ಉಳಿದ ಆರಂಭಿಕ ಬಾಕಿಯನ್ನು ಮೀರಿದೆ",
+    "Import old unpaid bills" to "ಹಳೆಯ ಬಾಕಿ ಬಿಲ್‌ಗಳನ್ನು ಆಮದು ಮಾಡಿ",
+    "Review old bills" to "ಹಳೆಯ ಬಿಲ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ",
+    "For this party only. Columns: Bill No, Bill Date, Due Date, Amount, Included in Opening (Yes/No). Dates: YYYY-MM-DD." to
+        "ಈ ಖಾತೆಗೆ ಮಾತ್ರ. ಕಾಲಮ್‌ಗಳು: ಬಿಲ್ ಸಂಖ್ಯೆ, ಬಿಲ್ ದಿನಾಂಕ, ಪಾವತಿ ದಿನಾಂಕ, ಮೊತ್ತ, ಆರಂಭಿಕ ಬಾಕಿಯಲ್ಲಿ ಸೇರಿದೆ (ಹೌದು/ಇಲ್ಲ). ದಿನಾಂಕ: 2025-01-31.",
+    "{0} old bills imported" to "{0} ಹಳೆಯ ಬಿಲ್‌ಗಳನ್ನು ಆಮದು ಮಾಡಲಾಗಿದೆ",
     "Send a problem report" to "ಸಮಸ್ಯೆಯ ವರದಿ ಕಳುಹಿಸಿ",
     "Archived" to "ಸಂಗ್ರಹಿತ",
     "Archive item" to "ವಸ್ತುವನ್ನು ಸಂಗ್ರಹಿಸಿ",

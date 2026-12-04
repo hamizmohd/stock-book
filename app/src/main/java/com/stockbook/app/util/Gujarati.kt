@@ -2,6 +2,26 @@ package com.stockbook.app.util
 
 /** English → Gujarati for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val GUJARATI: Map<String, String> = mapOf(
+    "Old Unpaid Sale" to "જૂનું બાકી વેચાણ બિલ",
+    "Old Unpaid Purchase" to "જૂનું બાકી ખરીદી બિલ",
+    "Add old unpaid bill" to "જૂનું બાકી બિલ ઉમેરો",
+    "Record an unpaid bill from before StockBook. It will not change sales, tax, stock or cash." to
+        "સ્ટોક બુક પહેલાંનું બાકી બિલ નોંધો. તે વેચાણ, કર, જથ્થો કે રોકડ બદલશે નહીં.",
+    "Original bill number" to "મૂળ બિલ નંબર",
+    "Amount still unpaid" to "હજુ બાકી રકમ",
+    "Bill date" to "બિલની તારીખ",
+    "Due date" to "ચુકવણીની તારીખ",
+    "Already included in opening balance ({0})" to "શરૂઆતની બાકી રકમમાં પહેલેથી સામેલ ({0})",
+    "Enter the original bill number" to "મૂળ બિલ નંબર લખો",
+    "Enter a valid unpaid amount" to "યોગ્ય બાકી રકમ લખો",
+    "Bill date cannot be in the future" to "બિલની તારીખ ભવિષ્યની હોઈ શકતી નથી",
+    "Due date cannot be before bill date" to "ચુકવણીની તારીખ બિલની તારીખ પહેલાં હોઈ શકતી નથી",
+    "Amount exceeds the remaining opening balance" to "રકમ બાકી શરૂઆતની રકમ કરતાં વધુ છે",
+    "Import old unpaid bills" to "જૂનાં બાકી બિલ આયાત કરો",
+    "Review old bills" to "જૂનાં બિલ તપાસો",
+    "For this party only. Columns: Bill No, Bill Date, Due Date, Amount, Included in Opening (Yes/No). Dates: YYYY-MM-DD." to
+        "ફક્ત આ પાર્ટી માટે. કૉલમ: બિલ નંબર, બિલ તારીખ, ચુકવણી તારીખ, રકમ, શરૂઆતની રકમમાં સામેલ (હા/ના). તારીખ: 2025-01-31.",
+    "{0} old bills imported" to "{0} જૂનાં બિલ આયાત થયાં",
     "Send a problem report" to "સમસ્યાનો અહેવાલ મોકલો",
     "Archived" to "સંગ્રહિત",
     "Archive item" to "વસ્તુ સંગ્રહિત કરો",

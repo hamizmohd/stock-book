@@ -42,7 +42,12 @@ object Books {
             out += Posting(0, "", "Opening", "Opening balance", ledger, amt)
             out += Posting(0, "", "Opening", "Opening balance of $ledger", CAPITAL, -amt)
         }
-        shop.parties.forEach { opening(it.name, it.openingBalance.rupees()) }
+        shop.parties.forEach { p ->
+            val applied = shop.entries.filter { it.partyId == p.id && it.type.isOldDue && it.date <= upTo }
+                .sumOf { it.openingApplied.rupees() }
+            val sign = if (p.type == PartyType.SUPPLIER) -1 else 1
+            opening(p.name, p.openingBalance.rupees() - sign * applied)
+        }
         shop.accounts.forEach { opening(accountLedger(it), it.openingBalance.rupees()) }
         opening(OPENING_STOCK, shop.items.sumOf { it.openingStock * it.purchasePrice })
         TallyExport.vouchers(shop, shop.entries.filter { it.date <= upTo }).forEach { v ->

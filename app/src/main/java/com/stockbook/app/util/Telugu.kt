@@ -2,6 +2,26 @@ package com.stockbook.app.util
 
 /** English → Telugu for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val TELUGU: Map<String, String> = mapOf(
+    "Old Unpaid Sale" to "పాత చెల్లించని అమ్మకం బిల్లు",
+    "Old Unpaid Purchase" to "పాత చెల్లించని కొనుగోలు బిల్లు",
+    "Add old unpaid bill" to "పాత బకాయి బిల్లు జోడించండి",
+    "Record an unpaid bill from before StockBook. It will not change sales, tax, stock or cash." to
+        "స్టాక్ బుక్‌కు ముందు ఉన్న బకాయి బిల్లును నమోదు చేయండి. ఇది అమ్మకాలు, పన్ను, సరుకు లేదా నగదును మార్చదు.",
+    "Original bill number" to "అసలు బిల్లు సంఖ్య",
+    "Amount still unpaid" to "ఇంకా చెల్లించాల్సిన మొత్తం",
+    "Bill date" to "బిల్లు తేదీ",
+    "Due date" to "చెల్లింపు గడువు తేదీ",
+    "Already included in opening balance ({0})" to "ప్రారంభ నిల్వలో ఇప్పటికే ఉంది ({0})",
+    "Enter the original bill number" to "అసలు బిల్లు సంఖ్యను నమోదు చేయండి",
+    "Enter a valid unpaid amount" to "సరైన బకాయి మొత్తాన్ని నమోదు చేయండి",
+    "Bill date cannot be in the future" to "బిల్లు తేదీ భవిష్యత్తులో ఉండకూడదు",
+    "Due date cannot be before bill date" to "చెల్లింపు తేదీ బిల్లు తేదీకి ముందు ఉండకూడదు",
+    "Amount exceeds the remaining opening balance" to "మొత్తం మిగిలిన ప్రారంభ నిల్వను మించిపోయింది",
+    "Import old unpaid bills" to "పాత బకాయి బిల్లులను దిగుమతి చేయండి",
+    "Review old bills" to "పాత బిల్లులను పరిశీలించండి",
+    "For this party only. Columns: Bill No, Bill Date, Due Date, Amount, Included in Opening (Yes/No). Dates: YYYY-MM-DD." to
+        "ఈ ఖాతాకు మాత్రమే. నిలువు వరుసలు: బిల్లు సంఖ్య, బిల్లు తేదీ, గడువు తేదీ, మొత్తం, ప్రారంభ నిల్వలో ఉంది (అవును/కాదు). తేదీ: 2025-01-31.",
+    "{0} old bills imported" to "{0} పాత బిల్లులు దిగుమతి అయ్యాయి",
     "Send a problem report" to "సమస్య నివేదిక పంపండి",
     "Archived" to "భద్రపరిచినవి",
     "Archive item" to "వస్తువును భద్రపరచు",

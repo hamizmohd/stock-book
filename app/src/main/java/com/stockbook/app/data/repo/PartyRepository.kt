@@ -2,6 +2,7 @@ package com.stockbook.app.data.repo
 
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.Party
+import com.stockbook.app.data.PartyType
 import com.stockbook.app.data.PriceList
 import com.stockbook.app.data.SaveResult
 import com.stockbook.app.data.ShopState
@@ -25,6 +26,7 @@ class PartyRepository(
 
     fun save(p: Party): SaveResult {
         refuse(policy().canManageParties, "save party")?.let { return it }
+        if (!validOpening(p)) return SaveResult.Denied("Opening balance cannot be less than old bills already included")
         state.parties.upsert(p) { it.id }
         save()
         return SaveResult.Ok
@@ -34,9 +36,29 @@ class PartyRepository(
     fun saveAll(reviewed: List<Party>): SaveResult {
         refuse(policy().canManageParties, "import parties")?.let { return it }
         if (reviewed.isEmpty()) return SaveResult.Ok
+        if (reviewed.any { !validOpening(it) }) {
+            return SaveResult.Denied("Opening balance cannot be less than old bills already included")
+        }
         reviewed.forEach { state.parties.upsert(it) { party -> party.id } }
         save()
         return SaveResult.Ok
+    }
+
+    private fun validOpening(p: Party): Boolean {
+        val old = state.entries.filter { it.partyId == p.id && it.type.isOldDue }
+        val expected = if (p.type == PartyType.SUPPLIER) {
+            com.stockbook.app.data.EntryType.OLD_PAYABLE
+        } else {
+            com.stockbook.app.data.EntryType.OLD_RECEIVABLE
+        }
+        val applied = old.sumOf { it.openingApplied.v }
+        val correctSign = applied == 0L || if (p.type == PartyType.SUPPLIER) {
+            p.openingBalance.v < 0L
+        } else {
+            p.openingBalance.v > 0L
+        }
+        return old.all { it.type == expected } && correctSign &&
+            applied <= kotlin.math.abs(p.openingBalance.v)
     }
 
     fun delete(id: String): SaveResult {

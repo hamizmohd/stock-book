@@ -97,6 +97,20 @@ object TallyExport {
         val note = listOf(e.remark, e.category).filter { it.isNotBlank() }.joinToString(" · ")
         val out = mutableListOf<Voucher>()
         when (e.type) {
+            EntryType.OLD_RECEIVABLE, EntryType.OLD_PAYABLE -> if (party != null) {
+                val sign = e.type.partySign
+                out += Voucher(
+                    "Opening Bill", e.oldBillRef.ifBlank { e.numberStr }, e.date, party,
+                    note,
+                    balanced(
+                        listOf(
+                            Line(party, sign * e.oldDueAmount.rupees()),
+                            Line(Books.CAPITAL, -sign * e.oldDueAmount.rupees()),
+                        ),
+                    ),
+                )
+            }
+
             EntryType.SALE -> {
                 val dr = party ?: acc
                 out +=

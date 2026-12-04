@@ -109,7 +109,12 @@ object Totals {
     /** What each party owes the shop (+) or the shop owes them (-). */
     fun partyBalances(parties: List<Party>, entries: List<Entry>): Map<String, Double> {
         val m = HashMap<String, Long>()
-        parties.forEach { m[it.id] = it.openingBalance.v }
+        val applied = entries.filter { it.type.isOldDue }.groupBy { it.partyId }
+            .mapValues { (_, bills) -> bills.sumOf { it.openingApplied.v } }
+        parties.forEach { p ->
+            val sign = if (p.type == com.stockbook.app.data.PartyType.SUPPLIER) -1 else 1
+            m[p.id] = p.openingBalance.v - sign * (applied[p.id] ?: 0L)
+        }
         entries.forEach { e -> e.partyId?.let { pid -> m[pid]?.let { m[pid] = it + toPaise(e.partyDelta.rupees()) } } }
         return m.mapValues { it.value / 100.0 }
     }
@@ -119,7 +124,8 @@ object Totals {
      * earlier, or the same day but made earlier. [partyEntries] are the party's bills.
      */
     fun balanceBefore(p: Party, bill: Entry, partyEntries: List<Entry>): Double {
-        var v = p.openingBalance.v
+        val sign = if (p.type == com.stockbook.app.data.PartyType.SUPPLIER) -1 else 1
+        var v = p.openingBalance.v - sign * partyEntries.filter { it.type.isOldDue }.sumOf { it.openingApplied.v }
         partyEntries.forEach { e ->
             val earlier = e.date < bill.date || (e.date == bill.date && e.createdAt < bill.createdAt)
             if (e.id != bill.id && earlier) v += toPaise(e.partyDelta.rupees())
@@ -166,9 +172,16 @@ object Totals {
      */
     fun outstandingBills(balance: Double, partyEntries: List<Entry>): List<Pair<Entry, Double>> {
         var remaining = balance
+        val payable = remaining < -0.004
+        remaining = kotlin.math.abs(remaining)
         if (remaining <= 0.004) return emptyList()
-        val bills = partyEntries.filter {
-            it.type == EntryType.SALE && it.due > Paise.of(0.004)
+        val bills = partyEntries.filter { e ->
+            val correctSide = if (payable) {
+                e.type == EntryType.PURCHASE || e.type == EntryType.OLD_PAYABLE
+            } else {
+                e.type == EntryType.SALE || e.type == EntryType.OLD_RECEIVABLE
+            }
+            correctSide && e.due > Paise.of(0.004)
         }.sortedByDescending { it.date }
         val out = mutableListOf<Pair<Entry, Double>>()
         for (b in bills) {

@@ -47,6 +47,8 @@ fun billTitle(shop: ShopQueries, e: Entry): String = if (e.proforma) {
         EntryType.EXPENSE -> "EXPENSE VOUCHER"
         EntryType.INCOME -> "INCOME RECEIPT"
         EntryType.CONTRA -> "CONTRA VOUCHER (CASH / BANK TRANSFER)"
+        EntryType.OLD_RECEIVABLE -> "OLD UNPAID SALE RECORD"
+        EntryType.OLD_PAYABLE -> "OLD UNPAID PURCHASE RECORD"
     }
 }
 
@@ -147,7 +149,15 @@ private fun drawBill(p: PdfWriter, shop: ShopQueries, e: Entry, copyLabel: Strin
     transportBlock(p, e)
     p.space(6f)
 
-    if (e.type.noItems) {
+    if (e.type.isOldDue) {
+        p.rule()
+        p.pair("Original unpaid amount", money(e.oldDueAmount.rupees()), 12f, bold = true)
+        val stillDue = party?.let { person ->
+            shop.outstandingBills(person).firstOrNull { it.first.id == e.id }?.second
+        } ?: 0.0
+        p.pair("Still outstanding", money(stillDue), 11f, bold = true)
+        p.text("Historical bill record. No new sale, tax, stock or cash was posted.", 9f)
+    } else if (e.type.noItems) {
         p.rule()
         when (e.type) {
             EntryType.CONTRA -> {

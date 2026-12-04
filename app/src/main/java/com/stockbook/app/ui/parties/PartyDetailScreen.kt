@@ -53,6 +53,8 @@ fun PartyDetailScreen(nav: NavController, id: String) {
     val p = ui.party
     val balance = ui.balance
     val list = ui.entries
+    var addOldBill by remember { mutableStateOf(false) }
+    val oldBillType = if (p.type == PartyType.SUPPLIER) EntryType.OLD_PAYABLE else EntryType.OLD_RECEIVABLE
 
     fun statement() {
         val r = vm.statement() ?: return
@@ -152,6 +154,16 @@ fun PartyDetailScreen(nav: NavController, id: String) {
                     }
                 }
             }
+            if (ctx.container.policy().canCreate(oldBillType)) {
+                item {
+                    OutlinedButton(onClick = { addOldBill = true }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Default.History, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(t("Add old unpaid bill"))
+                    }
+                }
+                item { OldBillImportWorkflow(p) }
+            }
             val overdue = ui.overdue
             if (overdue.isNotEmpty()) {
                 item {
@@ -190,8 +202,21 @@ fun PartyDetailScreen(nav: NavController, id: String) {
             items(list, key = {
                 it.id
             }) { e ->
-                EntryRow(e, showStore = ui.showStore, showParty = false) { nav.navigate(Routes.entryView(e.id)) }
+                EntryRow(
+                    e,
+                    showStore = ui.showStore,
+                    showParty = false,
+                    remainingDue = if (e.type.isOldDue) ui.outstanding[e.id] ?: 0.0 else null,
+                ) { nav.navigate(Routes.entryView(e.id)) }
             }
         }
+    }
+    if (addOldBill) {
+        OldBillDialog(
+            party = p,
+            shop = ctx.container.shop,
+            onDismiss = { addOldBill = false },
+            onSave = { e -> ctx.container.entries.save(e) },
+        )
     }
 }

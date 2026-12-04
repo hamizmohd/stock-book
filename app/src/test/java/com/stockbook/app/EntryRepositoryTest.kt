@@ -50,6 +50,26 @@ class EntryRepositoryTest {
 
     private fun line(qty: Double = 1.0) = EntryLine("rice", "Rice", qty, 50.0, 0.0, "KG")
 
+    @Test fun oldBillsImportAtomicallyAndOnlyOwnerMayAddThem() {
+        state.parties += Party(id = "p", name = "Ravi", openingBalance = Paise.of(1_500.0))
+        fun old(ref: String, amount: Double) = Entry(
+            type = EntryType.OLD_RECEIVABLE, storeId = "main", partyId = "p",
+            date = 1_000L, dueDate = 2_000L,
+            oldBillRef = ref, oldDueAmount = Paise.of(amount), openingApplied = Paise.of(amount),
+        )
+        val first = old("A-1", 1_000.0)
+        val bad = old("A-2", 600.0)
+        assertTrue(repo.saveOldBills(listOf(first, bad)) is SaveResult.Denied)
+        assertTrue(state.entries.isEmpty())
+        assertEquals(0, saves)
+        assertEquals(SaveResult.Ok, repo.saveOldBills(listOf(first, old("A-2", 500.0))))
+        assertEquals(2, state.entries.size)
+        assertEquals(1, saves)
+        assertEquals(listOf("A-1", "A-2"), state.entries.map { it.numberStr })
+        role = Role.SALES
+        assertTrue(repo.save(old("A-3", 10.0)) is SaveResult.Denied)
+    }
+
     @Test fun pairedPhonesUseSeparatePrintedBillSeries() {
         val main = repo.seriesFor(EntryType.SALE)
         state.settings = state.settings.copy(

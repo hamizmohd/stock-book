@@ -10,12 +10,14 @@ import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Item
 import com.stockbook.app.data.Paise
+import com.stockbook.app.data.PartyType
 import com.stockbook.app.data.Role
 import com.stockbook.app.data.ledger.Batch
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.data.rules.AccessPolicy
 import com.stockbook.app.util.Period
+import com.stockbook.app.util.startOfDay
 import com.stockbook.app.util.t
 
 /** Today's figures on the home screen's ledger card. */
@@ -79,7 +81,9 @@ class HomeViewModel(
     fun overdue(): List<Pair<Entry, Double>> {
         if (!policy().canSeeMoney) return emptyList()
         val now = shop.now()
-        return shop.parties.flatMap { p -> shop.outstandingBills(p).filter { (b, _) -> b.dueDate in 1 until now } }
+        return shop.parties.filter { it.type == PartyType.CUSTOMER }.flatMap { p ->
+            shop.outstandingBills(p).filter { (b, _) -> b.dueDate in 1 until startOfDay(now) }
+        }
     }
 
     /** Batches in this store that expire within [days] days (expired ones included). */

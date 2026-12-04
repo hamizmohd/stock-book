@@ -2,6 +2,26 @@ package com.stockbook.app.util
 
 /** English → Malayalam for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val MALAYALAM: Map<String, String> = mapOf(
+    "Old Unpaid Sale" to "പഴയ അടയ്ക്കാത്ത വിൽപ്പന ബിൽ",
+    "Old Unpaid Purchase" to "പഴയ അടയ്ക്കാത്ത വാങ്ങൽ ബിൽ",
+    "Add old unpaid bill" to "പഴയ കുടിശ്ശിക ബിൽ ചേർക്കുക",
+    "Record an unpaid bill from before StockBook. It will not change sales, tax, stock or cash." to
+        "സ്റ്റോക്ക് ബുക്കിന് മുമ്പുള്ള കുടിശ്ശിക ബിൽ രേഖപ്പെടുത്തുക. ഇത് വിൽപ്പന, നികുതി, സ്റ്റോക്ക്, പണം എന്നിവ മാറ്റില്ല.",
+    "Original bill number" to "യഥാർത്ഥ ബിൽ നമ്പർ",
+    "Amount still unpaid" to "ഇനിയും അടയ്ക്കാനുള്ള തുക",
+    "Bill date" to "ബിൽ തീയതി",
+    "Due date" to "അടയ്ക്കേണ്ട തീയതി",
+    "Already included in opening balance ({0})" to "ആരംഭ ബാലൻസിൽ ഇതിനകം ഉൾപ്പെട്ടിട്ടുണ്ട് ({0})",
+    "Enter the original bill number" to "യഥാർത്ഥ ബിൽ നമ്പർ നൽകുക",
+    "Enter a valid unpaid amount" to "ശരിയായ കുടിശ്ശിക തുക നൽകുക",
+    "Bill date cannot be in the future" to "ബിൽ തീയതി ഭാവിയിലാകരുത്",
+    "Due date cannot be before bill date" to "അടയ്ക്കേണ്ട തീയതി ബിൽ തീയതിക്ക് മുമ്പാകരുത്",
+    "Amount exceeds the remaining opening balance" to "തുക ശേഷിക്കുന്ന ആരംഭ ബാലൻസിനേക്കാൾ കൂടുതലാണ്",
+    "Import old unpaid bills" to "പഴയ കുടിശ്ശിക ബില്ലുകൾ ഇറക്കുമതി ചെയ്യുക",
+    "Review old bills" to "പഴയ ബില്ലുകൾ പരിശോധിക്കുക",
+    "For this party only. Columns: Bill No, Bill Date, Due Date, Amount, Included in Opening (Yes/No). Dates: YYYY-MM-DD." to
+        "ഈ കക്ഷിക്ക് മാത്രം. നിരകൾ: ബിൽ നമ്പർ, ബിൽ തീയതി, അടയ്ക്കേണ്ട തീയതി, തുക, ആരംഭ ബാലൻസിൽ ഉൾപ്പെട്ടത് (അതെ/ഇല്ല). തീയതി: 2025-01-31.",
+    "{0} old bills imported" to "{0} പഴയ ബില്ലുകൾ ഇറക്കുമതി ചെയ്തു",
     "Send a problem report" to "പ്രശ്ന റിപ്പോർട്ട് അയയ്ക്കുക",
     "Archived" to "ആർക്കൈവിൽ",
     "Archive item" to "ഇനം ആർക്കൈവിലേക്ക് മാറ്റുക",

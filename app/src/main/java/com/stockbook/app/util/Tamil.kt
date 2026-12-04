@@ -2,6 +2,26 @@ package com.stockbook.app.util
 
 /** English → Tamil for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val TAMIL: Map<String, String> = mapOf(
+    "Old Unpaid Sale" to "பழைய செலுத்தப்படாத விற்பனை பில்",
+    "Old Unpaid Purchase" to "பழைய செலுத்தப்படாத கொள்முதல் பில்",
+    "Add old unpaid bill" to "பழைய நிலுவை பில்லைச் சேர்க்கவும்",
+    "Record an unpaid bill from before StockBook. It will not change sales, tax, stock or cash." to
+        "ஸ்டாக் புக்கிற்கு முந்தைய நிலுவை பில்லைப் பதிவு செய்யவும். இது விற்பனை, வரி, சரக்கு அல்லது பணத்தை மாற்றாது.",
+    "Original bill number" to "அசல் பில் எண்",
+    "Amount still unpaid" to "இன்னும் செலுத்த வேண்டிய தொகை",
+    "Bill date" to "பில் தேதி",
+    "Due date" to "செலுத்த வேண்டிய தேதி",
+    "Already included in opening balance ({0})" to "தொடக்க இருப்பில் ஏற்கெனவே உள்ளது ({0})",
+    "Enter the original bill number" to "அசல் பில் எண்ணை உள்ளிடவும்",
+    "Enter a valid unpaid amount" to "சரியான நிலுவைத் தொகையை உள்ளிடவும்",
+    "Bill date cannot be in the future" to "பில் தேதி எதிர்காலத்தில் இருக்கக்கூடாது",
+    "Due date cannot be before bill date" to "செலுத்த வேண்டிய தேதி பில் தேதிக்கு முன் இருக்கக்கூடாது",
+    "Amount exceeds the remaining opening balance" to "தொகை மீதமுள்ள தொடக்க இருப்பை மீறுகிறது",
+    "Import old unpaid bills" to "பழைய நிலுவை பில்களை இறக்குமதி செய்யவும்",
+    "Review old bills" to "பழைய பில்களைச் சரிபார்க்கவும்",
+    "For this party only. Columns: Bill No, Bill Date, Due Date, Amount, Included in Opening (Yes/No). Dates: YYYY-MM-DD." to
+        "இந்த வாடிக்கையாளருக்கு மட்டும். நெடுவரிசைகள்: பில் எண், பில் தேதி, செலுத்த வேண்டிய தேதி, தொகை, தொடக்க இருப்பில் உள்ளது (ஆம்/இல்லை). தேதி: 2025-01-31.",
+    "{0} old bills imported" to "{0} பழைய பில்கள் இறக்குமதி செய்யப்பட்டன",
     "Send a problem report" to "சிக்கல் அறிக்கையை அனுப்பு",
     "Archived" to "காப்பகத்தில்",
     "Archive item" to "பொருளைக் காப்பகத்தில் சேர்",

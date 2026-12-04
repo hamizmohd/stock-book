@@ -56,7 +56,33 @@ class AuditRepository(
         if (e.partyId != null && state.parties.none { it.id == e.partyId }) return null
         if (state.stores.none { it.id == e.storeId }) return null
         val lines = e.lines.filter { l -> state.items.any { it.id == l.itemId } }
-        if (!e.type.noItems && lines.isEmpty()) return null
+        if (!e.type.noItems && !e.type.isOldDue && lines.isEmpty()) return null
+        if (e.type.isOldDue) {
+            val party = state.parties.firstOrNull { it.id == e.partyId } ?: return null
+            val expected = if (party.type == com.stockbook.app.data.PartyType.SUPPLIER) {
+                EntryType.OLD_PAYABLE
+            } else {
+                EntryType.OLD_RECEIVABLE
+            }
+            val duplicate = state.entries.filter { it.type.isOldDue && it.partyId == e.partyId }
+                .any { it.oldBillRef.equals(e.oldBillRef, ignoreCase = true) }
+            if (e.type != expected || duplicate) {
+                return null
+            }
+            val applied = state.entries.filter { it.type.isOldDue && it.partyId == e.partyId }
+                .sumOf { it.openingApplied.v } + e.openingApplied.v
+            if (applied > kotlin.math.abs(party.openingBalance.v) ||
+                (
+                    applied > 0L && if (party.type == com.stockbook.app.data.PartyType.SUPPLIER) {
+                        party.openingBalance.v >= 0L
+                    } else {
+                        party.openingBalance.v <= 0L
+                    }
+                    )
+            ) {
+                return null
+            }
+        }
         val key = e.seriesKey to e.number
         val clash = key in taken || state.entries.any { it.seriesKey == e.seriesKey && it.number == e.number }
         fun account(id: String?) = state.accounts.firstOrNull { it.id == id }

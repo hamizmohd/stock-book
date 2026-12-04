@@ -192,7 +192,14 @@ object ThermalPrinter {
         }
         ownFields(p, s, party, e)
         p.rule()
-        if (e.type.noItems) {
+        if (e.type.isOldDue) {
+            p.bold(true).lr("Original unpaid", amt(e.oldDueAmount.rupees())).bold(false)
+            val stillDue = party?.let { person ->
+                shop.outstandingBills(person).firstOrNull { it.first.id == e.id }?.second
+            } ?: 0.0
+            p.lr("Still due", amt(stillDue))
+            p.wrap("Historical bill record; no new sale, tax, stock or cash.")
+        } else if (e.type.noItems) {
             if (e.category.isNotBlank()) p.lr("Category", e.category)
             if (e.type == EntryType.CONTRA) {
                 p.lr("From", shop.account(e.accountId)?.name ?: "")

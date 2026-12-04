@@ -200,7 +200,7 @@ private fun PartyImportWorkflow(requested: Boolean, onRequestHandled: () -> Unit
     }
 }
 
-private suspend fun readPartyImportFile(ctx: android.content.Context, uri: Uri): ByteArray =
+internal suspend fun readPartyImportFile(ctx: android.content.Context, uri: Uri): ByteArray =
     withContext(Dispatchers.IO) {
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(8_192)
