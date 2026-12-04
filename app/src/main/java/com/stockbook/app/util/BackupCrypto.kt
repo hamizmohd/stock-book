@@ -211,7 +211,7 @@ object BackupCrypto {
             .put(MAGIC).put(salt).putInt(ROUNDS).put(nonce).put(body).array()
     }
 
-    /** Decrypts a backup made by [lock]. Throws [WrongPassword] for a wrong password or a damaged file. */
+    /** Decrypts a backup made by [lock]. A cut-short file gives an I/O error; a bad tag gives [WrongPassword]. */
     fun unlock(locked: ByteArray, password: String): ByteArray = open(locked) { salt, rounds ->
         derive(password, salt, rounds)
     }
@@ -227,7 +227,10 @@ object BackupCrypto {
     }
 
     private fun open(locked: ByteArray, keyFor: (salt: ByteArray, rounds: Int) -> ByteArray): ByteArray {
-        require(isLocked(locked)) { "Not a locked backup" }
+        require(starts(locked, MAGIC)) { "Not an SBK1 backup" }
+        if (locked.size < MAGIC.size + 16 + 4 + 12 + 16) {
+            cutShort()
+        }
         val buf = ByteBuffer.wrap(locked, MAGIC.size, locked.size - MAGIC.size)
         val salt = ByteArray(16).also { buf.get(it) }
         val rounds = buf.int
@@ -242,6 +245,8 @@ object BackupCrypto {
             throw WrongPassword()
         }
     }
+
+    private fun cutShort(): Nothing = throw java.io.IOException("The backup file is cut short")
 
     /** True if [password] is the backup password behind [storedKey] (made by [newStoredKey]); false if none is set. */
     fun matches(password: String, storedKey: String): Boolean = runCatching {
