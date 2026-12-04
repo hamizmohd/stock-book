@@ -33,4 +33,15 @@ class SimpleModeTest {
         assertTrue(enabled.copy(simpleMode = false).showsEntryType(EntryType.TRANSFER_OUT))
         assertFalse(enabled.copy(simpleMode = true, enabledFeatures = emptySet()).showsEntryType(EntryType.QUOTATION))
     }
+
+    @Test fun firstSaleHintsStopAfterSavingOrSkippingAndDoNotAppearOnExistingSales() {
+        val settings = Settings(shopKind = "grocery", simpleMode = true)
+        assertFalse(Settings(shopKind = "grocery").showsFirstSaleGuide(EntryType.SALE, false, false))
+        assertTrue(settings.showsFirstSaleGuide(EntryType.SALE, editing = false, hasSale = false))
+        assertFalse(settings.showsFirstSaleGuide(EntryType.SALE, editing = true, hasSale = false))
+        assertFalse(settings.showsFirstSaleGuide(EntryType.PURCHASE, editing = false, hasSale = false))
+        assertFalse(settings.showsFirstSaleGuide(EntryType.SALE, editing = false, hasSale = true))
+        val finished = Settings.from(settings.copy(firstSaleGuideDone = true).toJson())
+        assertFalse(finished.showsFirstSaleGuide(EntryType.SALE, editing = false, hasSale = false))
+    }
 }

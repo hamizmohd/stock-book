@@ -157,6 +157,9 @@ fun EntryEditScreen(
     var reverseCharge by remember { mutableStateOf(editing?.reverseCharge ?: copyOf?.reverseCharge ?: false) }
     val storeId = editing?.storeId ?: vm.shop.storeId
     val settings = vm.shop.settings
+    val guideFirstSale = settings.showsFirstSaleGuide(
+        type, editing != null, vm.shop.entries.any { it.type == EntryType.SALE },
+    )
 
     // Creating an entry for an unmatched bank statement line: date, amount, account and narration come from the line.
     val bankLine = remember { vm.shop.bankLines.firstOrNull { it.id == bankLineId } }
@@ -416,6 +419,9 @@ fun EntryEditScreen(
             saving = false
             return
         }
+        if (type == EntryType.SALE && editing == null && settings.shopKind == "grocery") {
+            app.settings.update { it.copy(firstSaleGuideDone = true) }
+        }
         val saved = if (transfer) null else draft.id
         notifyLowStock(vm.shop, ctx, before)
         if (bankLine != null && saved != null) vm.matchBankLine(bankLine.id, saved)
@@ -505,6 +511,9 @@ fun EntryEditScreen(
             Column(Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().imePadding()) {
                 HorizontalDivider()
                 if (!type.noItems) {
+                    if (guideFirstSale && lines.isNotEmpty()) {
+                        FirstSaleHint(4, "Check the total, then tap Save & View Bill.")
+                    }
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Text(
                             tn(
@@ -550,6 +559,11 @@ fun EntryEditScreen(
             if (type == EntryType.SALE && editing == null) {
                 item {
                     InfoCard(Modifier.fillMaxWidth()) {
+                        if (guideFirstSale && !paymentChoiceTouched) {
+                            FirstSaleHint(1, "Choose how the customer will pay.") {
+                                app.settings.update { it.copy(firstSaleGuideDone = true) }
+                            }
+                        }
                         Text(t("Payment type"), fontWeight = FontWeight.SemiBold)
                         BillPaymentTypeChips(paymentChoice) { chosen ->
                             paymentChoice = chosen
@@ -673,6 +687,9 @@ fun EntryEditScreen(
                     }
                 }
             } else {
+                if (guideFirstSale && lines.isEmpty()) {
+                    item { FirstSaleHint(2, "Tap Add items or scan a barcode.") }
+                }
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -743,6 +760,9 @@ fun EntryEditScreen(
                             }
                         }
                     }
+                }
+                if (guideFirstSale && lines.isNotEmpty()) {
+                    item { FirstSaleHint(3, "Check the quantity and price of each item.") }
                 }
                 itemsIndexed(lines, key = { _, l -> l.uid }) { idx, ls ->
                     val item = vm.shop.item(ls.itemId) ?: return@itemsIndexed
@@ -1005,6 +1025,24 @@ fun defaultPrice(shop: ShopQueries, i: Item, t: EntryType, p: Party? = null): Do
 
 /** Sale-side bills that show the profit they make while being made. */
 private val PROFIT_TYPES = setOf(EntryType.SALE, EntryType.QUOTATION, EntryType.SALES_ORDER, EntryType.DELIVERY_CHALLAN)
+
+@Composable
+private fun FirstSaleHint(step: Int, message: String, onSkip: (() -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+            .background(BrandSoft, RoundedCornerShape(12.dp)).padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            "$step/4 · ${t(message)}",
+            Modifier.weight(1f),
+            color = Brand,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+        )
+        if (onSkip != null) TextButton(onClick = onSkip) { Text(t("Skip tips")) }
+    }
+}
 
 /** Accounts and category a new money entry starts with (see [com.stockbook.app.Routes.moneyEntry]). */
 data class MoneyPreset(val account: String = "", val toAccount: String = "", val category: String = "")

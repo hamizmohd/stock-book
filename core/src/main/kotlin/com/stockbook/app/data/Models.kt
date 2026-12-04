@@ -812,6 +812,8 @@ data class Settings(
     val simpleMode: Boolean = false,
     /** Optional tools explicitly shown while simple mode is on. Only affects navigation, never saved records. */
     val enabledFeatures: Set<String> = emptySet(),
+    /** The four hints for a new grocery owner's first sale have been dismissed or the first sale was saved. */
+    val firstSaleGuideDone: Boolean = false,
     /** Sale bills' own prefix (e.g. "GM/"); blank = S-. See [BillNumbers]. */
     val salePrefix: String = "",
     /** Every kind of bill starts again at 1 each financial year (1 April), with the year in the number. */
@@ -841,6 +843,10 @@ data class Settings(
 ) {
     /** The owner's own fields of one [kind], in the order they were added. */
     fun fieldsOf(kind: FieldKind): List<CustomField> = customFields.filter { it.kind == kind }
+
+    /** Only a brand-new grocery sale gets the guided hints. */
+    fun showsFirstSaleGuide(type: EntryType, editing: Boolean, hasSale: Boolean): Boolean =
+        type == EntryType.SALE && !editing && !hasSale && shopKind == "grocery" && simpleMode && !firstSaleGuideDone
 
     fun toJson(): JSONObject = JSONObject()
         .put("state", state).put("city", city).put("pincode", pincode).put("language", language).put(
@@ -890,6 +896,7 @@ data class Settings(
     private fun putLists(o: JSONObject) {
         if (simpleMode) o.put("simpleMode", true)
         if (enabledFeatures.isNotEmpty()) o.put("enabledFeatures", JSONArray(enabledFeatures.sorted()))
+        if (firstSaleGuideDone) o.put("firstSaleGuideDone", true)
         if (scanAskQty) o.put("scanAskQty", true)
         if (labelLayout.isNotEmpty()) o.put("labelLayout", labelLayout)
         if (theme.isNotEmpty()) o.put("theme", theme)
@@ -957,6 +964,7 @@ data class Settings(
             shopKind = o.optString("shopKind"),
             simpleMode = o.optBoolean("simpleMode", false),
             enabledFeatures = readEnabledFeatures(o),
+            firstSaleGuideDone = o.optBoolean("firstSaleGuideDone", false),
             salePrefix = o.optString("salePrefix"),
             yearlyNumbers = o.optBoolean("yearlyNumbers", false),
             showBalanceOnBill = o.optBoolean("showBalanceOnBill", true),
@@ -975,9 +983,7 @@ data class Settings(
             syncPhones = readSyncPhones(o),
             billCopies = o.optInt("billCopies", 1).coerceIn(1, 3),
             billColor = o.optInt("billColor", 0) and 0xFFFFFF,
-            linkedDevices = o.optJSONArray("linkedDevices")?.let { a ->
-                (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(LinkedDevice::from) }
-            } ?: emptyList(),
+            linkedDevices = readLinkedDevices(o),
             staffLink = o.optJSONObject("staffLink")?.let(StaffLink::from),
             customFields = o.optJSONArray("customFields")?.let { a ->
                 (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(CustomField::from) }
@@ -995,6 +1001,10 @@ private fun readEnabledFeatures(o: JSONObject): Set<String> = o.optJSONArray("en
 
 private fun readSyncPhones(o: JSONObject): Map<String, String> = o.optJSONObject("syncPhones")
     ?.let { m -> m.keys().asSequence().associateWith { m.optString(it) } } ?: emptyMap()
+
+private fun readLinkedDevices(o: JSONObject): List<LinkedDevice> = o.optJSONArray("linkedDevices")?.let { a ->
+    (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(LinkedDevice::from) }
+} ?: emptyList()
 
 /**
  * What a save or delete did. Nothing is changed when it is [Denied]; [Denied.reason] says why, in the app's language,
