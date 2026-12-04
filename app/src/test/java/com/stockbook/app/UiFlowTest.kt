@@ -293,7 +293,7 @@ class UiFlowTest {
         click("Cash & Bank")
         see("Cash in Hand")
         see("Match with bank statement")
-        click("Reconcile Bank Account")
+        click("Match Bank Account statement")
         see("Bank reconciliation")
         see("Import statement")
         back()

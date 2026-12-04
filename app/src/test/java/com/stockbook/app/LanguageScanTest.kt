@@ -51,7 +51,7 @@ class LanguageScanTest(private val code: String) {
 
     // Words that stay as they are in every language: tax and brand names, units, short codes.
     private val allowed = Regex(
-        "^(GST|GSTIN|Downloads|IGST|CGST|SGST|HSN|MRP|PDF|UPI|SMS|PIN|ID|QR|CSV|Excel|Google|Drive|WhatsApp|" +
+        "^(GST|GSTIN|Downloads|IGST|CGST|SGST|HSN|MRP|PDF|UPI|SMS|PIN|ID|QR|CSV|Excel|Google|Android|Drive|WhatsApp|" +
             "Gmail|Tally|" +
             "TallyPrime|XML|JSON|Play|GSTR-3B|.*\\.zip|.*\\.json|Download/StockBook|PCS|KG|BAG|IFSC|PAN|" +
             "IMEI|IRN|" +

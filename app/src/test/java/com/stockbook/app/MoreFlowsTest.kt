@@ -195,7 +195,7 @@ class MoreFlowsTest {
         }
         tab("Settings")
         click("Cash & Bank")
-        click("Reconcile Bank Account", sub = true)
+        click("Match Bank Account statement", sub = true)
         see("Bank reconciliation")
         see("To check (1)")
         see("SMS ALERT CHARGES")
