@@ -33,6 +33,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -62,7 +64,11 @@ internal fun LazyListScope.featuresSection(vm: SettingsViewModel) {
             t("Show everyday tools first; choose optional tools below"),
             { vm.update { it.copy(simpleMode = !it.simpleMode) } },
         ) {
-            Switch(vm.settings.simpleMode, { value -> vm.update { it.copy(simpleMode = value) } })
+            Switch(
+                vm.settings.simpleMode,
+                { value -> vm.update { it.copy(simpleMode = value) } },
+                Modifier.semantics { contentDescription = t("Simple mode") },
+            )
         }
         if (vm.settings.simpleMode) {
             SettingRow(
@@ -105,9 +111,11 @@ internal fun LazyListScope.featuresSection(vm: SettingsViewModel) {
                 SettingRow(Icons.Default.AddCircleOutline, t(label), t(hint), {
                     vm.update { it.copy(enabledFeatures = it.enabledFeatures.toggle(key)) }
                 }) {
-                    Switch(enabled, { value ->
-                        vm.update { it.copy(enabledFeatures = it.enabledFeatures.change(key, value)) }
-                    })
+                    Switch(
+                        enabled,
+                        { value -> vm.update { it.copy(enabledFeatures = it.enabledFeatures.change(key, value)) } },
+                        Modifier.semantics { contentDescription = t(label) },
+                    )
                 }
             }
         }

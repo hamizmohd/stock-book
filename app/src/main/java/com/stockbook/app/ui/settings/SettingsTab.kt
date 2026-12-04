@@ -94,55 +94,56 @@ fun SettingsTab(nav: NavController) {
 
     var search by rememberSaveable { mutableStateOf("") }
     CompositionLocalProvider(LocalSettingsSearch provides search.trim()) {
-        LazyColumn(Modifier.fillMaxSize().background(Surface2)) {
-            item {
-                SearchBox(search, {
-                    search = it
-                }, t("Search settings"), Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp))
-            }
-            if (search.isBlank()) {
-                item {
-                    Row(
-                        Modifier.fillMaxWidth().padding(12.dp).softCard(20)
-                            .clickable { nav.navigate(Routes.BUSINESS) }.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(Modifier.size(54.dp).background(Brand, CircleShape), contentAlignment = Alignment.Center) {
-                            Text(
-                                s.businessName.ifBlank {
-                                    "B"
-                                }.take(1).uppercase(),
-                                color = OnBrand,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 22.sp,
-                            )
+        Column(Modifier.fillMaxSize().background(Surface2)) {
+            SearchBox(search, { search = it }, t("Search settings"), Modifier.padding(12.dp))
+            LazyColumn(Modifier.weight(1f)) {
+                if (search.isBlank()) {
+                    item {
+                        Row(
+                            Modifier.fillMaxWidth().padding(12.dp).softCard(20)
+                                .clickable { nav.navigate(Routes.BUSINESS) }.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                Modifier.size(54.dp).background(Brand, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    s.businessName.ifBlank {
+                                        "B"
+                                    }.take(1).uppercase(),
+                                    color = OnBrand,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 22.sp,
+                                )
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    s.businessName.ifBlank {
+                                        t("Add business name")
+                                    },
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 17.sp,
+                                )
+                                Text(
+                                    listOf(s.ownerName, s.phone).filter {
+                                        it.isNotBlank()
+                                    }.joinToString(" • ").ifBlank { t("Tap to add your business details for bills") },
+                                    color = TextMuted,
+                                    fontSize = 13.sp,
+                                )
+                            }
+                            Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
                         }
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                s.businessName.ifBlank {
-                                    t("Add business name")
-                                },
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 17.sp,
-                            )
-                            Text(
-                                listOf(s.ownerName, s.phone).filter {
-                                    it.isNotBlank()
-                                }.joinToString(" • ").ifBlank { t("Tap to add your business details for bills") },
-                                color = TextMuted,
-                                fontSize = 13.sp,
-                            )
-                        }
-                        Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
                     }
                 }
+                featuresSection(vm)
+                businessSection(vm, nav, gate)
+                appSection(vm, ctx, actions)
+                backupSection(vm, ctx, actions)
+                helpSection(ctx)
             }
-            featuresSection(vm)
-            businessSection(vm, nav, gate)
-            appSection(vm, ctx, actions)
-            backupSection(vm, ctx, actions)
-            helpSection(ctx)
         }
     }
 
