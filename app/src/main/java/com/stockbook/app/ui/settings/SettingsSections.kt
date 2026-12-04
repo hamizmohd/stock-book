@@ -51,6 +51,74 @@ import java.io.File
 // The four groups of rows on the owner's Settings tab. SettingsTab keeps the dialogs and pickers; the rows open them
 // through SettingsActions. Each row hides itself while a search doesn't match it (LocalSettingsSearch).
 
+/** Owner-selected tools. Turning one off hides its shortcut and leaves every saved bill and setting intact. */
+internal fun LazyListScope.featuresSection(vm: SettingsViewModel) {
+    item { SectionTitle(t("Features")) }
+    item {
+        var showOptional by rememberSaveable { mutableStateOf(false) }
+        SettingRow(
+            Icons.Default.Tune,
+            t("Simple mode"),
+            t("Show everyday tools first; choose optional tools below"),
+            { vm.update { it.copy(simpleMode = !it.simpleMode) } },
+        ) {
+            Switch(vm.settings.simpleMode, { value -> vm.update { it.copy(simpleMode = value) } })
+        }
+        if (vm.settings.simpleMode) {
+            SettingRow(
+                Icons.Default.AddCircleOutline,
+                t("Optional tools"),
+                t("Choose which extra tools appear"),
+                { showOptional = !showOptional },
+            ) {
+                Icon(if (showOptional) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
+            }
+        }
+        if (vm.settings.simpleMode && showOptional) {
+            listOf(
+                Triple(
+                    ShopFeature.ORDERS,
+                    "Orders, quotes & delivery notes",
+                    "Create orders, quotations and delivery notes",
+                ),
+                Triple(ShopFeature.TRANSFERS, "Store transfers", "Move stock between stores"),
+                Triple(
+                    ShopFeature.BANK_TRANSFERS,
+                    "Cash and bank transfers",
+                    "Move money between cash and bank accounts",
+                ),
+                Triple(
+                    ShopFeature.ACCOUNTING,
+                    "Accounting books",
+                    "Ledgers, trial balance and balance sheet",
+                ),
+                Triple(ShopFeature.PRICE_LISTS, "Price lists", "Special rates for groups of customers"),
+                Triple(ShopFeature.STAFF, "Staff tools", "Roles, attendance and salary"),
+                Triple(
+                    ShopFeature.CUSTOM_FIELDS,
+                    "Custom fields",
+                    "Your own fields on items, parties and bills",
+                ),
+                Triple(ShopFeature.STORES, "More stores", "Manage stores and godowns"),
+            ).forEach { (key, label, hint) ->
+                val enabled = vm.settings.showsFeature(key)
+                SettingRow(Icons.Default.AddCircleOutline, t(label), t(hint), {
+                    vm.update { it.copy(enabledFeatures = it.enabledFeatures.toggle(key)) }
+                }) {
+                    Switch(enabled, { value ->
+                        vm.update { it.copy(enabledFeatures = it.enabledFeatures.change(key, value)) }
+                    })
+                }
+            }
+        }
+    }
+}
+
+private fun Set<String>.toggle(value: String): Set<String> = change(value, value !in this)
+
+private fun Set<String>.change(value: String, enabled: Boolean): Set<String> =
+    if (enabled) this + value else this - value
+
 /** The shop's own set-up: bills, stores, categories, fields, price lists and other businesses. */
 internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavController, gate: OwnerGate) {
     item { SectionTitle(t("Business")) }
@@ -64,15 +132,17 @@ internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavContro
             },
         )
     }
-    item {
-        SettingRow(
-            Icons.Default.Store,
-            t("Manage stores / godowns"),
-            tn(vm.shop.stores.size, "{0} store", "{0} stores"),
-            {
-                nav.navigate(Routes.STORES)
-            },
-        )
+    if (vm.settings.showsFeature(ShopFeature.STORES)) {
+        item {
+            SettingRow(
+                Icons.Default.Store,
+                t("Manage stores / godowns"),
+                tn(vm.shop.stores.size, "{0} store", "{0} stores"),
+                {
+                    nav.navigate(Routes.STORES)
+                },
+            )
+        }
     }
     item {
         SettingRow(
@@ -84,16 +154,18 @@ internal fun LazyListScope.businessSection(vm: SettingsViewModel, nav: NavContro
             },
         )
     }
-    item {
-        val n = vm.settings.customFields.size
-        SettingRow(
-            Icons.Default.PlaylistAdd,
-            t("Custom fields"),
-            if (n == 0) t("Your own fields for items, parties and bills") else tn(n, "{0} field", "{0} fields"),
-            { gate.then { nav.navigate(Routes.CUSTOM_FIELDS) } },
-        )
+    if (vm.settings.showsFeature(ShopFeature.CUSTOM_FIELDS)) {
+        item {
+            val n = vm.settings.customFields.size
+            SettingRow(
+                Icons.Default.PlaylistAdd,
+                t("Custom fields"),
+                if (n == 0) t("Your own fields for items, parties and bills") else tn(n, "{0} field", "{0} fields"),
+                { gate.then { nav.navigate(Routes.CUSTOM_FIELDS) } },
+            )
+        }
     }
-    if (vm.access.canManageItems) {
+    if (vm.access.canManageItems && vm.settings.showsFeature(ShopFeature.PRICE_LISTS)) {
         item {
             SettingRow(Icons.Default.Sell, t("Price lists"), t("Special rates for some customers"), {
                 nav.navigate(Routes.PRICE_LISTS)
@@ -125,22 +197,28 @@ private fun LazyListScope.moneySection(vm: SettingsViewModel, nav: NavController
             { nav.navigate(Routes.CASH_BANK) },
         )
     }
-    item {
-        val users = vm.shop.staff.count { it.usesApp }
-        val staffSummary = if (users == 0) {
-            t("Give each staff member their own PIN and role")
-        } else {
-            tn(users, "{0} staff member · own PIN and role", "{0} staff · each with own PIN and role")
+    if (vm.settings.showsFeature(ShopFeature.STAFF)) {
+        item {
+            val users = vm.shop.staff.count { it.usesApp }
+            val staffSummary = if (users == 0) {
+                t("Give each staff member their own PIN and role")
+            } else {
+                tn(users, "{0} staff member · own PIN and role", "{0} staff · each with own PIN and role")
+            }
+            SettingRow(Icons.Default.Group, t("Staff & roles"), staffSummary, {
+                gate.then { nav.navigate(Routes.STAFF) }
+            })
         }
-        SettingRow(Icons.Default.Group, t("Staff & roles"), staffSummary, { gate.then { nav.navigate(Routes.STAFF) } })
     }
-    item {
-        SettingRow(
-            Icons.Default.EventAvailable,
-            t("Attendance & salary"),
-            t("Mark attendance, pay salary and advances"),
-            { nav.navigate(Routes.ATTENDANCE) },
-        )
+    if (vm.settings.showsFeature(ShopFeature.STAFF)) {
+        item {
+            SettingRow(
+                Icons.Default.EventAvailable,
+                t("Attendance & salary"),
+                t("Mark attendance, pay salary and advances"),
+                { nav.navigate(Routes.ATTENDANCE) },
+            )
+        }
     }
     item { SectionTitle(t("Reports & records")) }
     item {
@@ -153,7 +231,7 @@ private fun LazyListScope.moneySection(vm: SettingsViewModel, nav: NavController
             },
         )
     }
-    if (vm.access.canSeeReports) {
+    if (vm.access.canSeeReports && vm.settings.showsFeature(ShopFeature.ACCOUNTING)) {
         item {
             SettingRow(
                 Icons.AutoMirrored.Filled.MenuBook,

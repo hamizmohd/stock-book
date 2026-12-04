@@ -224,7 +224,7 @@ fun HomeScreen(nav: NavController) {
 @Composable
 fun EntryTypeSheet(mode: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
     val vm = homeViewModel()
-    val groups = sheetGroups(mode) { vm.access.canCreate(it) }
+    val groups = sheetGroups(mode) { vm.access.canCreate(it) && vm.shop.settings.showsEntryType(it) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

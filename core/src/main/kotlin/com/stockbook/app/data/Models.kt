@@ -808,6 +808,10 @@ data class Settings(
     val setupComplete: Boolean = false,
     /** Stable identifier for the shop's primary trade, used for setup suggestions. */
     val shopKind: String = "",
+    /** A simpler entry menu for new grocery shops; existing shops keep their current layout. */
+    val simpleMode: Boolean = false,
+    /** Optional tools explicitly shown while simple mode is on. Only affects navigation, never saved records. */
+    val enabledFeatures: Set<String> = emptySet(),
     /** Sale bills' own prefix (e.g. "GM/"); blank = S-. See [BillNumbers]. */
     val salePrefix: String = "",
     /** Every kind of bill starts again at 1 each financial year (1 April), with the year in the number. */
@@ -884,6 +888,8 @@ data class Settings(
 
     /** The owner's own fields, this phone's repeating bills and scan / label choices; written only when set. */
     private fun putLists(o: JSONObject) {
+        if (simpleMode) o.put("simpleMode", true)
+        if (enabledFeatures.isNotEmpty()) o.put("enabledFeatures", JSONArray(enabledFeatures.sorted()))
         if (scanAskQty) o.put("scanAskQty", true)
         if (labelLayout.isNotEmpty()) o.put("labelLayout", labelLayout)
         if (theme.isNotEmpty()) o.put("theme", theme)
@@ -949,6 +955,8 @@ data class Settings(
             // A missing flag means this shop predates the wizard: never interrupt an existing owner's work.
             setupComplete = o.optBoolean("setupComplete", true),
             shopKind = o.optString("shopKind"),
+            simpleMode = o.optBoolean("simpleMode", false),
+            enabledFeatures = readEnabledFeatures(o),
             salePrefix = o.optString("salePrefix"),
             yearlyNumbers = o.optBoolean("yearlyNumbers", false),
             showBalanceOnBill = o.optBoolean("showBalanceOnBill", true),
@@ -964,8 +972,7 @@ data class Settings(
             labelLayout = o.optString("labelLayout"),
             theme = o.optString("theme"),
             phoneCode = o.optString("phoneCode"),
-            syncPhones = o.optJSONObject("syncPhones")
-                ?.let { m -> m.keys().asSequence().associateWith { m.optString(it) } } ?: emptyMap(),
+            syncPhones = readSyncPhones(o),
             billCopies = o.optInt("billCopies", 1).coerceIn(1, 3),
             billColor = o.optInt("billColor", 0) and 0xFFFFFF,
             linkedDevices = o.optJSONArray("linkedDevices")?.let { a ->
@@ -981,6 +988,13 @@ data class Settings(
         )
     }
 }
+
+private fun readEnabledFeatures(o: JSONObject): Set<String> = o.optJSONArray("enabledFeatures")?.let { a ->
+    (0 until a.length()).mapNotNull { a.optString(it).takeIf(String::isNotBlank) }.toSet()
+} ?: emptySet()
+
+private fun readSyncPhones(o: JSONObject): Map<String, String> = o.optJSONObject("syncPhones")
+    ?.let { m -> m.keys().asSequence().associateWith { m.optString(it) } } ?: emptyMap()
 
 /**
  * What a save or delete did. Nothing is changed when it is [Denied]; [Denied.reason] says why, in the app's language,

@@ -101,6 +101,7 @@ fun SetupScreen(nav: NavController) {
             it.copy(
                 businessName = name.trim(),
                 shopKind = kind,
+                simpleMode = kind == "grocery",
                 gstin = if (hasGst) gstin.trim().uppercase() else "",
                 state = if (hasGst) Gstin.state(gstin) ?: it.state else it.state,
                 setupComplete = true,

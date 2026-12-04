@@ -138,6 +138,7 @@ fun SettingsTab(nav: NavController) {
                     }
                 }
             }
+            featuresSection(vm)
             businessSection(vm, nav, gate)
             appSection(vm, ctx, actions)
             backupSection(vm, ctx, actions)
