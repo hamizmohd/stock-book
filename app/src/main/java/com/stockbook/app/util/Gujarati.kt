@@ -1547,4 +1547,10 @@ val GUJARATI: Map<String, String> = mapOf(
     "{0}: sale price is below purchase cost." to "{0}: વેચાણ કિંમત ખરીદી ખર્ચ કરતાં ઓછી છે.",
     "{0}: check the quantity {1}." to "{0}: જથ્થો {1} તપાસો.",
     "A matching bill was saved in the last minute. Check before saving again." to "છેલ્લી એક મિનિટમાં આવું જ બિલ સાચવાયું હતું. ફરી સાચવતા પહેલાં તપાસો.",
+    "Remind overdue parties" to "બાકી રકમવાળા ગ્રાહકોને યાદ અપાવો",
+    "Opening WhatsApp does not confirm the message was sent." to "WhatsApp ખોલવાથી સંદેશ મોકલાયો છે તેની ખાતરી થતી નથી.",
+    "Last opened: {0}" to "છેલ્લે ખોલ્યું: {0}",
+    "Enter a valid phone number" to "સાચો ફોન નંબર દાખલ કરો",
+    "Hi {0}, this is a reminder that {1} is overdue at {2}. Thank you!" to
+        "નમસ્તે {0}, {2} ખાતે તમારા {1} બાકી છે. કૃપા કરીને ચુકવણી કરો. આભાર!",
 )

@@ -1558,4 +1558,10 @@ val TELUGU: Map<String, String> = mapOf(
     "{0}: sale price is below purchase cost." to "{0}: అమ్మకపు ధర కొనుగోలు ఖర్చు కంటే తక్కువగా ఉంది.",
     "{0}: check the quantity {1}." to "{0}: పరిమాణం {1} తనిఖీ చేయండి.",
     "A matching bill was saved in the last minute. Check before saving again." to "గత ఒక నిమిషంలో ఇలాంటి బిల్లు సేవ్ అయింది. మళ్లీ సేవ్ చేసే ముందు తనిఖీ చేయండి.",
+    "Remind overdue parties" to "బాకీ ఉన్న కస్టమర్లకు గుర్తు చేయండి",
+    "Opening WhatsApp does not confirm the message was sent." to "WhatsApp తెరవడం వల్ల సందేశం పంపబడిందని నిర్ధారణ కాదు.",
+    "Last opened: {0}" to "చివరిగా తెరిచింది: {0}",
+    "Enter a valid phone number" to "సరైన ఫోన్ నంబర్ నమోదు చేయండి",
+    "Hi {0}, this is a reminder that {1} is overdue at {2}. Thank you!" to
+        "నమస్తే {0}, {2} వద్ద మీకు {1} బాకీ ఉంది. దయచేసి చెల్లించండి. ధన్యవాదాలు!",
 )

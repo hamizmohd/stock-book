@@ -139,6 +139,7 @@ fun ReportScreen(nav: NavController, key: String) {
     val ui = vm.state
     val kind = ui.kind
     val r = ui.report
+    var showReminders by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -181,6 +182,11 @@ fun ReportScreen(nav: NavController, key: String) {
             }
             // A new period is being added up: the last report stays until the new one is ready.
             if (ui.loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Brand)
+            if (key == "overdue" && r.rows.isNotEmpty() && ctx.container.policy().canSeeMoney) {
+                Button(onClick = { showReminders = true }, Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                    Text(t("Remind overdue parties"))
+                }
+            }
             ReportTable(r, Modifier.weight(1f)) {
                 if (r.rows.isEmpty()) {
                     EmptyState(
@@ -192,6 +198,7 @@ fun ReportScreen(nav: NavController, key: String) {
             }
         }
     }
+    if (showReminders) OverdueRemindersDialog { showReminders = false }
 }
 
 @Composable

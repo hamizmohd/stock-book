@@ -1601,4 +1601,10 @@ val HINDI: Map<String, String> = mapOf(
     "{0}: sale price is below purchase cost." to "{0}: बिक्री मूल्य खरीद लागत से कम है।",
     "{0}: check the quantity {1}." to "{0}: मात्रा {1} जाँचें।",
     "A matching bill was saved in the last minute. Check before saving again." to "पिछले एक मिनट में ऐसा ही बिल सेव हुआ था। दोबारा सेव करने से पहले जाँचें।",
+    "Remind overdue parties" to "बकाया ग्राहकों को याद दिलाएँ",
+    "Opening WhatsApp does not confirm the message was sent." to "WhatsApp खोलने से यह पुष्टि नहीं होती कि संदेश भेजा गया है।",
+    "Last opened: {0}" to "आखिरी बार खोला: {0}",
+    "Enter a valid phone number" to "सही फ़ोन नंबर दर्ज करें",
+    "Hi {0}, this is a reminder that {1} is overdue at {2}. Thank you!" to
+        "नमस्ते {0}, {2} पर आपके {1} बकाया हैं। कृपया भुगतान करें। धन्यवाद!",
 )

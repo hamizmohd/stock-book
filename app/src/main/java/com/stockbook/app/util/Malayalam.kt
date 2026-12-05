@@ -1552,4 +1552,10 @@ val MALAYALAM: Map<String, String> = mapOf(
     "{0}: sale price is below purchase cost." to "{0}: വിൽപ്പന വില വാങ്ങൽ ചെലവിനേക്കാൾ കുറവാണ്.",
     "{0}: check the quantity {1}." to "{0}: അളവ് {1} പരിശോധിക്കുക.",
     "A matching bill was saved in the last minute. Check before saving again." to "കഴിഞ്ഞ ഒരു മിനിറ്റിൽ സമാനമായ ബിൽ സേവ് ചെയ്തു. വീണ്ടും സേവ് ചെയ്യുന്നതിന് മുമ്പ് പരിശോധിക്കുക.",
+    "Remind overdue parties" to "കുടിശ്ശികയുള്ള ഉപഭോക്താക്കളെ ഓർമ്മിപ്പിക്കുക",
+    "Opening WhatsApp does not confirm the message was sent." to "WhatsApp തുറന്നതുകൊണ്ട് സന്ദേശം അയച്ചെന്ന് ഉറപ്പില്ല.",
+    "Last opened: {0}" to "അവസാനം തുറന്നത്: {0}",
+    "Enter a valid phone number" to "ശരിയായ ഫോൺ നമ്പർ നൽകുക",
+    "Hi {0}, this is a reminder that {1} is overdue at {2}. Thank you!" to
+        "നമസ്കാരം {0}, {2} ൽ നിങ്ങളുടെ {1} കുടിശ്ശികയുണ്ട്. ദയവായി അടയ്ക്കുക. നന്ദി!",
 )

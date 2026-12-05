@@ -1554,4 +1554,10 @@ val KANNADA: Map<String, String> = mapOf(
     "{0}: sale price is below purchase cost." to "{0}: ಮಾರಾಟ ಬೆಲೆ ಖರೀದಿ ವೆಚ್ಚಕ್ಕಿಂತ ಕಡಿಮೆ ಇದೆ.",
     "{0}: check the quantity {1}." to "{0}: ಪ್ರಮಾಣ {1} ಪರಿಶೀಲಿಸಿ.",
     "A matching bill was saved in the last minute. Check before saving again." to "ಕಳೆದ ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಇದೇ ರೀತಿಯ ಬಿಲ್ ಉಳಿಸಲಾಗಿದೆ. ಮತ್ತೆ ಉಳಿಸುವ ಮೊದಲು ಪರಿಶೀಲಿಸಿ.",
+    "Remind overdue parties" to "ಬಾಕಿ ಇರುವ ಗ್ರಾಹಕರಿಗೆ ನೆನಪಿಸಿ",
+    "Opening WhatsApp does not confirm the message was sent." to "WhatsApp ತೆರೆದರೆ ಸಂದೇಶ ಕಳುಹಿಸಲಾಗಿದೆ ಎಂದು ಖಚಿತವಾಗುವುದಿಲ್ಲ.",
+    "Last opened: {0}" to "ಕೊನೆಯದಾಗಿ ತೆರೆದದ್ದು: {0}",
+    "Enter a valid phone number" to "ಸರಿಯಾದ ಫೋನ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ",
+    "Hi {0}, this is a reminder that {1} is overdue at {2}. Thank you!" to
+        "ನಮಸ್ಕಾರ {0}, {2} ನಲ್ಲಿ ನಿಮ್ಮ {1} ಬಾಕಿ ಇದೆ. ದಯವಿಟ್ಟು ಪಾವತಿಸಿ. ಧನ್ಯವಾದಗಳು!",
 )

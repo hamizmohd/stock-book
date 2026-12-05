@@ -1550,4 +1550,10 @@ val MARATHI: Map<String, String> = mapOf(
     "{0}: sale price is below purchase cost." to "{0}: विक्री किंमत खरेदी खर्चापेक्षा कमी आहे.",
     "{0}: check the quantity {1}." to "{0}: प्रमाण {1} तपासा.",
     "A matching bill was saved in the last minute. Check before saving again." to "गेल्या एका मिनिटात असेच बिल सेव्ह झाले आहे. पुन्हा सेव्ह करण्यापूर्वी तपासा.",
+    "Remind overdue parties" to "थकीत ग्राहकांना आठवण करा",
+    "Opening WhatsApp does not confirm the message was sent." to "WhatsApp उघडल्याने संदेश पाठवला गेला याची खात्री होत नाही.",
+    "Last opened: {0}" to "शेवटचे उघडले: {0}",
+    "Enter a valid phone number" to "योग्य फोन नंबर टाका",
+    "Hi {0}, this is a reminder that {1} is overdue at {2}. Thank you!" to
+        "नमस्कार {0}, {2} येथे तुमचे {1} थकीत आहेत. कृपया पैसे भरा. धन्यवाद!",
 )

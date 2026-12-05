@@ -411,6 +411,8 @@ data class Party(
     val shipAddress: String = "",
     /** The owner's group for this party (e.g. "Retailers", "North area"); blank = no group. */
     val group: String = "",
+    /** When a payment reminder was last opened in WhatsApp; it does not prove the message was sent. */
+    val lastReminderOpenedAt: Long = 0,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("creditLimit", creditLimit.rupees()).put("priceListId", priceListId ?: "")
@@ -427,6 +429,7 @@ data class Party(
             putFields(this, fields)
             if (shipAddress.isNotEmpty()) put("shipAddress", shipAddress)
             if (group.isNotEmpty()) put("group", group)
+            if (lastReminderOpenedAt > 0) put("lastReminderOpenedAt", lastReminderOpenedAt)
         }
 
     companion object {
@@ -450,6 +453,7 @@ data class Party(
             fields = fieldsFrom(o),
             shipAddress = o.optString("shipAddress"),
             group = o.optString("group").trim(),
+            lastReminderOpenedAt = o.optLong("lastReminderOpenedAt", 0),
         )
     }
 }

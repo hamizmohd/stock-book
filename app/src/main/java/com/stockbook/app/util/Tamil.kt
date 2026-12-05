@@ -1562,4 +1562,10 @@ val TAMIL: Map<String, String> = mapOf(
     "{0}: sale price is below purchase cost." to "{0}: விற்பனை விலை கொள்முதல் செலவை விடக் குறைவு.",
     "{0}: check the quantity {1}." to "{0}: அளவு {1} ஐச் சரிபார்க்கவும்.",
     "A matching bill was saved in the last minute. Check before saving again." to "கடந்த ஒரு நிமிடத்தில் இதே போன்ற பில் சேமிக்கப்பட்டது. மீண்டும் சேமிப்பதற்கு முன் சரிபார்க்கவும்.",
+    "Remind overdue parties" to "நிலுவை உள்ள வாடிக்கையாளர்களுக்கு நினைவூட்டுங்கள்",
+    "Opening WhatsApp does not confirm the message was sent." to "WhatsApp திறந்ததால் செய்தி அனுப்பப்பட்டது என்று உறுதி ஆகாது.",
+    "Last opened: {0}" to "கடைசியாகத் திறந்தது: {0}",
+    "Enter a valid phone number" to "சரியான தொலைபேசி எண்ணை உள்ளிடுங்கள்",
+    "Hi {0}, this is a reminder that {1} is overdue at {2}. Thank you!" to
+        "வணக்கம் {0}, {2} இல் உங்கள் {1} நிலுவையில் உள்ளது. தயவுசெய்து செலுத்துங்கள். நன்றி!",
 )

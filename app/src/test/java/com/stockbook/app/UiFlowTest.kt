@@ -354,6 +354,30 @@ class UiFlowTest {
         }
     }
 
+    @Test fun overdueReminderAsksForMissingPhoneWithoutClaimingItWasSent() {
+        rule.runOnUiThread {
+            testShop.saveEntry(
+                Entry(
+                    type = EntryType.SALE, storeId = testShop.storeId, partyId = ravi.id,
+                    date = now - 10 * 86_400_000L, dueDate = now - 5 * 86_400_000L,
+                    lines = listOf(EntryLine(rice.id, rice.name, 1.0, 150.0, 0.0, rice.unit)),
+                ),
+            )
+        }
+        rule.waitForIdle()
+        tab("Settings")
+        click("Reports")
+        click("Overdue Bills")
+        click("Remind overdue parties")
+        see("Ravi Kirana")
+        see("Opening WhatsApp does not confirm the message was sent.")
+        click("WhatsApp reminder")
+        see("Phone")
+        type("Phone", "9876543210")
+        click("Save")
+        assertEquals("9876543210", testShop.party(ravi.id)?.phone)
+    }
+
     @Test fun partyAndItemDetails() {
         tab("Parties")
         click("Ravi Kirana")
