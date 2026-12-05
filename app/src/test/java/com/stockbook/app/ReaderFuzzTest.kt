@@ -11,6 +11,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.EOFException
 import java.io.IOException
@@ -51,6 +52,31 @@ class ReaderFuzzTest {
         repeat(25_000) { i ->
             val input = "SBK1".toByteArray() + ByteArray(i % 32).also(random::nextBytes)
             assertThrows("case $i", IOException::class.java) { BackupCrypto.unlock(input, "test-password") }
+        }
+    }
+
+    @Test fun damagedStreamedBackupsNeverYieldPlaintext() {
+        val key = BackupCrypto.newStoredKey("test-password")
+        val plain = "private shop backup".toByteArray()
+        val out = ByteArrayOutputStream()
+        BackupCrypto.locking(out, key).use { it.write(plain) }
+        val sealed = out.toByteArray()
+        val headerSize = 4 + 16 + 4 + 16
+
+        for (cut in 0 until sealed.size) {
+            val failure = runCatching {
+                BackupCrypto.unlockingWithKey(ByteArrayInputStream(sealed.copyOf(cut)), key).use { it.readBytes() }
+            }.exceptionOrNull()
+            assertFalse("truncated at $cut accepted", failure == null)
+        }
+        repeat(25_000) { i ->
+            val damaged = sealed.copyOf()
+            val position = headerSize + random.nextInt(damaged.size - headerSize)
+            damaged[position] = (damaged[position].toInt() xor (1 shl random.nextInt(8))).toByte()
+            val failure = runCatching {
+                BackupCrypto.unlockingWithKey(ByteArrayInputStream(damaged), key).use { it.readBytes() }
+            }.exceptionOrNull()
+            assertFalse("corrupted case $i accepted", failure == null)
         }
     }
 
