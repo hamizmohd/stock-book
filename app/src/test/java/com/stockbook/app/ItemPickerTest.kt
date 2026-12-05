@@ -54,7 +54,7 @@ class ItemPickerTest {
         rule.waitForIdle()
     }
 
-    /** The search box comes first, then each item's quantity and price boxes (Rice, then Sugar). */
+    /** The search box comes first, followed by the visible item's quantity and price. */
     private fun box(n: Int) = rule.onAllNodes(hasSetTextAction())[n]
 
     @Test fun quantitiesAndPricesAddUpAndGoOnTheBill() {
@@ -67,8 +67,10 @@ class ItemPickerTest {
 
         box(1).performTextInput("2")
         rule.onNodeWithText("₹20.00").assertExists()
-        box(3).performTextInput("1")
-        box(4).performTextInput("45")
+        box(0).performTextInput("Sugar")
+        rule.waitForIdle()
+        box(1).performTextInput("1")
+        box(2).performTextInput("45")
         rule.waitForIdle()
         rule.onNodeWithText("₹65.00").assertExists()
 

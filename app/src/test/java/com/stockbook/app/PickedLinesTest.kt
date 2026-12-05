@@ -64,8 +64,10 @@ class PickedLinesTest {
     private fun pick(qty: String) {
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Add items"))
         tap("Add items")
-        // The picker's boxes: search, then quantity and price for each item (Pili, then Soap: sorted by name).
-        rule.onAllNodes(hasSetTextAction())[3].performTextInput(qty)
+        // Filter first: the picker only composes rows visible on the phone screen.
+        rule.onAllNodes(hasSetTextAction())[0].performTextInput("Soap")
+        rule.waitForIdle()
+        rule.onAllNodes(hasSetTextAction())[1].performTextInput(qty)
         rule.waitForIdle()
         tap("Add 1 item")
         showLine("Soap")
