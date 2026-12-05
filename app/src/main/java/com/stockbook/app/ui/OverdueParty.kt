@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -25,7 +26,6 @@ import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.util.*
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 internal data class OverdueParty(val party: Party, val amount: Paise, val bills: Int)
 
@@ -48,6 +48,7 @@ internal fun validReminderPhone(phone: String): Boolean {
 @Composable
 internal fun OverdueRemindersDialog(onDismiss: () -> Unit) {
     val ctx = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
     val shop = ctx.container.shop
     val rows = overduePartyRows(shop)
     var missingPhone by remember { mutableStateOf<OverdueParty?>(null) }
@@ -113,7 +114,7 @@ internal fun OverdueRemindersDialog(onDismiss: () -> Unit) {
                             Text(t("Outstanding") + " " + money(row.amount.rupees()), color = TextMuted)
                             if (row.party.lastReminderOpenedAt > 0) {
                                 val whenOpened = row.party.lastReminderOpenedAt
-                                val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(whenOpened))
+                                val time = SimpleDateFormat("HH:mm", locale).format(Date(whenOpened))
                                 Text(t("Last opened: {0}", "${whenOpened.dateStr()} $time"), color = TextMuted)
                             }
                             Button(onClick = {
