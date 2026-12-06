@@ -56,6 +56,9 @@ An item may have `priceInclGst: true` (its sale and wholesale prices include GST
 the counter to find it (unique among active items, upper case). The settings may have `counterMode: true` (this phone
 picks items for bills from a grid of tiles). All three are written only when set.
 
+The settings may have `helpSeen`: the keys of the "How this works" notes folded with "Got it" on this phone (for
+example `["price-lists", "sync"]`); written only when not empty. A version that doesn't know it shows every note open.
+
 Items, parties and bills may have `fields`: the owner's own fields (Settings → Custom fields), as
 `{"<field id>": "value"}`. The field names live in the settings (`customFields`: `id`, `name`, `kind` ITEM / PARTY /
 BILL, `onBill`, and when set `type` NUMBER / DATE / CHOICE / YES_NO (missing = text), `options` (the choices) and
