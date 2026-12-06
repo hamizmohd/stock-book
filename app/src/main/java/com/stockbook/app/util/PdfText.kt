@@ -17,7 +17,7 @@ object PdfText {
         val doc = try {
             PDDocument.load(bytes, password ?: "")
         } catch (e: InvalidPasswordException) {
-            throw StatementReader.PdfPasswordException()
+            throw StatementReader.PdfPasswordException(e)
         }
         doc.use {
             val stripper = PDFTextStripper().apply { sortByPosition = true }

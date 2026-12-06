@@ -28,31 +28,26 @@ object StatementReader {
     /** Set by the app at start-up: opens PDFs (needs Android). Returns text lines, throws [PdfPasswordException] if locked. */
     var pdfText: ((ByteArray, String?) -> List<String>)? = null
 
-    class PdfPasswordException : Exception()
+    class PdfPasswordException(cause: Throwable? = null) : Exception(cause)
+
+    /** What a file is, from its first bytes (not its name, which is often wrong for bank downloads). */
+    private enum class Kind { PDF, XLSX, XLS, TEXT }
+
+    private fun kindOf(b: ByteArray): Kind = when {
+        b.size >= 4 && b.startsWith("%PD") -> Kind.PDF
+        b.size >= 4 && b.startsWith("PK") -> Kind.XLSX
+        b.size >= 8 && (b[0].toInt() and 0xFF) == 0xD0 && (b[1].toInt() and 0xFF) == 0xCF -> Kind.XLS
+        else -> Kind.TEXT
+    }
+
+    private fun ByteArray.startsWith(s: String) = s.indices.all { this[it] == s[it].code.toByte() }
 
     fun read(bytes: ByteArray, password: String? = null): Result = runCatching {
-        when {
-            bytes.size >= 4 && bytes[0] == '%'.code.toByte() && bytes[1] == 'P'.code.toByte() &&
-                bytes[2] == 'D'.code.toByte() -> readPdf(bytes, password)
-
-            bytes.size >= 4 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte() -> tabular(
-                Xlsx.read(bytes),
-                "Excel (.xlsx)",
-            )
-
-            bytes.size >= 8 && (bytes[0].toInt() and 0xFF) == 0xD0 && (bytes[1].toInt() and 0xFF) == 0xCF -> tabular(
-                Xls.read(bytes),
-                "Excel (.xls)",
-            )
-
-            else -> {
-                val text = decodeText(bytes)
-                if (Regex("<table", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
-                    tabular(htmlRows(text), "Excel (.xls, web format)")
-                } else {
-                    tabular(delimitedRows(text), "CSV / text")
-                }
-            }
+        when (kindOf(bytes)) {
+            Kind.PDF -> readPdf(bytes, password)
+            Kind.XLSX -> tabular(Xlsx.read(bytes), "Excel (.xlsx)")
+            Kind.XLS -> tabular(Xls.read(bytes), "Excel (.xls)")
+            Kind.TEXT -> readText(decodeText(bytes))
         }
     }.getOrElse { e ->
         if (e is PdfPasswordException) {
@@ -60,6 +55,13 @@ object StatementReader {
         } else {
             Result.Error("Couldn't read this file (${e.message ?: e.javaClass.simpleName}).")
         }
+    }
+
+    /** CSV or tab-separated text, or an HTML table saved as ".xls" by many banks' websites. */
+    private fun readText(text: String): Result = if (Regex("<table", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
+        tabular(htmlRows(text), "Excel (.xls, web format)")
+    } else {
+        tabular(delimitedRows(text), "CSV / text")
     }
 
     private fun tabular(rows: List<List<String>>, format: String): Result =
@@ -166,6 +168,26 @@ object StatementReader {
 
     // ---------------- .xlsx (Office Open XML) ----------------
 
+    /**
+     * A table read from a file never has more columns than this (wider cells are left out: no statement or import
+     * needs them) or more cells than [MAX_CELLS], gaps included. A damaged or hostile file naming column "ZZZZZZ" or
+     * row after row of far-off cells would otherwise fill memory with empty cells.
+     */
+    private const val MAX_COLS = 256
+    private const val MAX_CELLS = 4_000_000
+
+    /** [row] padded with empty cells up to [col] and [value] put there; false when it is beyond [MAX_COLS]. */
+    private fun setCell(row: MutableList<String>, col: Int, value: String): Boolean {
+        if (col !in 0 until MAX_COLS) return false
+        while (row.size < col) row += ""
+        if (col < row.size) row[col] = value else row += value
+        return true
+    }
+
+    /** Counts a finished row's cells towards [MAX_CELLS]; returns the new total. */
+    private fun counted(total: Long, row: List<String>): Long =
+        (total + row.size).also { require(it <= MAX_CELLS) { "Excel file is too large after opening" } }
+
     object Xlsx {
         private const val MAX_ENTRY_BYTES = 20_000_000
         private const val MAX_TOTAL_BYTES = 40_000_000
@@ -246,42 +268,55 @@ object StatementReader {
             }
         }
 
+        /** "C7" is column 2; a reference past [MAX_COLS] (or not a column at all) is -1, and the cell is left out. */
         private fun colIndex(ref: String): Int {
             var n = 0
             for (c in ref) {
-                if (c.isLetter()) n = n * 26 + (c.uppercaseChar() - 'A' + 1) else break
+                if (c !in 'A'..'Z' && c !in 'a'..'z') break
+                n = n * 26 + (c.uppercaseChar() - 'A' + 1)
+                if (n > MAX_COLS) return -1
             }
             return n - 1
+        }
+
+        /** A cell's text: a shared string, text typed in the cell, or a number written plainly. */
+        private fun cellText(c: Element, shared: List<String>): String {
+            val v = c.getElementsByTagName("v").item(0)?.textContent ?: ""
+            return when (c.getAttribute("t")) {
+                "s" -> v.toIntOrNull()?.let { shared.getOrNull(it) } ?: ""
+
+                "inlineStr" -> c.getElementsByTagName("t").let { ts ->
+                    (0 until ts.length).joinToString("") { ts.item(it).textContent }
+                }
+
+                "str", "b", "e" -> v
+
+                else -> v.toDoubleOrNull()?.let { numText(it) } ?: v
+            }
         }
 
         private fun sheet(b: ByteArray, shared: List<String>): List<List<String>> {
             val rows = doc(b).getElementsByTagName("row")
             val out = mutableListOf<List<String>>()
+            var total = 0L
             for (i in 0 until rows.length) {
-                val cells = (rows.item(i) as Element).getElementsByTagName("c")
-                val row = ArrayList<String>()
-                for (j in 0 until cells.length) {
-                    val c = cells.item(j) as Element
-                    val col = c.getAttribute("r").let { if (it.isBlank()) row.size else colIndex(it) }
-                    val t = c.getAttribute("t")
-                    val v = c.getElementsByTagName("v").item(0)?.textContent ?: ""
-                    val value = when (t) {
-                        "s" -> v.toIntOrNull()?.let { shared.getOrNull(it) } ?: ""
-
-                        "inlineStr" -> c.getElementsByTagName("t").let { ts ->
-                            (0 until ts.length).joinToString("") { ts.item(it).textContent }
-                        }
-
-                        "str", "b", "e" -> v
-
-                        else -> v.toDoubleOrNull()?.let { numText(it) } ?: v
-                    }
-                    while (row.size < col) row += ""
-                    if (col < row.size) row[col] = value else row += value
-                }
+                val row = row(rows.item(i) as Element, shared)
+                total = counted(total, row)
                 out += row
             }
             return out
+        }
+
+        /** One row's cells, each at its column ("C7" is the third); a cell without a reference follows the last. */
+        private fun row(r: Element, shared: List<String>): List<String> {
+            val cells = r.getElementsByTagName("c")
+            val row = ArrayList<String>()
+            for (j in 0 until cells.length) {
+                val c = cells.item(j) as Element
+                val ref = c.getAttribute("r")
+                setCell(row, if (ref.isBlank()) row.size else colIndex(ref), cellText(c, shared))
+            }
+            return row
         }
     }
 
@@ -293,135 +328,183 @@ object StatementReader {
         private fun le(b: ByteArray) = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN)
 
         /** Extracts the "Workbook" (or "Book") stream from the compound file. */
-        private fun workbookStream(b: ByteArray): ByteArray {
-            val h = le(b)
-            val secSize = 1 shl h.getShort(0x1E).toInt()
-            val miniSize = 1 shl h.getShort(0x20).toInt()
-            val numFat = h.getInt(0x2C)
-            val dirStart = h.getInt(0x30)
-            val cutoff = h.getInt(0x38)
-            val miniFatStart = h.getInt(0x3C)
-            var difatNext = h.getInt(0x44)
-            fun sectorOff(s: Int) = (s + 1).toLong() * secSize
-            val fatSectors = ArrayList<Int>()
-            for (i in 0 until 109) {
-                val s = h.getInt(0x4C + i * 4)
-                if (s >= 0) fatSectors += s
+        private fun workbookStream(b: ByteArray): ByteArray = CompoundFile(b).workbook()
+
+        /**
+         * An OLE compound file, the container of an .xls: sectors of 512 or 4,096 bytes, a table (the FAT) saying
+         * which sector follows which, a directory of named streams, and a mini stream of 64-byte sectors for small
+         * streams. Every number in it is checked against the file's own size, so a damaged file is refused rather
+         * than followed round a loop or into a table of a billion sectors.
+         */
+        private class CompoundFile(private val b: ByteArray) {
+            private val h = le(b)
+            private val secSize: Int
+
+            // A file of n bytes has fewer than n / secSize sectors: no table, chain or stream in it can be longer.
+            private val maxSectors: Int
+            private val fat: IntArray
+
+            init {
+                val secShift = h.getShort(0x1E).toInt()
+                require(secShift == 9 || secShift == 12) { "not an Excel workbook" }
+                require(h.getShort(0x20).toInt() == 6) { "not an Excel workbook" }
+                secSize = 1 shl secShift
+                maxSectors = b.size / secSize + 1
+                fat = readFat(fatSectors())
             }
-            var guard = 0
-            while (difatNext >= 0 && fatSectors.size < numFat && guard++ < 1000) {
-                val o = sectorOff(difatNext).toInt()
-                for (i in 0 until secSize / 4 - 1) {
-                    val s = h.getInt(o + i * 4)
-                    if (s >= 0) fatSectors += s
+
+            private fun sectorOff(s: Int) = (s + 1).toLong() * secSize
+
+            /** Where the FAT is: up to 109 sectors listed in the header, then further lists chained after it. */
+            private fun fatSectors(): List<Int> {
+                val wanted = minOf(h.getInt(0x2C), maxSectors)
+                val out = (0 until 109).map { h.getInt(0x4C + it * 4) }.filterTo(ArrayList()) { it >= 0 }
+                var next = h.getInt(0x44)
+                var guard = 0
+                while (next >= 0 && out.size < wanted && guard++ < maxSectors) {
+                    val o = sectorOff(next).toInt()
+                    (0 until secSize / 4 - 1).map { h.getInt(o + it * 4) }.filterTo(out) { it >= 0 }
+                    next = h.getInt(o + secSize - 4)
                 }
-                difatNext = h.getInt(o + secSize - 4)
+                require(out.size <= maxSectors) { "damaged Excel file" }
+                return out
             }
-            val fat = IntArray(fatSectors.size * secSize / 4)
-            fatSectors.forEachIndexed { k, s ->
-                val o = sectorOff(s).toInt()
-                for (i in 0 until secSize / 4) {
-                    if (o +
-                        i * 4 +
-                        4 <=
-                        b.size
-                    ) {
-                        fat[k * secSize / 4 + i] = h.getInt(o + i * 4)
+
+            private fun readFat(sectors: List<Int>): IntArray {
+                val perSector = secSize / 4
+                val table = IntArray(sectors.size * perSector)
+                sectors.forEachIndexed { k, s ->
+                    val o = sectorOff(s).toInt()
+                    for (i in 0 until perSector) {
+                        if (o + i * 4 + 4 <= b.size) table[k * perSector + i] = h.getInt(o + i * 4)
                     }
                 }
+                return table
             }
-            fun chain(start: Int): List<Int> {
+
+            /**
+             * The sectors from [start] on, as [next] links them, to the first negative number. One that comes back to
+             * a sector it has passed is damaged: followed blindly, a file of a few kilobytes was read as hundreds of
+             * megabytes.
+             */
+            private fun chain(start: Int, next: IntArray): List<Int> {
                 val l = ArrayList<Int>()
+                val seen = BooleanArray(next.size)
                 var s = start
-                var g = 0
-                while (s >= 0 && s < fat.size && g++ < 1_000_000) {
+                while (s >= 0 && s < next.size) {
+                    require(!seen[s]) { "damaged Excel file" }
+                    seen[s] = true
                     l += s
-                    s = fat[s]
+                    s = next[s]
                 }
                 return l
             }
-            fun readChain(start: Int, size: Long): ByteArray {
+
+            private fun readChain(start: Int, size: Long): ByteArray {
                 val out = ByteArrayOutputStream()
-                for (s in chain(start)) {
+                for (s in chain(start, fat)) {
                     val o = sectorOff(s).toInt()
                     out.write(b, o, minOf(secSize, b.size - o))
                 }
                 val all = out.toByteArray()
                 return if (size in 0..all.size.toLong()) all.copyOf(size.toInt()) else all
             }
-            val dir = readChain(dirStart, -1)
-            val d = le(dir)
-            data class DirEntry(val name: String, val start: Int, val size: Long)
-            val entries = (0 until dir.size / 128).map { i ->
-                val o = i * 128
-                val nameLen = (d.getShort(o + 0x40).toInt() and 0xFFFF).coerceIn(0, 64)
-                val name = String(dir, o, maxOf(0, nameLen - 2), Charsets.UTF_16LE)
-                DirEntry(name, d.getInt(o + 0x74), d.getInt(o + 0x78).toLong() and 0xFFFFFFFFL)
+
+            private data class DirEntry(val name: String, val start: Int, val size: Long)
+
+            private fun directory(): List<DirEntry> {
+                val dir = readChain(h.getInt(0x30), -1)
+                val d = le(dir)
+                return (0 until dir.size / 128).map { i ->
+                    val o = i * 128
+                    val nameLen = (d.getShort(o + 0x40).toInt() and 0xFFFF).coerceIn(0, 64)
+                    val name = String(dir, o, maxOf(0, nameLen - 2), Charsets.UTF_16LE)
+                    DirEntry(name, d.getInt(o + 0x74), d.getInt(o + 0x78).toLong() and 0xFFFFFFFFL)
+                }
             }
-            val wb =
-                entries.firstOrNull { it.name.equals("Workbook", true) }
+
+            fun workbook(): ByteArray {
+                val entries = directory()
+                val wb = entries.firstOrNull { it.name.equals("Workbook", true) }
                     ?: entries.firstOrNull { it.name.equals("Book", true) }
                     ?: error("not an Excel workbook")
-            if (wb.size >= cutoff) return readChain(wb.start, wb.size)
-            // small stream: lives in the mini stream (root entry's data), indexed by the mini FAT
-            val root = entries[0]
-            val ministream = readChain(root.start, root.size)
-            val miniFatBytes = readChain(miniFatStart, -1)
-            val mf = le(miniFatBytes)
-            val miniFat = IntArray(miniFatBytes.size / 4) { mf.getInt(it * 4) }
-            val out = ByteArrayOutputStream()
-            var s = wb.start
-            var g = 0
-            while (s >= 0 && s < miniFat.size && g++ < 1_000_000) {
-                val o = s * miniSize
-                if (o < ministream.size) out.write(ministream, o, minOf(miniSize, ministream.size - o))
-                s = miniFat[s]
+                require(wb.size <= b.size) { "damaged Excel file" }
+                return if (wb.size >= h.getInt(0x38)) readChain(wb.start, wb.size) else miniStream(entries[0], wb)
             }
-            return out.toByteArray().copyOf(wb.size.toInt())
+
+            /** A small stream lives in the mini stream (the root entry's data), its sectors linked by the mini FAT. */
+            private fun miniStream(root: DirEntry, wb: DirEntry): ByteArray {
+                val ministream = readChain(root.start, root.size)
+                val miniFatBytes = readChain(h.getInt(0x3C), -1)
+                val mf = le(miniFatBytes)
+                val miniFat = IntArray(miniFatBytes.size / 4) { mf.getInt(it * 4) }
+                val out = ByteArrayOutputStream()
+                for (s in chain(wb.start, miniFat)) {
+                    val o = s * MINI_SECTOR
+                    if (o < ministream.size) out.write(ministream, o, minOf(MINI_SECTOR, ministream.size - o))
+                }
+                return out.toByteArray().copyOf(wb.size.toInt())
+            }
+
+            private companion object {
+                const val MINI_SECTOR = 64
+            }
         }
+
+        private class Rec(val id: Int, val data: ByteArray)
 
         /** Reads cells of the first worksheet. */
         private fun biff(w: ByteArray): List<List<String>> {
+            val recs = records(w)
+            val sheet = Sheet(sharedStrings(recs))
+            firstSheet(recs).forEach(sheet::take)
+            return sheet.rows()
+        }
+
+        /** The stream as records: a 2-byte type, a 2-byte length and that many bytes; a cut-off last one is left out. */
+        private fun records(w: ByteArray): List<Rec> {
             val b = le(w)
-            data class Rec(val id: Int, val data: ByteArray)
             val recs = ArrayList<Rec>()
             var p = 0
             while (p + 4 <= w.size) {
-                val id = b.getShort(p).toInt() and 0xFFFF
-                val len = b.getShort(p + 2).toInt() and 0xFFFF
+                val len = b.getShort(p + 2).u()
                 if (p + 4 + len > w.size) break
-                recs += Rec(id, w.copyOfRange(p + 4, p + 4 + len))
+                recs += Rec(b.getShort(p).u(), w.copyOfRange(p + 4, p + 4 + len))
                 p += 4 + len
             }
-            // shared strings (SST + CONTINUE records)
-            val sst = ArrayList<String>()
-            val si = recs.indexOfFirst { it.id == 0xFC }
-            if (si >= 0) {
-                val parts = mutableListOf(recs[si].data)
-                var k = si + 1
-                while (k < recs.size && recs[k].id == 0x3C) {
-                    parts += recs[k].data
-                    k++
-                }
-                readSst(parts, sst)
-            }
-            val cells = sortedMapOf<Int, TreeMap<Int, String>>()
-            fun put(r: Int, c: Int, v: String) {
+            return recs
+        }
+
+        /** The workbook's shared strings: an SST record and the CONTINUE records after it. */
+        private fun sharedStrings(recs: List<Rec>): List<String> {
+            val si = recs.indexOfFirst { it.id == SST }
+            if (si < 0) return emptyList()
+            val parts = listOf(recs[si].data) + recs.drop(si + 1).takeWhile { it.id == CONTINUE }.map { it.data }
+            return SstReader(parts).read()
+        }
+
+        /** The records of the first worksheet: after the workbook's own BOF and the sheet's, up to its end (EOF). */
+        private fun firstSheet(recs: List<Rec>): List<Rec> {
+            val starts = recs.indices.filter { recs[it].id == BOF }
+            if (starts.size < 2) return emptyList()
+            val from = starts[1]
+            val end = (from + 1 until recs.size).firstOrNull { recs[it].id == BOF || recs[it].id == EOF } ?: recs.size
+            return recs.subList(from + 1, end)
+        }
+
+        /** The cells of a worksheet as its records give them. */
+        private class Sheet(private val sst: List<String>) {
+            private val cells = sortedMapOf<Int, TreeMap<Int, String>>()
+
+            // A formula whose text result comes in the next STRING record.
+            private var pendingFormula: Pair<Int, Int>? = null
+
+            private fun put(r: Int, c: Int, v: String) {
                 cells.getOrPut(r) { TreeMap() }[c] = v
             }
-            var bof = 0
-            var pendingFormula: Pair<Int, Int>? = null
-            for (r in recs) {
-                val d = le(r.data)
-                when (r.id) {
-                    0x809 -> {
-                        bof++
-                        if (bof > 2) break
-                    }
 
-                    0x0A -> if (bof >= 2) break
-                }
-                if (bof < 2) continue
+            fun take(r: Rec) {
+                val d = le(r.data)
                 when (r.id) {
                     0xFD -> put(d.getShort(0).u(), d.getShort(2).u(), sst.getOrElse(d.getInt(6)) { "" })
 
@@ -429,59 +512,53 @@ object StatementReader {
 
                     0x27E -> put(d.getShort(0).u(), d.getShort(2).u(), numText(rk(d.getInt(6))))
 
-                    0xBD -> {
-                        val row = d.getShort(0).u()
-                        val first = d.getShort(2).u()
-                        val n = (r.data.size - 6) / 6
-                        for (i in 0 until n) put(row, first + i, numText(rk(d.getInt(4 + i * 6 + 2))))
-                    }
+                    0xBD -> mulRk(r.data, d)
 
-                    0x204 -> {
-                        val cch = d.getShort(6).u()
-                        val flag = r.data[8].toInt()
-                        val s = if (flag and 1 == 1) {
-                            String(r.data, 9, cch * 2, Charsets.UTF_16LE)
-                        } else {
-                            String(r.data, 9, cch, Charsets.ISO_8859_1)
-                        }
-                        put(d.getShort(0).u(), d.getShort(2).u(), s)
-                    }
+                    0x204 -> put(d.getShort(0).u(), d.getShort(2).u(), text(r.data, 9, d.getShort(6).u(), r.data[8]))
 
-                    0x06 -> {
-                        val row = d.getShort(0).u()
-                        val col = d.getShort(2).u()
-                        if ((r.data[12].toInt() and 0xFF) == 0xFF && (r.data[13].toInt() and 0xFF) == 0xFF) {
-                            if (r.data[6].toInt() == 0) pendingFormula = row to col
-                        } else {
-                            put(row, col, numText(d.getDouble(6)))
-                        }
-                    }
+                    0x06 -> formula(r.data, d)
 
                     0x207 -> pendingFormula?.let { (row, col) ->
-                        val cch = d.getShort(0).u()
-                        val flag = r.data[2].toInt()
-                        put(
-                            row,
-                            col,
-                            if (flag and 1 == 1) {
-                                String(r.data, 3, cch * 2, Charsets.UTF_16LE)
-                            } else {
-                                String(r.data, 3, cch, Charsets.ISO_8859_1)
-                            },
-                        )
+                        put(row, col, text(r.data, 3, d.getShort(0).u(), r.data[2]))
                         pendingFormula = null
                     }
                 }
             }
-            return cells.values.map { m ->
-                val l = ArrayList<String>()
-                m.forEach { (c, v) ->
-                    while (l.size < c) {
-                        l += ""
-                    }
-                    l += v
+
+            /** Several numbers in a row of cells. */
+            private fun mulRk(data: ByteArray, d: ByteBuffer) {
+                val row = d.getShort(0).u()
+                val first = d.getShort(2).u()
+                val n = (data.size - 6) / 6
+                for (i in 0 until n) put(row, first + i, numText(rk(d.getInt(4 + i * 6 + 2))))
+            }
+
+            /** A formula's number, or a note that its text comes next. */
+            private fun formula(data: ByteArray, d: ByteBuffer) {
+                val row = d.getShort(0).u()
+                val col = d.getShort(2).u()
+                if ((data[12].toInt() and 0xFF) == 0xFF && (data[13].toInt() and 0xFF) == 0xFF) {
+                    if (data[6].toInt() == 0) pendingFormula = row to col
+                } else {
+                    put(row, col, numText(d.getDouble(6)))
                 }
-                l
+            }
+
+            /** [cch] characters at [at]: two bytes each when [flags] says so, else one. */
+            private fun text(data: ByteArray, at: Int, cch: Int, flags: Byte) = if (flags.toInt() and 1 == 1) {
+                String(data, at, cch * 2, Charsets.UTF_16LE)
+            } else {
+                String(data, at, cch, Charsets.ISO_8859_1)
+            }
+
+            fun rows(): List<List<String>> {
+                var total = 0L
+                return cells.values.map { m ->
+                    val l = ArrayList<String>()
+                    m.forEach { (c, v) -> setCell(l, c, v) }
+                    total = counted(total, l)
+                    l
+                }
             }
         }
 
@@ -492,28 +569,31 @@ object StatementReader {
             return if (v and 1 != 0) d / 100 else d
         }
 
-        /** SST strings may be split across CONTINUE records; a split inside characters starts with a new flags byte. */
-        private fun readSst(parts: List<ByteArray>, out: MutableList<String>) {
-            var pi = 0
-            var pos = 8
-            fun avail() = parts[pi].size - pos
-            fun next() {
+        /**
+         * The shared strings, which may be split across CONTINUE records; a split inside a string's characters starts
+         * the next record with a new flags byte (one or two bytes a character).
+         */
+        private class SstReader(private val parts: List<ByteArray>) {
+            private var pi = 0
+            private var pos = 8
+
+            private fun avail() = parts[pi].size - pos
+
+            private fun next() {
                 pi++
                 pos = 0
             }
-            fun byte(): Int {
+
+            private fun byte(): Int {
                 if (avail() <= 0) next()
                 return parts[pi][pos++].toInt() and 0xFF
             }
-            fun u16(): Int {
-                val a = byte()
-                return a or (byte() shl 8)
-            }
-            fun u32(): Int {
-                val a = u16()
-                return a or (u16() shl 16)
-            }
-            fun skip(n: Int) {
+
+            private fun u16(): Int = byte() or (byte() shl 8)
+
+            private fun u32(): Int = u16() or (u16() shl 16)
+
+            private fun skip(n: Int) {
                 var k = n
                 while (k > 0) {
                     if (avail() <= 0) next()
@@ -522,9 +602,18 @@ object StatementReader {
                     k -= t
                 }
             }
-            val count = ByteBuffer.wrap(parts[0]).order(ByteOrder.LITTLE_ENDIAN).getInt(4)
-            repeat(count) {
-                if (pi >= parts.size || (pi == parts.size - 1 && avail() <= 0)) return
+
+            private fun ended() = pi >= parts.size || (pi == parts.size - 1 && avail() <= 0)
+
+            fun read(): List<String> {
+                val out = ArrayList<String>()
+                val count = ByteBuffer.wrap(parts[0]).order(ByteOrder.LITTLE_ENDIAN).getInt(4)
+                var n = 0
+                while (n++ < count && !ended()) out += string()
+                return out
+            }
+
+            private fun string(): String {
                 val cch = u16()
                 var flags = byte()
                 val runs = if (flags and 8 != 0) u16() else 0
@@ -538,19 +627,26 @@ object StatementReader {
                     }
                     val wide = flags and 1 != 0
                     val take = minOf(left, if (wide) avail() / 2 else avail())
-                    if (wide) {
-                        sb.append(String(parts[pi], pos, take * 2, Charsets.UTF_16LE))
-                        pos += take * 2
-                    } else {
-                        sb.append(String(parts[pi], pos, take, Charsets.ISO_8859_1))
-                        pos += take
-                    }
+                    // A record that ends in half a character is damaged; reading on would never move.
+                    require(take > 0) { "damaged Excel file" }
+                    sb.append(String(parts[pi], pos, if (wide) take * 2 else take, if (wide) UTF16 else LATIN1))
+                    pos += if (wide) take * 2 else take
                     left -= take
                 }
                 skip(runs * 4 + ext)
-                out += sb.toString()
+                return sb.toString()
+            }
+
+            private companion object {
+                val UTF16 = Charsets.UTF_16LE
+                val LATIN1 = Charsets.ISO_8859_1
             }
         }
+
+        private const val BOF = 0x809
+        private const val EOF = 0x0A
+        private const val SST = 0xFC
+        private const val CONTINUE = 0x3C
     }
 }
 
@@ -587,51 +683,14 @@ object PdfStatement {
     private fun money(s: String): Double? = BankImport.parseAmount(s)
 
     fun parse(lines: List<String>): BankImport.Parsed? {
-        val txs = ArrayList<Tx>()
-        var opening: Double? = null
-        var cur: Tx? = null
-        var extra = 0
-        for (raw in lines) {
-            val line = raw.replace(' ', ' ').replace(Regex("\\s+"), " ").trim()
-            if (line.isBlank()) continue
-            val low = line.lowercase()
-            if (opening == null &&
-                (low.contains("opening balance") || low.contains("balance b/f") || low.contains("brought forward"))
-            ) {
-                opening =
-                    MONEY.findAll(line).lastOrNull()?.let { m ->
-                        money(m.groupValues[1])?.let { if (m.groupValues[2].trim().equals("dr", true)) -it else it }
-                    }
-                continue
-            }
-            val dm = DATE.find(line)
-            if (dm != null) {
-                var rest = line.substring(dm.range.last + 1).trim()
-                // value date
-                DATE.find(rest)?.let { if (it.range.first == 0) rest = rest.substring(it.range.last + 1).trim() }
-                val tx = Tx(dm.value, StringBuilder(), null, null, null)
-                takeAmounts(rest, tx)
-                txs += tx
-                cur = tx
-                extra = 0
-            } else if (cur != null && extra < 3 && !isNoise(low)) {
-                if (cur.amount == null) takeAmounts(line, cur) else cur.desc.append(' ').append(line)
-                extra++
-            }
-        }
-        val good = txs.filter { it.amount != null && it.amount != 0.0 }
+        val scan = Scan()
+        lines.forEach(scan::line)
+        val good = scan.txs.filter { it.amount != null && it.amount != 0.0 }
         if (good.isEmpty()) return null
-        var prev = opening
+        var prev = scan.opening
         val rows = good.map { t ->
             val amt = kotlin.math.abs(t.amount ?: 0.0)
-            val before = prev
-            val after = t.balance
-            val credit: Boolean = when {
-                t.mark != null -> t.mark == "cr"
-                before != null && after != null && kotlin.math.abs(before + amt - after) < 0.011 -> true
-                before != null && after != null && kotlin.math.abs(before - amt - after) < 0.011 -> false
-                else -> CREDIT_WORDS.any { t.desc.toString().lowercase().contains(it) }
-            }
+            val credit = isCredit(t, prev, amt)
             if (t.balance != null) prev = t.balance
             listOf(
                 t.date,
@@ -644,6 +703,66 @@ object PdfStatement {
         }
         return BankImport.Parsed(listOf("Date", "Narration", "Ref No", "Withdrawal", "Deposit", "Balance"), rows)
     }
+
+    /**
+     * Money in or out: the Cr/Dr mark when there is one, else whichever way the running balance moved from [before],
+     * else words in the narration.
+     */
+    private fun isCredit(t: Tx, before: Double?, amt: Double): Boolean {
+        val after = t.balance
+        return when {
+            t.mark != null -> t.mark == "cr"
+            before != null && after != null && kotlin.math.abs(before + amt - after) < 0.011 -> true
+            before != null && after != null && kotlin.math.abs(before - amt - after) < 0.011 -> false
+            else -> CREDIT_WORDS.any { t.desc.toString().lowercase().contains(it) }
+        }
+    }
+
+    /**
+     * The statement's text read line by line: the opening balance, each line that starts with a date as a new
+     * transaction, and up to three lines after it as the rest of its narration and amounts.
+     */
+    private class Scan {
+        val txs = ArrayList<Tx>()
+        var opening: Double? = null
+        private var cur: Tx? = null
+        private var extra = 0
+
+        fun line(raw: String) {
+            val line = raw.replace(' ', ' ').replace(Regex("\\s+"), " ").trim()
+            if (line.isBlank()) return
+            val low = line.lowercase()
+            if (opening == null && OPENING_WORDS.any { low.contains(it) }) {
+                opening = MONEY.findAll(line).lastOrNull()?.let(::signedMoney)
+                return
+            }
+            val dm = DATE.find(line)
+            val last = cur
+            if (dm != null) {
+                start(line.substring(dm.range.last + 1).trim(), dm.value)
+            } else if (last != null && extra < 3 && !isNoise(low)) {
+                if (last.amount == null) takeAmounts(line, last) else last.desc.append(' ').append(line)
+                extra++
+            }
+        }
+
+        /** An amount with "Dr" after it is money out. */
+        private fun signedMoney(m: MatchResult): Double? =
+            money(m.groupValues[1])?.let { if (m.groupValues[2].trim().equals("dr", true)) -it else it }
+
+        private fun start(afterDate: String, date: String) {
+            var rest = afterDate
+            // a value date after the transaction date
+            DATE.find(rest)?.let { if (it.range.first == 0) rest = rest.substring(it.range.last + 1).trim() }
+            val tx = Tx(date, StringBuilder(), null, null, null)
+            takeAmounts(rest, tx)
+            txs += tx
+            cur = tx
+            extra = 0
+        }
+    }
+
+    private val OPENING_WORDS = listOf("opening balance", "balance b/f", "brought forward")
 
     /** Pulls the trailing amount (and balance) off a line; whatever is before them is narration. */
     private fun takeAmounts(text: String, tx: Tx) {
