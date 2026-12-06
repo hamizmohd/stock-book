@@ -79,7 +79,8 @@ class ItemsViewModel(
             .filter { it.archived == archivedOnly }
             .filter {
                 query.isBlank() || ItemSearch.matches(it, query) ||
-                    it.hsn.contains(query) || it.fields.values.any { v -> v.contains(query, true) }
+                    it.barcode.contains(query.trim()) || it.hsn.contains(query) ||
+                    it.fields.values.any { v -> v.contains(query, true) }
             }
             .filter { category.isEmpty() || it.categoryId == category }
             .filter { !lowOnly || isLow(it, stock[it.id] ?: 0.0) }
