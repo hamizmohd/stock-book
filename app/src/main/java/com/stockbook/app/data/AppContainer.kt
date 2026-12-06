@@ -226,6 +226,28 @@ class AppContainer(
         startLoading(Businesses.dir(app, id))
     }
 
+    /** The language the demo shop is made in (the one chosen in setup), until it has been made. */
+    private var demoLanguage = "en"
+
+    /** True while the demo shop ([DemoShop]) is open. */
+    val inDemo: Boolean get() = Businesses.current(app) == DemoShop.ID
+
+    /**
+     * Opens the demo shop (S5): a business of its own, made with a month of bills when it opens empty, so nothing of
+     * it can reach the owner's shop. The screens start again afterwards, as for [switchBusiness].
+     */
+    fun openDemo(language: String) {
+        demoLanguage = language
+        Businesses.addDemo(app)
+        switchBusiness(DemoShop.ID)
+    }
+
+    /** "Start my own shop": back to the owner's shop (still to be set up) and the demo deleted with all its files. */
+    fun leaveDemo() {
+        switchBusiness(Businesses.MAIN)
+        Businesses.remove(app, DemoShop.ID)
+    }
+
     /** After [notEnoughMemory]: tries opening the shop again. */
     fun retryLoading() {
         notEnoughMemory = false
@@ -294,6 +316,8 @@ class AppContainer(
     private fun afterLoad() {
         // No PIN and no staff: open straight away. Setting a PIN later takes effect on the next start or "Lock app now".
         if (!data.lockEnabled) data.session.unlocked = true
+        // The demo shop is made the first time it opens (before anything below looks at its settings).
+        if (inDemo && DemoShop.isEmpty(data)) DemoShop.fill(data, demoLanguage)
         // A business just added (Settings → Businesses) starts with the name it was given.
         val listed = Businesses.list(app).firstOrNull { it.id == Businesses.current(app) }?.name.orEmpty()
         if (data.settings.businessName.isBlank() && listed.isNotBlank()) {

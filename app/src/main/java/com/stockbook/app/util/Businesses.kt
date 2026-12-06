@@ -1,6 +1,7 @@
 package com.stockbook.app.util
 
 import android.content.Context
+import com.stockbook.app.data.DemoShop
 import com.stockbook.app.data.newId
 import org.json.JSONArray
 import org.json.JSONObject
@@ -60,6 +61,30 @@ object Businesses {
         save(ctx, list(ctx) + b, current(ctx))
         dir(ctx, b.id)
         return b
+    }
+
+    /** Adds the demo shop ([DemoShop]) under its own id, unless it is there already. */
+    fun addDemo(ctx: Context) {
+        if (list(ctx).none {
+                it.id == DemoShop.ID
+            }
+        ) {
+            save(ctx, list(ctx) + Business(DemoShop.ID, DemoShop.NAME), current(ctx))
+        }
+        dir(ctx, DemoShop.ID)
+    }
+
+    /**
+     * Deletes business [id] with everything of it (data, photos, automatic backups). Only for one that isn't open:
+     * the caller switches away first. The first business can't be removed.
+     */
+    fun remove(ctx: Context, id: String) {
+        require(id != MAIN) { "The first business can't be removed" }
+        File(ctx.filesDir, "businesses/$id").deleteRecursively()
+        File(ctx.filesDir, "business_images/$id").deleteRecursively()
+        File(AutoBackup.baseDir(ctx), id).deleteRecursively()
+        val cur = current(ctx)
+        save(ctx, list(ctx).filter { it.id != id }, if (cur == id) MAIN else cur)
     }
 
     fun setCurrent(ctx: Context, id: String) = save(ctx, list(ctx), id)

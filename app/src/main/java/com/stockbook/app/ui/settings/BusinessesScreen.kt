@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.container
+import com.stockbook.app.data.DemoShop
 import com.stockbook.app.util.Businesses
 import com.stockbook.app.util.t
 
@@ -34,7 +35,8 @@ fun BusinessesScreen(nav: NavController) {
     var list by remember {
         // The open business's name is its business name now.
         mutableStateOf(
-            Businesses.list(ctx).map {
+            // The demo shop (S5) shows only while it is open: it is left by "Start my own shop", not from here.
+            Businesses.list(ctx).filter { it.id != DemoShop.ID || it.id == current }.map {
                 if (it.id == current) it.copy(name = app.data.settings.businessName) else it
             },
         )

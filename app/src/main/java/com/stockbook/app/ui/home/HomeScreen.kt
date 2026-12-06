@@ -2,6 +2,7 @@
 
 package com.stockbook.app.ui
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -202,13 +203,16 @@ fun HomeScreen(nav: NavController) {
         },
         containerColor = Surface2,
     ) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize()) {
-            when (tab) {
-                0 -> StockTab(nav, openSheet = { sheet = it }, showEntries = { tab = 3 }, showItems = { tab = 1 })
-                1 -> ItemsTab(nav)
-                2 -> PartiesTab(nav)
-                3 -> EntriesTab(nav)
-                else -> SettingsTab(nav)
+        Column(Modifier.padding(pad).fillMaxSize()) {
+            if (ctx.container.inDemo) DemoShopBanner()
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when (tab) {
+                    0 -> StockTab(nav, openSheet = { sheet = it }, showEntries = { tab = 3 }, showItems = { tab = 1 })
+                    1 -> ItemsTab(nav)
+                    2 -> PartiesTab(nav)
+                    3 -> EntriesTab(nav)
+                    else -> SettingsTab(nav)
+                }
             }
         }
     }
@@ -523,5 +527,44 @@ fun entryWho(shop: com.stockbook.app.data.ledger.ShopQueries, e: Entry): String 
         e.type == EntryType.PURCHASE || e.type == EntryType.PURCHASE_RETURN -> t("Cash purchase")
 
         else -> e.remark.ifBlank { e.type.label }
+    }
+}
+
+/**
+ * Shown on every tab of the demo shop (S5): it is made-up data, and "Start my own shop" deletes it and opens the
+ * owner's own shop, empty, at its setup.
+ */
+@Composable
+private fun DemoShopBanner() {
+    val app = LocalContext.current.container
+    val activity = LocalActivity.current
+    var confirm by remember { mutableStateOf(false) }
+    Row(
+        Modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .background(MarigoldSoft).padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(t("Demo shop"), fontWeight = FontWeight.Bold, color = Ink)
+            Text(t("Made-up data to explore"), fontSize = 12.sp, color = TextMuted)
+        }
+        TextButton(onClick = { confirm = true }) {
+            Text(t("Start my own shop"), color = Amber, fontWeight = FontWeight.SemiBold)
+        }
+    }
+    if (confirm) {
+        ConfirmDialog(
+            t("Start your own shop?"),
+            t("The demo shop and everything in it will be deleted. Your own shop starts empty."),
+            t("Start my own shop"),
+            onDismiss = { confirm = false },
+        ) {
+            confirm = false
+            app.leaveDemo()
+            activity?.let {
+                it.finish()
+                it.startActivity(it.intent)
+            }
+        }
     }
 }

@@ -49,10 +49,13 @@ object AutoBackup {
 
     /** Where automatic backups go: `backups`, and `backups/<id>` for each other business ([Businesses]). */
     fun dir(ctx: Context): File {
-        val base = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "backups")
+        val base = baseDir(ctx)
         val id = Businesses.current(ctx)
         return if (id == Businesses.MAIN) base else File(base, id)
     }
+
+    /** The first business's automatic backups; the others' are in folders named after them inside it. */
+    fun baseDir(ctx: Context): File = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "backups")
 
     fun runIfDue(shop: BackupHost, ctx: Context, scope: CoroutineScope) {
         val s = shop.settings

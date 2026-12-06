@@ -1,5 +1,6 @@
 package com.stockbook.app.ui
 
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -30,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.container
@@ -171,6 +175,7 @@ fun SetupScreen(nav: NavController) {
                     else -> ItemPathStep(kind, itemPath) { itemPath = it }
                 }
             }
+            if (step == 0) item { DemoShopOffer { app.openDemo(app.settings.current.language) } }
         }
     }
     importText?.let { text ->
@@ -262,5 +267,33 @@ private fun GstStep(hasGst: Boolean, onHasGst: (Boolean) -> Unit, gstin: String,
             if (gstin.isBlank()) Text(t("Enter your 15-character GSTIN."))
         }
         Text(t("You can change these details later in Bill Settings."))
+    }
+}
+
+/**
+ * S5: look around a demo shop before setting up. It opens as a business of its own, so the owner's shop stays empty
+ * until they start it; the screens start again in the demo.
+ */
+@Composable
+private fun DemoShopOffer(open: () -> Unit) {
+    val activity = LocalActivity.current
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        HorizontalDivider()
+        Text(t("Just looking?"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
+        Text(
+            t("Open a demo shop with a month of bills to explore. Your own shop stays empty until you start it."),
+            fontSize = 13.sp,
+            color = TextMuted,
+        )
+        OutlinedButton(
+            onClick = {
+                open()
+                activity?.let {
+                    it.finish()
+                    it.startActivity(it.intent)
+                }
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        ) { Text(t("Try a demo shop")) }
     }
 }
