@@ -41,6 +41,12 @@ class AuditRepository(
         if (state.audits.size > MAX) state.audits.removeRange(MAX, state.audits.size)
     }
 
+    /** Adds a line about a change that isn't one bill (a unit correction touching many), newest first. */
+    fun note(summary: String) {
+        state.audits.add(0, Audit(by = userName(), action = "edit", summary = summary))
+        if (state.audits.size > MAX) state.audits.removeRange(MAX, state.audits.size)
+    }
+
     /** Deleted bills that can still be restored (newest first). */
     fun recycleBin(): List<Audit> {
         val ids = state.entries.map { it.id }.toHashSet()

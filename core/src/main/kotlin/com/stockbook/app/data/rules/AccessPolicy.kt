@@ -36,6 +36,9 @@ class AccessPolicy(val role: Role, val userName: String = "", val userId: String
     val canSeeMoney: Boolean get() = role == Role.OWNER || role == Role.ADMIN
     val canSettings: Boolean get() = role == Role.OWNER
 
+    /** Correct an item's main unit (F8): it changes how every saved bill of the item reads, so owner and admin only. */
+    val canFixUnits: Boolean get() = role == Role.OWNER || role == Role.ADMIN
+
     companion object {
         /** The entry types a sales operator may make. */
         val SALES_TYPES = setOf(

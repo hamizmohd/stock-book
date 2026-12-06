@@ -4,6 +4,7 @@ import com.stockbook.app.data.Category
 import com.stockbook.app.data.Item
 import com.stockbook.app.data.SaveResult
 import com.stockbook.app.data.ShopState
+import com.stockbook.app.data.UnitFix
 import com.stockbook.app.data.mapInPlace
 import com.stockbook.app.data.newId
 import com.stockbook.app.data.rules.AccessPolicy
@@ -18,7 +19,8 @@ import java.io.File
  * the name on old bills as it was, and an item that is on a bill can't be deleted.
  *
  * [refuse] turns a check that failed into the on-screen refusal (ShopData.refuse); [deny] shows any other refusal;
- * [photo] is the item's photo file; [save] writes what changed (ShopData's save).
+ * [photo] is the item's photo file; [save] writes what changed (ShopData's save); [note] adds a line to the activity
+ * log.
  */
 class ItemRepository(
     private val state: ShopState.Writer,
@@ -27,6 +29,7 @@ class ItemRepository(
     private val photo: (itemId: String) -> File,
     private val deny: (reason: String) -> SaveResult.Denied,
     private val save: () -> Unit,
+    private val note: (summary: String) -> Unit = {},
 ) {
     val all: List<Item> get() = state.items
 
@@ -57,6 +60,40 @@ class ItemRepository(
         save()
         return SaveResult.Ok
     }
+
+    /** F8: what correcting item [id] to [unit], one of which is [factor] of its main unit, would change. */
+    fun planUnitFix(id: String, unit: String, factor: Double): UnitFix.Result {
+        val item = state.items.firstOrNull { it.id == id } ?: return UnitFix.Result.Refused("Item not found")
+        return UnitFix.plan(item, unit, factor, state.items, state.entries, state.priceLists)
+    }
+
+    /**
+     * F8: corrects item [id]'s main unit ([UnitFix]) as one change: the item, recipes that use it, its saved bills and
+     * the price lists, worked out again here from the shop as it is now. Owner and admin only.
+     */
+    fun fixUnits(id: String, unit: String, factor: Double): SaveResult {
+        refuse(policy().canFixUnits, "fix units")?.let { return it }
+        val plan = when (val r = planUnitFix(id, unit, factor)) {
+            is UnitFix.Result.Refused -> return deny(r.reason)
+            is UnitFix.Result.Ok -> r.plan
+        }
+        val items = (plan.recipes + plan.item).associateBy { it.id }
+        val bills = plan.entries.associateBy { it.id }
+        val lists = plan.priceLists.associateBy { it.id }
+        state.items.mapInPlace { items[it.id] ?: it }
+        state.entries.mapInPlace { bills[it.id] ?: it }
+        state.priceLists.mapInPlace { lists[it.id] ?: it }
+        val i = plan.item
+        val size = if (i.hasSecUnit && plan.factor > 1.0) " (1 ${i.unit} = ${fmt(i.conversion)} ${i.secUnit})" else ""
+        note(
+            "${i.name}: main unit ${plan.before.unit} → ${i.unit}$size; ${bills.size} bills now read in ${i.unit}, " +
+                "amounts unchanged",
+        )
+        save()
+        return SaveResult.Ok
+    }
+
+    private fun fmt(v: Double) = if (v == Math.rint(v)) v.toLong().toString() else "%.3f".format(java.util.Locale.US, v)
 
     /** How many saved bills have item [id] on a line. */
     fun billsWith(id: String): Int = state.entries.count { e -> e.lines.any { it.itemId == id } }

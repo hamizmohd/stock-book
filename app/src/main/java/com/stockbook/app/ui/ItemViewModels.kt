@@ -179,6 +179,9 @@ class ItemEditViewModel(
     val categories: List<Category> get() = shop.categories.sortedBy { it.name.lowercase() }
     val canDelete: Boolean get() = existing != null && policy().canDelete
 
+    /** May correct the main unit of a saved item (F8). */
+    val canFixUnits: Boolean get() = existing != null && policy().canFixUnits
+
     fun category(id: String?): Category? = shop.category(id)
 
     fun item(id: String?): Item? = shop.item(id)

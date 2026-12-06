@@ -96,6 +96,18 @@ fun ItemEditScreen(nav: NavController, id: String, scannedBarcode: String = "") 
     )
     val formAtStart = remember { formNow }
     val leave = discardGuard(changed = formNow != formAtStart) { nav.back() }
+    // Fix units (F8) changes the item itself, so this form closes rather than stay open with the old unit and prices.
+    var askFix by remember { mutableStateOf(false) }
+    val goFix = {
+        val here = nav.currentBackStackEntry?.destination?.id
+        nav.navigate(Routes.unitFix(base.id)) { if (here != null) popUpTo(here) { inclusive = true } }
+    }
+    if (askFix) {
+        ConfirmDialog(t("Discard changes?"), t("What you typed will be lost."), t("Discard"), { askFix = false }) {
+            askFix = false
+            goFix()
+        }
+    }
     var pickCat by remember { mutableStateOf(false) }
     var newCat by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -236,7 +248,20 @@ fun ItemEditScreen(nav: NavController, id: String, scannedBarcode: String = "") 
             }, t("Item name *"), error = nameErr)
             PickField(t("Category"), vm.category(categoryId)?.name ?: t("None")) { pickCat = true }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                UnitField(unit, { unit = it }, t("Primary unit *"), Modifier.weight(1f))
+                if (existing == null) {
+                    UnitField(unit, { unit = it }, t("Primary unit *"), Modifier.weight(1f))
+                } else {
+                    // Every quantity of a saved item is kept in its main unit, so changing it is a correction of
+                    // them all (F8), not a new name typed here.
+                    OutlinedTextField(
+                        unit,
+                        {},
+                        Modifier.weight(1f),
+                        readOnly = true,
+                        label = { Text(t("Primary unit *")) },
+                        singleLine = true,
+                    )
+                }
                 Field(
                     opening,
                     { opening = it },
@@ -253,6 +278,11 @@ fun ItemEditScreen(nav: NavController, id: String, scannedBarcode: String = "") 
             ) {
                 Checkbox(hasSec, { hasSec = it })
                 Text(t("Add a second unit (main unit BOX, second unit PCS: 1 BOX = 12 PCS)"))
+            }
+            if (existing != null && vm.canFixUnits) {
+                TextButton(onClick = { if (formNow != formAtStart) askFix = true else goFix() }) {
+                    Text(t("Main unit wrong? Fix units"))
+                }
             }
             if (hasSec) {
                 Row(

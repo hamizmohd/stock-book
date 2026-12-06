@@ -9,6 +9,7 @@ import com.stockbook.app.data.Paise
 import com.stockbook.app.data.PartyType
 import com.stockbook.app.data.SaveResult
 import com.stockbook.app.data.ShopState
+import com.stockbook.app.data.UnitFix
 import com.stockbook.app.data.mapInPlace
 import com.stockbook.app.data.newId
 import com.stockbook.app.data.rules.AccessPolicy
@@ -95,6 +96,35 @@ class EntryRepository(
         )
     }
 
+    /** [e] with lines made before their item's unit was corrected put in its main unit ([UnitFix.catchUp]). */
+    private fun caughtUp(e: Entry): Entry {
+        val items = state.items.filter { i -> i.hasSecUnit && e.lines.any { it.itemId == i.id } }
+        if (items.isEmpty()) return e
+        return UnitFix.catchUp(e, items.associateBy { it.id }) ?: e
+    }
+
+    /**
+     * After a merge: bills that another phone made before it knew an item's unit was corrected ([UnitFix.catchUp])
+     * are put in the main unit, with their amounts as they were. Returns how many changed.
+     */
+    fun catchUpUnits(): Int {
+        val items = state.items.filter { it.hasSecUnit }.associateBy { it.id }
+        if (items.isEmpty()) return 0
+        var n = 0
+        val entries = state.entries
+        for (idx in entries.indices) {
+            val e = entries[idx]
+            val stale = e.lines.any { l -> items[l.itemId]?.let { l.unit != it.unit } == true }
+            val fixed = if (stale) UnitFix.catchUp(e, items) else null
+            if (fixed != null) {
+                entries[idx] = fixed
+                audit.log("edit", fixed, "${e.numberStr}: quantities put in the item's corrected unit", e)
+                n++
+            }
+        }
+        return n
+    }
+
     /** The next free number among bills counted together under [key] ([Entry.seriesKey]). */
     fun nextIn(key: String): Int = (state.entries.filter { it.seriesKey == key }.maxOfOrNull { it.number } ?: 0) + 1
 
@@ -127,7 +157,8 @@ class EntryRepository(
             oldBillIssue(e, state.entries.filter { it.id != e.id })?.let { return deny(it) }
         }
         val isNew = old == null
-        val toSave = if (e.number == 0) numbered(e) else e
+        val current = caughtUp(e)
+        val toSave = if (current.number == 0) numbered(current) else current
         state.entries.upsert(withHsn(toSave)) { it.id }
         if (isNew) {
             audit.log("add", toSave, describe.added(toSave))

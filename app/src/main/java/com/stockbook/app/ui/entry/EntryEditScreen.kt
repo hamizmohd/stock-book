@@ -151,8 +151,17 @@ fun EntryEditScreen(
     val editing = remember { vm.shop.entry(editId) }
     val source = remember { vm.shop.entry(fromId) }
 
-    // A bill put on hold (B4), picked up again: filled in exactly as it was held, dated today.
-    val held = remember { if (editId.isBlank()) HeldBills.get(vm.shop.settings, heldId) else null }
+    // A bill put on hold (B4), picked up again: filled in exactly as it was held, dated today; a line held before its
+    // item's unit was corrected (F8) is put in the corrected unit.
+    val held = remember {
+        if (editId.isBlank()) {
+            HeldBills.get(vm.shop.settings, heldId)?.let { h ->
+                com.stockbook.app.data.UnitFix.catchUp(h, vm.shop.items.associateBy { it.id }) ?: h
+            }
+        } else {
+            null
+        }
+    }
     // A copy of a bill: a new bill, dated today with the next number, filled in like that one but not linked to it.
     val copyOf = remember { held ?: if (editId.isBlank()) vm.shop.entry(copyId) else null }
     // "PROFORMA" opens a quotation sent as a proforma invoice (numbered PI-).

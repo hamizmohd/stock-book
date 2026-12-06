@@ -330,6 +330,7 @@ class ShopData(
             refuse = ::refuse,
             photo = { File(imagesDir, "$it.jpg") },
             deny = { denied(it) },
+            note = { auditRepo.note(it) },
             save = ::save,
         )
     }
@@ -715,6 +716,7 @@ class ShopData(
             journal = journal::append,
             afterMerge = {
                 entriesRepo.renumberDuplicates()
+                entriesRepo.catchUpUnits()
                 unlinkOrphanBankLines()
                 ensureStore()
             },
@@ -857,6 +859,12 @@ class ShopData(
     fun saveItem(i: Item): SaveResult = itemsRepo.save(i)
 
     fun deleteItem(id: String): SaveResult = itemsRepo.delete(id)
+
+    /** F8: what correcting an item's main unit would change ([ItemRepository.planUnitFix]). */
+    fun planUnitFix(id: String, unit: String, factor: Double) = itemsRepo.planUnitFix(id, unit, factor)
+
+    /** F8: corrects an item's main unit, its bills and recipes with it ([ItemRepository.fixUnits]). */
+    fun fixUnits(id: String, unit: String, factor: Double): SaveResult = itemsRepo.fixUnits(id, unit, factor)
 
     fun saveParty(p: Party): SaveResult = partiesRepo.save(p)
 

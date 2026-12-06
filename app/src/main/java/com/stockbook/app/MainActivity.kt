@@ -32,6 +32,7 @@ import com.stockbook.app.util.PdfText
 object Routes {
     fun itemEdit(id: String = "", barcode: String = "") = "itemEdit?id=$id&barcode=${android.net.Uri.encode(barcode)}"
     fun itemDetail(id: String) = "itemDetail/$id"
+    fun unitFix(id: String) = "unitFix/$id"
     fun partyEdit(id: String = "") = "partyEdit?id=$id"
     fun partyDetail(id: String) = "partyDetail/$id"
     fun entryEdit(
@@ -175,6 +176,7 @@ fun App() {
                 )
             }
             composable("itemDetail/{id}") { ItemDetailScreen(nav, it.arguments?.getString("id").orEmpty()) }
+            composable("unitFix/{id}") { UnitFixScreen(nav, it.arguments?.getString("id").orEmpty()) }
             composable("partyEdit?id={id}", strArgs("id")) {
                 PartyEditScreen(nav, it.arguments?.getString("id").orEmpty())
             }
