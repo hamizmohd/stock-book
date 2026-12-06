@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.stockbook.app.data.Audit
 import com.stockbook.app.data.Item
+import com.stockbook.app.data.ItemSearch
 import com.stockbook.app.data.Party
 import com.stockbook.app.data.PartyType
 import com.stockbook.app.data.PriceList
@@ -75,9 +76,7 @@ class LabelsViewModel(
     private val options: Labels.Options
         get() = Labels.Options(layout, showPrice, showMrp, if (showShop) shop.settings.businessName else "")
 
-    private fun shown() = shop.storeItems().filter {
-        query.isBlank() || it.name.contains(query, true) || it.barcode.contains(query)
-    }.sortedBy { it.name.lowercase() }
+    private fun shown() = shop.storeItems().filter { ItemSearch.matches(it, query) }.sortedBy { it.name.lowercase() }
 
     val state: LabelsUiState
         get() {
@@ -151,7 +150,7 @@ class PriceListsViewModel(private val shop: ShopQueries, private val parties: Pa
 
     /** The items of the current store for the price editor, filtered by [query]. */
     fun editorItems(query: String): List<Item> =
-        shop.storeItems().filter { query.isBlank() || it.name.contains(query, true) }.sortedBy { it.name.lowercase() }
+        shop.storeItems().filter { ItemSearch.matches(it, query) }.sortedBy { it.name.lowercase() }
 
     /** Makes a new, empty price list and returns it (to open its editor). */
     fun create(name: String): PriceList = PriceList(name = name).also { parties.savePriceList(it) }
@@ -297,7 +296,7 @@ class StockCountViewModel(
             val all = countable().sortedBy { it.name.lowercase() }
                 .map { CountRow(it, stock[it.id] ?: 0.0, counts[it.id] ?: "") }
             val shown = all.filter {
-                (query.isBlank() || it.item.name.contains(query, true) || it.item.barcode.contains(query)) &&
+                ItemSearch.matches(it.item, query) &&
                     when (filter) {
                         CountFilter.ALL -> true
                         CountFilter.NOT_COUNTED -> it.found == null

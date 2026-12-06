@@ -127,15 +127,10 @@ internal fun ItemPickerDialog(
 }
 
 /**
- * The items matching what was typed: an item whose short code is exactly that first, then names, barcodes and codes
- * that contain it.
+ * The items matching what was typed ([ItemSearch]: codes, barcodes, names with typos and in Indian languages), best
+ * first; equally good ones stay most used first.
  */
-internal fun pickerMatches(all: List<Item>, q: String): List<Item> {
-    val s = q.trim()
-    if (s.isEmpty()) return all
-    val hits = all.filter { it.name.contains(s, true) || it.barcode.contains(s) || it.code.contains(s, true) }
-    return hits.sortedByDescending { it.code.equals(s, true) }
-}
+internal fun pickerMatches(all: List<Item>, q: String): List<Item> = ItemSearch.filter(all, q)
 
 /** The items with a quantity typed, with the price typed for them (null when left at the usual price). */
 private fun picked(all: List<Item>, qty: Map<String, String>, price: Map<String, String>): List<PickedItem> =

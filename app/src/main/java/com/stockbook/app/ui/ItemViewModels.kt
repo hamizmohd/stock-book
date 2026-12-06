@@ -11,6 +11,7 @@ import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryLine
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Item
+import com.stockbook.app.data.ItemSearch
 import com.stockbook.app.data.SaveResult
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.repo.EntryRepository
@@ -77,7 +78,7 @@ class ItemsViewModel(
         shop.storeItems()
             .filter { it.archived == archivedOnly }
             .filter {
-                query.isBlank() || it.name.contains(query, true) || it.barcode.contains(query) ||
+                query.isBlank() || ItemSearch.matches(it, query) ||
                     it.hsn.contains(query) || it.fields.values.any { v -> v.contains(query, true) }
             }
             .filter { category.isEmpty() || it.categoryId == category }

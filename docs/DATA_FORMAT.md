@@ -52,6 +52,10 @@ with `priceInclGst: true`, or "Price incl. GST" on the line). `price` is then th
 taxable value and GST are worked back from quantity × `incl`, so they add up to it to the paisa. Written only when not
 zero; a version that doesn't know it reads the line from `price` and may differ from it by a paisa.
 
+An item may have `priceInclGst: true` (its sale and wholesale prices include GST) and `code`: a short code typed at
+the counter to find it (unique among active items, upper case). The settings may have `counterMode: true` (this phone
+picks items for bills from a grid of tiles). All three are written only when set.
+
 Items, parties and bills may have `fields`: the owner's own fields (Settings → Custom fields), as
 `{"<field id>": "value"}`. The field names live in the settings (`customFields`: `id`, `name`, `kind` ITEM / PARTY /
 BILL, `onBill`, and when set `type` NUMBER / DATE / CHOICE / YES_NO (missing = text), `options` (the choices) and
