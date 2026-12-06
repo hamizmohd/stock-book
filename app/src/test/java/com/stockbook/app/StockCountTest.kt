@@ -108,6 +108,8 @@ class StockCountTest {
         }
         rule.waitForIdle()
         rule.onNodeWithText("0 of 3 items counted").assertExists()
+        // The first time, "How this works" is open above the list; folded, the items are in view.
+        rule.onNodeWithText("Got it").performClick()
         rule.onAllNodes(hasSetTextAction() and hasText("Counted"))[0].performTextInput("7") // Dal: 5 in the app
         rule.waitForIdle()
         rule.onNodeWithText("+2 PCS").assertExists()

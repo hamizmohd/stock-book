@@ -172,8 +172,9 @@ object Books {
         liab += ledgers(LOANS, debit = false).map { "Loan: ${it.ledger}" to -it.amount }
         liab += ledgers("Bank Accounts", debit = false).map { "${it.ledger} (overdraft)" to -it.amount }
 
-        val assets = real.filter { it.group == "Cash-in-Hand" }.map { it.ledger to it.amount }.toMutableList()
-        assets += ledgers("Bank Accounts", debit = true).map { it.ledger to it.amount }
+        // Cash and money in the bank, in the trial balance's order (by group, then name).
+        val assets = real.filter { it.group == "Cash-in-Hand" || (it.group == "Bank Accounts" && it.amount > 0) }
+            .map { it.ledger to it.amount }.toMutableList()
         assets += ledgers(FIXED_ASSETS, debit = true).map { it.ledger to it.amount }
         assets += ledgers(LOANS, debit = true).map { "Loan given: ${it.ledger}" to it.amount }
         assets.addIfAny("Sundry Debtors (to receive)", groupSum("Sundry Debtors", debit = true))

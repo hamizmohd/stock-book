@@ -171,7 +171,7 @@ data class ImportResult(val added: Int, val updated: Int, val skipped: List<Stri
  * prices and details updated (opening stock is left alone), new ones are added.
  */
 fun importItemsCsv(shop: ShopQueries, items: ItemRepository, text: String): ImportResult {
-    val lines = text.removePrefix("﻿").lines().filter { it.isNotBlank() }
+    val lines = text.removePrefix("\uFEFF").lines().filter { it.isNotBlank() }
     if (lines.isEmpty()) return ImportResult(0, 0, listOf("The file is empty"))
     val cols = ItemColumns(splitCsv(lines.first()).map { it.lowercase() }, shop)
     if (cols.name < 0) return ImportResult(0, 0, listOf("No 'Item Name' column found. Use the template."))
