@@ -26,14 +26,18 @@ object BillRules {
     }
 
     /**
+     * What the person saving has said so far: the discount as typed (null: the draft's own; the draft's discount also
+     * holds redeemed loyalty points), whether the owner already agreed to go over the credit limit, and whether the
+     * owner is using the app (only the owner may go over a credit limit).
+     */
+    data class Asked(val typedDiscount: Double? = null, val creditAgreed: Boolean = false, val isOwner: Boolean = true)
+
+    /**
      * @param shop lookups and stock / balance totals of the shop
      * @param settings the shop's settings (negative-stock rule)
      * @param draft the bill as it would be saved
      * @param editing the saved bill being changed, or null for a new one
      * @param source the order / challan this bill is made from, if any
-     * @param typedDiscount the discount as typed (the draft's discount also holds redeemed loyalty points)
-     * @param creditAgreed the owner has already agreed to go over the credit limit
-     * @param isOwner the owner is using the app (only the owner may go over a credit limit)
      */
     fun check(
         shop: ShopQueries,
@@ -41,43 +45,87 @@ object BillRules {
         draft: Entry,
         editing: Entry?,
         source: Entry?,
-        typedDiscount: Double = draft.discount.rupees(),
-        creditAgreed: Boolean = false,
-        isOwner: Boolean = true,
-    ): Result {
-        val type = draft.type
-        val party = shop.party(draft.partyId)
-        if (type.noItems) {
-            if (type.isPayment && draft.partyId == null) return Result.Stop(t("Select a party"))
-            if (draft.paid <= Paise.ZERO) return Result.Stop(t("Enter amount"))
-            if (type == EntryType.CONTRA && draft.accountId == draft.toAccountId) {
-                return Result.Stop(t("Choose two different accounts"))
-            }
-            return Result.Ok
+        asked: Asked = Asked(),
+    ): Result = Check(shop, settings, draft, editing, source, asked).result()
+
+    /** One bill checked: each rule in turn, and the first that isn't met decides. */
+    private class Check(
+        private val shop: ShopQueries,
+        private val settings: Settings,
+        private val draft: Entry,
+        private val editing: Entry?,
+        private val source: Entry?,
+        private val asked: Asked,
+    ) {
+        private val type = draft.type
+
+        fun result(): Result {
+            if (type.noItems) return amountOnly() ?: Result.Ok
+            val rules = listOf(
+                ::lines,
+                ::returns,
+                ::archived,
+                ::amounts,
+                ::due,
+                ::serials,
+                ::credit,
+                ::transfer,
+                ::batches,
+                ::stock,
+            )
+            return rules.firstNotNullOfOrNull { it() } ?: Result.Ok
         }
-        if (draft.lines.isEmpty()) return Result.Stop(t("Please enter quantity for at least 1 item"))
-        // A return made from a bill (B7) never takes back more than the bill had, counting earlier returns.
-        (source ?: editing?.linkId?.let { shop.entry(it) })?.let { bill ->
-            Returns.problem(shop.entries, bill, draft)?.let { return Result.Stop(it) }
+
+        /** Payments, receipts, expenses and transfers between accounts: no items, only an amount. */
+        private fun amountOnly(): Result? = when {
+            type.isPayment && draft.partyId == null -> Result.Stop(t("Select a party"))
+
+            draft.paid <= Paise.ZERO -> Result.Stop(t("Enter amount"))
+
+            type == EntryType.CONTRA && draft.accountId == draft.toAccountId ->
+                Result.Stop(t("Choose two different accounts"))
+
+            else -> null
         }
-        val previousIds = ((editing?.lines ?: emptyList()) + (source?.lines ?: emptyList()))
-            .map { it.itemId }.toSet()
-        val archived = draft.lines.firstOrNull { line ->
-            line.itemId !in previousIds && shop.item(line.itemId)?.archived == true
+
+        private fun lines(): Result? =
+            if (draft.lines.isEmpty()) Result.Stop(t("Please enter quantity for at least 1 item")) else null
+
+        /** A return made from a bill (B7) never takes back more than the bill had, counting earlier returns. */
+        private fun returns(): Result? = (source ?: editing?.linkId?.let { shop.entry(it) })?.let { bill ->
+            Returns.problem(shop.entries, bill, draft)?.let { Result.Stop(it) }
         }
-        if (archived != null) {
+
+        /** An archived item can stay on a bill it was already on, but can't be added to one. */
+        private fun archived(): Result? {
+            val previousIds = ((editing?.lines ?: emptyList()) + (source?.lines ?: emptyList()))
+                .map { it.itemId }.toSet()
+            val archived = draft.lines.firstOrNull { line ->
+                line.itemId !in previousIds && shop.item(line.itemId)?.archived == true
+            } ?: return null
             return Result.Stop(t("{0} is archived. Restore it before adding it to a new bill.", archived.name))
         }
-        if (draft.lines.any { it.price < 0 } || typedDiscount < 0 || draft.charges < Paise.ZERO ||
-            draft.paid < Paise.ZERO
-        ) {
-            return Result.Stop(t("Amounts can't be negative"))
+
+        private fun amounts(): Result? {
+            val negative = listOf(
+                draft.lines.any { it.price < 0 },
+                (asked.typedDiscount ?: draft.discount.rupees()) < 0,
+                draft.charges < Paise.ZERO,
+                draft.paid < Paise.ZERO,
+            ).any { it }
+            return when {
+                negative -> Result.Stop(t("Amounts can't be negative"))
+
+                (type.priceKind == PriceKind.SALE || type.tracksPayment) && draft.billTotal < Paise.of(-0.004) ->
+                    Result.Stop(t("Discount is more than the bill amount"))
+
+                else -> null
+            }
         }
-        if ((type.priceKind == PriceKind.SALE || type.tracksPayment) && draft.billTotal < Paise.of(-0.004)) {
-            return Result.Stop(t("Discount is more than the bill amount"))
-        }
-        // Money still due must belong to someone, or it silently disappears from the books.
-        if (type.tracksPayment && draft.partyId == null && abs(draft.due.rupees()) > 0.004) {
+
+        /** Money still due must belong to someone, or it silently disappears from the books. */
+        private fun due(): Result? {
+            if (!type.tracksPayment || draft.partyId != null || abs(draft.due.rupees()) <= 0.004) return null
             return Result.Stop(
                 t(
                     if (draft.due > Paise.ZERO) {
@@ -89,55 +137,70 @@ object BillRules {
             )
         }
 
-        if (type.stockSign != 0) {
+        /** Items sold by serial number / IMEI: one per piece, none twice, and each in stock (or not, when coming in). */
+        private fun serials(): Result? {
+            if (type.stockSign == 0) return null
             val inThisBill = (editing?.lines ?: emptyList()).flatMap { it.serialList }.toSet()
-            for (l in draft.lines) {
-                val item = shop.item(l.itemId) ?: continue
-                if (!item.trackSerial) continue
-                val sn = l.serialList
-                if (sn.size.toDouble() != l.moved) {
-                    return Result.Stop(t("{0}: enter {1} serial no. / IMEI (one per piece)", item.name, l.moved.q()))
-                }
-                if (sn.toSet().size != sn.size) {
-                    return Result.Stop(t("{0}: the same serial no. is entered twice", item.name))
-                }
-                if (type.stockSign < 0) {
-                    val have = shop.serialsInStock(item.id) + inThisBill
-                    sn.firstOrNull {
-                        it !in have
-                    }?.let { return Result.Stop(t("{0}: serial no. {1} is not in stock", item.name, it)) }
-                } else {
-                    val have = shop.serialsInStock(item.id) - inThisBill
-                    sn.firstOrNull {
-                        it in have
-                    }?.let { return Result.Stop(t("{0}: serial no. {1} is already in stock", item.name, it)) }
+            return draft.lines.firstNotNullOfOrNull { l ->
+                shop.item(l.itemId)?.takeIf { it.trackSerial }?.let { serialProblem(l, it, inThisBill) }
+            }
+        }
+
+        private fun serialProblem(l: EntryLine, item: Item, inThisBill: Set<String>): Result? {
+            val sn = l.serialList
+            if (sn.size.toDouble() != l.moved) {
+                return Result.Stop(t("{0}: enter {1} serial no. / IMEI (one per piece)", item.name, l.moved.q()))
+            }
+            if (sn.toSet().size != sn.size) {
+                return Result.Stop(t("{0}: the same serial no. is entered twice", item.name))
+            }
+            return if (type.stockSign < 0) {
+                val have = shop.serialsInStock(item.id) + inThisBill
+                sn.firstOrNull {
+                    it !in have
+                }?.let { Result.Stop(t("{0}: serial no. {1} is not in stock", item.name, it)) }
+            } else {
+                val have = shop.serialsInStock(item.id) - inThisBill
+                sn.firstOrNull { it in have }?.let {
+                    Result.Stop(t("{0}: serial no. {1} is already in stock", item.name, it))
                 }
             }
         }
-        if (type == EntryType.SALE && !creditAgreed) {
+
+        private fun credit(): Result? {
+            if (type != EntryType.SALE || asked.creditAgreed) return null
+            val party = shop.party(draft.partyId)
             val over = shop.overCreditLimit(party, (draft.due - (editing?.due ?: Paise.ZERO)).rupees())
-            if (over > 0.004) {
-                if (!isOwner) return Result.Stop(t("Credit limit crossed by {0}. Ask the owner.", money(over)))
-                return Result.AskCredit(over)
+            return when {
+                over <= 0.004 -> null
+                !asked.isOwner -> Result.Stop(t("Credit limit crossed by {0}. Ask the owner.", money(over)))
+                else -> Result.AskCredit(over)
             }
         }
-        if (type == EntryType.TRANSFER_OUT && draft.otherStoreId == null) {
-            return Result.Stop(t("Select the store to transfer to"))
+
+        private fun transfer(): Result? = if (type == EntryType.TRANSFER_OUT && draft.otherStoreId == null) {
+            Result.Stop(t("Select the store to transfer to"))
+        } else {
+            null
         }
-        if (type.stockSign != 0) {
+
+        /** Batch-wise items need their batch: typed when coming in, chosen when going out (if any batch is named). */
+        private fun batches(): Result? {
+            if (type.stockSign == 0) return null
             val missing = draft.lines.filter { l ->
                 val item = shop.item(l.itemId) ?: return@filter false
                 item.trackBatch && l.batch.isBlank() &&
                     (type.stockSign > 0 || shop.batches(item).any { b -> b.name.isNotBlank() && b.qty > 0 })
             }.map { it.name }
-            if (missing.isNotEmpty()) {
-                return Result.Stop(
-                    (if (type.stockSign > 0) "Enter batch no. for: " else "Choose a batch for: ") +
-                        missing.joinToString(),
-                )
-            }
+            if (missing.isEmpty()) return null
+            return Result.Stop(
+                (if (type.stockSign > 0) "Enter batch no. for: " else "Choose a batch for: ") + missing.joinToString(),
+            )
         }
-        if (type.stockSign < 0) {
+
+        /** Going out of stock: more than there is is refused or asked about, as the shop's setting says. */
+        private fun stock(): Result? {
+            if (type.stockSign >= 0) return null
             val stock = shop.stockMap()
             // Quantities already out of stock for this bill: the entry being edited, or the challan being billed.
             val already =
@@ -148,13 +211,14 @@ object BillRules {
                 val avail = (stock[id] ?: 0.0) + (old[id] ?: 0.0)
                 if (ls.sumOf { it.moved } > avail + 1e-9) "${ls.first().name} (available ${avail.q()})" else null
             }
-            if (short.isNotEmpty()) {
-                if (type == EntryType.TRANSFER_OUT || settings.blockNegativeStock) {
-                    return Result.Stop(t("Can't be more than current stock: {0}", short.joinToString()))
-                }
-                return Result.AskStock(short)
+            return when {
+                short.isEmpty() -> null
+
+                type == EntryType.TRANSFER_OUT || settings.blockNegativeStock ->
+                    Result.Stop(t("Can't be more than current stock: {0}", short.joinToString()))
+
+                else -> Result.AskStock(short)
             }
         }
-        return Result.Ok
     }
 }

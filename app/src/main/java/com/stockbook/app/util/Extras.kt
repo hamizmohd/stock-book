@@ -40,11 +40,24 @@ fun notifyLowStock(shop: ShopQueries, ctx: Context, before: Map<String, Double>)
     val after = shop.stockMap()
     val newlyLow = shop.items.filter { i ->
         val level = if (i.lowStock > 0) i.lowStock else 0.0
-        val b = before[i.id] ?: return@filter false
-        val a = after[i.id] ?: return@filter false
-        b > level && a <= level
+        val b = before[i.id]
+        val a = after[i.id]
+        b != null && a != null && b > level && a <= level
     }
     if (newlyLow.isEmpty()) return
+    val notGranted = Build.VERSION.SDK_INT >= 33 &&
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) !=
+        PackageManager.PERMISSION_GRANTED
+    if (notGranted) return
+    val n = lowStockNotice(ctx, newlyLow.map { it.name }) { i ->
+        val item = newlyLow[i]
+        "${item.name}: ${(after[item.id] ?: 0.0).q()} ${item.unit} left (${shop.store(item.storeId)?.name ?: ""})"
+    }
+    runCatching { NotificationManagerCompat.from(ctx).notify((System.currentTimeMillis() % 100000).toInt(), n) }
+}
+
+/** The low-stock notice for the items [names]; [line] gives the line of the i-th, and tapping it opens the app. */
+private fun lowStockNotice(ctx: Context, names: List<String>, line: (Int) -> String): android.app.Notification {
     val nm = ctx.getSystemService(NotificationManager::class.java)
     if (nm.getNotificationChannel(CHANNEL) == null) {
         nm.createNotificationChannel(
@@ -57,32 +70,16 @@ fun notifyLowStock(shop: ShopQueries, ctx: Context, before: Map<String, Double>)
         Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
-    val text = newlyLow.joinToString("\n") {
-        "${it.name}: ${(after[it.id] ?: 0.0).q()} ${it.unit} left (${shop.store(it.storeId)?.name ?: ""})"
-    }
-    val n = NotificationCompat.Builder(ctx, CHANNEL)
+    val text = names.indices.joinToString("\n") { line(it) }
+    val title = if (names.size == 1) t("Low stock: {0}", names[0]) else t("{0} items are low in stock", names.size)
+    return NotificationCompat.Builder(ctx, CHANNEL)
         .setSmallIcon(android.R.drawable.stat_sys_warning)
-        .setContentTitle(
-            if (newlyLow.size == 1) {
-                t("Low stock: {0}", newlyLow[0].name)
-            } else {
-                t("{0} items are low in stock", newlyLow.size)
-            },
-        )
+        .setContentTitle(title)
         .setContentText(text.lineSequence().first())
         .setStyle(NotificationCompat.BigTextStyle().bigText(text))
         .setContentIntent(open)
         .setAutoCancel(true)
         .build()
-    if (Build.VERSION.SDK_INT >= 33 &&
-        ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) !=
-        PackageManager.PERMISSION_GRANTED
-    ) {
-        return
-    }
-    try {
-        NotificationManagerCompat.from(ctx).notify((System.currentTimeMillis() % 100000).toInt(), n)
-    } catch (_: SecurityException) {}
 }
 
 // ---------------- UPI QR ----------------
@@ -174,76 +171,84 @@ data class ImportResult(val added: Int, val updated: Int, val skipped: List<Stri
  * prices and details updated (opening stock is left alone), new ones are added.
  */
 fun importItemsCsv(shop: ShopQueries, items: ItemRepository, text: String): ImportResult {
-    val lines = text.removePrefix("\uFEFF").lines().filter { it.isNotBlank() }
+    val lines = text.removePrefix("﻿").lines().filter { it.isNotBlank() }
     if (lines.isEmpty()) return ImportResult(0, 0, listOf("The file is empty"))
-    val head = splitCsv(lines.first()).map { it.lowercase() }
-    fun col(vararg names: String): Int = head.indexOfFirst { h -> names.any { h.contains(it) } }
-    val cName = col("item name", "name", "item")
-    if (cName < 0) return ImportResult(0, 0, listOf("No 'Item Name' column found. Use the template."))
-    val cCat = col("category")
-    val cUnit = col("unit")
-    val cPP = col("purchase")
-    val cSP = head.indexOfFirst {
-        (
-            it.contains("sale price") ||
-                it.contains("selling")
-            ) &&
-            !it.contains("wholesale")
-    }
-    val cWP = col("wholesale")
-    val cMrp = col("mrp")
-    val cGst = col("gst")
-    val cHsn = col("hsn")
-    val cBar = col("barcode", "code")
-    val cOpen = col("opening")
-    val cLow = col("low")
-    val cLoc = col("location", "rack")
-    // The owner's own item fields: a column with exactly the field's name.
-    val cFields = shop.settings.fieldsOf(com.stockbook.app.data.FieldKind.ITEM)
-        .map { d -> d.id to head.indexOfFirst { it.trim() == d.name.trim().lowercase() } }.filter { it.second >= 0 }
+    val cols = ItemColumns(splitCsv(lines.first()).map { it.lowercase() }, shop)
+    if (cols.name < 0) return ImportResult(0, 0, listOf("No 'Item Name' column found. Use the template."))
     var added = 0
     var updated = 0
     val skipped = mutableListOf<String>()
     val storeId = shop.storeId
     lines.drop(1).forEachIndexed { idx, raw ->
-        val c = splitCsv(raw)
-        fun s(i: Int) = if (i in c.indices) c[i] else ""
-        fun d(i: Int) = num(s(i).replace(shop.settings.currency.trim(), "").replace("%", ""))
-        val name = s(cName)
+        val row = CsvRow(splitCsv(raw), shop.settings.currency.trim())
+        val name = row.text(cols.name)
         if (name.isBlank()) {
             skipped += "Row ${idx + 2}: no item name"
             return@forEachIndexed
-        }
-        val catName = s(cCat)
-        val catId = if (catName.isBlank()) {
-            null
-        } else {
-            (
-                shop.categories.firstOrNull { it.name.equals(catName, true) }
-                    ?: Category(name = catName).also { items.saveCategory(it) }
-                ).id
         }
         val existing = shop.items.firstOrNull { it.storeId == storeId && it.name.equals(name, true) }
         val base = existing ?: Item(storeId = storeId)
         val item = base.copy(
             name = name,
-            categoryId = catId ?: base.categoryId,
-            unit = s(cUnit).uppercase().ifBlank { base.unit },
-            purchasePrice = if (cPP >= 0 && s(cPP).isNotBlank()) d(cPP) else base.purchasePrice,
-            salePrice = if (cSP >= 0 && s(cSP).isNotBlank()) d(cSP) else base.salePrice,
-            wholesalePrice = if (cWP >= 0 && s(cWP).isNotBlank()) d(cWP) else base.wholesalePrice,
-            mrp = if (cMrp >= 0 && s(cMrp).isNotBlank()) d(cMrp) else base.mrp,
-            gst = if (cGst >= 0 && s(cGst).isNotBlank()) d(cGst) else base.gst,
-            hsn = s(cHsn).ifBlank { base.hsn },
-            barcode = s(cBar).ifBlank { base.barcode },
-            openingStock = if (existing == null) d(cOpen) else base.openingStock,
-            lowStock = if (cLow >= 0 && s(cLow).isNotBlank()) d(cLow) else base.lowStock,
-            location = s(cLoc).ifBlank { base.location },
+            categoryId = categoryNamed(shop, items, row.text(cols.category)) ?: base.categoryId,
+            unit = row.text(cols.unit).uppercase().ifBlank { base.unit },
+            purchasePrice = row.number(cols.purchase, base.purchasePrice),
+            salePrice = row.number(cols.sale, base.salePrice),
+            wholesalePrice = row.number(cols.wholesale, base.wholesalePrice),
+            mrp = row.number(cols.mrp, base.mrp),
+            gst = row.number(cols.gst, base.gst),
+            hsn = row.text(cols.hsn).ifBlank { base.hsn },
+            barcode = row.text(cols.barcode).ifBlank { base.barcode },
+            // Opening stock is only read for a new item: an existing one's stock comes from its bills.
+            openingStock = if (existing == null) row.number(cols.opening, 0.0) else base.openingStock,
+            lowStock = row.number(cols.low, base.lowStock),
+            location = row.text(cols.location).ifBlank { base.location },
             fields = base.fields +
-                cFields.mapNotNull { (id, i) -> s(i).trim().takeIf { it.isNotEmpty() }?.let { id to it } },
+                cols.fields.mapNotNull { (id, i) -> row.text(i).trim().takeIf { it.isNotEmpty() }?.let { id to it } },
         )
         items.save(item)
         if (existing == null) added++ else updated++
     }
     return ImportResult(added, updated, skipped)
+}
+
+/** Where each column of an items file is, from its heading row [head] (lower case); -1 if it has none. */
+private class ItemColumns(private val head: List<String>, shop: ShopQueries) {
+    private fun col(vararg names: String): Int = head.indexOfFirst { h -> names.any { h.contains(it) } }
+
+    val name = col("item name", "name", "item")
+    val category = col("category")
+    val unit = col("unit")
+    val purchase = col("purchase")
+    val sale = head.indexOfFirst { (it.contains("sale price") || it.contains("selling")) && !it.contains("wholesale") }
+    val wholesale = col("wholesale")
+    val mrp = col("mrp")
+    val gst = col("gst")
+    val hsn = col("hsn")
+    val barcode = col("barcode", "code")
+    val opening = col("opening")
+    val low = col("low")
+    val location = col("location", "rack")
+
+    /** The owner's own item fields: a column with exactly the field's name. */
+    val fields = shop.settings.fieldsOf(com.stockbook.app.data.FieldKind.ITEM)
+        .map { d -> d.id to head.indexOfFirst { it.trim() == d.name.trim().lowercase() } }.filter { it.second >= 0 }
+}
+
+/** One row of an items file; amounts may carry the shop's [currency] sign or a %. */
+private class CsvRow(private val cells: List<String>, private val currency: String) {
+    fun text(i: Int) = if (i in cells.indices) cells[i] else ""
+
+    /** The number in column [i], or [old] when the file has no such column or the cell is empty. */
+    fun number(i: Int, old: Double): Double =
+        if (text(i).isBlank()) old else num(text(i).replace(currency, "").replace("%", ""))
+}
+
+/** The category called [name] (any case), made if it doesn't exist yet; null for no name. */
+private fun categoryNamed(shop: ShopQueries, items: ItemRepository, name: String): String? {
+    if (name.isBlank()) return null
+    return (
+        shop.categories.firstOrNull { it.name.equals(name, true) }
+            ?: Category(name = name).also { items.saveCategory(it) }
+        ).id
 }

@@ -122,13 +122,13 @@ internal class SyncMerger(
         val byName = tables().associateBy { it.name }
         val shared = SharedText()
         val records = java.util.IdentityHashMap<JSONObject, Any>()
-        o.optJSONArray("puts")?.let { a ->
-            for (i in 0 until a.length()) {
-                val c = a.optJSONObject(i) ?: continue
-                val t = byName[c.optString("t")] ?: continue
-                val v = c.optJSONObject("v") ?: continue
-                runCatching { t.from(v) }.getOrNull()?.let { records[v] = shared.record(it) }
-            }
+        // Only a put naming a table this app knows, with its record, is prepared here.
+        val puts = o.optJSONArray("puts") ?: org.json.JSONArray()
+        for (i in 0 until puts.length()) {
+            val c = puts.optJSONObject(i)
+            val t = byName[c?.optString("t")]
+            val v = c?.optJSONObject("v")
+            if (t != null && v != null) runCatching { t.from(v) }.getOrNull()?.let { records[v] = shared.record(it) }
         }
         return PreparedChanges(records)
     }

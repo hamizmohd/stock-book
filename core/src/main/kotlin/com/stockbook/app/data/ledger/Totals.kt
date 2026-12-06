@@ -2,6 +2,7 @@ package com.stockbook.app.data.ledger
 
 import com.stockbook.app.data.Account
 import com.stockbook.app.data.Entry
+import com.stockbook.app.data.EntryLine
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Item
 import com.stockbook.app.data.Paise
@@ -16,48 +17,55 @@ data class Batch(val name: String, val expiry: Long, val qty: Double)
  * account balances, loyalty points. No state and no Android: ShopData caches each result until the data changes.
  */
 object Totals {
+    /** Every bill line that moves stock, with the direction it moves it in (+1 in, -1 out). */
+    private fun moves(entries: List<Entry>): Sequence<Pair<Int, EntryLine>> = entries.asSequence()
+        .filter { it.type.stockSign != 0 }
+        .flatMap { e -> e.lines.asSequence().map { e.type.stockSign to it } }
+
     /** Current stock for every item (primary units): opening stock plus every stock movement. */
     fun stock(items: List<Item>, entries: List<Entry>): Map<String, Double> {
         val m = HashMap<String, Double>(items.size * 2)
         items.forEach { m[it.id] = it.openingStock }
-        entries.forEach { e ->
-            if (e.type.stockSign != 0) {
-                e.lines.forEach { l ->
-                    m[l.itemId]?.let { m[l.itemId] = it + e.type.stockSign * l.moved }
-                }
-            }
-        }
+        moves(entries).forEach { (sign, l) -> m[l.itemId]?.let { m[l.itemId] = it + sign * l.moved } }
         return m
     }
 
     /** Batch-wise stock per item, earliest expiry first (FEFO). Batches without expiry come last. */
     fun batches(items: List<Item>, entries: List<Entry>): Map<String, List<Batch>> {
-        val qty = HashMap<String, LinkedHashMap<String, Double>>()
-        val exp = HashMap<String, HashMap<String, Long>>()
-        val tracked = items.filter { it.trackBatch || it.openingBatch.isNotBlank() }.associateBy { it.id }
-        items.forEach { item ->
-            if (item.openingStock != 0.0 || item.openingBatch.isNotBlank()) {
-                qty.getOrPut(item.id) { LinkedHashMap() }[item.openingBatch] = item.openingStock
-                exp.getOrPut(item.id) { HashMap() }[item.openingBatch] = item.openingExpiry
+        val book = BatchBook()
+        val tracked = items.filter { it.trackBatch || it.openingBatch.isNotBlank() }.mapTo(HashSet()) { it.id }
+        items.filter { it.openingStock != 0.0 || it.openingBatch.isNotBlank() }.forEach(book::open)
+        moves(entries).forEach { (sign, l) ->
+            if (l.batch.isNotBlank() || l.itemId in tracked) {
+                book.move(l.itemId, l.batch, sign * l.moved, l.expiry, incoming = sign > 0)
+            } else {
+                // An item that isn't tracked by batch: its stock sits in the unnamed batch.
+                book.move(l.itemId, "", sign * l.moved, expiry = 0L, incoming = false)
             }
         }
-        entries.forEach { e ->
-            val s = e.type.stockSign
-            if (s != 0) {
-                e.lines.forEach { l ->
-                    if (l.batch.isNotBlank() || tracked.containsKey(l.itemId)) {
-                        val q = qty.getOrPut(l.itemId) { LinkedHashMap() }
-                        val x = exp.getOrPut(l.itemId) { HashMap() }
-                        q[l.batch] = (q[l.batch] ?: 0.0) + s * l.moved
-                        if (l.expiry > 0 && (s > 0 || (x[l.batch] ?: 0L) == 0L)) x[l.batch] = l.expiry
-                    } else {
-                        val q = qty.getOrPut(l.itemId) { LinkedHashMap() }
-                        q[""] = (q[""] ?: 0.0) + s * l.moved
-                    }
-                }
-            }
+        return book.sorted()
+    }
+
+    /** Stock and expiry per item and batch, as [batches] adds them up. */
+    private class BatchBook {
+        private val qty = HashMap<String, LinkedHashMap<String, Double>>()
+        private val exp = HashMap<String, HashMap<String, Long>>()
+
+        fun open(item: Item) {
+            qty.getOrPut(item.id) { LinkedHashMap() }[item.openingBatch] = item.openingStock
+            exp.getOrPut(item.id) { HashMap() }[item.openingBatch] = item.openingExpiry
         }
-        return qty.mapValues { (id, q) ->
+
+        /** Stock coming in sets the batch's expiry; going out only fills it in when none is known yet. */
+        fun move(itemId: String, batch: String, moved: Double, expiry: Long, incoming: Boolean) {
+            val q = qty.getOrPut(itemId) { LinkedHashMap() }
+            q[batch] = (q[batch] ?: 0.0) + moved
+            if (expiry <= 0) return
+            val x = exp.getOrPut(itemId) { HashMap() }
+            if (incoming || (x[batch] ?: 0L) == 0L) x[batch] = expiry
+        }
+
+        fun sorted(): Map<String, List<Batch>> = qty.mapValues { (id, q) ->
             q.map { Batch(it.key, exp[id]?.get(it.key) ?: 0L, it.value) }
                 .sortedWith(compareBy<Batch>({ if (it.expiry == 0L) Long.MAX_VALUE else it.expiry }, { it.name }))
         }
@@ -66,16 +74,9 @@ object Totals {
     /** Serial numbers / IMEIs in stock per item, going through the bills in date order. */
     fun serials(entries: List<Entry>): Map<String, Set<String>> {
         val m = HashMap<String, LinkedHashSet<String>>()
-        entries.sortedBy { it.date }.forEach { e ->
-            val s = e.type.stockSign
-            if (s != 0) {
-                e.lines.forEach { l ->
-                    if (l.serials.isNotBlank()) {
-                        val set = m.getOrPut(l.itemId) { LinkedHashSet() }
-                        l.serialList.forEach { if (s > 0) set.add(it) else set.remove(it) }
-                    }
-                }
-            }
+        moves(entries.sortedBy { it.date }).filter { it.second.serials.isNotBlank() }.forEach { (sign, l) ->
+            val set = m.getOrPut(l.itemId) { LinkedHashSet() }
+            l.serialList.forEach { if (sign > 0) set.add(it) else set.remove(it) }
         }
         return m
     }
@@ -140,13 +141,19 @@ object Totals {
         entries.forEach { e ->
             if (e.type == EntryType.CONTRA) {
                 val moved = toPaise(e.paid.rupees())
-                m[e.accountId]?.let { m[e.accountId] = it - moved }
-                e.toAccountId?.let { to -> m[to]?.let { m[to] = it + moved } }
+                m.addTo(e.accountId, -moved)
+                m.addTo(e.toAccountId, moved)
             } else {
-                m[e.accountId]?.let { m[e.accountId] = it + toPaise(e.cashDelta.rupees()) }
+                m.addTo(e.accountId, toPaise(e.cashDelta.rupees()))
             }
         }
         return m.mapValues { it.value / 100.0 }
+    }
+
+    /** Adds [paise] to an account that is on the list; money for an account that isn't is left out. */
+    private fun HashMap<String, Long>.addTo(id: String?, paise: Long) {
+        val now = this[id ?: return] ?: return
+        this[id] = now + paise
     }
 
     /** Points earned on one bill: [pointsPer100] per ₹100 of sales, taken back on sales returns. */

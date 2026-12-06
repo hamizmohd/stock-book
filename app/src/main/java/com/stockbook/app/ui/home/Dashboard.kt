@@ -50,69 +50,43 @@ import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.util.*
 import com.stockbook.app.util.Period
 
-/** Everything the Stock tab shows, added up in one go. */
-internal class Dashboard(
-    val items: List<Item>,
-    val entries: List<Entry>,
-    val stockValue: Double,
-    val saleValue: Double,
-    val inQty: Double,
-    val outQty: Double,
-    val sales: Double,
-    val purchase: Double,
-    val profit: Double,
-    val low: List<Item>,
-    val recent: List<Entry>,
-)
+/** Everything the Stock tab shows for the current store and the period [range], added up in one go. */
+internal class Dashboard(shop: ShopQueries, range: LongRange) {
+    val items: List<Item> = shop.storeItems()
+    private val stock = shop.stockMap()
+    private val avg = shop.avgCostMap()
+    private val all = shop.storeEntries()
 
-internal fun dashboard(shop: ShopQueries, range: LongRange): Dashboard {
-    val items = shop.storeItems()
-    val stock = shop.stockMap()
-    val avg = shop.avgCostMap()
-    val all = shop.storeEntries()
-    val es = all.filter { it.date in range }
-    var inQty = 0.0
-    var outQty = 0.0
-    var sales = 0.0
-    var purchase = 0.0
-    es.forEach { e ->
-        if (e.type.stockSign > 0) {
-            inQty += e.totalQty
-        } else if (e.type.stockSign < 0) {
-            outQty += e.totalQty
+    /** This store's bills in the period. */
+    val entries: List<Entry> = all.filter { it.date in range }
+    val stockValue = items.sumOf { (stock[it.id] ?: 0.0) * (avg[it.id] ?: 0.0) }
+    val saleValue = items.sumOf { (stock[it.id] ?: 0.0) * it.salePrice }
+    val inQty = entries.filter { it.type.stockSign > 0 }.sumOf { it.totalQty }
+    val outQty = entries.filter { it.type.stockSign < 0 }.sumOf { it.totalQty }
+    val sales = net(EntryType.SALE, EntryType.SALES_RETURN)
+    val purchase = net(EntryType.PURCHASE, EntryType.PURCHASE_RETURN)
+    val profit = shop.profit(entries, avg)
+    val low: List<Item> = items.filter { isLow(it, stock[it.id] ?: 0.0) }
+
+    /** The 5 newest bills, newest first, without sorting every bill ("All entries" opens the rest). */
+    val recent: List<Entry> = java.util.PriorityQueue<Entry>(6, compareBy { it.date }).also { q ->
+        for (e in all) {
+            q.add(e)
+            if (q.size > 5) q.poll()
         }
-        when (e.type) {
-            EntryType.SALE -> sales += e.billTotal.rupees()
-            EntryType.SALES_RETURN -> sales -= e.billTotal.rupees()
-            EntryType.PURCHASE -> purchase += e.billTotal.rupees()
-            EntryType.PURCHASE_RETURN -> purchase -= e.billTotal.rupees()
-            else -> {}
-        }
-    }
-    // The 5 newest without sorting every bill ("All entries" opens the rest).
-    val recent = java.util.PriorityQueue<Entry>(6, compareBy { it.date }).also { q ->
-        all.forEach {
-            q.add(it)
-            if (q.size > 5) {
-                q.poll()
-            }
+    }.sortedByDescending { it.date }
+
+    /** Bill totals of [type] in the period, less those of its [returns]. */
+    private fun net(type: EntryType, returns: EntryType) = entries.sumOf {
+        when (it.type) {
+            type -> it.billTotal.rupees()
+            returns -> -it.billTotal.rupees()
+            else -> 0.0
         }
     }
-        .sortedByDescending { it.date }
-    return Dashboard(
-        items, es,
-        stockValue = items.sumOf { (stock[it.id] ?: 0.0) * (avg[it.id] ?: 0.0) },
-        saleValue = items.sumOf {
-            (
-                stock[it.id]
-                    ?: 0.0
-                ) *
-                it.salePrice
-        },
-        inQty = inQty, outQty = outQty, sales = sales, purchase = purchase, profit = shop.profit(es, avg),
-        low = items.filter { isLow(it, stock[it.id] ?: 0.0) }, recent = recent,
-    )
 }
+
+internal fun dashboard(shop: ShopQueries, range: LongRange): Dashboard = Dashboard(shop, range)
 
 /**
  * The first thing the owner sees: today's sales and money, on an indigo "ledger page" (faint ruled lines and a

@@ -50,13 +50,7 @@ class FileShopStorage(override val dir: File, snapName: String = SNAPSHOT, logNa
     }
 
     override fun append(text: String, onError: (Throwable) -> Unit) {
-        io.execute {
-            try {
-                DiskWrite.append(log, text)
-            } catch (e: Throwable) {
-                onError(e)
-            }
-        }
+        io.execute { runCatching { DiskWrite.append(log, text) }.onFailure(onError) }
     }
 
     override fun writeSnapshot(write: (SnapshotWriter) -> Unit, onDone: (error: Throwable?) -> Unit) =
@@ -72,7 +66,7 @@ class FileShopStorage(override val dir: File, snapName: String = SNAPSHOT, logNa
         journalStart: (header: String?) -> String?,
     ) {
         io.execute {
-            try {
+            val error = runCatching {
                 // Write a new file, force it to disk and swap it in; the old snapshot stays as the .bak file. A power
                 // cut leaves the old or the new snapshot (with its journal), never a half-written one. Only then is
                 // the journal replaced by one line naming the new snapshot's epoch: a cut before that leaves the old
@@ -89,10 +83,8 @@ class FileShopStorage(override val dir: File, snapName: String = SNAPSHOT, logNa
                 }
                 val start = journalStart(header)
                 if (start == null) DiskWrite.empty(log) else DiskWrite.replace(log, start + "\n")
-                onDone(null)
-            } catch (e: Throwable) {
-                onDone(e)
-            }
+            }.exceptionOrNull()
+            onDone(error)
         }
     }
 

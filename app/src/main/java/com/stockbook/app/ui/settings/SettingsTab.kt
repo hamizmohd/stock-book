@@ -79,16 +79,20 @@ fun SettingsTab(nav: NavController) {
     val gate = rememberOwnerGate()
     val actions =
         SettingsActions(
-            language = { langDlg = true },
-            currency = { currencyDlg = true },
-            pin = { gate.thenWithPin { pinDlg = true } },
-            printer = { printerDlg = true },
-            askNotify = { notifyPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS) },
-            autoBackups = { gate.then { autoList = true } },
-            chooseFolder = { gate.then(backup.chooseFolder) },
-            backupNow = { gate.then(backup.saveNow) },
-            backupPassword = { gate.then { backupPwDlg = true } },
-            restore = { gate.thenWithPin { restoreLauncher.launch(arrayOf("*/*")) } },
+            app = AppRows(
+                language = { langDlg = true },
+                currency = { currencyDlg = true },
+                pin = { gate.thenWithPin { pinDlg = true } },
+                printer = { printerDlg = true },
+                askNotify = { notifyPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS) },
+            ),
+            backup = BackupRows(
+                auto = { gate.then { autoList = true } },
+                chooseFolder = { gate.then(backup.chooseFolder) },
+                saveNow = { gate.then(backup.saveNow) },
+                password = { gate.then { backupPwDlg = true } },
+                restore = { gate.thenWithPin { restoreLauncher.launch(arrayOf("*/*")) } },
+            ),
             gate = gate,
         )
 

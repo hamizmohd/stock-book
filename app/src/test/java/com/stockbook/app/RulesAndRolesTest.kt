@@ -226,7 +226,14 @@ class RulesAndRolesTest {
         )
         assertTrue(
             stop(
-                BillRules.check(testShop.queries, testShop.settings, sale(), null, null, typedDiscount = -5.0),
+                BillRules.check(
+                    testShop.queries,
+                    testShop.settings,
+                    sale(),
+                    null,
+                    null,
+                    BillRules.Asked(typedDiscount = -5.0),
+                ),
             ).contains("negative"),
         )
         assertTrue(
@@ -262,7 +269,7 @@ class RulesAndRolesTest {
         assertSame(
             "once the owner agrees it may be saved",
             BillRules.Result.Ok,
-            BillRules.check(testShop.queries, testShop.settings, big, null, null, creditAgreed = true),
+            BillRules.check(testShop.queries, testShop.settings, big, null, null, BillRules.Asked(creditAgreed = true)),
         )
         login(Role.SALES)
         assertTrue(
@@ -274,7 +281,7 @@ class RulesAndRolesTest {
                     big,
                     null,
                     null,
-                    isOwner = testShop.session.isOwner,
+                    BillRules.Asked(isOwner = testShop.session.isOwner),
                 ),
             ).contains("owner"),
         )

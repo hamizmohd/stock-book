@@ -3,7 +3,9 @@ package com.stockbook.app.data.repo
 import com.stockbook.app.data.Audit
 import com.stockbook.app.data.CASH_ACCOUNT
 import com.stockbook.app.data.Entry
+import com.stockbook.app.data.EntryLine
 import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.PartyType
 import com.stockbook.app.data.SaveResult
 import com.stockbook.app.data.ShopState
 import com.stockbook.app.data.rules.AccessPolicy
@@ -58,37 +60,8 @@ class AuditRepository(
     /** A deleted bill as it can come back today, or null if its party, store or items no longer exist. */
     private fun restorable(a: Audit, taken: Set<Pair<String, Int>> = emptySet()): Entry? {
         val e = runCatching { Entry.from(JSONObject(a.before)) }.getOrNull() ?: return null
-        if (state.entries.any { it.id == e.id }) return null
-        if (e.partyId != null && state.parties.none { it.id == e.partyId }) return null
-        if (state.stores.none { it.id == e.storeId }) return null
         val lines = e.lines.filter { l -> state.items.any { it.id == l.itemId } }
-        if (!e.type.noItems && !e.type.isOldDue && lines.isEmpty()) return null
-        if (e.type.isOldDue) {
-            val party = state.parties.firstOrNull { it.id == e.partyId } ?: return null
-            val expected = if (party.type == com.stockbook.app.data.PartyType.SUPPLIER) {
-                EntryType.OLD_PAYABLE
-            } else {
-                EntryType.OLD_RECEIVABLE
-            }
-            val duplicate = state.entries.filter { it.type.isOldDue && it.partyId == e.partyId }
-                .any { it.oldBillRef.equals(e.oldBillRef, ignoreCase = true) }
-            if (e.type != expected || duplicate) {
-                return null
-            }
-            val applied = state.entries.filter { it.type.isOldDue && it.partyId == e.partyId }
-                .sumOf { it.openingApplied.v } + e.openingApplied.v
-            if (applied > kotlin.math.abs(party.openingBalance.v) ||
-                (
-                    applied > 0L && if (party.type == com.stockbook.app.data.PartyType.SUPPLIER) {
-                        party.openingBalance.v >= 0L
-                    } else {
-                        party.openingBalance.v <= 0L
-                    }
-                    )
-            ) {
-                return null
-            }
-        }
+        if (!stillFits(e, lines)) return null
         val key = e.seriesKey to e.number
         val clash = key in taken || state.entries.any { it.seriesKey == e.seriesKey && it.number == e.number }
         fun account(id: String?) = state.accounts.firstOrNull { it.id == id }
@@ -101,6 +74,32 @@ class AuditRepository(
         )
     }
 
+    /** Whether [e] can join the shop as it is today, keeping only the [lines] whose items still exist. */
+    private fun stillFits(e: Entry, lines: List<EntryLine>): Boolean = when {
+        state.entries.any { it.id == e.id } -> false
+        e.partyId != null && state.parties.none { it.id == e.partyId } -> false
+        state.stores.none { it.id == e.storeId } -> false
+        e.type.isOldDue -> oldBillFits(e)
+        else -> e.type.noItems || lines.isNotEmpty()
+    }
+
+    /**
+     * An old unpaid bill comes back only if it is still on the party's side (receivable from a customer, payable to
+     * a supplier), its bill number is still free, and the opening balance still has room for what it took from it.
+     */
+    private fun oldBillFits(e: Entry): Boolean {
+        val party = state.parties.firstOrNull { it.id == e.partyId } ?: return false
+        val supplier = party.type == PartyType.SUPPLIER
+        val others = state.entries.filter { it.type.isOldDue && it.partyId == e.partyId }
+        val opening = party.openingBalance.v
+        val applied = others.sumOf { it.openingApplied.v } + e.openingApplied.v
+        val wrongSide = applied > 0L && if (supplier) opening >= 0L else opening <= 0L
+        return e.type == (if (supplier) EntryType.OLD_PAYABLE else EntryType.OLD_RECEIVABLE) &&
+            others.none { it.oldBillRef.equals(e.oldBillRef, ignoreCase = true) } &&
+            applied <= kotlin.math.abs(opening) &&
+            !wrongSide
+    }
+
     /**
      * Puts a deleted bill back. Returns false if its items, party or store no longer exist.
      * A stock transfer comes back as a pair (both stores), and a sale made from a delivery challan marks the
@@ -109,14 +108,7 @@ class AuditRepository(
     fun restoreDeleted(a: Audit): Boolean {
         if (refuse(policy().canDelete, "restore deleted bill") != null) return false
         val back = restorable(a) ?: return false
-        val restored = mutableListOf(a to back)
-        if (back.type.isTransfer && back.linkId != null && state.entries.none { it.id == back.linkId }) {
-            val twinAudit = state.audits.firstOrNull {
-                it.action == "delete" && !it.restored && it.before.isNotBlank() && it.entryId == back.linkId
-            } ?: return false
-            val twin = restorable(twinAudit, setOf(back.type.prefix to back.number)) ?: return false
-            restored += twinAudit to twin
-        }
+        val restored = listOf(a to back) + (twinOf(back) ?: return false)
         restored.forEach { (audit, e) ->
             val i = state.audits.indexOfFirst { it.id == audit.id }
             if (i >= 0) state.audits[i] = state.audits[i].copy(restored = true)
@@ -129,6 +121,20 @@ class AuditRepository(
         restored.forEach { (_, e) -> log("restore", e, "${e.numberStr} restored from recycle bin") }
         save()
         return true
+    }
+
+    /**
+     * What has to come back with [back]: the other half of a stock transfer that was deleted with it (empty when
+     * there is none to bring), or null when that half can't come back, so neither does [back].
+     */
+    private fun twinOf(back: Entry): List<Pair<Audit, Entry>>? {
+        val linkId = back.linkId
+        if (!back.type.isTransfer || linkId == null || state.entries.any { it.id == linkId }) return emptyList()
+        val twinAudit = state.audits.firstOrNull {
+            it.action == "delete" && !it.restored && it.before.isNotBlank() && it.entryId == linkId
+        } ?: return null
+        val twin = restorable(twinAudit, setOf(back.type.prefix to back.number)) ?: return null
+        return listOf(twinAudit to twin)
     }
 
     companion object {

@@ -46,8 +46,6 @@ import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import com.stockbook.app.util.Period
 
-internal class SetupStep(val title: String, val hint: String, val done: Boolean, val open: () -> Unit)
-
 internal fun gettingStartedSteps(progress: SetupProgress, nav: NavController, openSheet: (String) -> Unit) = listOf(
     SetupStep(t("Add your shop details"), t("Name, address, GSTIN and UPI for your bills"), progress.shopDetails) {
         nav.navigate(Routes.BUSINESS)

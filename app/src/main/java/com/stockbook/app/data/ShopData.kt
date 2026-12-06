@@ -250,9 +250,7 @@ class ShopData(
     val entriesRepo: EntryRepository by lazy {
         EntryRepository(
             w,
-            policy = { session.policy },
-            refuse = ::refuse,
-            deny = { denied(it) },
+            EntryRepository.Access(policy = { session.policy }, refuse = ::refuse, deny = { denied(it) }),
             audit = auditRepo,
             avgCost = ::avgCostMap,
             describe = object : EntryRepository.Describe {
@@ -378,9 +376,9 @@ class ShopData(
      */
     fun read(dir: File): ShopFileReader.Loaded? = storageFor(dir)?.let { read(it) }
 
-    fun read(s: ShopStorage): ShopFileReader.Loaded? = try {
+    fun read(s: ShopStorage): ShopFileReader.Loaded? = runCatching {
         ShopFileReader.read(s, tableDefs)
-    } catch (e: Throwable) {
+    }.getOrElse { e ->
         // Running out of the phone's memory says nothing about the data: it stays exactly as it is (not set aside as
         // damaged, which would open an empty shop and let new bills be saved over it), and the app says so.
         if (ShopFileReader.outOfMemory(e)) throw NotEnoughMemory(e)
@@ -546,17 +544,20 @@ class ShopData(
     override fun toJson(): JSONObject = JSONObject()
         .put("version", 1)
         .put("settings", settings.toJson())
-        .put("stores", JSONArray().apply { stores.forEach { put(it.toJson()) } })
-        .put("categories", JSONArray().apply { categories.forEach { put(it.toJson()) } })
-        .put("items", JSONArray().apply { items.forEach { put(it.toJson()) } })
-        .put("parties", JSONArray().apply { parties.forEach { put(it.toJson()) } })
-        .put("entries", JSONArray().apply { entries.forEach { put(it.toJson()) } })
-        .put("accounts", JSONArray().apply { accounts.forEach { put(it.toJson()) } })
-        .put("staff", JSONArray().apply { staff.forEach { put(it.toJson()) } })
-        .put("bankLines", JSONArray().apply { bankLines.forEach { put(it.toJson()) } })
-        .put("priceLists", JSONArray().apply { priceLists.forEach { put(it.toJson()) } })
-        .put("audits", JSONArray().apply { audits.forEach { put(it.toJson()) } })
-        .put("attendance", JSONArray().apply { state.attendance.forEach { put(it.toJson()) } })
+        .putList("stores", stores, Store::toJson)
+        .putList("categories", categories, Category::toJson)
+        .putList("items", items, Item::toJson)
+        .putList("parties", parties, Party::toJson)
+        .putList("entries", entries, Entry::toJson)
+        .putList("accounts", accounts, Account::toJson)
+        .putList("staff", staff, Staff::toJson)
+        .putList("bankLines", bankLines, BankLine::toJson)
+        .putList("priceLists", priceLists, PriceList::toJson)
+        .putList("audits", audits, Audit::toJson)
+        .putList("attendance", state.attendance, Attendance::toJson)
+
+    private fun <T> JSONObject.putList(key: String, list: List<T>, toJson: (T) -> JSONObject): JSONObject =
+        put(key, JSONArray().also { a -> for (x in list) a.put(toJson(x)) })
 
     private fun <T> JSONObject.list(key: String, f: (JSONObject) -> T): List<T> {
         val a = optJSONArray(key) ?: return emptyList()

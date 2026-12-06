@@ -430,14 +430,14 @@ class SyncService(
                 val s = runCatching { ss.accept() }.getOrNull() ?: break
                 if (!slots.tryAcquire()) {
                     runCatching { s.close() } // already serving the most phones at once
-                    continue
-                }
-                launch {
-                    try {
-                        runCatching { serve(host, s) }
-                    } finally {
-                        runCatching { s.close() }
-                        slots.release()
+                } else {
+                    launch {
+                        try {
+                            runCatching { serve(host, s) }
+                        } finally {
+                            runCatching { s.close() }
+                            slots.release()
+                        }
                     }
                 }
             }

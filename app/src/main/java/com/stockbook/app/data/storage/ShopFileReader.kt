@@ -80,16 +80,18 @@ object ShopFileReader {
         val cores = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
         val pool = if (cores > 1) Executors.newFixedThreadPool(cores) else null
         try {
-            try {
+            val failed = runCatching {
                 readSnapshot(s, byName, r, pool) { line -> s.readSnapshot(line) }
-            } catch (e: Exception) {
-                // Out of memory (possibly wrapped by a parsing thread) is not damage: never open an older copy for it.
-                if (outOfMemory(e)) throw e
+            }.exceptionOrNull()
+            // Out of memory (possibly wrapped by a parsing thread) is not damage: never open an older copy for it.
+            // Nor is a fault of the phone's Java machine: only a read that went wrong is damage.
+            if (failed != null && (failed !is Exception || outOfMemory(failed))) throw failed
+            if (failed != null) {
                 // The snapshot is damaged (or can't be decrypted): open the previous one with the journal, and tell
                 // the owner. Without a previous snapshot the error goes up and the files are kept aside as before.
                 r.clear()
                 val found = runCatching { readSnapshot(s, byName, r, pool) { line -> s.readBackupSnapshot(line) } }
-                if (found.getOrNull() != true) throw e
+                if (found.getOrNull() != true) throw failed
                 fromBackup = true
             }
         } finally {

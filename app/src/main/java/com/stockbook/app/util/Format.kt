@@ -70,7 +70,8 @@ fun num(s: String): Double {
     val t = s.trim().replace(",", "").replace(" ", "").map {
         if (it.isDigit()) '0' + Character.digit(it, 10) else it
     }.joinToString("")
-    if (t.isEmpty() || t.any { it.isLetter() && it != 'e' && it != 'E' }) return 0.0
+    // Letters other than an exponent's e ("1e5") mean it isn't a number.
+    if (t.isEmpty() || t.any { it.isLetter() && it !in "eE" }) return 0.0
     val v = t.toDoubleOrNull() ?: return 0.0
     return if (v.isFinite()) v.coerceIn(-1e12, 1e12) else 0.0
 }

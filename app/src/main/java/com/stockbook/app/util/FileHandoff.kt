@@ -64,19 +64,23 @@ fun toast(ctx: Context, msg: String) {
  * Runs [block] (making a PDF / Excel / backup file); if it fails (phone storage full, out of memory, bad data)
  * the user sees a short message instead of the app closing. Returns null on failure.
  */
-fun <T> runSafely(ctx: Context, block: () -> T): T? = try {
-    block()
-} catch (e: Throwable) {
+fun <T> runSafely(ctx: Context, block: () -> T): T? = runCatching(block).onFailure { couldNotMake(ctx, it) }.getOrNull()
+
+/**
+ * Tells the user a file couldn't be made. Running out of memory on a big file is one of those; a fault in the phone's
+ * Java machine itself (a stack overflow, an internal error) is not something a message can cover, so it still closes.
+ */
+private fun couldNotMake(ctx: Context, e: Throwable) {
     if (e is VirtualMachineError && e !is OutOfMemoryError) throw e
     toast(ctx, t("Couldn't make the file: {0}", e.message ?: e.javaClass.simpleName))
-    null
 }
 
 /** Hands a finished file to another app; if that fails (no app can take it, the file can't be shared) the user is told. */
-private fun handOver(ctx: Context, block: () -> Unit) = try {
-    block()
-} catch (e: Exception) {
-    toast(ctx, t("Couldn't share the file: {0}", e.message ?: e.javaClass.simpleName))
+private fun handOver(ctx: Context, block: () -> Unit) {
+    runCatching(block).onFailure {
+        if (it !is Exception) throw it
+        toast(ctx, t("Couldn't share the file: {0}", it.message ?: it.javaClass.simpleName))
+    }
 }
 
 /**
@@ -90,10 +94,7 @@ fun <T> makeInBackground(ctx: Context, make: () -> T, then: (T) -> Unit) {
         app.filesInProgress++
         try {
             val r = withContext(app.worker) { runCatching(make) }
-            r.exceptionOrNull()?.let { if (it is VirtualMachineError && it !is OutOfMemoryError) throw it }
-            r.onSuccess { handOver(ctx) { then(it) } }.onFailure {
-                toast(ctx, t("Couldn't make the file: {0}", it.message ?: it.javaClass.simpleName))
-            }
+            r.onSuccess { handOver(ctx) { then(it) } }.onFailure { couldNotMake(ctx, it) }
         } finally {
             app.filesInProgress--
         }

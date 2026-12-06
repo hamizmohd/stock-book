@@ -58,28 +58,19 @@ object Books {
 
     fun groupOf(shop: ShopQueries, ledger: String): String {
         val party = shop.parties.firstOrNull { it.name == ledger }
+        // Checked bank, then loan, then asset, should two accounts share a name.
+        val accountGroup = ACCOUNT_GROUPS.entries
+            .firstOrNull { (type, _) -> shop.accounts.any { it.type == type && it.name == ledger } }?.value
         return when {
             party != null -> if (party.type == PartyType.SUPPLIER) "Sundry Creditors" else "Sundry Debtors"
 
             ledger == CASH -> "Cash-in-Hand"
 
-            shop.accounts.any { it.type == AccountType.BANK && it.name == ledger } -> "Bank Accounts"
+            accountGroup != null -> accountGroup
 
-            shop.accounts.any { it.type == AccountType.LOAN && it.name == ledger } -> LOANS
-
-            shop.accounts.any { it.type == AccountType.ASSET && it.name == ledger } -> FIXED_ASSETS
-
-            ledger == CAPITAL -> "Capital Account"
-
-            ledger == OPENING_STOCK -> "Stock-in-Hand"
-
-            ledger == TallyExport.SALES -> "Sales Accounts"
-
-            ledger == TallyExport.PURCHASE -> "Purchase Accounts"
+            ledger in FIXED_GROUPS -> FIXED_GROUPS.getValue(ledger)
 
             ledger.startsWith("Output ") || ledger.startsWith("Input ") -> "Duties & Taxes"
-
-            ledger == TallyExport.ROUND -> "Indirect Expenses"
 
             shop.entries.any {
                 it.type == EntryType.INCOME && it.category.ifBlank { "Other Income" } == ledger
@@ -88,6 +79,22 @@ object Books {
             else -> "Indirect Expenses"
         }
     }
+
+    /** The Tally group of a bank, loan or asset account's ledger. */
+    private val ACCOUNT_GROUPS = mapOf(
+        AccountType.BANK to "Bank Accounts",
+        AccountType.LOAN to LOANS,
+        AccountType.ASSET to FIXED_ASSETS,
+    )
+
+    /** The Tally group of each ledger the books always have. */
+    private val FIXED_GROUPS = mapOf(
+        CAPITAL to "Capital Account",
+        OPENING_STOCK to "Stock-in-Hand",
+        TallyExport.SALES to "Sales Accounts",
+        TallyExport.PURCHASE to "Purchase Accounts",
+        TallyExport.ROUND to "Indirect Expenses",
+    )
 
     // Each ledger is added up in whole paise, so a balance is exact (no 190989.44000000015 from adding decimals).
     fun trialBalance(shop: ShopQueries, upTo: Long = Long.MAX_VALUE): List<Bal> = postings(shop, upTo).groupBy {
@@ -145,37 +152,40 @@ object Books {
     }
 
     fun balanceSheet(shop: ShopQueries): Sheet {
-        val tb = trialBalance(shop)
         val pnl = profitAndLoss(shop)
-        val real = tb.filter { it.group !in NOMINAL }
+        val real = trialBalance(shop).filter { it.group !in NOMINAL }
         val capital = -(real.firstOrNull { it.ledger == CAPITAL }?.amount ?: 0.0)
-        val liab = mutableListOf<Pair<String, Double>>()
-        val assets = mutableListOf<Pair<String, Double>>()
-        liab += "Capital (opening)" to capital
-        liab += (if (pnl.netProfit >= 0) "Add: Net Profit" else "Less: Net Loss") to pnl.netProfit
-        fun groupSum(g: String, dr: Boolean) =
-            real.filter { it.group == g && (it.amount > 0) == dr }.sumPaise { abs(it.amount) }
-        groupSum("Sundry Creditors", false).takeIf { it > 0.004 }?.let { liab += "Sundry Creditors (to pay)" to it }
-        groupSum("Sundry Debtors", false).takeIf { it > 0.004 }?.let { liab += "Advances from customers" to it }
+
+        // Every balance on the trial balance is non-zero: a ledger is either a debit (amount > 0) or a credit.
+        fun ledgers(group: String, debit: Boolean) = real.filter { it.group == group && (it.amount > 0) == debit }
+        fun groupSum(group: String, debit: Boolean) = ledgers(group, debit).sumPaise { abs(it.amount) }
         val taxNet = real.filter { it.group == "Duties & Taxes" }.sumPaise { it.amount }
-        if (taxNet < -0.004) liab += "GST payable" to -taxNet
+
+        val liab = mutableListOf(
+            "Capital (opening)" to capital,
+            (if (pnl.netProfit >= 0) "Add: Net Profit" else "Less: Net Loss") to pnl.netProfit,
+        )
+        liab.addIfAny("Sundry Creditors (to pay)", groupSum("Sundry Creditors", debit = false))
+        liab.addIfAny("Advances from customers", groupSum("Sundry Debtors", debit = false))
+        liab.addIfAny("GST payable", -taxNet)
         // Loans still to repay; one repaid more than was taken shows as an asset (money to get back).
-        real.filter { it.group == LOANS && it.amount < 0 }.forEach { liab += "Loan: ${it.ledger}" to -it.amount }
-        real.filter { it.group == "Bank Accounts" && it.amount < 0 }.forEach {
-            liab +=
-                "${it.ledger} (overdraft)" to -it.amount
-        }
-        real.filter { it.group == "Cash-in-Hand" || (it.group == "Bank Accounts" && it.amount > 0) }.forEach {
-            assets +=
-                it.ledger to it.amount
-        }
-        real.filter { it.group == FIXED_ASSETS && it.amount > 0 }.forEach { assets += it.ledger to it.amount }
-        real.filter { it.group == LOANS && it.amount > 0 }.forEach { assets += "Loan given: ${it.ledger}" to it.amount }
-        groupSum("Sundry Debtors", true).takeIf { it > 0.004 }?.let { assets += "Sundry Debtors (to receive)" to it }
-        groupSum("Sundry Creditors", true).takeIf { it > 0.004 }?.let { assets += "Advances to suppliers" to it }
-        if (taxNet > 0.004) assets += "GST input credit" to taxNet
+        liab += ledgers(LOANS, debit = false).map { "Loan: ${it.ledger}" to -it.amount }
+        liab += ledgers("Bank Accounts", debit = false).map { "${it.ledger} (overdraft)" to -it.amount }
+
+        val assets = real.filter { it.group == "Cash-in-Hand" }.map { it.ledger to it.amount }.toMutableList()
+        assets += ledgers("Bank Accounts", debit = true).map { it.ledger to it.amount }
+        assets += ledgers(FIXED_ASSETS, debit = true).map { it.ledger to it.amount }
+        assets += ledgers(LOANS, debit = true).map { "Loan given: ${it.ledger}" to it.amount }
+        assets.addIfAny("Sundry Debtors (to receive)", groupSum("Sundry Debtors", debit = true))
+        assets.addIfAny("Advances to suppliers", groupSum("Sundry Creditors", debit = true))
+        assets.addIfAny("GST input credit", taxNet)
         assets += "Closing Stock" to pnl.closingStock
         return Sheet(liab, assets)
+    }
+
+    /** Adds a line for [amount] when it is at least a paisa. */
+    private fun MutableList<Pair<String, Double>>.addIfAny(label: String, amount: Double) {
+        if (amount > 0.004) this += label to amount
     }
 
     /** One ledger's postings with a running balance. */

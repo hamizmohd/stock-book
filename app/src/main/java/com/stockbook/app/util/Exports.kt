@@ -90,203 +90,105 @@ object TallyExport {
         return if (abs(diff) >= 0.005) l + Line(ROUND, -diff) else l
     }
 
-    fun vouchers(shop: ShopQueries, list: List<Entry>): List<Voucher> = list.sortedBy { it.date }.flatMap { e ->
-        val party = shop.party(e.partyId)?.name
-        val acc = accountLedger(shop, e.accountId)
-        val goods = r2((e.subtotal - e.discount + e.charges).rupees())
-        val note = listOf(e.remark, e.category).filter { it.isNotBlank() }.joinToString(" · ")
-        val out = mutableListOf<Voucher>()
-        when (e.type) {
-            EntryType.OLD_RECEIVABLE, EntryType.OLD_PAYABLE -> if (party != null) {
-                val sign = e.type.partySign
-                out += Voucher(
-                    "Opening Bill", e.oldBillRef.ifBlank { e.numberStr }, e.date, party,
-                    note,
-                    balanced(
-                        listOf(
-                            Line(party, sign * e.oldDueAmount.rupees()),
-                            Line(Books.CAPITAL, -sign * e.oldDueAmount.rupees()),
-                        ),
-                    ),
-                )
-            }
+    fun vouchers(shop: ShopQueries, list: List<Entry>): List<Voucher> =
+        list.sortedBy { it.date }.flatMap { BillVouchers(shop, it).all() }
+
+    /**
+     * The Tally vouchers of one bill: a sale, purchase or return with, when money changed hands on it, the receipt
+     * or payment; a payment, expense, income or cash/bank transfer; an old unpaid bill. Stock-only documents (stock
+     * in/out, transfers, orders, quotations, challans) have no accounting effect and give none.
+     */
+    private class BillVouchers(private val shop: ShopQueries, private val e: Entry) {
+        private val party = shop.party(e.partyId)?.name
+        private val acc = accountLedger(shop, e.accountId)
+        private val goods = r2((e.subtotal - e.discount + e.charges).rupees())
+        private val note = listOf(e.remark, e.category).filter { it.isNotBlank() }.joinToString(" · ")
+
+        fun all(): List<Voucher> = when (e.type) {
+            EntryType.OLD_RECEIVABLE, EntryType.OLD_PAYABLE -> listOfNotNull(party?.let(::oldBill))
 
             EntryType.SALE -> {
                 val dr = party ?: acc
-                out +=
-                    Voucher(
-                        "Sales",
-                        e.numberStr,
-                        e.date,
-                        dr,
-                        note,
-                        balanced(
-                            listOf(Line(dr, e.billTotal.rupees()), Line(SALES, -goods)) + taxLines(e, false, -1.0),
-                        ),
-                    )
-                if (party != null && e.paid > Paise.ZERO) {
-                    out += Voucher(
-                        "Receipt",
-                        e.numberStr + "-R",
-                        e.date,
-                        party,
-                        "Received against ${e.numberStr}",
-                        balanced(listOf(Line(acc, e.paid.rupees()), Line(party, (-e.paid).rupees()))),
-                    )
-                }
+                val lines = listOf(Line(dr, e.billTotal.rupees()), Line(SALES, -goods)) + taxLines(e, false, -1.0)
+                listOf(bill("Sales", dr, lines)) + received("-R", "Received against ${e.numberStr}")
             }
 
             EntryType.PURCHASE -> {
                 val cr = party ?: acc
-                out +=
-                    Voucher(
-                        "Purchase",
-                        e.numberStr,
-                        e.date,
-                        cr,
-                        note,
-                        balanced(
-                            listOf(Line(PURCHASE, goods)) + taxLines(e, true, 1.0) + Line(cr, (-e.billTotal).rupees()) +
-                                rcmLine(e),
-                        ),
-                    )
-                if (party != null && e.paid > Paise.ZERO) {
-                    out += Voucher(
-                        "Payment",
-                        e.numberStr + "-P",
-                        e.date,
-                        party,
-                        "Paid against ${e.numberStr}",
-                        balanced(listOf(Line(party, e.paid.rupees()), Line(acc, (-e.paid).rupees()))),
-                    )
-                }
+                val lines = listOf(Line(PURCHASE, goods)) + taxLines(e, true, 1.0) +
+                    Line(cr, (-e.billTotal).rupees()) + rcmLine(e)
+                listOf(bill("Purchase", cr, lines)) + paid("-P", "Paid against ${e.numberStr}")
             }
 
             EntryType.SALES_RETURN -> {
                 val cr = party ?: acc
-                out +=
-                    Voucher(
-                        "Credit Note",
-                        e.numberStr,
-                        e.date,
-                        cr,
-                        note,
-                        balanced(
-                            listOf(Line(SALES, goods)) + taxLines(e, false, 1.0) + Line(cr, (-e.billTotal).rupees()),
-                        ),
-                    )
-                if (party != null && e.paid > Paise.ZERO) {
-                    out += Voucher(
-                        "Payment",
-                        e.numberStr + "-P",
-                        e.date,
-                        party,
-                        "Refund for ${e.numberStr}",
-                        balanced(listOf(Line(party, e.paid.rupees()), Line(acc, (-e.paid).rupees()))),
-                    )
-                }
+                val lines = listOf(Line(SALES, goods)) + taxLines(e, false, 1.0) + Line(cr, (-e.billTotal).rupees())
+                listOf(bill("Credit Note", cr, lines)) + paid("-P", "Refund for ${e.numberStr}")
             }
 
             EntryType.PURCHASE_RETURN -> {
                 val dr = party ?: acc
-                out +=
-                    Voucher(
-                        "Debit Note",
-                        e.numberStr,
-                        e.date,
-                        dr,
-                        note,
-                        balanced(
-                            listOf(Line(dr, e.billTotal.rupees()), Line(PURCHASE, -goods)) + taxLines(e, true, -1.0),
-                        ),
-                    )
-                if (party != null && e.paid > Paise.ZERO) {
-                    out += Voucher(
-                        "Receipt",
-                        e.numberStr + "-R",
-                        e.date,
-                        party,
-                        "Refund for ${e.numberStr}",
-                        balanced(listOf(Line(acc, e.paid.rupees()), Line(party, (-e.paid).rupees()))),
-                    )
-                }
+                val lines = listOf(Line(dr, e.billTotal.rupees()), Line(PURCHASE, -goods)) + taxLines(e, true, -1.0)
+                listOf(bill("Debit Note", dr, lines)) + received("-R", "Refund for ${e.numberStr}")
             }
 
-            EntryType.PAYMENT_IN -> if (party != null) {
-                out += Voucher(
-                    "Receipt",
-                    e.numberStr,
-                    e.date,
-                    party,
-                    note,
-                    balanced(listOf(Line(acc, e.paid.rupees()), Line(party, (-e.paid).rupees()))),
-                )
-            }
-
-            EntryType.PAYMENT_OUT -> if (party != null) {
-                out += Voucher(
-                    "Payment",
-                    e.numberStr,
-                    e.date,
-                    party,
-                    note,
-                    balanced(listOf(Line(party, e.paid.rupees()), Line(acc, (-e.paid).rupees()))),
-                )
-            }
-
-            EntryType.EXPENSE -> out += Voucher(
-                "Payment",
-                e.numberStr,
-                e.date,
-                null,
-                note,
-                balanced(
-                    listOf(
-                        Line(
-                            e.category.ifBlank {
-                                "Other Expenses"
-                            },
-                            e.paid.rupees(),
-                        ),
-                        Line(acc, (-e.paid).rupees()),
-                    ),
-                ),
-            )
-
-            EntryType.INCOME ->
-                out +=
-                    Voucher(
-                        "Receipt",
-                        e.numberStr,
-                        e.date,
-                        null,
-                        note,
-                        balanced(
-                            listOf(
-                                Line(acc, e.paid.rupees()),
-                                Line(e.category.ifBlank { "Other Income" }, (-e.paid).rupees()),
-                            ),
-                        ),
-                    )
-
-            EntryType.CONTRA -> out += Voucher(
-                "Contra",
-                e.numberStr,
-                e.date,
-                null,
-                note,
-                balanced(
-                    listOf(
-                        Line(accountLedger(shop, e.toAccountId ?: CASH_ACCOUNT), e.paid.rupees()),
-                        Line(acc, (-e.paid).rupees()),
-                    ),
-                ),
-            )
-
-            // stock-only documents (stock in/out, transfers, orders, quotations, challans) have no accounting effect
-            else -> {}
+            else -> money()
         }
-        out
+
+        /** A payment, expense, income or cash/bank transfer: one voucher; a stock-only document: none. */
+        private fun money(): List<Voucher> = when (e.type) {
+            EntryType.PAYMENT_IN -> received("", note)
+
+            EntryType.PAYMENT_OUT -> paid("", note)
+
+            EntryType.EXPENSE -> {
+                val spent = Line(e.category.ifBlank { "Other Expenses" }, e.paid.rupees())
+                listOf(bill("Payment", null, listOf(spent, Line(acc, (-e.paid).rupees()))))
+            }
+
+            EntryType.INCOME -> {
+                val earned = Line(e.category.ifBlank { "Other Income" }, (-e.paid).rupees())
+                listOf(bill("Receipt", null, listOf(Line(acc, e.paid.rupees()), earned)))
+            }
+
+            EntryType.CONTRA -> {
+                val to = accountLedger(shop, e.toAccountId ?: CASH_ACCOUNT)
+                listOf(bill("Contra", null, listOf(Line(to, e.paid.rupees()), Line(acc, (-e.paid).rupees()))))
+            }
+
+            else -> emptyList()
+        }
+
+        /** The bill's own voucher of [type], under its number and with its note. */
+        private fun bill(type: String, party: String?, lines: List<Line>) =
+            Voucher(type, e.numberStr, e.date, party, note, balanced(lines))
+
+        /** An old unpaid bill (F3): owed to or by the party, set against the capital it was part of. */
+        private fun oldBill(party: String): Voucher {
+            val sign = e.type.partySign
+            val lines = listOf(
+                Line(party, sign * e.oldDueAmount.rupees()),
+                Line(Books.CAPITAL, -sign * e.oldDueAmount.rupees()),
+            )
+            return Voucher("Opening Bill", e.oldBillRef.ifBlank { e.numberStr }, e.date, party, note, balanced(lines))
+        }
+
+        /** Money the party paid the shop on this bill, numbered with [suffix]; none without a party or a payment. */
+        private fun received(suffix: String, narration: String) =
+            settled("Receipt", suffix, narration) { listOf(Line(acc, e.paid.rupees()), Line(it, (-e.paid).rupees())) }
+
+        /** Money the shop paid the party on this bill, numbered with [suffix]; none without a party or a payment. */
+        private fun paid(suffix: String, narration: String) =
+            settled("Payment", suffix, narration) { listOf(Line(it, e.paid.rupees()), Line(acc, (-e.paid).rupees())) }
+
+        private fun settled(type: String, suffix: String, narration: String, lines: (String) -> List<Line>) = when {
+            party == null -> emptyList()
+
+            // A bill comes with a receipt or payment only when money changed hands on it; a payment entry is one.
+            suffix.isNotEmpty() && e.paid <= Paise.ZERO -> emptyList()
+
+            else -> listOf(Voucher(type, e.numberStr + suffix, e.date, party, narration, balanced(lines(party))))
+        }
     }
 
     /** The Tally group of the bank, loan or fixed asset account called [name]; null if no such account. */
@@ -441,73 +343,70 @@ object EInvoice {
     fun invoice(shop: ShopQueries, e: Entry): JSONObject {
         val s = shop.settings
         val p = requireNotNull(shop.party(e.partyId)) { "An e-invoice needs a party (${e.numberStr})" }
-        val sellerSt = stateCode(s.state, s.gstin)
-        val buyerSt = stateCode(p.state, p.gstin)
-        val items = JSONArray()
-        var cg = 0.0
-        var sg = 0.0
-        var ig = 0.0
-        e.lines.forEachIndexed { i, l ->
-            val tot = r2(l.gross.rupees())
-            val disc = r2(l.gross.rupees() - l.amount.rupees())
-            val ass = r2(l.amount.rupees())
-            val igst = if (e.igst) r2(l.tax.rupees()) else 0.0
+        val taxes = e.lines.map { l ->
             // CGST and SGST add up to the line's tax exactly (an odd paisa goes to SGST), as on the bill (G1).
-            val (cgst, sgst) = if (e.igst) 0.0 to 0.0 else gstHalves(l.tax.rupees())
-            ig += igst
-            cg += cgst
-            sg += sgst
-            items.put(
-                JSONObject()
-                    .put("SlNo", "${i + 1}").put("PrdDesc", text(l.name, 300)).put("IsServc", "N")
-                    .put("HsnCd", shop.lineHsn(l))
-                    .put("Qty", r2(l.qty))
-                    // Free scheme pieces: only when there are some (the field is optional).
-                    .apply { if (l.free > 0) put("FreeQty", r2(l.free)) }
-                    .put("Unit", UQC[l.unit.uppercase()] ?: "OTH").put("UnitPrice", r2(l.price))
-                    .put("TotAmt", tot).put("Discount", disc).put("AssAmt", ass).put("GstRt", l.gst)
-                    .put("IgstAmt", igst).put("CgstAmt", cgst).put("SgstAmt", sgst)
-                    .put("CesRt", l.cess).put("CesAmt", r2(l.cessAmt.rupees()))
-                    .put("TotItemVal", r2(ass + igst + cgst + sgst + r2(l.cessAmt.rupees()))),
-            )
+            if (e.igst) {
+                LineTax(r2(l.tax.rupees()), 0.0, 0.0)
+            } else {
+                gstHalves(l.tax.rupees()).let { (c, sg) -> LineTax(0.0, c, sg) }
+            }
         }
+        val items = JSONArray()
+        e.lines.forEachIndexed { i, l -> items.put(itemJson(shop, i, l, taxes[i])) }
         return JSONObject()
             .put("Version", "1.1")
             .put("TranDtls", JSONObject().put("TaxSch", "GST").put("SupTyp", "B2B"))
             .put(
                 "DocDtls",
-                JSONObject().put(
-                    "Typ",
-                    if (e.type == EntryType.SALES_RETURN) "CRN" else "INV",
-                ).put("No", e.numberStr).put("Dt", dmy.format(Date(e.date))),
+                JSONObject().put("Typ", if (e.type == EntryType.SALES_RETURN) "CRN" else "INV")
+                    .put("No", e.numberStr).put("Dt", dmy.format(Date(e.date))),
             )
             .put(
                 "SellerDtls",
                 JSONObject().put("Gstin", s.gstin).put("LglNm", text(s.businessName, 100))
                     .put("Addr1", text(s.address.ifBlank { s.city }, 100))
                     .put("Loc", text(s.city.ifBlank { s.state }, 50))
-                    .put("Pin", s.pincode.toIntOrNull() ?: 0).put("Stcd", sellerSt),
+                    .put("Pin", s.pincode.toIntOrNull() ?: 0).put("Stcd", stateCode(s.state, s.gstin)),
             )
-            .put(
-                "BuyerDtls",
-                JSONObject().put("Gstin", p.gstin).put("LglNm", text(p.name, 100)).put("Pos", buyerSt)
-                    .put("Addr1", text(p.address.ifBlank { p.city }, 100))
-                    .put("Loc", text(p.city.ifBlank { p.state }, 100))
-                    .put("Pin", p.pincode.toIntOrNull() ?: 0).put("Stcd", buyerSt),
-            )
+            .put("BuyerDtls", buyerJson(p))
             .put("ItemList", items)
             .put(
                 "ValDtls",
-                JSONObject().put(
-                    "AssVal",
-                    r2(e.subtotal.rupees()),
-                ).put("CgstVal", r2(cg)).put("SgstVal", r2(sg)).put("IgstVal", r2(ig))
-                    .put("CesVal", r2(e.cess.rupees())).put(
-                        "Discount",
-                        r2(e.discount.rupees()),
-                    ).put("OthChrg", r2(e.charges.rupees())).put("RndOffAmt", r2(e.roundOff.rupees()))
+                JSONObject().put("AssVal", r2(e.subtotal.rupees()))
+                    .put("CgstVal", r2(taxes.sumOf { it.cgst })).put("SgstVal", r2(taxes.sumOf { it.sgst }))
+                    .put("IgstVal", r2(taxes.sumOf { it.igst }))
+                    .put("CesVal", r2(e.cess.rupees())).put("Discount", r2(e.discount.rupees()))
+                    .put("OthChrg", r2(e.charges.rupees())).put("RndOffAmt", r2(e.roundOff.rupees()))
                     .put("TotInvVal", r2(e.billTotal.rupees())),
             )
+    }
+
+    /** One line's GST: IGST on a sale to another state, else CGST and SGST. */
+    private class LineTax(val igst: Double, val cgst: Double, val sgst: Double)
+
+    private fun buyerJson(p: Party): JSONObject {
+        val st = stateCode(p.state, p.gstin)
+        return JSONObject().put("Gstin", p.gstin).put("LglNm", text(p.name, 100)).put("Pos", st)
+            .put("Addr1", text(p.address.ifBlank { p.city }, 100))
+            .put("Loc", text(p.city.ifBlank { p.state }, 100))
+            .put("Pin", p.pincode.toIntOrNull() ?: 0).put("Stcd", st)
+    }
+
+    /** The [i]th item of the invoice: what it is, how many, its price, discount and tax. */
+    private fun itemJson(shop: ShopQueries, i: Int, l: EntryLine, tax: LineTax): JSONObject {
+        val ass = r2(l.amount.rupees())
+        return JSONObject()
+            .put("SlNo", "${i + 1}").put("PrdDesc", text(l.name, 300)).put("IsServc", "N")
+            .put("HsnCd", shop.lineHsn(l))
+            .put("Qty", r2(l.qty))
+            // Free scheme pieces: only when there are some (the field is optional).
+            .apply { if (l.free > 0) put("FreeQty", r2(l.free)) }
+            .put("Unit", UQC[l.unit.uppercase()] ?: "OTH").put("UnitPrice", r2(l.price))
+            .put("TotAmt", r2(l.gross.rupees())).put("Discount", r2(l.gross.rupees() - l.amount.rupees()))
+            .put("AssAmt", ass).put("GstRt", l.gst)
+            .put("IgstAmt", tax.igst).put("CgstAmt", tax.cgst).put("SgstAmt", tax.sgst)
+            .put("CesRt", l.cess).put("CesAmt", r2(l.cessAmt.rupees()))
+            .put("TotItemVal", r2(ass + tax.igst + tax.cgst + tax.sgst + r2(l.cessAmt.rupees())))
     }
 
     /** B2B sales and sales returns in the range: those ready to file, and the ones missing details. */

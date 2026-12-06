@@ -26,9 +26,7 @@ class ProductionAndOutstandingTest {
     init {
         entries = EntryRepository(
             state,
-            policy,
-            refuse,
-            { SaveResult.Denied(it) },
+            EntryRepository.Access(policy, refuse, { SaveResult.Denied(it) }),
             audit,
             avgCost = { mapOf("flour" to 30.0, "sugar" to 40.0) },
             describe = object : EntryRepository.Describe {

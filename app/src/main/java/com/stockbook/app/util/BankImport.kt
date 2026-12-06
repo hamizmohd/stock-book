@@ -165,15 +165,16 @@ object BankImport {
         val t = cell.trim().lowercase()
         return when {
             t.isEmpty() -> 0
-            t.contains("deposit") || t.contains("credit") || t.contains("receipt") -> 1
-            t.contains("withdraw") || t.contains("debit") || t.contains("payment") -> -1
-            t == "cr" || t == "cr." || t == "c" -> 1
-            t == "dr" || t == "dr." || t == "d" -> -1
-            t.startsWith("cr") -> 1
-            t.startsWith("dr") -> -1
+            CREDIT_WORDS.any { it in t } -> 1
+            DEBIT_WORDS.any { it in t } -> -1
+            t.startsWith("cr") || t == "c" -> 1
+            t.startsWith("dr") || t == "d" -> -1
             else -> 0
         }
     }
+
+    private val CREDIT_WORDS = listOf("deposit", "credit", "receipt")
+    private val DEBIT_WORDS = listOf("withdraw", "debit", "payment")
 
     /** "1,250.50", "Rs. 1250", "(500.00)", "1,250.00 Cr", "-300", "300-" → signed number, or null if blank. */
     fun parseAmount(raw: String): Double? {
@@ -212,41 +213,39 @@ object BankImport {
     /** Turns statement rows into bank lines using the mapping. Rows without a valid date or amount are skipped. */
     fun toLines(p: Parsed, m: Mapping, accountId: String): Pair<List<BankLine>, Int> {
         val fmt = m.dateFormat.ifBlank { detectDateFormat(p.rows, m.date) }
-        var skipped = 0
         val out = p.rows.mapNotNull { r ->
             fun c(i: Int) = if (i >= 0) r.getOrNull(i)?.trim().orEmpty() else ""
-            val date = parseDate(c(m.date), fmt)
-            val amt: Double? = when {
-                m.amount >= 0 -> parseAmount(c(m.amount))?.let { a ->
-                    val t = c(m.drcr).lowercase()
-                    when (drCr(t)) {
-                        -1 -> -abs(a)
-                        1 -> abs(a)
-                        else -> a
-                    }
-                }
+            val date = parseDate(c(m.date), fmt) ?: return@mapNotNull null
+            val amt = amountOf(m, ::c)?.takeIf { it != 0.0 } ?: return@mapNotNull null
+            BankLine(
+                accountId = accountId,
+                date = date,
+                desc = c(m.desc).replace(Regex("\\s+"), " "),
+                ref = c(m.ref),
+                amount = Paise(Math.round(amt * 100)),
+                balance = parseAmount(c(m.balance))?.let { Paise.of(it) },
+            )
+        }
+        // A row without a date or an amount (a heading, a page total, a blank line) is skipped and counted.
+        return out to p.rows.size - out.size
+    }
 
-                else -> {
-                    val d = parseAmount(c(m.debit))?.let { abs(it) } ?: 0.0
-                    val cr = parseAmount(c(m.credit))?.let { abs(it) } ?: 0.0
-                    if (d == 0.0 && cr == 0.0) null else cr - d
-                }
-            }
-            if (date == null || amt == null || amt == 0.0) {
-                skipped++
-                null
-            } else {
-                BankLine(
-                    accountId = accountId,
-                    date = date,
-                    desc = c(m.desc).replace(Regex("\\s+"), " "),
-                    ref = c(m.ref),
-                    amount = Paise(Math.round(amt * 100)),
-                    balance = parseAmount(c(m.balance))?.let { Paise.of(it) },
-                )
+    /**
+     * A row's amount, money in positive: one amount column (signed, or with a Dr/Cr column beside it), or separate
+     * withdrawal and deposit columns. Null if the row has none.
+     */
+    private fun amountOf(m: Mapping, cell: (Int) -> String): Double? {
+        if (m.amount >= 0) {
+            val a = parseAmount(cell(m.amount)) ?: return null
+            return when (drCr(cell(m.drcr))) {
+                -1 -> -abs(a)
+                1 -> abs(a)
+                else -> a
             }
         }
-        return out to skipped
+        val d = parseAmount(cell(m.debit))?.let { abs(it) } ?: 0.0
+        val cr = parseAmount(cell(m.credit))?.let { abs(it) } ?: 0.0
+        return if (d == 0.0 && cr == 0.0) null else cr - d
     }
 
     // ---------------- matching ----------------

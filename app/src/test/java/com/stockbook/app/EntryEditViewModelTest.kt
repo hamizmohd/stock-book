@@ -45,9 +45,7 @@ class EntryEditViewModelTest {
     private val audit = AuditRepository(w, policy, refuse, { "Owner" }, { 1 }, { rev++ })
     private val entries = EntryRepository(
         w,
-        policy = policy,
-        refuse = refuse,
-        deny = { SaveResult.Denied(it) },
+        EntryRepository.Access(policy, refuse, { SaveResult.Denied(it) }),
         audit = audit,
         avgCost = { emptyMap() },
         describe = object : EntryRepository.Describe {

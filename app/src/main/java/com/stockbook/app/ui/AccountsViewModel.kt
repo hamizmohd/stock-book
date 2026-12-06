@@ -61,72 +61,78 @@ class AccountsViewModel(private val shop: ShopQueries, private val now: () -> Lo
 
     /** The open tab as a report (for the PDF and Share buttons); null on the ledgers tab. */
     fun report(): Report? = when (tab) {
-        0 -> sheet.let { bs ->
-            val n = maxOf(bs.liabilities.size, bs.assets.size)
-            Report(
-                "Balance Sheet",
-                "As on " + now().dateStr(),
-                listOf("Liabilities", "Amount", "Assets", "Amount"),
-                listOf(2.4f, 1.3f, 2.4f, 1.3f),
-                1,
-                (0 until n).map { i ->
-                    listOf(
-                        bs.liabilities.getOrNull(i)?.first ?: "",
-                        bs.liabilities.getOrNull(i)?.second?.let(::f2) ?: "",
-                        bs.assets.getOrNull(i)?.first ?: "",
-                        bs.assets.getOrNull(i)?.second?.let(::f2) ?: "",
-                    )
-                },
-                listOf("Total", f2(bs.totalLiabilities), "Total", f2(bs.totalAssets)),
-            )
-        }
-
-        1 -> pnl.let { p ->
-            val rows = mutableListOf(
-                listOf("Sales", f2(p.sales)),
-                listOf("Add: Closing stock", f2(p.closingStock)),
-                listOf("Less: Opening stock", f2(p.openingStock)),
-                listOf("Less: Purchases", f2(p.purchases)),
-                listOf("Gross Profit", f2(p.grossProfit)),
-            )
-            p.incomes.forEach { rows += listOf("Add: ${it.first}", f2(it.second)) }
-            p.expenses.forEach { rows += listOf("Less: ${it.first}", f2(it.second)) }
-            Report(
-                "Profit & Loss",
-                "From the start till " + now().dateStr(),
-                listOf("Particulars", "Amount"),
-                listOf(3f, 1.4f),
-                1,
-                rows,
-                listOf(if (p.netProfit >= 0) "Net Profit" else "Net Loss", f2(kotlin.math.abs(p.netProfit))),
-            )
-        }
-
-        2 -> trialBalance.let { tb ->
-            Report(
-                "Trial Balance",
-                "As on " + now().dateStr(),
-                listOf("Ledger", "Group", "Debit", "Credit"),
-                listOf(2.4f, 1.8f, 1.3f, 1.3f),
-                2,
-                tb.map {
-                    listOf(
-                        it.ledger,
-                        it.group,
-                        if (it.amount > 0) f2(it.amount) else "",
-                        if (it.amount < 0) f2(-it.amount) else "",
-                    )
-                },
-                listOf(
-                    "Total",
-                    "",
-                    f2(tb.filter { it.amount > 0 }.sumOf { it.amount }),
-                    f2(-tb.filter { it.amount < 0 }.sumOf { it.amount }),
-                ),
-            )
-        }
-
+        0 -> balanceSheetReport()
+        1 -> profitAndLossReport()
+        2 -> trialBalanceReport()
         else -> null
+    }
+
+    private fun balanceSheetReport(): Report {
+        val bs = sheet
+        val n = maxOf(bs.liabilities.size, bs.assets.size)
+        return Report(
+            "Balance Sheet",
+            "As on " + now().dateStr(),
+            listOf("Liabilities", "Amount", "Assets", "Amount"),
+            listOf(2.4f, 1.3f, 2.4f, 1.3f),
+            1,
+            (0 until n).map { i ->
+                listOf(
+                    bs.liabilities.getOrNull(i)?.first ?: "",
+                    bs.liabilities.getOrNull(i)?.second?.let(::f2) ?: "",
+                    bs.assets.getOrNull(i)?.first ?: "",
+                    bs.assets.getOrNull(i)?.second?.let(::f2) ?: "",
+                )
+            },
+            listOf("Total", f2(bs.totalLiabilities), "Total", f2(bs.totalAssets)),
+        )
+    }
+
+    private fun profitAndLossReport(): Report {
+        val p = pnl
+        val rows = mutableListOf(
+            listOf("Sales", f2(p.sales)),
+            listOf("Add: Closing stock", f2(p.closingStock)),
+            listOf("Less: Opening stock", f2(p.openingStock)),
+            listOf("Less: Purchases", f2(p.purchases)),
+            listOf("Gross Profit", f2(p.grossProfit)),
+        )
+        p.incomes.forEach { rows += listOf("Add: ${it.first}", f2(it.second)) }
+        p.expenses.forEach { rows += listOf("Less: ${it.first}", f2(it.second)) }
+        return Report(
+            "Profit & Loss",
+            "From the start till " + now().dateStr(),
+            listOf("Particulars", "Amount"),
+            listOf(3f, 1.4f),
+            1,
+            rows,
+            listOf(if (p.netProfit >= 0) "Net Profit" else "Net Loss", f2(kotlin.math.abs(p.netProfit))),
+        )
+    }
+
+    private fun trialBalanceReport(): Report {
+        val tb = trialBalance
+        return Report(
+            "Trial Balance",
+            "As on " + now().dateStr(),
+            listOf("Ledger", "Group", "Debit", "Credit"),
+            listOf(2.4f, 1.8f, 1.3f, 1.3f),
+            2,
+            tb.map {
+                listOf(
+                    it.ledger,
+                    it.group,
+                    if (it.amount > 0) f2(it.amount) else "",
+                    if (it.amount < 0) f2(-it.amount) else "",
+                )
+            },
+            listOf(
+                "Total",
+                "",
+                f2(tb.filter { it.amount > 0 }.sumOf { it.amount }),
+                f2(-tb.filter { it.amount < 0 }.sumOf { it.amount }),
+            ),
+        )
     }
 
     /** The open ledger as a report, or null when none is open. */

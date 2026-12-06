@@ -162,28 +162,30 @@ class ShopQueries(
 
     /** Items that will run out soon, from the last [days] days of sales; suggests enough for [cover] days. */
     fun reorderList(days: Int = 30, cover: Int = 30): List<Reorder> {
-        val since = System.currentTimeMillis() - days * 86_400_000L
-        val sold = HashMap<String, Double>()
-        state.entries.filter { it.date >= since && it.storeId == storeId }.forEach { e ->
-            val sg = when (e.type) {
-                EntryType.SALE, EntryType.STOCK_OUT, EntryType.DELIVERY_CHALLAN -> 1.0
-                EntryType.SALES_RETURN -> -1.0
-                else -> 0.0
-            }
-            if (sg != 0.0) e.lines.forEach { sold[it.itemId] = (sold[it.itemId] ?: 0.0) + sg * it.moved }
-        }
+        val sold = soldSince(System.currentTimeMillis() - days * 86_400_000L)
         val st = stockMap()
         return storeItems().mapNotNull { i ->
             val perDay = ((sold[i.id] ?: 0.0) / days).coerceAtLeast(0.0)
             val stock = st[i.id] ?: 0.0
             val need = maxOf(perDay * cover, i.lowStock * 2) - stock
             val daysLeft = if (perDay > 0) stock / perDay else Double.MAX_VALUE
-            if (need > 0.0001 && (daysLeft < 14 || stock <= i.lowStock)) {
-                Reorder(i, stock, perDay, daysLeft, kotlin.math.ceil(need))
-            } else {
-                null
-            }
+            val runningLow = daysLeft < 14 || stock <= i.lowStock
+            if (need > 0.0001 && runningLow) Reorder(i, stock, perDay, daysLeft, kotlin.math.ceil(need)) else null
         }.sortedBy { it.daysLeft }
+    }
+
+    /** How much of each item left this store since [since]: sold, issued or sent on a challan, less returns. */
+    private fun soldSince(since: Long): Map<String, Double> {
+        val sold = HashMap<String, Double>()
+        state.entries.filter { it.date >= since && it.storeId == storeId }.forEach { e ->
+            val sign = when (e.type) {
+                EntryType.SALE, EntryType.STOCK_OUT, EntryType.DELIVERY_CHALLAN -> 1.0
+                EntryType.SALES_RETURN -> -1.0
+                else -> return@forEach
+            }
+            e.lines.forEach { sold[it.itemId] = (sold[it.itemId] ?: 0.0) + sign * it.moved }
+        }
+        return sold
     }
 
     // ---------- queries ----------

@@ -30,14 +30,26 @@ const val PROFORMA_PREFIX = "PI-"
  */
 class EntryRepository(
     private val state: ShopState.Writer,
-    private val policy: () -> AccessPolicy,
-    private val refuse: (allowed: Boolean, action: String) -> SaveResult.Denied?,
-    private val deny: (reason: String) -> SaveResult.Denied,
+    access: Access,
     private val audit: AuditRepository,
     private val avgCost: () -> Map<String, Double>,
     private val describe: Describe,
     private val save: () -> Unit,
 ) {
+    /**
+     * Who may do what: [policy] is the signed-in role's; [refuse] turns a "not allowed" into the role's refusal
+     * (null when allowed); [deny] is a refusal for any other reason, kept so the screen can show it.
+     */
+    class Access(
+        val policy: () -> AccessPolicy,
+        val refuse: (allowed: Boolean, action: String) -> SaveResult.Denied?,
+        val deny: (reason: String) -> SaveResult.Denied,
+    )
+
+    private val policy = access.policy
+    private val refuse = access.refuse
+    private val deny = access.deny
+
     /** The activity log's wording for each kind of change. */
     interface Describe {
         fun added(e: Entry): String
@@ -271,16 +283,8 @@ class EntryRepository(
      * name in the destination store and created there if missing.
      */
     fun saveTransfer(out: Entry): SaveResult {
-        val actor = policy()
-        refuse(actor.canCreate(EntryType.TRANSFER_OUT) && actor.canCreate(EntryType.TRANSFER_IN), "stock transfer")
-            ?.let { return it }
-        if (state.entries.any { it.id == out.id }) return deny("An existing transfer cannot be added again")
-        if (actor.userId.isNotEmpty() && out.createdById != actor.userId) {
-            return deny("Staff identity does not match the signed-in user")
-        }
-        val nothing = { deny(t("Nothing was transferred: the other store or the items no longer exist")) }
-        val toStore = out.otherStoreId ?: return nothing()
-        if (state.stores.none { it.id == toStore } || toStore == out.storeId) return nothing()
+        transferRefusal(out)?.let { return it }
+        val toStore = out.otherStoreId ?: return nothingMoved()
         val items = state.items
         val inLines = out.lines.mapNotNull { line ->
             val src = items.firstOrNull { it.id == line.itemId } ?: return@mapNotNull null
@@ -289,7 +293,7 @@ class EntryRepository(
                     .also { items.add(it) }
             line.copy(itemId = dest.id)
         }
-        if (inLines.isEmpty()) return nothing()
+        if (inLines.isEmpty()) return nothingMoved()
         // Only the lines that could be received leave the source store, so both halves always carry the same goods.
         val outE = numbered(
             out.copy(type = EntryType.TRANSFER_OUT, lines = out.lines.filter { l -> items.any { it.id == l.itemId } }),
@@ -310,6 +314,26 @@ class EntryRepository(
         save()
         return SaveResult.Ok
     }
+
+    /** Why [out] can't be saved as a stock transfer, or null if it can. */
+    private fun transferRefusal(out: Entry): SaveResult.Denied? {
+        val actor = policy()
+        val toStore = out.otherStoreId
+        val allowed = actor.canCreate(EntryType.TRANSFER_OUT) && actor.canCreate(EntryType.TRANSFER_IN)
+        return refuse(allowed, "stock transfer")
+            ?: when {
+                state.entries.any { it.id == out.id } -> deny("An existing transfer cannot be added again")
+
+                actor.userId.isNotEmpty() && out.createdById != actor.userId ->
+                    deny("Staff identity does not match the signed-in user")
+
+                toStore == null || toStore == out.storeId || state.stores.none { it.id == toStore } -> nothingMoved()
+
+                else -> null
+            }
+    }
+
+    private fun nothingMoved() = deny(t("Nothing was transferred: the other store or the items no longer exist"))
 
     /** Deletes an entry (both halves of a transfer); it goes to the recycle bin through the activity log. */
     fun delete(id: String): SaveResult {

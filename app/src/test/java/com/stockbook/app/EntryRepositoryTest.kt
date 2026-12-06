@@ -29,9 +29,7 @@ class EntryRepositoryTest {
             }, refuse, { "Asha" }, { repo.nextIn(it) }, { saves++ })
         repo = EntryRepository(
             state,
-            policy = { AccessPolicy(role, user) },
-            refuse = refuse,
-            deny = { SaveResult.Denied(it) },
+            EntryRepository.Access({ AccessPolicy(role, user) }, refuse, { SaveResult.Denied(it) }),
             audit = audit,
             avgCost = { emptyMap() },
             describe = object : EntryRepository.Describe {

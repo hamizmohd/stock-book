@@ -78,49 +78,48 @@ private fun savedLine(item: Item, l: EntryLine): LineState {
     } else if (incl) {
         price = Math.rint(price * (1 + rate / 100) * 100) / 100
     }
-    return LineState(item, qty, price, l.gst, useSec, l.discPct, l.batch, l.expiry, l.cess, l.serials, incl)
-        .also { if (free > 0) it.free = free.exact() }
+    return LineState(item, qty, price, l.gst, useSec).apply {
+        disc = l.discPct.field()
+        batch = l.batch
+        expiry = l.expiry
+        cess = l.cess
+        serials = l.serials
+        this.incl = incl
+        if (free > 0) this.free = free.exact()
+    }
 }
 
 /** One item chosen in the picker: how many, and the price typed for it (null = the usual price). */
 internal class PickedItem(val item: Item, val qty: Double, val price: Double?)
 
-internal class LineState(
-    item: Item,
-    qty: Double,
-    price: Double,
-    gst: Double,
-    useSec: Boolean,
-    disc: Double = 0.0,
-    batch: String = "",
-    expiry: Long = 0,
-    cess: Double = 0.0,
-    serials: String = "",
-    incl: Boolean = false,
-) {
-    var cess by mutableDoubleStateOf(cess)
+/**
+ * One line of the bill being made, as its fields hold it. Made with the item, quantity, price, GST and unit; the
+ * rest (discount, batch, cess, serials, price including GST, free pieces) starts empty and is set where known.
+ */
+internal class LineState(item: Item, qty: Double, price: Double, gst: Double, useSec: Boolean) {
+    var cess by mutableDoubleStateOf(0.0)
 
     /** Pieces given (or got) free with this line, in the line's unit; blank = none. */
     var free by mutableStateOf("")
 
     /** Serial numbers / IMEIs, one per piece. */
-    var serials by mutableStateOf(serials)
+    var serials by mutableStateOf("")
 
     /** Unique per line: the same item can appear twice with different batches. */
     val uid = newId()
     val itemId = item.id
-    var batch by mutableStateOf(batch)
-    var expiry by mutableLongStateOf(expiry)
+    var batch by mutableStateOf("")
+    var expiry by mutableLongStateOf(0L)
     var qty by mutableStateOf(qty.exact())
     var price by mutableStateOf(price.exact())
     var gst by mutableDoubleStateOf(gst)
     var useSec by mutableStateOf(useSec)
 
     /** Line discount in percent. */
-    var disc by mutableStateOf(disc.field())
+    var disc by mutableStateOf("")
 
     /** The typed price already includes GST. */
-    var incl by mutableStateOf(incl)
+    var incl by mutableStateOf(false)
 
     /**
      * Shown as one short row (name, qty × price, amount) instead of the full editor: lines added from the item picker
@@ -492,9 +491,7 @@ fun EntryEditScreen(
                 draft,
                 editing,
                 source,
-                typedDiscount = num(discount),
-                creditAgreed = creditOk,
-                isOwner = vm.isOwner,
+                BillRules.Asked(typedDiscount = num(discount), creditAgreed = creditOk, isOwner = vm.isOwner),
             )
         ) {
             is BillRules.Result.Stop -> toast(ctx, r.message)
@@ -1066,12 +1063,12 @@ private fun newLine(
     val noTax = type.isTransfer || type == EntryType.STOCK_IN || type == EntryType.STOCK_OUT ||
         (shop.settings.composition && type.priceKind == PriceKind.SALE)
     val fefo = if (i.trackBatch && type.stockSign < 0) shop.batches(i).firstOrNull { it.qty > 0.0001 } else null
-    return LineState(
-        i, qty, price ?: defaultPrice(shop, i, type, party), if (noTax) 0.0 else i.gst, false, 0.0, fefo?.name ?: "",
-        fefo?.expiry ?: 0L,
-        if (noTax) 0.0 else i.cess,
-        incl = !noTax && startsInclGst(i, type),
-    )
+    return LineState(i, qty, price ?: defaultPrice(shop, i, type, party), if (noTax) 0.0 else i.gst, false).apply {
+        batch = fefo?.name.orEmpty()
+        expiry = fefo?.expiry ?: 0L
+        cess = if (noTax) 0.0 else i.cess
+        incl = !noTax && startsInclGst(i, type)
+    }
 }
 
 /** An item priced including GST (F5) starts its sale-side lines that way: the price is used as typed. */

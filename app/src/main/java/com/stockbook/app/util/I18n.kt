@@ -63,7 +63,9 @@ fun tLine(s: String): String = s.split("  •  ").joinToString("  •  ") { part
  */
 fun tn(n: Number, one: String, many: String, vararg more: Any?): String {
     val b = book()
-    val key = if (n.toDouble() == 1.0 && (b == null || b.containsKey(one) || !b.containsKey(many))) one else many
+    // The singular phrase in English, or when the language has one (or has neither: then t() leaves it English).
+    val singularKnown = b == null || b.containsKey(one) || !b.containsKey(many)
+    val key = if (n.toDouble() == 1.0 && singularKnown) one else many
     var s = t(key)
     (listOf<Any?>(n) + more).forEachIndexed { i, a -> s = s.replace("{$i}", a.toString()) }
     return s

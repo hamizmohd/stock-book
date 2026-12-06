@@ -32,7 +32,7 @@ object BackupCrypto {
     /** Bytes per sealed piece of an SBK2 backup. */
     private const val PIECE = 1 shl 20
 
-    class WrongPassword : Exception("Wrong backup password")
+    class WrongPassword(cause: Throwable? = null) : Exception("Wrong backup password", cause)
 
     class NeedsPassword : Exception("This backup is locked with a password")
 
@@ -242,7 +242,7 @@ object BackupCrypto {
         return try {
             c.doFinal(body)
         } catch (e: AEADBadTagException) {
-            throw WrongPassword()
+            throw WrongPassword(e)
         }
     }
 

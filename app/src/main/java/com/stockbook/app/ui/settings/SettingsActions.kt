@@ -47,19 +47,26 @@ import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import java.io.File
 
-/** What the settings rows open: dialogs and pickers that live in SettingsTab. */
-internal class SettingsActions(
+/**
+ * What the settings rows open: dialogs and pickers that live in SettingsTab. [gate] is "Confirm it's you" in front of
+ * changes that could lock the owner out or hand the shop to someone else.
+ */
+internal class SettingsActions(val app: AppRows, val backup: BackupRows, val gate: OwnerGate)
+
+/** The App section's rows that open a dialog, or ask for the notification permission (Android 13 and later). */
+internal class AppRows(
     val language: () -> Unit,
     val currency: () -> Unit,
     val pin: () -> Unit,
     val printer: () -> Unit,
-    /** Asks for the notification permission (Android 13 and later). */
     val askNotify: () -> Unit,
-    val autoBackups: () -> Unit,
+)
+
+/** The Backup section's rows: automatic backups, their folder, a backup now, its password, and restoring one. */
+internal class BackupRows(
+    val auto: () -> Unit,
     val chooseFolder: () -> Unit,
-    val backupNow: () -> Unit,
-    val backupPassword: () -> Unit,
+    val saveNow: () -> Unit,
+    val password: () -> Unit,
     val restore: () -> Unit,
-    /** "Confirm it's you" in front of changes that could lock the owner out or hand the shop to someone else. */
-    val gate: OwnerGate,
 )

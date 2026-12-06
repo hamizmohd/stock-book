@@ -175,11 +175,8 @@ object ThermalPrinter {
         val p = Esc(w)
         val party = shop.party(e.partyId)
         p.raw(0x1B, 0x40) // init
-        p.center().bold(true).big(true).line(
-            s.businessName.ifBlank {
-                "My Business"
-            }.take(w / 2),
-        ).big(false).bold(false)
+        val name = s.businessName.ifBlank { "My Business" }.take(w / 2)
+        p.center().bold(true).big(true).line(name).big(false).bold(false)
         if (s.address.isNotBlank()) p.wrap(s.address)
         if (s.phone.isNotBlank()) p.line("Ph: ${s.phone}")
         if (s.gstin.isNotBlank()) p.line("GSTIN: ${s.gstin}")
@@ -192,58 +189,70 @@ object ThermalPrinter {
         }
         ownFields(p, s, party, e)
         p.rule()
-        if (e.type.isOldDue) {
-            p.bold(true).lr("Original unpaid", amt(e.oldDueAmount.rupees())).bold(false)
-            val stillDue = party?.let { person ->
-                shop.outstandingBills(person).firstOrNull { it.first.id == e.id }?.second
-            } ?: 0.0
-            p.lr("Still due", amt(stillDue))
-            p.wrap("Historical bill record; no new sale, tax, stock or cash.")
-        } else if (e.type.noItems) {
-            if (e.category.isNotBlank()) p.lr("Category", e.category)
-            if (e.type == EntryType.CONTRA) {
-                p.lr("From", shop.account(e.accountId)?.name ?: "")
-                p.lr("To", shop.account(e.toAccountId)?.name ?: "")
-            } else {
-                p.lr("Mode", shop.account(e.accountId)?.name ?: e.mode)
-            }
-            p.bold(true).lr("Amount", amt(e.paid.rupees())).bold(false)
-        } else {
-            p.lr("Item", "Amount")
-            p.rule()
-            val itemFieldDefs = s.fieldsOf(FieldKind.ITEM)
-            e.lines.forEach { l ->
-                printLine(p, l, shop.item(l.itemId)?.let { fieldLines(itemFieldDefs, it.fields, true) })
-            }
-            p.rule()
-            p.lr("Items: ${e.lines.size}  Qty: ${e.totalQty.q()}", "")
-            p.lr("Taxable", amt(e.subtotal.rupees()))
-            taxSplit(e).forEach { (k, v) -> p.lr(k, amt(v)) }
-            if (e.discount > Paise.ZERO) p.lr("Discount", "-" + amt(e.discount.rupees()))
-            if (e.charges > Paise.ZERO) p.lr("Charges", amt(e.charges.rupees()))
-            if (kotlin.math.abs(e.roundOff.rupees()) > 0.004) p.lr("Round Off", amt(e.roundOff.rupees()))
-            p.bold(true).big(true).center().line("TOTAL Rs.${amt(e.billTotal.rupees())}").big(false).bold(false).left()
-            if (e.type.tracksPayment) {
-                p.lr("Paid", amt(e.paid.rupees()))
-                if (e.due > Paise.of(0.004)) p.bold(true).lr("Balance due", amt(e.due.rupees())).bold(false)
-            }
+        when {
+            e.type.isOldDue -> oldBill(p, shop, e, party)
+            e.type.noItems -> voucher(p, shop, e)
+            else -> items(p, shop, e)
         }
         if (e.remark.isNotBlank()) {
             p.rule()
             p.wrap("Note: ${e.remark}")
         }
         val payable = if (e.type == EntryType.SALE) e.due.rupees() else 0.0
-        if (s.showQrOnBill && payable > 0.004) {
-            upiLink(shop, payable, e.numberStr)?.let {
-                p.center().line().line("Scan to pay Rs.${amt(payable)}")
-                p.qr(it)
-                p.line().left()
-            }
+        val link = if (s.showQrOnBill && payable > 0.004) upiLink(shop, payable, e.numberStr) else null
+        if (link != null) {
+            p.center().line().line("Scan to pay Rs.${amt(payable)}")
+            p.qr(link)
+            p.line().left()
         }
         p.center().line().line(s.billFooter.ifBlank { "Thank you!" }).left()
         p.line().line().line()
         p.raw(0x1D, 0x56, 66, 0) // cut (ignored by printers without a cutter)
         return p.out.toByteArray()
+    }
+
+    /** An old unpaid bill (F3): what it was and what is still due. */
+    private fun oldBill(p: Esc, shop: ShopQueries, e: Entry, party: com.stockbook.app.data.Party?) {
+        p.bold(true).lr("Original unpaid", amt(e.oldDueAmount.rupees())).bold(false)
+        val stillDue = party?.let { person ->
+            shop.outstandingBills(person).firstOrNull { it.first.id == e.id }?.second
+        } ?: 0.0
+        p.lr("Still due", amt(stillDue))
+        p.wrap("Historical bill record; no new sale, tax, stock or cash.")
+    }
+
+    /** A payment, expense, income or cash/bank transfer: the amount and the account(s). */
+    private fun voucher(p: Esc, shop: ShopQueries, e: Entry) {
+        if (e.category.isNotBlank()) p.lr("Category", e.category)
+        if (e.type == EntryType.CONTRA) {
+            p.lr("From", shop.account(e.accountId)?.name ?: "")
+            p.lr("To", shop.account(e.toAccountId)?.name ?: "")
+        } else {
+            p.lr("Mode", shop.account(e.accountId)?.name ?: e.mode)
+        }
+        p.bold(true).lr("Amount", amt(e.paid.rupees())).bold(false)
+    }
+
+    /** The items, the totals and, on bills that take payment, what is paid and still due. */
+    private fun items(p: Esc, shop: ShopQueries, e: Entry) {
+        p.lr("Item", "Amount")
+        p.rule()
+        val itemFieldDefs = shop.settings.fieldsOf(FieldKind.ITEM)
+        e.lines.forEach { l ->
+            printLine(p, l, shop.item(l.itemId)?.let { fieldLines(itemFieldDefs, it.fields, true) })
+        }
+        p.rule()
+        p.lr("Items: ${e.lines.size}  Qty: ${e.totalQty.q()}", "")
+        p.lr("Taxable", amt(e.subtotal.rupees()))
+        taxSplit(e).forEach { (k, v) -> p.lr(k, amt(v)) }
+        if (e.discount > Paise.ZERO) p.lr("Discount", "-" + amt(e.discount.rupees()))
+        if (e.charges > Paise.ZERO) p.lr("Charges", amt(e.charges.rupees()))
+        if (kotlin.math.abs(e.roundOff.rupees()) > 0.004) p.lr("Round Off", amt(e.roundOff.rupees()))
+        p.bold(true).big(true).center().line("TOTAL Rs.${amt(e.billTotal.rupees())}").big(false).bold(false).left()
+        if (e.type.tracksPayment) {
+            p.lr("Paid", amt(e.paid.rupees()))
+            if (e.due > Paise.of(0.004)) p.bold(true).lr("Balance due", amt(e.due.rupees())).bold(false)
+        }
     }
 
     /**

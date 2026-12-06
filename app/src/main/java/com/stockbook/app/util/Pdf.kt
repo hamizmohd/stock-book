@@ -11,9 +11,11 @@ import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.stockbook.app.container
 import com.stockbook.app.data.Entry
+import com.stockbook.app.data.EntryLine
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.FieldKind
 import com.stockbook.app.data.Paise
+import com.stockbook.app.data.Party
 import com.stockbook.app.data.PriceKind
 import com.stockbook.app.data.Settings
 import com.stockbook.app.data.fieldLines
@@ -26,31 +28,35 @@ import java.io.File
 
 // The bill / voucher PDF: its title, lines, totals, tax summary and amounts in words.
 
-fun billTitle(shop: ShopQueries, e: Entry): String = if (e.proforma) {
-    "PROFORMA INVOICE"
-} else {
-    when (e.type) {
-        EntryType.SALE -> if (e.tax > Paise.ZERO && !shop.settings.composition) "TAX INVOICE" else "BILL OF SUPPLY"
-        EntryType.PURCHASE -> "PURCHASE BILL"
-        EntryType.SALES_RETURN -> "CREDIT NOTE (SALES RETURN)"
-        EntryType.PURCHASE_RETURN -> "DEBIT NOTE (PURCHASE RETURN)"
-        EntryType.STOCK_IN -> "STOCK RECEIPT VOUCHER"
-        EntryType.STOCK_OUT -> "STOCK ISSUE VOUCHER"
-        EntryType.TRANSFER_IN -> "STOCK TRANSFER - IN"
-        EntryType.TRANSFER_OUT -> "STOCK TRANSFER - OUT"
-        EntryType.SALES_ORDER -> "SALES ORDER"
-        EntryType.PURCHASE_ORDER -> "PURCHASE ORDER"
-        EntryType.QUOTATION -> "QUOTATION / ESTIMATE"
-        EntryType.DELIVERY_CHALLAN, EntryType.CHALLAN_BILLED -> "DELIVERY CHALLAN"
-        EntryType.PAYMENT_IN -> "PAYMENT RECEIPT"
-        EntryType.PAYMENT_OUT -> "PAYMENT VOUCHER"
-        EntryType.EXPENSE -> "EXPENSE VOUCHER"
-        EntryType.INCOME -> "INCOME RECEIPT"
-        EntryType.CONTRA -> "CONTRA VOUCHER (CASH / BANK TRANSFER)"
-        EntryType.OLD_RECEIVABLE -> "OLD UNPAID SALE RECORD"
-        EntryType.OLD_PAYABLE -> "OLD UNPAID PURCHASE RECORD"
-    }
+fun billTitle(shop: ShopQueries, e: Entry): String = when {
+    e.proforma -> "PROFORMA INVOICE"
+    e.type != EntryType.SALE -> BILL_TITLES.getValue(e.type)
+    e.tax > Paise.ZERO && !shop.settings.composition -> "TAX INVOICE"
+    else -> "BILL OF SUPPLY"
 }
+
+/** The heading of every kind of bill but a sale (a tax invoice or a bill of supply, by its tax). */
+private val BILL_TITLES: Map<EntryType, String> = mapOf(
+    EntryType.PURCHASE to "PURCHASE BILL",
+    EntryType.SALES_RETURN to "CREDIT NOTE (SALES RETURN)",
+    EntryType.PURCHASE_RETURN to "DEBIT NOTE (PURCHASE RETURN)",
+    EntryType.STOCK_IN to "STOCK RECEIPT VOUCHER",
+    EntryType.STOCK_OUT to "STOCK ISSUE VOUCHER",
+    EntryType.TRANSFER_IN to "STOCK TRANSFER - IN",
+    EntryType.TRANSFER_OUT to "STOCK TRANSFER - OUT",
+    EntryType.SALES_ORDER to "SALES ORDER",
+    EntryType.PURCHASE_ORDER to "PURCHASE ORDER",
+    EntryType.QUOTATION to "QUOTATION / ESTIMATE",
+    EntryType.DELIVERY_CHALLAN to "DELIVERY CHALLAN",
+    EntryType.CHALLAN_BILLED to "DELIVERY CHALLAN",
+    EntryType.PAYMENT_IN to "PAYMENT RECEIPT",
+    EntryType.PAYMENT_OUT to "PAYMENT VOUCHER",
+    EntryType.EXPENSE to "EXPENSE VOUCHER",
+    EntryType.INCOME to "INCOME RECEIPT",
+    EntryType.CONTRA to "CONTRA VOUCHER (CASH / BANK TRANSFER)",
+    EntryType.OLD_RECEIVABLE to "OLD UNPAID SALE RECORD",
+    EntryType.OLD_PAYABLE to "OLD UNPAID PURCHASE RECORD",
+)
 
 /** Tax split lines for a bill: IGST for inter-state, else CGST + SGST. */
 fun taxSplit(e: Entry): List<Pair<String, Double>> = (
@@ -100,6 +106,33 @@ internal fun copyLabels(s: Settings, e: Entry): List<String?> {
 
 private fun drawBill(p: PdfWriter, shop: ShopQueries, e: Entry, copyLabel: String?) {
     val party = shop.party(e.partyId)
+    billHeading(p, shop, e, copyLabel, party)
+    if (party != null) partyBlock(p, shop, e, party)
+    // The owner's own bill fields ticked "On bills", e.g. PO number.
+    fieldLines(shop.settings.fieldsOf(FieldKind.BILL), e.fields, onBill = true).forEach { p.text(it, 9f) }
+    transportBlock(p, e)
+    p.space(6f)
+    when {
+        e.type.isOldDue -> oldBillBlock(p, shop, e, party)
+
+        e.type.noItems -> voucherBlock(p, shop, e, party)
+
+        else -> {
+            itemsTable(p, shop, e)
+            totalsBlock(p, shop, e)
+        }
+    }
+    if (e.remark.isNotBlank()) {
+        p.space(6f)
+        p.text("Remark: ${e.remark}", 9f)
+    }
+    paymentDetails(p, shop, e)
+    termsBlock(p, shop.settings, e)
+    signOff(p, shop.settings)
+}
+
+/** The shop, the bill's title, number, date, store and place of supply. */
+private fun billHeading(p: PdfWriter, shop: ShopQueries, e: Entry, copyLabel: String?, party: Party?) {
     p.businessHeader(shop)
     copyLabel?.let { p.text(it, 8f, bold = true, align = Paint.Align.RIGHT, color = Color.DKGRAY) }
     p.title(billTitle(shop, e))
@@ -115,162 +148,169 @@ private fun drawBill(p: PdfWriter, shop: ShopQueries, e: Entry, copyLabel: Strin
         )
     }
     p.pair("No: ${e.numberStr}", "Date: ${e.date.dateStr()}", 10f)
-    p.pair(
-        "Store: ${shop.store(e.storeId)?.name ?: ""}",
-        e.otherStoreId?.let {
-            (if (e.type == EntryType.TRANSFER_OUT) "To: " else "From: ") + (shop.store(it)?.name ?: "")
-        } ?: (if (e.dueDate > 0 && e.due > Paise.of(0.004)) "Due date: ${e.dueDate.dateStr()}" else ""),
-        10f,
-    )
+    p.pair("Store: ${shop.store(e.storeId)?.name ?: ""}", storeNote(shop, e), 10f)
     if (shop.settings.state.isNotBlank() && e.lines.any { it.gst > 0 }) {
         p.text("Place of supply: ${party?.state?.ifBlank { null } ?: shop.settings.state}", 9f)
     }
-    if (party != null) {
+}
+
+/** Beside the store: where a transfer went or came from, else the due date of a bill not yet paid in full. */
+private fun storeNote(shop: ShopQueries, e: Entry): String {
+    val other = e.otherStoreId
+    return when {
+        other != null -> (if (e.type == EntryType.TRANSFER_OUT) "To: " else "From: ") + (shop.store(other)?.name ?: "")
+        e.dueDate > 0 && e.due > Paise.of(0.004) -> "Due date: ${e.dueDate.dateStr()}"
+        else -> ""
+    }
+}
+
+/** Who the bill is for: name, contact, GSTIN, the owner's party fields on bills, and where it is shipped. */
+private fun partyBlock(p: PdfWriter, shop: ShopQueries, e: Entry, party: Party) {
+    p.space(4f)
+    p.text(if (e.type.priceKind == PriceKind.SALE) "Bill To" else "Party", 9f, color = Color.DKGRAY)
+    p.text(party.name, 11f, bold = true)
+    listOf(
+        party.phone,
+        party.address,
+        party.state,
+        party.gstin.takeIf { it.isNotBlank() }?.let { "GSTIN: $it" } ?: "",
+    )
+        .filter { it.isNotBlank() }.forEach { p.text(it, 9f) }
+    // The owner's own party fields ticked "On bills" (Settings → Custom fields).
+    fieldLines(shop.settings.fieldsOf(FieldKind.PARTY), party.fields, onBill = true).forEach { p.text(it, 9f) }
+    if (party.shipAddress.isNotBlank() && e.type.priceKind == PriceKind.SALE) {
         p.space(4f)
-        p.text(if (e.type.priceKind == PriceKind.SALE) "Bill To" else "Party", 9f, color = Color.DKGRAY)
-        p.text(party.name, 11f, bold = true)
-        listOf(
-            party.phone,
-            party.address,
-            party.state,
-            party.gstin.takeIf { it.isNotBlank() }?.let { "GSTIN: $it" } ?: "",
-        )
-            .filter { it.isNotBlank() }.forEach { p.text(it, 9f) }
-        // The owner's own party fields ticked "On bills" (Settings → Custom fields).
-        fieldLines(shop.settings.fieldsOf(FieldKind.PARTY), party.fields, onBill = true).forEach { p.text(it, 9f) }
-        if (party.shipAddress.isNotBlank() && e.type.priceKind == PriceKind.SALE) {
-            p.space(4f)
-            p.text("Ship To", 9f, color = Color.DKGRAY)
-            p.text(party.shipAddress, 9f)
-        }
+        p.text("Ship To", 9f, color = Color.DKGRAY)
+        p.text(party.shipAddress, 9f)
     }
-    // The owner's own bill fields ticked "On bills", e.g. PO number.
-    fieldLines(shop.settings.fieldsOf(FieldKind.BILL), e.fields, onBill = true).forEach { p.text(it, 9f) }
-    transportBlock(p, e)
-    p.space(6f)
+}
 
-    if (e.type.isOldDue) {
-        p.rule()
-        p.pair("Original unpaid amount", money(e.oldDueAmount.rupees()), 12f, bold = true)
-        val stillDue = party?.let { person ->
-            shop.outstandingBills(person).firstOrNull { it.first.id == e.id }?.second
-        } ?: 0.0
-        p.pair("Still outstanding", money(stillDue), 11f, bold = true)
-        p.text("Historical bill record. No new sale, tax, stock or cash was posted.", 9f)
-    } else if (e.type.noItems) {
-        p.rule()
-        when (e.type) {
-            EntryType.CONTRA -> {
-                p.pair("From", shop.account(e.accountId)?.name ?: "")
-                p.pair("To", shop.account(e.toAccountId)?.name ?: "")
-                p.pair("Amount", money(e.paid.rupees()), 12f, bold = true)
-            }
+/** An old unpaid bill (F3): what it was, what is still due on it, and that nothing new was posted. */
+private fun oldBillBlock(p: PdfWriter, shop: ShopQueries, e: Entry, party: Party?) {
+    p.rule()
+    p.pair("Original unpaid amount", money(e.oldDueAmount.rupees()), 12f, bold = true)
+    val stillDue = party?.let { person ->
+        shop.outstandingBills(person).firstOrNull { it.first.id == e.id }?.second
+    } ?: 0.0
+    p.pair("Still outstanding", money(stillDue), 11f, bold = true)
+    p.text("Historical bill record. No new sale, tax, stock or cash was posted.", 9f)
+}
 
-            else -> {
-                if (e.category.isNotBlank()) p.pair("Category", e.category)
-                p.pair(
-                    when (e.type) {
-                        EntryType.PAYMENT_IN, EntryType.INCOME -> "Amount Received"
-                        else -> "Amount Paid"
-                    },
-                    money(e.paid.rupees()),
-                    12f,
-                    bold = true,
-                )
-                p.pair(
-                    "Paid through",
-                    (shop.account(e.accountId)?.name ?: "") + if (e.mode != "Cash") " (${e.mode})" else "",
-                )
-                party?.let { p.pair("Balance after this", balanceLabel(shop.partyBalance(it))) }
-            }
+/** A payment, expense, income or cash/bank transfer: the amount and the account it went through. */
+private fun voucherBlock(p: PdfWriter, shop: ShopQueries, e: Entry, party: Party?) {
+    p.rule()
+    when (e.type) {
+        EntryType.CONTRA -> {
+            p.pair("From", shop.account(e.accountId)?.name ?: "")
+            p.pair("To", shop.account(e.toAccountId)?.name ?: "")
+            p.pair("Amount", money(e.paid.rupees()), 12f, bold = true)
         }
-    } else {
-        val showTax = e.lines.any { it.gst > 0 }
-        val showDisc = e.lines.any { it.discPct > 0 }
-        val showCess = e.lines.any { it.cess > 0 }
-        val mrp = mrpColumn(shop, e)
-        val headers = mutableListOf("#", "Item").apply {
-            if (mrp != null) add("MRP")
-            add("Qty")
-            add("Rate")
-            if (showDisc) add("Disc%")
-            if (showTax) {
-                add("GST%")
-                add("Tax")
-            }
-            if (showCess) add("Cess")
-            add("Amount")
-        }
-        val weights = mutableListOf(0.4f, if (mrp != null) 2.6f else 3.2f).apply {
-            if (mrp != null) add(0.9f)
-            add(1.1f)
-            add(1.1f)
-            if (showDisc) add(0.7f)
-            if (showTax) {
-                add(0.7f)
-                add(1.0f)
-            }
-            if (showCess) add(0.9f)
-            add(1.4f)
-        }
-        p.row(headers, weights, rightFrom = 2, bold = true, shade = true)
-        val itemFieldDefs = shop.settings.fieldsOf(FieldKind.ITEM)
-        e.lines.forEachIndexed { i, l ->
-            val expiry = if (l.expiry > 0) " Exp " + l.expiry.dateStr() else ""
-            val itemFields = shop.item(l.itemId)?.let { fieldLines(itemFieldDefs, it.fields, onBill = true) }.orEmpty()
-            val hsn = (shop.lineHsn(l).takeIf { it.isNotBlank() }?.let { " (HSN $it)" } ?: "") +
-                (if (l.batch.isNotBlank()) " [Batch ${l.batch}$expiry]" else "") +
-                (if (itemFields.isNotEmpty()) " · " + itemFields.joinToString(", ") else "")
-            val cells = mutableListOf("${i + 1}", l.name + hsn).apply {
-                if (mrp != null) add(mrp[i])
-                add("${l.qty.q()} ${l.unit}" + if (l.free > 0) " + ${l.free.q()} free" else "")
-                add(rate(l.price))
-                if (showDisc) add(if (l.discPct > 0) l.discPct.q() else "")
-                if (showTax) {
-                    add(l.gst.q())
-                    add("%.2f".format(java.util.Locale.US, l.tax.rupees()))
-                }
-                if (showCess) add(if (l.cess > 0) "%.2f".format(java.util.Locale.US, l.cessAmt.rupees()) else "")
-                add("%.2f".format(java.util.Locale.US, l.amount.rupees() + l.tax.rupees() + l.cessAmt.rupees()))
-            }
-            p.row(cells, weights, rightFrom = 2)
-            if (l.serials.isNotBlank()) {
-                p.text("     Serial / IMEI: " + l.serialList.joinToString(", "), 8f, color = Color.DKGRAY)
-            }
-        }
-        taxSummary(p, shop, e)
-        p.space(6f)
-        p.pair("Total Quantity", e.totalQty.q())
-        p.pair("Taxable Amount", money(e.subtotal.rupees()))
-        taxSplit(e).forEach { (k, v) -> p.pair(k, money(v)) }
-        if (e.discount > Paise.ZERO) p.pair("Discount", "- " + money(e.discount.rupees()))
-        if (e.charges > Paise.ZERO) p.pair("Extra Charges", money(e.charges.rupees()))
-        if (e.pointsUsed > 0) p.pair("Loyalty points used", e.pointsUsed.q())
-        if (kotlin.math.abs(e.roundOff.rupees()) > 0.004) {
+
+        else -> {
+            if (e.category.isNotBlank()) p.pair("Category", e.category)
             p.pair(
-                "Round Off",
-                (if (e.roundOff > Paise.ZERO) "+ " else "- ") + money(kotlin.math.abs(e.roundOff.rupees())),
-            )
-        }
-        p.rule()
-        p.grandTotal("Grand Total", money(e.billTotal.rupees()))
-        p.text("In words: ${amountInWords(e.billTotal.rupees())}", 9f)
-        if (e.type.tracksPayment) {
-            p.pair(
-                "${if (e.type.partySign > 0) "Received" else "Paid"} (${shop.account(e.accountId)?.name ?: e.mode})",
+                when (e.type) {
+                    EntryType.PAYMENT_IN, EntryType.INCOME -> "Amount Received"
+                    else -> "Amount Paid"
+                },
                 money(e.paid.rupees()),
+                12f,
+                bold = true,
             )
-            p.pair("Balance Due", money(e.due.rupees()), 10f, bold = true)
-            shop.billBalance(e)?.let { (before, total) ->
-                p.pair("Previous Balance", dueText(before, english = true))
-                p.pair("Total Due", dueText(total, english = true), 11f, bold = true)
-            }
+            p.pair(
+                "Paid through",
+                (shop.account(e.accountId)?.name ?: "") + if (e.mode != "Cash") " (${e.mode})" else "",
+            )
+            party?.let { p.pair("Balance after this", balanceLabel(shop.partyBalance(it))) }
         }
     }
-    if (e.remark.isNotBlank()) {
-        p.space(6f)
-        p.text("Remark: ${e.remark}", 9f)
+}
+
+/** The table of items: a column only when some line uses it (MRP, discount, GST, cess). */
+private fun itemsTable(p: PdfWriter, shop: ShopQueries, e: Entry) {
+    val cols = itemColumns(shop, e)
+    val weights = cols.map { it.weight }
+    p.row(cols.map { it.head }, weights, rightFrom = 2, bold = true, shade = true)
+    e.lines.forEachIndexed { i, l ->
+        p.row(cols.map { it.cell(i, l) }, weights, rightFrom = 2)
+        if (l.serials.isNotBlank()) {
+            p.text("     Serial / IMEI: " + l.serialList.joinToString(", "), 8f, color = Color.DKGRAY)
+        }
     }
+}
+
+/** One column of a bill's item table: its heading, its share of the width, and what each line shows in it. */
+private class BillColumn(val head: String, val weight: Float, val cell: (index: Int, line: EntryLine) -> String)
+
+/** The item table's columns: MRP, discount, GST and cess only when the bill uses them. */
+private fun itemColumns(shop: ShopQueries, e: Entry): List<BillColumn> {
+    val mrp = mrpColumn(shop, e)
+    val showTax = e.lines.any { it.gst > 0 }
+    val itemFieldDefs = shop.settings.fieldsOf(FieldKind.ITEM)
+    fun paise(v: Double) = "%.2f".format(java.util.Locale.US, v)
+    return listOfNotNull(
+        BillColumn("#", 0.4f) { i, _ -> "${i + 1}" },
+        BillColumn("Item", if (mrp != null) 2.6f else 3.2f) { _, l -> l.name + lineDetails(shop, l, itemFieldDefs) },
+        mrp?.let { m -> BillColumn("MRP", 0.9f) { i, _ -> m[i] } },
+        BillColumn("Qty", 1.1f) { _, l -> "${l.qty.q()} ${l.unit}" + if (l.free > 0) " + ${l.free.q()} free" else "" },
+        BillColumn("Rate", 1.1f) { _, l -> rate(l.price) },
+        BillColumn("Disc%", 0.7f) { _, l -> if (l.discPct > 0) l.discPct.q() else "" }
+            .takeIf { e.lines.any { it.discPct > 0 } },
+        BillColumn("GST%", 0.7f) { _, l -> l.gst.q() }.takeIf { showTax },
+        BillColumn("Tax", 1.0f) { _, l -> paise(l.tax.rupees()) }.takeIf { showTax },
+        BillColumn("Cess", 0.9f) { _, l -> if (l.cess > 0) paise(l.cessAmt.rupees()) else "" }
+            .takeIf { e.lines.any { it.cess > 0 } },
+        BillColumn("Amount", 1.4f) { _, l -> paise(l.amount.rupees() + l.tax.rupees() + l.cessAmt.rupees()) },
+    )
+}
+
+/** After a line's name: its HSN code, batch and expiry, and the owner's item fields ticked "On bills". */
+private fun lineDetails(
+    shop: ShopQueries,
+    l: EntryLine,
+    itemFieldDefs: List<com.stockbook.app.data.CustomField>,
+): String {
+    val expiry = if (l.expiry > 0) " Exp " + l.expiry.dateStr() else ""
+    val itemFields = shop.item(l.itemId)?.let { fieldLines(itemFieldDefs, it.fields, onBill = true) }.orEmpty()
+    return (shop.lineHsn(l).takeIf { it.isNotBlank() }?.let { " (HSN $it)" } ?: "") +
+        (if (l.batch.isNotBlank()) " [Batch ${l.batch}$expiry]" else "") +
+        (if (itemFields.isNotEmpty()) " · " + itemFields.joinToString(", ") else "")
+}
+
+/** The tax summary, the totals, the amount in words and, on bills that take payment, what is paid and due. */
+private fun totalsBlock(p: PdfWriter, shop: ShopQueries, e: Entry) {
+    taxSummary(p, shop, e)
+    p.space(6f)
+    p.pair("Total Quantity", e.totalQty.q())
+    p.pair("Taxable Amount", money(e.subtotal.rupees()))
+    taxSplit(e).forEach { (k, v) -> p.pair(k, money(v)) }
+    if (e.discount > Paise.ZERO) p.pair("Discount", "- " + money(e.discount.rupees()))
+    if (e.charges > Paise.ZERO) p.pair("Extra Charges", money(e.charges.rupees()))
+    if (e.pointsUsed > 0) p.pair("Loyalty points used", e.pointsUsed.q())
+    if (kotlin.math.abs(e.roundOff.rupees()) > 0.004) {
+        p.pair(
+            "Round Off",
+            (if (e.roundOff > Paise.ZERO) "+ " else "- ") + money(kotlin.math.abs(e.roundOff.rupees())),
+        )
+    }
+    p.rule()
+    p.grandTotal("Grand Total", money(e.billTotal.rupees()))
+    p.text("In words: ${amountInWords(e.billTotal.rupees())}", 9f)
+    if (e.type.tracksPayment) {
+        p.pair(
+            "${if (e.type.partySign > 0) "Received" else "Paid"} (${shop.account(e.accountId)?.name ?: e.mode})",
+            money(e.paid.rupees()),
+        )
+        p.pair("Balance Due", money(e.due.rupees()), 10f, bold = true)
+        shop.billBalance(e)?.let { (before, total) ->
+            p.pair("Previous Balance", dueText(before, english = true))
+            p.pair("Total Due", dueText(total, english = true), 11f, bold = true)
+        }
+    }
+}
+
+/** On sales, quotations and orders: the shop's bank details, UPI and a QR code to pay what is due. */
+private fun paymentDetails(p: PdfWriter, shop: ShopQueries, e: Entry) {
     val s = shop.settings
     if (e.type == EntryType.SALE || e.type == EntryType.QUOTATION || e.type == EntryType.SALES_ORDER) {
         if (s.bankDetails.isNotBlank() || s.upi.isNotBlank()) {
@@ -286,7 +326,10 @@ private fun drawBill(p: PdfWriter, shop: ShopQueries, e: Entry, copyLabel: Strin
             }
         }
     }
-    termsBlock(p, s, e)
+}
+
+/** The bill's footer, "For" the shop, and the signature (drawn in the app, or a space to sign). */
+private fun signOff(p: PdfWriter, s: Settings) {
     p.space(16f)
     if (s.billFooter.isNotBlank()) p.text(s.billFooter, 9f, align = Paint.Align.CENTER, color = Color.DKGRAY)
     p.text("For ${s.businessName.ifBlank { "My Business" }}", 9f, align = Paint.Align.RIGHT)

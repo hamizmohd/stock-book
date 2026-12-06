@@ -326,7 +326,7 @@ internal fun LazyListScope.appSection(vm: SettingsViewModel, ctx: Context, a: Se
             {
                 // canNotify() is always true before Android 13, so the permission is only asked for where it exists.
                 if (!s.lowStockAlert && !canNotify(ctx)) {
-                    a.askNotify()
+                    a.app.askNotify()
                 } else {
                     vm.update { it.copy(lowStockAlert = !it.lowStockAlert) }
                 }
@@ -334,7 +334,7 @@ internal fun LazyListScope.appSection(vm: SettingsViewModel, ctx: Context, a: Se
         ) {
             Switch(s.lowStockAlert && canNotify(ctx), { v ->
                 if (v && !canNotify(ctx)) {
-                    a.askNotify()
+                    a.app.askNotify()
                 } else {
                     vm.update { it.copy(lowStockAlert = v) }
                 }
@@ -359,7 +359,7 @@ private fun LazyListScope.securitySection(vm: SettingsViewModel, ctx: Context, a
     val s = vm.settings
     item { SectionTitle(t("Security")) }
     item {
-        SettingRow(Icons.Default.Lock, t("App lock (PIN)"), t(if (s.pin.isEmpty()) "Off" else "On"), a.pin)
+        SettingRow(Icons.Default.Lock, t("App lock (PIN)"), t(if (s.pin.isEmpty()) "Off" else "On"), a.app.pin)
     }
     if (s.pin.isNotEmpty() && biometricAvailable(ctx)) {
         item {
@@ -404,11 +404,11 @@ private fun LazyListScope.securitySection(vm: SettingsViewModel, ctx: Context, a
                 LANGUAGES.firstOrNull { it.first == s.language }
                     ?: LANGUAGES.first()
                 ).second,
-            a.language,
+            a.app.language,
         )
     }
     item { AppearanceRow(vm) }
-    item { SettingRow(Icons.Default.CurrencyRupee, t("Currency"), s.currency, a.currency) }
+    item { SettingRow(Icons.Default.CurrencyRupee, t("Currency"), s.currency, a.app.currency) }
     item {
         SettingRow(
             Icons.Default.Print,
@@ -418,7 +418,7 @@ private fun LazyListScope.securitySection(vm: SettingsViewModel, ctx: Context, a
             } else {
                 "${s.printerName} · ${if (s.printerChars >= 48) "80 mm" else "58 mm"}"
             },
-            a.printer,
+            a.app.printer,
         )
     }
 }
@@ -488,7 +488,7 @@ internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a:
             } else {
                 folderSummary(s.backupFolder.toUri())
             },
-            a.chooseFolder,
+            a.backup.chooseFolder,
         )
     }
     item {
@@ -496,7 +496,7 @@ internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a:
             Icons.Default.History,
             t("Restore automatic backup"),
             t("Last 7 daily backups on this phone"),
-            a.autoBackups,
+            a.backup.auto,
         )
     }
     item {
@@ -504,7 +504,7 @@ internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a:
             Icons.Default.Backup,
             t("Back up to Google Drive now"),
             t("Full backup with photos. Choose Drive (or any folder) in the save screen"),
-            a.backupNow,
+            a.backup.saveNow,
         )
     }
     item {
@@ -533,7 +533,7 @@ internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a:
             } else {
                 t("Off: anyone with a backup file can read it")
             },
-            a.backupPassword,
+            a.backup.password,
         )
     }
     item {
@@ -541,7 +541,7 @@ internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a:
             Icons.Default.Restore,
             t("Restore from backup"),
             t("From Google Drive, Downloads or WhatsApp (.zip or .json)"),
-            a.restore,
+            a.backup.restore,
         )
     }
 }

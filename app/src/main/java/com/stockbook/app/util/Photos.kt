@@ -28,45 +28,43 @@ object Photos {
 
     /** Copies, rotates upright and shrinks the picked image. Returns false if it can't be read. */
     fun save(ctx: Context, itemId: String, uri: Uri): Boolean = runCatching {
+        fun open() = ctx.contentResolver.openInputStream(uri)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        open()?.use { BitmapFactory.decodeStream(it, null, bounds) }
         var sample = 1
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1000) sample *= 2
-        val bmp = ctx.contentResolver.openInputStream(uri)?.use {
+        val bmp = open()?.use {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
         } ?: return false
-        val rotation = runCatching {
-            ctx.contentResolver.openInputStream(uri)?.use {
-                when (
-                    ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
-                ) {
-                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-                    else -> 0f
-                }
-            } ?: 0f
-        }.getOrDefault(0f)
-        val rotated = if (rotation != 0f) {
+        val rotation = runCatching { open()?.use(::rotationOf) }.getOrNull() ?: 0f
+        val upright = if (rotation != 0f) {
             Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(rotation) }, true)
         } else {
             bmp
         }
-        // Transparent PNGs (logos, signatures) would turn black as JPEG: put them on white first.
-        val upright = createBitmap(rotated.width, rotated.height).also { out ->
-            android.graphics.Canvas(out).apply {
-                drawColor(android.graphics.Color.WHITE)
-                drawBitmap(rotated, 0f, 0f, null)
-            }
-        }
-        folder().mkdirs()
-        file(itemId).outputStream().use { upright.compress(Bitmap.CompressFormat.JPEG, 88, it) }
-        version.intValue++
-        true
+        write(itemId, upright, quality = 88)
     }.getOrDefault(false)
 
-    /** Saves a picture made in the app (a drawn signature) under [key], on white like the rest. */
-    fun save(key: String, bmp: Bitmap): Boolean = runCatching {
+    /**
+     * Saves a picture made in the app (a drawn signature) under [key], on white like the rest; at a high JPEG
+     * quality, as thin lines need sharp edges.
+     */
+    fun save(key: String, bmp: Bitmap): Boolean = runCatching { write(key, bmp, quality = 97) }.getOrDefault(false)
+
+    /** How far a photo must turn to stand upright, from the camera's note in it. */
+    private fun rotationOf(input: java.io.InputStream): Float =
+        when (ExifInterface(input).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+            else -> 0f
+        }
+
+    /**
+     * Writes [bmp] as the JPEG under [key]. Transparent PNGs (logos, signatures) would turn black as JPEG: they are
+     * put on white first.
+     */
+    private fun write(key: String, bmp: Bitmap, quality: Int): Boolean {
         val out = createBitmap(bmp.width, bmp.height).also {
             android.graphics.Canvas(it).apply {
                 drawColor(android.graphics.Color.WHITE)
@@ -74,11 +72,10 @@ object Photos {
             }
         }
         folder().mkdirs()
-        // Sharp edges on thin lines need a high JPEG quality.
-        file(key).outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 97, it) }
+        file(key).outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, quality, it) }
         version.intValue++
-        true
-    }.getOrDefault(false)
+        return true
+    }
 
     /** Loads a small version for lists (null if the item has no photo). */
     fun load(itemId: String, maxPx: Int): Bitmap? {

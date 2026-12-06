@@ -87,13 +87,9 @@ object UnitFix {
     private fun convertItem(i: Item, unit: String, f: Double): Item {
         val (sec, conv) = when {
             f > 1.0 -> i.unit to f
-
             i.secUnit.equals(unit, true) || !i.hasSecUnit -> "" to 0.0
-
             f == 1.0 -> i.secUnit to i.conversion
-
             i.conversion * f >= 1.0 -> i.secUnit to i.conversion * f
-
             else -> "" to 0.0
         }
         return i.copy(
