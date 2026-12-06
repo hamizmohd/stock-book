@@ -94,10 +94,10 @@ fun CustomFieldsScreen(nav: NavController) {
     Scaffold(topBar = { BackBar(t("Custom fields"), { nav.back() }) }, containerColor = Surface2) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
-                Text(
-                    t("Keep your own details on items, parties and bills: a brand, a licence number, a PO number."),
-                    fontSize = 14.sp,
-                    color = TextMuted,
+                HowItWorks(
+                    "custom-fields",
+                    "Keep your own details on items, parties and bills: a brand, a licence number, a PO number.",
+                    "The field is hidden from forms and bills. What was typed in it stays on the records.",
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }

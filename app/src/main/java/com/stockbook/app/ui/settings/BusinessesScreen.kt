@@ -57,10 +57,9 @@ fun BusinessesScreen(nav: NavController) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
-                Text(
-                    t("Each business has its own items, parties, bills, PIN and backups. One is open at a time."),
-                    fontSize = 13.sp,
-                    color = TextMuted,
+                HowItWorks(
+                    "businesses",
+                    "Each business has its own items, parties, bills, PIN and backups. One is open at a time.",
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }

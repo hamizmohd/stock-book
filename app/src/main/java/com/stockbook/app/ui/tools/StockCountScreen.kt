@@ -66,10 +66,10 @@ fun StockCountScreen(nav: NavController) {
                         FilterChip(selected = ui.filter == f, onClick = { vm.show(f) }, label = { Text(label) })
                     }
                 }
-                Text(
-                    t("Type what is on the shelf, or scan each piece. The stock changes only when you apply."),
-                    fontSize = 12.sp,
-                    color = TextMuted,
+                HowItWorks(
+                    "stock-count",
+                    "Type what is on the shelf, or scan each piece. The stock changes only when you apply.",
+                    "Applying saves the differences as a Stock In and a Stock Out, so they show in each item's history.",
                     modifier = Modifier.padding(16.dp, 6.dp),
                 )
                 if (ui.leftOut > 0) {

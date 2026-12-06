@@ -132,6 +132,15 @@ fun AttendanceScreen(nav: NavController) {
                 }
                 return@LazyColumn
             }
+            item {
+                HowItWorks(
+                    "attendance",
+                    "Set a monthly salary or a daily wage, and the app works out their pay from the attendance.",
+                    "A monthly salary pays every day except absences; half days count half.",
+                    "A daily wage pays the days marked present or on paid leave; half days count half.",
+                    modifier = Modifier.padding(16.dp, 8.dp),
+                )
+            }
             item { PayrollSummary(months) }
             item {
                 DayBar(dayMs, months.count { vm.presence(it.staff.id, day) != null }, months.size, vm.canMark, {

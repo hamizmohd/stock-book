@@ -1219,6 +1219,24 @@ val MARATHI: Map<String, String> = mapOf(
     "Sale price includes GST" to "विक्री किमतीत GST समाविष्ट आहे",
     "Search item name, barcode, code" to "आयटमचे नाव, बारकोड, कोड शोधा",
     "Counter mode" to "काउंटर मोड",
+    "How this works" to "हे कसे काम करते",
+    "Got it" to "समजले",
+    "An item left empty in a list is billed at its normal sale price." to
+        "यादीत रिकामा ठेवलेला आयटम त्याच्या नेहमीच्या विक्री दराने बिलात येतो.",
+    "Applying saves the differences as a Stock In and a Stock Out, so they show in each item's history." to
+        "लागू केल्यावर फरक स्टॉक इन आणि स्टॉक आउट म्हणून सेव्ह होतो, म्हणून तो प्रत्येक आयटमच्या इतिहासात दिसतो.",
+    "Move goods from one store to another with a Stock Transfer." to
+        "स्टॉक ट्रान्सफरने माल एका स्टोअरमधून दुसऱ्यात हलवा.",
+    "Copy items from another store into this one, with their prices and details." to
+        "दुसऱ्या स्टोअरमधून आयटम त्यांच्या दर आणि तपशिलांसह या स्टोअरमध्ये कॉपी करा.",
+    "Copied items start with 0 stock; items this store already has are skipped." to
+        "कॉपी केलेले आयटम 0 स्टॉकने सुरू होतात; या स्टोअरमध्ये आधीच असलेले आयटम वगळले जातात.",
+    "Choose items and how many labels of each, then print them or make a PDF for label paper." to
+        "आयटम आणि प्रत्येकाचे किती लेबल ते निवडा, मग ते प्रिंट करा किंवा लेबल पेपरसाठी PDF बनवा.",
+    "Choose the period, then make the file you need: reports for your CA, a Tally import, e-invoices or e-way bills." to
+        "कालावधी निवडा, मग हवी ती फाइल बनवा: CA साठी अहवाल, Tally इम्पोर्ट, ई-इनव्हॉइस किंवा ई-वे बिल.",
+    "Files are made on this phone and go only where you share them." to
+        "फाइल्स याच फोनवर बनतात आणि तुम्ही पाठवाल तिथेच जातात.",
     "Fix units" to "एकक दुरुस्त करा",
     "Use this when the main unit was set wrongly. The goods in stock stay the same and saved bills keep their amounts; only how quantities read changes." to
         "मुख्य एकक चुकीचे ठेवले असेल तेव्हा हे वापरा. स्टॉकमधील माल तोच राहतो आणि सेव्ह बिलांची रक्कम बदलत नाही; फक्त प्रमाण कसे दिसते ते बदलते.",

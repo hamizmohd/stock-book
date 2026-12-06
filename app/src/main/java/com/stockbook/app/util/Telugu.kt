@@ -1223,6 +1223,24 @@ val TELUGU: Map<String, String> = mapOf(
     "Sale price includes GST" to "అమ్మకపు ధరలో GST కలిసి ఉంది",
     "Search item name, barcode, code" to "వస్తువు పేరు, బార్‌కోడ్, కోడ్ వెతకండి",
     "Counter mode" to "కౌంటర్ మోడ్",
+    "How this works" to "ఇది ఎలా పనిచేస్తుంది",
+    "Got it" to "అర్థమైంది",
+    "An item left empty in a list is billed at its normal sale price." to
+        "జాబితాలో ఖాళీగా వదిలిన వస్తువు దాని సాధారణ అమ్మకం ధరకే బిల్లు అవుతుంది.",
+    "Applying saves the differences as a Stock In and a Stock Out, so they show in each item's history." to
+        "వర్తింపజేస్తే తేడాలు స్టాక్ ఇన్, స్టాక్ అవుట్‌గా సేవ్ అవుతాయి, కాబట్టి అవి ప్రతి వస్తువు చరిత్రలో కనిపిస్తాయి.",
+    "Move goods from one store to another with a Stock Transfer." to
+        "స్టాక్ ట్రాన్స్‌ఫర్‌తో సరుకును ఒక స్టోర్ నుండి మరొకదానికి తరలించండి.",
+    "Copy items from another store into this one, with their prices and details." to
+        "మరో స్టోర్ నుండి వస్తువులను వాటి ధరలు, వివరాలతో ఈ స్టోర్‌లోకి కాపీ చేయండి.",
+    "Copied items start with 0 stock; items this store already has are skipped." to
+        "కాపీ చేసిన వస్తువులు 0 స్టాక్‌తో మొదలవుతాయి; ఈ స్టోర్‌లో ఇప్పటికే ఉన్నవి వదిలేయబడతాయి.",
+    "Choose items and how many labels of each, then print them or make a PDF for label paper." to
+        "వస్తువులను, ఒక్కోదానికి ఎన్ని లేబుళ్లో ఎంచుకుని, ప్రింట్ చేయండి లేదా లేబుల్ పేపర్ కోసం PDF తయారు చేయండి.",
+    "Choose the period, then make the file you need: reports for your CA, a Tally import, e-invoices or e-way bills." to
+        "కాలాన్ని ఎంచుకుని, కావలసిన ఫైల్ తయారు చేయండి: CA కోసం నివేదికలు, Tally ఇంపోర్ట్, ఇ-ఇన్‌వాయిస్ లేదా ఇ-వే బిల్లులు.",
+    "Files are made on this phone and go only where you share them." to
+        "ఫైళ్లు ఈ ఫోన్‌లోనే తయారవుతాయి, మీరు పంపిన చోటికి మాత్రమే వెళ్తాయి.",
     "Fix units" to "యూనిట్ సరిచేయండి",
     "Use this when the main unit was set wrongly. The goods in stock stay the same and saved bills keep their amounts; only how quantities read changes." to
         "ప్రధాన యూనిట్ తప్పుగా పెట్టినప్పుడు దీన్ని వాడండి. స్టాక్‌లోని సరుకు అలాగే ఉంటుంది, సేవ్ చేసిన బిల్లుల మొత్తాలు మారవు; పరిమాణం చూపే విధానం మాత్రమే మారుతుంది.",

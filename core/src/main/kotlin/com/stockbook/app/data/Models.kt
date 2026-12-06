@@ -854,6 +854,8 @@ data class Settings(
     val firstSaleGuideDone: Boolean = false,
     /** B3: this counter picks items for a bill from a grid of tiles (counter mode) instead of the list. */
     val counterMode: Boolean = false,
+    /** P5: the advanced screens whose "How this works" note was folded away on this phone. */
+    val helpSeen: Set<String> = emptySet(),
     /** Sale bills' own prefix (e.g. "GM/"); blank = S-. See [BillNumbers]. */
     val salePrefix: String = "",
     /** Every kind of bill starts again at 1 each financial year (1 April), with the year in the number. */
@@ -940,6 +942,7 @@ data class Settings(
         if (enabledFeatures.isNotEmpty()) o.put("enabledFeatures", JSONArray(enabledFeatures.sorted()))
         if (firstSaleGuideDone) o.put("firstSaleGuideDone", true)
         if (counterMode) o.put("counterMode", true)
+        if (helpSeen.isNotEmpty()) o.put("helpSeen", JSONArray(helpSeen.sorted()))
         if (scanAskQty) o.put("scanAskQty", true)
         if (labelLayout.isNotEmpty()) o.put("labelLayout", labelLayout)
         if (theme.isNotEmpty()) o.put("theme", theme)
@@ -1007,9 +1010,10 @@ data class Settings(
             setupComplete = o.optBoolean("setupComplete", true),
             shopKind = o.optString("shopKind"),
             simpleMode = o.optBoolean("simpleMode", false),
-            enabledFeatures = readEnabledFeatures(o),
+            enabledFeatures = readStrings(o, "enabledFeatures"),
             firstSaleGuideDone = o.optBoolean("firstSaleGuideDone", false),
             counterMode = o.optBoolean("counterMode", false),
+            helpSeen = readStrings(o, "helpSeen"),
             salePrefix = o.optString("salePrefix"),
             yearlyNumbers = o.optBoolean("yearlyNumbers", false),
             showBalanceOnBill = o.optBoolean("showBalanceOnBill", true),
@@ -1046,7 +1050,7 @@ private fun readHeld(o: JSONObject): List<Entry> = o.optJSONArray("held")?.let {
     (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { runCatching { Entry.from(it) }.getOrNull() } }
 } ?: emptyList()
 
-private fun readEnabledFeatures(o: JSONObject): Set<String> = o.optJSONArray("enabledFeatures")?.let { a ->
+private fun readStrings(o: JSONObject, key: String): Set<String> = o.optJSONArray(key)?.let { a ->
     (0 until a.length()).mapNotNull { a.optString(it).takeIf(String::isNotBlank) }.toSet()
 } ?: emptySet()
 

@@ -33,12 +33,9 @@ fun SyncScreen(nav: NavController) {
                 ),
             )
             Button(onClick = { nav.navigate("staffWorkspace") }) { Text(t("Use this as a staff phone")) }
-            Text(
-                t(
-                    "Use Stock Book on 2 or more phones in the shop. Phones sync directly over the shop Wi-Fi – no internet or account needed. Bills made on any phone show on all of them.",
-                ),
-                fontSize = 13.sp,
-                color = TextMuted,
+            HowItWorks(
+                "sync",
+                "Use Stock Book on 2 or more phones in the shop. Phones sync directly over the shop Wi-Fi – no internet or account needed. Bills made on any phone show on all of them.",
             )
             InfoCard(Modifier.fillMaxWidth()) {
                 Text(t(if (ui.isMain) "This is the main phone" else "Main phone"), fontWeight = FontWeight.Bold)

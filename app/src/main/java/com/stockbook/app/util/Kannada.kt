@@ -1221,6 +1221,24 @@ val KANNADA: Map<String, String> = mapOf(
     "Sale price includes GST" to "ಮಾರಾಟ ಬೆಲೆಯಲ್ಲಿ GST ಸೇರಿದೆ",
     "Search item name, barcode, code" to "ವಸ್ತುವಿನ ಹೆಸರು, ಬಾರ್‌ಕೋಡ್, ಕೋಡ್ ಹುಡುಕಿ",
     "Counter mode" to "ಕೌಂಟರ್ ಮೋಡ್",
+    "How this works" to "ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ",
+    "Got it" to "ಅರ್ಥವಾಯಿತು",
+    "An item left empty in a list is billed at its normal sale price." to
+        "ಪಟ್ಟಿಯಲ್ಲಿ ಖಾಲಿ ಬಿಟ್ಟ ಐಟಂ ಅದರ ಸಾಮಾನ್ಯ ಮಾರಾಟ ಬೆಲೆಗೆ ಬಿಲ್ ಆಗುತ್ತದೆ.",
+    "Applying saves the differences as a Stock In and a Stock Out, so they show in each item's history." to
+        "ಅನ್ವಯಿಸಿದಾಗ ವ್ಯತ್ಯಾಸಗಳು ಸ್ಟಾಕ್ ಇನ್ ಮತ್ತು ಸ್ಟಾಕ್ ಔಟ್ ಆಗಿ ಉಳಿಯುತ್ತವೆ, ಹಾಗಾಗಿ ಅವು ಪ್ರತಿ ಐಟಂನ ಇತಿಹಾಸದಲ್ಲಿ ಕಾಣುತ್ತವೆ.",
+    "Move goods from one store to another with a Stock Transfer." to
+        "ಸ್ಟಾಕ್ ಟ್ರಾನ್ಸ್‌ಫರ್ ಮೂಲಕ ಸರಕನ್ನು ಒಂದು ಸ್ಟೋರ್‌ನಿಂದ ಇನ್ನೊಂದಕ್ಕೆ ಸಾಗಿಸಿ.",
+    "Copy items from another store into this one, with their prices and details." to
+        "ಇನ್ನೊಂದು ಸ್ಟೋರ್‌ನಿಂದ ಐಟಂಗಳನ್ನು ಅವುಗಳ ಬೆಲೆ ಮತ್ತು ವಿವರಗಳೊಂದಿಗೆ ಇಲ್ಲಿಗೆ ನಕಲಿಸಿ.",
+    "Copied items start with 0 stock; items this store already has are skipped." to
+        "ನಕಲಿಸಿದ ಐಟಂಗಳು 0 ಸ್ಟಾಕ್‌ನಿಂದ ಆರಂಭವಾಗುತ್ತವೆ; ಈ ಸ್ಟೋರ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಇರುವವುಗಳನ್ನು ಬಿಡಲಾಗುತ್ತದೆ.",
+    "Choose items and how many labels of each, then print them or make a PDF for label paper." to
+        "ಐಟಂಗಳನ್ನು ಮತ್ತು ಪ್ರತಿಯೊಂದಕ್ಕೆ ಎಷ್ಟು ಲೇಬಲ್ ಎಂದು ಆರಿಸಿ, ನಂತರ ಮುದ್ರಿಸಿ ಅಥವಾ ಲೇಬಲ್ ಕಾಗದಕ್ಕಾಗಿ PDF ಮಾಡಿ.",
+    "Choose the period, then make the file you need: reports for your CA, a Tally import, e-invoices or e-way bills." to
+        "ಅವಧಿಯನ್ನು ಆರಿಸಿ, ನಂತರ ಬೇಕಾದ ಫೈಲ್ ಮಾಡಿ: CA ಗಾಗಿ ವರದಿಗಳು, Tally ಆಮದು, ಇ-ಇನ್‌ವಾಯ್ಸ್ ಅಥವಾ ಇ-ವೇ ಬಿಲ್.",
+    "Files are made on this phone and go only where you share them." to
+        "ಫೈಲ್‌ಗಳು ಈ ಫೋನ್‌ನಲ್ಲೇ ತಯಾರಾಗುತ್ತವೆ, ನೀವು ಹಂಚಿಕೊಂಡಲ್ಲಿಗೆ ಮಾತ್ರ ಹೋಗುತ್ತವೆ.",
     "Fix units" to "ಘಟಕ ಸರಿಪಡಿಸಿ",
     "Use this when the main unit was set wrongly. The goods in stock stay the same and saved bills keep their amounts; only how quantities read changes." to
         "ಮುಖ್ಯ ಘಟಕವನ್ನು ತಪ್ಪಾಗಿ ಇಟ್ಟಾಗ ಇದನ್ನು ಬಳಸಿ. ಸ್ಟಾಕ್‌ನ ಸರಕು ಹಾಗೆಯೇ ಇರುತ್ತದೆ, ಉಳಿಸಿದ ಬಿಲ್‌ಗಳ ಮೊತ್ತ ಬದಲಾಗುವುದಿಲ್ಲ; ಪ್ರಮಾಣ ಕಾಣುವ ರೀತಿ ಮಾತ್ರ ಬದಲಾಗುತ್ತದೆ.",

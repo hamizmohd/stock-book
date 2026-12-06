@@ -53,12 +53,10 @@ fun PriceListsScreen(nav: NavController) {
     ) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item {
-                Text(
-                    t(
-                        "Give some customers special rates (e.g. Retailers, Hotels). Set a price list on the party; their bills use these prices.",
-                    ),
-                    fontSize = 13.sp,
-                    color = TextMuted,
+                HowItWorks(
+                    "price-lists",
+                    "Give some customers special rates (e.g. Retailers, Hotels). Set a price list on the party; their bills use these prices.",
+                    "An item left empty in a list is billed at its normal sale price.",
                     modifier = Modifier.padding(16.dp),
                 )
             }

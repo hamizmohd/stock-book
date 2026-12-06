@@ -122,6 +122,12 @@ private fun LabelsBar(
 private fun LabelsList(ui: LabelsUiState, vm: LabelsViewModel, modifier: Modifier) {
     LazyColumn(modifier) {
         item {
+            HowItWorks(
+                "labels",
+                "Choose items and how many labels of each, then print them or make a PDF for label paper.",
+                "Items without a barcode get a new code automatically.",
+                modifier = Modifier.padding(16.dp, 8.dp),
+            )
             SearchBox(ui.query, { vm.onEvent(LabelsEvent.Search(it)) }, t("Search items"))
             Row(
                 Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),

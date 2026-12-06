@@ -332,10 +332,10 @@ fun StoresScreen(nav: NavController) {
     ) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item {
-                Text(
-                    t("Keep separate stock for each shop, godown or warehouse. Tap a store to switch to it."),
-                    fontSize = 13.sp,
-                    color = TextMuted,
+                HowItWorks(
+                    "stores",
+                    "Keep separate stock for each shop, godown or warehouse. Tap a store to switch to it.",
+                    "Move goods from one store to another with a Stock Transfer.",
                     modifier = Modifier.padding(16.dp),
                 )
             }

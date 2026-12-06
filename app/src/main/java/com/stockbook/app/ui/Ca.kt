@@ -97,7 +97,12 @@ fun CaExportScreen(nav: NavController) {
     }, containerColor = Surface2) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 32.dp)) {
             item {
-                Spacer(Modifier.height(8.dp))
+                HowItWorks(
+                    "ca-export",
+                    "Choose the period, then make the file you need: reports for your CA, a Tally import, e-invoices or e-way bills.",
+                    "Files are made on this phone and go only where you share them.",
+                    modifier = Modifier.padding(16.dp, 8.dp),
+                )
                 PeriodBar(ui.period, ui.from, ui.to, { p, f, t -> vm.onEvent(CaEvent.ChangePeriod(p, f, t)) })
                 Text(
                     ui.label,

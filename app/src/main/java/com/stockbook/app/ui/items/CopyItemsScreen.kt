@@ -80,10 +80,10 @@ fun CopyItemsScreen(nav: NavController) {
                     }, label = { Text(s.name) })
                 }
             }
-            Text(
-                t("Note: opening stock of copied items will be 0. Items that already exist are skipped."),
-                fontSize = 12.sp,
-                color = TextMuted,
+            HowItWorks(
+                "copy-items",
+                "Copy items from another store into this one, with their prices and details.",
+                "Copied items start with 0 stock; items this store already has are skipped.",
                 modifier = Modifier.padding(16.dp, 8.dp),
             )
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {

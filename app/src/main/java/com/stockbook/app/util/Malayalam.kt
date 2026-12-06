@@ -1220,6 +1220,24 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Sale price includes GST" to "വിൽപ്പന വിലയിൽ GST ഉൾപ്പെടുന്നു",
     "Search item name, barcode, code" to "ഇനത്തിന്റെ പേര്, ബാർകോഡ്, കോഡ് തിരയുക",
     "Counter mode" to "കൗണ്ടർ മോഡ്",
+    "How this works" to "ഇത് എങ്ങനെ പ്രവർത്തിക്കുന്നു",
+    "Got it" to "മനസ്സിലായി",
+    "An item left empty in a list is billed at its normal sale price." to
+        "പട്ടികയിൽ ഒഴിച്ചിട്ട ഇനം അതിന്റെ സാധാരണ വിൽപ്പന വിലയ്ക്ക് ബിൽ ചെയ്യും.",
+    "Applying saves the differences as a Stock In and a Stock Out, so they show in each item's history." to
+        "പ്രയോഗിക്കുമ്പോൾ വ്യത്യാസങ്ങൾ സ്റ്റോക്ക് ഇൻ, സ്റ്റോക്ക് ഔട്ട് ആയി സേവ് ചെയ്യും, അതിനാൽ അവ ഓരോ ഇനത്തിന്റെയും ചരിത്രത്തിൽ കാണാം.",
+    "Move goods from one store to another with a Stock Transfer." to
+        "സ്റ്റോക്ക് ട്രാൻസ്ഫർ വഴി സാധനങ്ങൾ ഒരു സ്റ്റോറിൽ നിന്ന് മറ്റൊന്നിലേക്ക് മാറ്റുക.",
+    "Copy items from another store into this one, with their prices and details." to
+        "മറ്റൊരു സ്റ്റോറിൽ നിന്ന് ഇനങ്ങൾ അവയുടെ വിലയും വിവരങ്ങളും സഹിതം ഇതിലേക്ക് പകർത്തുക.",
+    "Copied items start with 0 stock; items this store already has are skipped." to
+        "പകർത്തിയ ഇനങ്ങൾ 0 സ്റ്റോക്കിൽ തുടങ്ങും; ഈ സ്റ്റോറിൽ ഇതിനകം ഉള്ളവ ഒഴിവാക്കും.",
+    "Choose items and how many labels of each, then print them or make a PDF for label paper." to
+        "ഇനങ്ങളും ഓരോന്നിനും എത്ര ലേബൽ എന്നതും തിരഞ്ഞെടുക്കുക, എന്നിട്ട് പ്രിന്റ് ചെയ്യുക അല്ലെങ്കിൽ ലേബൽ പേപ്പറിനായി PDF ഉണ്ടാക്കുക.",
+    "Choose the period, then make the file you need: reports for your CA, a Tally import, e-invoices or e-way bills." to
+        "കാലയളവ് തിരഞ്ഞെടുക്കുക, എന്നിട്ട് ആവശ്യമുള്ള ഫയൽ ഉണ്ടാക്കുക: CA ക്കുള്ള റിപ്പോർട്ടുകൾ, Tally ഇംപോർട്ട്, ഇ-ഇൻവോയ്സ് അല്ലെങ്കിൽ ഇ-വേ ബിൽ.",
+    "Files are made on this phone and go only where you share them." to
+        "ഫയലുകൾ ഈ ഫോണിൽ തന്നെ ഉണ്ടാക്കുന്നു, നിങ്ങൾ പങ്കിടുന്നിടത്തേക്ക് മാത്രം പോകുന്നു.",
     "Fix units" to "യൂണിറ്റ് ശരിയാക്കുക",
     "Use this when the main unit was set wrongly. The goods in stock stay the same and saved bills keep their amounts; only how quantities read changes." to
         "പ്രധാന യൂണിറ്റ് തെറ്റായി വെച്ചപ്പോൾ ഇത് ഉപയോഗിക്കുക. സ്റ്റോക്കിലെ സാധനം അതുപോലെ തുടരും, സേവ് ചെയ്ത ബില്ലുകളുടെ തുക മാറില്ല; അളവ് കാണിക്കുന്ന രീതി മാത്രം മാറും.",

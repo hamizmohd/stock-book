@@ -1057,6 +1057,24 @@ val HINDI: Map<String, String> = mapOf(
     "Sale price includes GST" to "बिक्री मूल्य में GST शामिल है",
     "Search item name, barcode, code" to "आइटम का नाम, बारकोड, कोड खोजें",
     "Counter mode" to "काउंटर मोड",
+    "How this works" to "यह कैसे काम करता है",
+    "Got it" to "समझ गया",
+    "An item left empty in a list is billed at its normal sale price." to
+        "सूची में खाली छोड़ा गया आइटम अपने सामान्य बिक्री मूल्य पर बिल होता है।",
+    "Applying saves the differences as a Stock In and a Stock Out, so they show in each item's history." to
+        "लागू करने पर अंतर स्टॉक इन और स्टॉक आउट के रूप में सेव होता है, इसलिए वह हर आइटम के इतिहास में दिखता है।",
+    "Move goods from one store to another with a Stock Transfer." to
+        "स्टॉक ट्रांसफ़र से माल एक स्टोर से दूसरे में भेजें।",
+    "Copy items from another store into this one, with their prices and details." to
+        "दूसरे स्टोर से आइटम उनकी कीमतों और विवरण के साथ इस स्टोर में कॉपी करें।",
+    "Copied items start with 0 stock; items this store already has are skipped." to
+        "कॉपी किए गए आइटम 0 स्टॉक से शुरू होते हैं; जो आइटम इस स्टोर में पहले से हैं वे छोड़ दिए जाते हैं।",
+    "Choose items and how many labels of each, then print them or make a PDF for label paper." to
+        "आइटम और हर एक के कितने लेबल चुनें, फिर उन्हें प्रिंट करें या लेबल पेपर के लिए PDF बनाएँ।",
+    "Choose the period, then make the file you need: reports for your CA, a Tally import, e-invoices or e-way bills." to
+        "अवधि चुनें, फिर ज़रूरी फ़ाइल बनाएँ: CA के लिए रिपोर्ट, Tally इम्पोर्ट, ई-इनवॉइस या ई-वे बिल।",
+    "Files are made on this phone and go only where you share them." to
+        "फ़ाइलें इसी फ़ोन पर बनती हैं और सिर्फ़ वहीं जाती हैं जहाँ आप उन्हें भेजते हैं।",
     "Fix units" to "इकाई ठीक करें",
     "Use this when the main unit was set wrongly. The goods in stock stay the same and saved bills keep their amounts; only how quantities read changes." to
         "जब मुख्य इकाई गलत रखी गई हो तब इसका उपयोग करें। स्टॉक का माल वही रहता है और सेव बिलों की रकम नहीं बदलती; सिर्फ़ मात्रा दिखाने का तरीका बदलता है।",

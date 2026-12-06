@@ -103,9 +103,12 @@ fun StaffDevicesScreen(nav: NavController) {
 
 @Composable
 private fun StaffPhonesIntro() {
-    Text(t("Link a staff member's own phone. It stays linked until you remove it."))
-    Text(t("Their phone shows only what their role allows."))
-    Text(t("Keep both phones on the same Wi-Fi to share changes."), fontSize = 13.sp, color = TextMuted)
+    HowItWorks(
+        "staff-phones",
+        "Link a staff member's own phone. It stays linked until you remove it.",
+        "Their phone shows only what their role allows.",
+        "Keep both phones on the same Wi-Fi to share changes.",
+    )
 }
 
 /** The linked phones, each with its staff member, role, last sync and Remove. */

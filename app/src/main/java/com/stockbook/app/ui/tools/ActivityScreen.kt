@@ -105,10 +105,9 @@ fun ActivityScreen(nav: NavController) {
                 val bin = ui.bin
                 LazyColumn {
                     item {
-                        Text(
-                            t("Deleted bills stay here. Restore puts the bill back with its stock and balances."),
-                            fontSize = 13.sp,
-                            color = TextMuted,
+                        HowItWorks(
+                            "recycle-bin",
+                            "Deleted bills stay here. Restore puts the bill back with its stock and balances.",
                             modifier = Modifier.padding(16.dp),
                         )
                     }

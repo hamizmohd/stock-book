@@ -1218,6 +1218,24 @@ val GUJARATI: Map<String, String> = mapOf(
     "Sale price includes GST" to "વેચાણ કિંમતમાં GST સામેલ છે",
     "Search item name, barcode, code" to "આઇટમનું નામ, બારકોડ, કોડ શોધો",
     "Counter mode" to "કાઉન્ટર મોડ",
+    "How this works" to "આ કેવી રીતે કામ કરે છે",
+    "Got it" to "સમજાયું",
+    "An item left empty in a list is billed at its normal sale price." to
+        "યાદીમાં ખાલી રાખેલી આઇટમ તેના સામાન્ય વેચાણ ભાવે બિલમાં આવે છે.",
+    "Applying saves the differences as a Stock In and a Stock Out, so they show in each item's history." to
+        "લાગુ કરતાં તફાવત સ્ટોક ઇન અને સ્ટોક આઉટ તરીકે સેવ થાય છે, તેથી તે દરેક આઇટમના ઇતિહાસમાં દેખાય છે.",
+    "Move goods from one store to another with a Stock Transfer." to
+        "સ્ટોક ટ્રાન્સફરથી માલ એક સ્ટોરમાંથી બીજામાં ખસેડો.",
+    "Copy items from another store into this one, with their prices and details." to
+        "બીજા સ્ટોરમાંથી આઇટમ તેમના ભાવ અને વિગતો સાથે આ સ્ટોરમાં કૉપિ કરો.",
+    "Copied items start with 0 stock; items this store already has are skipped." to
+        "કૉપિ કરેલી આઇટમ 0 સ્ટોકથી શરૂ થાય છે; આ સ્ટોરમાં પહેલેથી હોય તે આઇટમ છોડી દેવાય છે.",
+    "Choose items and how many labels of each, then print them or make a PDF for label paper." to
+        "આઇટમ અને દરેકના કેટલા લેબલ તે પસંદ કરો, પછી પ્રિન્ટ કરો અથવા લેબલ પેપર માટે PDF બનાવો.",
+    "Choose the period, then make the file you need: reports for your CA, a Tally import, e-invoices or e-way bills." to
+        "સમયગાળો પસંદ કરો, પછી જરૂરી ફાઇલ બનાવો: CA માટે રિપોર્ટ, Tally ઇમ્પોર્ટ, ઈ-ઇન્વૉઇસ અથવા ઈ-વે બિલ.",
+    "Files are made on this phone and go only where you share them." to
+        "ફાઇલો આ જ ફોન પર બને છે અને તમે મોકલો ત્યાં જ જાય છે.",
     "Fix units" to "એકમ સુધારો",
     "Use this when the main unit was set wrongly. The goods in stock stay the same and saved bills keep their amounts; only how quantities read changes." to
         "જ્યારે મુખ્ય એકમ ખોટો રાખ્યો હોય ત્યારે આનો ઉપયોગ કરો. સ્ટોકનો માલ એ જ રહે છે અને સેવ બિલની રકમ બદલાતી નથી; ફક્ત જથ્થો કેવી રીતે દેખાય છે તે બદલાય છે.",

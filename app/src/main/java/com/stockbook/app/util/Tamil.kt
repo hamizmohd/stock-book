@@ -1225,6 +1225,24 @@ val TAMIL: Map<String, String> = mapOf(
     "Sale price includes GST" to "விற்பனை விலையில் GST அடங்கும்",
     "Search item name, barcode, code" to "பொருள் பெயர், பார்கோடு, குறியீடு தேடு",
     "Counter mode" to "கவுண்டர் முறை",
+    "How this works" to "இது எப்படி வேலை செய்கிறது",
+    "Got it" to "புரிந்தது",
+    "An item left empty in a list is billed at its normal sale price." to
+        "பட்டியலில் காலியாக விட்ட பொருள் அதன் வழக்கமான விற்பனை விலையில் பில் ஆகும்.",
+    "Applying saves the differences as a Stock In and a Stock Out, so they show in each item's history." to
+        "பயன்படுத்தும்போது வேறுபாடுகள் ஸ்டாக் இன் மற்றும் ஸ்டாக் அவுட்டாகச் சேமிக்கப்படும், எனவே அவை ஒவ்வொரு பொருளின் வரலாற்றிலும் தெரியும்.",
+    "Move goods from one store to another with a Stock Transfer." to
+        "ஸ்டாக் டிரான்ஸ்ஃபர் மூலம் பொருட்களை ஒரு கடையிலிருந்து இன்னொன்றுக்கு மாற்றவும்.",
+    "Copy items from another store into this one, with their prices and details." to
+        "மற்றொரு கடையிலிருந்து பொருட்களை அவற்றின் விலை மற்றும் விவரங்களுடன் இதில் நகலெடுக்கவும்.",
+    "Copied items start with 0 stock; items this store already has are skipped." to
+        "நகலெடுத்த பொருட்கள் 0 ஸ்டாக்கில் தொடங்கும்; இந்தக் கடையில் ஏற்கனவே உள்ளவை தவிர்க்கப்படும்.",
+    "Choose items and how many labels of each, then print them or make a PDF for label paper." to
+        "பொருட்களையும் ஒவ்வொன்றுக்கும் எத்தனை லேபிள் என்பதையும் தேர்ந்தெடுத்து, அச்சிடுங்கள் அல்லது லேபிள் தாளுக்கு PDF உருவாக்குங்கள்.",
+    "Choose the period, then make the file you need: reports for your CA, a Tally import, e-invoices or e-way bills." to
+        "காலத்தைத் தேர்ந்தெடுத்து, தேவையான கோப்பை உருவாக்குங்கள்: CA க்கான அறிக்கைகள், Tally இறக்குமதி, இ-இன்வாய்ஸ் அல்லது இ-வே பில்.",
+    "Files are made on this phone and go only where you share them." to
+        "கோப்புகள் இந்த போனிலேயே உருவாகின்றன, நீங்கள் பகிரும் இடத்திற்கு மட்டுமே செல்லும்.",
     "Fix units" to "அலகை சரிசெய்",
     "Use this when the main unit was set wrongly. The goods in stock stay the same and saved bills keep their amounts; only how quantities read changes." to
         "முதன்மை அலகு தவறாக அமைக்கப்பட்டிருந்தால் இதைப் பயன்படுத்துங்கள். ஸ்டாக்கில் உள்ள பொருள் அப்படியே இருக்கும், சேமித்த பில்களின் தொகை மாறாது; அளவு காட்டப்படும் விதம் மட்டும் மாறும்.",

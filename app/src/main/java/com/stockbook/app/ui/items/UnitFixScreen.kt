@@ -64,13 +64,10 @@ fun UnitFixScreen(nav: NavController, id: String) {
             Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                t(
-                    "Use this when the main unit was set wrongly. The goods in stock stay the same and saved bills " +
-                        "keep their amounts; only how quantities read changes.",
-                ),
-                color = TextMuted,
-                fontSize = 14.sp,
+            HowItWorks(
+                "unit-fix",
+                "Use this when the main unit was set wrongly. The goods in stock stay the same and saved bills " +
+                    "keep their amounts; only how quantities read changes.",
             )
             NowCard(item, app.shop.stockOf(id), app.items.billsWith(id))
             SectionTitle(t("The right main unit"))
