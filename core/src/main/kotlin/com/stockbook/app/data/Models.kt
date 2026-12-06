@@ -328,6 +328,8 @@ data class Item(
      * as typed and work the taxable value back ([EntryLine.incl]); the purchase price is always before tax.
      */
     val priceInclGst: Boolean = false,
+    /** B3: a short code the counter types to find the item at once (e.g. "R1"); blank = none. */
+    val code: String = "",
 ) {
     val hasSecUnit: Boolean get() = secUnit.isNotBlank() && conversion > 0
 
@@ -339,7 +341,10 @@ data class Item(
         .put("hsn", hsn).put("barcode", barcode).put("openingStock", openingStock).put("lowStock", lowStock)
         .put("location", location).put("createdAt", createdAt)
         .put("archived", archived)
-        .apply { if (priceInclGst) put("priceInclGst", true) }
+        .apply {
+            if (priceInclGst) put("priceInclGst", true)
+            if (code.isNotBlank()) put("code", code)
+        }
         .put(
             "cess",
             cess,
@@ -386,6 +391,7 @@ data class Item(
             fields = fieldsFrom(o),
             archived = o.optBoolean("archived", false),
             priceInclGst = o.optBoolean("priceInclGst", false),
+            code = o.optString("code"),
         )
     }
 }
@@ -846,6 +852,8 @@ data class Settings(
     val enabledFeatures: Set<String> = emptySet(),
     /** The four hints for a new grocery owner's first sale have been dismissed or the first sale was saved. */
     val firstSaleGuideDone: Boolean = false,
+    /** B3: this counter picks items for a bill from a grid of tiles (counter mode) instead of the list. */
+    val counterMode: Boolean = false,
     /** Sale bills' own prefix (e.g. "GM/"); blank = S-. See [BillNumbers]. */
     val salePrefix: String = "",
     /** Every kind of bill starts again at 1 each financial year (1 April), with the year in the number. */
@@ -931,6 +939,7 @@ data class Settings(
         if (simpleMode) o.put("simpleMode", true)
         if (enabledFeatures.isNotEmpty()) o.put("enabledFeatures", JSONArray(enabledFeatures.sorted()))
         if (firstSaleGuideDone) o.put("firstSaleGuideDone", true)
+        if (counterMode) o.put("counterMode", true)
         if (scanAskQty) o.put("scanAskQty", true)
         if (labelLayout.isNotEmpty()) o.put("labelLayout", labelLayout)
         if (theme.isNotEmpty()) o.put("theme", theme)
@@ -1000,6 +1009,7 @@ data class Settings(
             simpleMode = o.optBoolean("simpleMode", false),
             enabledFeatures = readEnabledFeatures(o),
             firstSaleGuideDone = o.optBoolean("firstSaleGuideDone", false),
+            counterMode = o.optBoolean("counterMode", false),
             salePrefix = o.optString("salePrefix"),
             yearlyNumbers = o.optBoolean("yearlyNumbers", false),
             showBalanceOnBill = o.optBoolean("showBalanceOnBill", true),
@@ -1020,16 +1030,16 @@ data class Settings(
             billColor = o.optInt("billColor", 0) and 0xFFFFFF,
             linkedDevices = readLinkedDevices(o),
             staffLink = o.optJSONObject("staffLink")?.let(StaffLink::from),
-            customFields = o.optJSONArray("customFields")?.let { a ->
-                (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(CustomField::from) }
-            } ?: emptyList(),
-            repeats = o.optJSONArray("repeats")?.let { a ->
-                (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(RepeatBill::from) }
-            } ?: emptyList(),
+            customFields = readList(o, "customFields", CustomField::from),
+            repeats = readList(o, "repeats", RepeatBill::from),
             held = readHeld(o),
         )
     }
 }
+
+/** The objects in array [key] of [o] that [read] makes; none when it is missing. */
+private fun <T> readList(o: JSONObject, key: String, read: (JSONObject) -> T): List<T> =
+    o.optJSONArray(key)?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(read) } } ?: emptyList()
 
 /** Bills on hold ([Settings.held]); one that can't be read is left out rather than losing the rest. */
 private fun readHeld(o: JSONObject): List<Entry> = o.optJSONArray("held")?.let { a ->

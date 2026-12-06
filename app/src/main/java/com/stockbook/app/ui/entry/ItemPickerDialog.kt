@@ -3,18 +3,23 @@
 package com.stockbook.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -29,11 +34,15 @@ import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.util.*
+import androidx.compose.foundation.lazy.grid.items as gridItems
 
 /**
  * Choosing items for a bill on a full screen: every item shows its stock and has its own quantity and price boxes
  * (the usual price is shown; type another to change it for this bill), with the total at the bottom. Items used most
  * on this kind of bill in the last 30 days come first. Scanning a barcode adds one of that item.
+ *
+ * Counter mode (B3, remembered on this phone): the same items as a grid of big tiles with their photos, where a tap
+ * adds one and a big minus takes one away, for a busy counter. Typing an item's short code finds it at once.
  */
 @Composable
 internal fun ItemPickerDialog(
@@ -61,7 +70,9 @@ internal fun ItemPickerDialog(
             toast(ctx, t("No item with barcode {0}", code))
         }
     }
-    val filtered = all.filter { q.isBlank() || it.name.contains(q, true) || it.barcode.contains(q) }
+    val filtered = pickerMatches(all, q)
+    val app = ctx.container
+    val counter = app.settings.current.counterMode
     fun usual(i: Item) = defaultPrice(shop, i, type, party)
     val picked = picked(all, qty, price)
     val total = picked.sumOf { it.qty * (it.price ?: usual(it.item)) }
@@ -79,7 +90,9 @@ internal fun ItemPickerDialog(
     }
     Dialog(onDismissRequest = leave, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxSize().background(Surface2).imePadding()) {
-            PickerTopBar(q, { q = it }, scan, leave, onAddItem)
+            PickerTopBar(q, { q = it }, scan, leave, onAddItem, counter) {
+                app.settings.update { s -> s.copy(counterMode = !counter) }
+            }
             if (all.isEmpty()) {
                 Text(
                     t("No items available. Please add items in this store."),
@@ -87,18 +100,22 @@ internal fun ItemPickerDialog(
                     modifier = Modifier.padding(16.dp),
                 )
             }
-            LazyColumn(Modifier.weight(1f)) {
-                items(filtered, key = { it.id }) { i ->
-                    PickerItemRow(
-                        item = i,
-                        stock = stock[i.id] ?: 0.0,
-                        usualPrice = usual(i),
-                        inBill = i.id in already,
-                        qty = qty[i.id] ?: "",
-                        price = price[i.id] ?: "",
-                        onQty = { qty[i.id] = it },
-                        onPrice = { price[i.id] = it },
-                    )
+            if (counter) {
+                CounterGrid(filtered, stock, ::usual, qty, Modifier.weight(1f))
+            } else {
+                LazyColumn(Modifier.weight(1f)) {
+                    items(filtered, key = { it.id }) { i ->
+                        PickerItemRow(
+                            item = i,
+                            stock = stock[i.id] ?: 0.0,
+                            usualPrice = usual(i),
+                            inBill = i.id in already,
+                            qty = qty[i.id] ?: "",
+                            price = price[i.id] ?: "",
+                            onQty = { qty[i.id] = it },
+                            onPrice = { price[i.id] = it },
+                        )
+                    }
                 }
             }
             PickerTotalBar(total, picked.size) {
@@ -107,6 +124,17 @@ internal fun ItemPickerDialog(
             }
         }
     }
+}
+
+/**
+ * The items matching what was typed: an item whose short code is exactly that first, then names, barcodes and codes
+ * that contain it.
+ */
+internal fun pickerMatches(all: List<Item>, q: String): List<Item> {
+    val s = q.trim()
+    if (s.isEmpty()) return all
+    val hits = all.filter { it.name.contains(s, true) || it.barcode.contains(s) || it.code.contains(s, true) }
+    return hits.sortedByDescending { it.code.equals(s, true) }
 }
 
 /** The items with a quantity typed, with the price typed for them (null when left at the usual price). */
@@ -135,13 +163,22 @@ private fun PickerTopBar(
     scan: () -> Unit,
     onBack: () -> Unit,
     onAddItem: () -> Unit,
+    counter: Boolean,
+    onCounter: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().background(Brand).statusBarsPadding().padding(bottom = 4.dp)) {
-        Row(Modifier.padding(start = 4.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Back"), tint = OnBrand)
             }
-            SearchBox(q, onQ, t("Search item name, barcode"), Modifier.weight(1f), onScan = scan)
+            SearchBox(q, onQ, t("Search item name, barcode, code"), Modifier.weight(1f), onScan = scan)
+            IconButton(onClick = onCounter) {
+                if (counter) {
+                    Icon(Icons.AutoMirrored.Filled.ViewList, t("Show as a list"), tint = OnBrand)
+                } else {
+                    Icon(Icons.Default.GridView, t("Counter mode"), tint = OnBrand)
+                }
+            }
         }
     }
     Row(
@@ -252,6 +289,99 @@ private fun PickerTotalBar(total: Double, count: Int, onAdd: () -> Unit) {
         Spacer(Modifier.height(10.dp))
         Button(onClick = onAdd, enabled = count > 0, modifier = Modifier.fillMaxWidth().height(50.dp)) {
             Text(tn(count, "Add {0} item", "Add {0} items"), fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/**
+ * Counter mode (B3): big tiles, the most used first. A tap on a tile adds one; once it is in the bill its count shows
+ * on it with a big minus to take one away.
+ */
+@Composable
+private fun CounterGrid(
+    items: List<Item>,
+    stock: Map<String, Double>,
+    usual: (Item) -> Double,
+    qty: MutableMap<String, String>,
+    modifier: Modifier,
+) {
+    LazyVerticalGrid(
+        GridCells.Adaptive(112.dp),
+        modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        gridItems(items, key = { it.id }) { i ->
+            val n = num(qty[i.id] ?: "")
+            CounterTile(
+                item = i,
+                stock = stock[i.id] ?: 0.0,
+                price = usual(i),
+                count = n,
+                onAdd = { qty[i.id] = (n + 1).q() },
+                onLess = { qty[i.id] = (n - 1).coerceAtLeast(0.0).q() },
+            )
+        }
+    }
+}
+
+@Composable
+private fun CounterTile(
+    item: Item,
+    stock: Double,
+    price: Double,
+    count: Double,
+    onAdd: () -> Unit,
+    onLess: () -> Unit,
+) {
+    val picked = count > 0
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .background(if (picked) BrandSoft else MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(onClickLabel = t("Add one")) { onAdd() }
+            .testTag("tile-${item.id}")
+            .padding(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            ItemThumb(item, 40)
+            Spacer(Modifier.weight(1f))
+            if (picked) {
+                Text(
+                    count.q(),
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 18.sp,
+                    color = OnBrand,
+                    modifier = Modifier.background(Brand, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp),
+                )
+            } else if (item.code.isNotBlank()) {
+                Text(item.code, fontSize = 12.sp, color = TextMuted, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            item.name,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 15.sp,
+            color = Ink,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            minLines = 2,
+        )
+        Text(money(price), fontSize = 13.sp, color = Ink)
+        Text(
+            t("Stock: {0}", "${stock.q()} ${item.unit}"),
+            fontSize = 11.sp,
+            color = if (stock <= 0.0) OutRed else TextMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (picked) {
+            FilledTonalButton(
+                onClick = onLess,
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(44.dp),
+                contentPadding = PaddingValues(0.dp),
+            ) { Icon(Icons.Default.Remove, t("Less")) }
         }
     }
 }

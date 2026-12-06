@@ -59,6 +59,7 @@ fun ItemEditScreen(nav: NavController, id: String, scannedBarcode: String = "") 
     var mrp by rememberSaveable { mutableStateOf(base.mrp.field()) }
     var gst by rememberSaveable { mutableDoubleStateOf(base.gst) }
     var inclGst by rememberSaveable { mutableStateOf(base.priceInclGst) }
+    var code by rememberSaveable { mutableStateOf(base.code) }
     var hsn by rememberSaveable { mutableStateOf(base.hsn) }
     var barcode by rememberSaveable { mutableStateOf(base.barcode.ifBlank { scannedBarcode }) }
     var opening by rememberSaveable { mutableStateOf(base.openingStock.field()) }
@@ -91,7 +92,7 @@ fun ItemEditScreen(nav: NavController, id: String, scannedBarcode: String = "") 
     val formNow = listOf<Any?>(
         name, categoryId, unit, hasSec, secUnit, conversion, purchase, sale, wholesale, mrp, gst, hsn, barcode, opening,
         low, location, trackBatch, openingBatch, openingExpiry, cess, trackSerial, openingSerials, size, color, sizes,
-        colors, showVariants, bom.toList(), fieldValues, inclGst,
+        colors, showVariants, bom.toList(), fieldValues, inclGst, code,
     )
     val formAtStart = remember { formNow }
     val leave = discardGuard(changed = formNow != formAtStart) { nav.back() }
@@ -100,6 +101,7 @@ fun ItemEditScreen(nav: NavController, id: String, scannedBarcode: String = "") 
     var confirmDelete by remember { mutableStateOf(false) }
     var nameErr by remember { mutableStateOf<String?>(null) }
     var barErr by remember { mutableStateOf<String?>(null) }
+    var codeErr by remember { mutableStateOf<String?>(null) }
     val scan = rememberScanner { barcode = it }
 
     fun save(andNew: Boolean) {
@@ -122,6 +124,11 @@ fun ItemEditScreen(nav: NavController, id: String, scannedBarcode: String = "") 
             barErr = "This barcode already exists"
             return
         }
+        codeErr = null
+        if (code.isNotBlank() && others.any { !it.archived && it.code.equals(code.trim(), true) }) {
+            codeErr = "Another item already has this code"
+            return
+        }
         if (hasSec && (secUnit.isBlank() || num(conversion) <= 0)) {
             toast(ctx, t("Enter secondary unit and a valid conversion rate"))
             return
@@ -139,6 +146,7 @@ fun ItemEditScreen(nav: NavController, id: String, scannedBarcode: String = "") 
             purchasePrice = num(purchase),
             salePrice = num(sale), wholesalePrice = num(wholesale), mrp = num(mrp), gst = gst, hsn = hsn.trim(),
             priceInclGst = inclGst,
+            code = code.trim().uppercase(),
             barcode = barcode.trim(), openingStock = num(opening), lowStock = num(low), location = location.trim(),
             trackBatch = trackBatch, openingBatch = if (trackBatch) openingBatch.trim() else "",
             openingExpiry = if (trackBatch) openingExpiry else 0L,
@@ -387,6 +395,16 @@ fun ItemEditScreen(nav: NavController, id: String, scannedBarcode: String = "") 
                     t("Barcode / item code"),
                     error = barErr,
                     trailing = { IconButton(onClick = scan) { Icon(Icons.Default.QrCodeScanner, t("Scan")) } },
+                )
+                // B3: typed at a busy counter to find the item at once.
+                Field(
+                    code,
+                    {
+                        code = it.take(8)
+                        codeErr = null
+                    },
+                    t("Short code for quick billing (e.g. R1)"),
+                    error = codeErr,
                 )
             }
             TextButton(onClick = {
