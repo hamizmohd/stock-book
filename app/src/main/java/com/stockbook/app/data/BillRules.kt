@@ -56,6 +56,10 @@ object BillRules {
             return Result.Ok
         }
         if (draft.lines.isEmpty()) return Result.Stop(t("Please enter quantity for at least 1 item"))
+        // A return made from a bill (B7) never takes back more than the bill had, counting earlier returns.
+        (source ?: editing?.linkId?.let { shop.entry(it) })?.let { bill ->
+            Returns.problem(shop.entries, bill, draft)?.let { return Result.Stop(it) }
+        }
         val previousIds = ((editing?.lines ?: emptyList()) + (source?.lines ?: emptyList()))
             .map { it.itemId }.toSet()
         val archived = draft.lines.firstOrNull { line ->

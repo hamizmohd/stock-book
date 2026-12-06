@@ -64,8 +64,18 @@ fun EntryViewScreen(nav: NavController, id: String) {
                     }) { Icon(Icons.Default.Edit, t("Edit")) }
                 }
                 // The rest in a labelled menu, Delete last and in red, away from a quick tap.
-                if (ui.canCopy || ui.canDelete) {
+                if (ui.canCopy || ui.canDelete || ui.returnAs != null) {
                     MenuButton { close ->
+                        ui.returnAs?.let { kind ->
+                            DropdownMenuItem(
+                                text = { Text(t("Return items")) },
+                                leadingIcon = { Icon(Icons.Default.AssignmentReturn, null) },
+                                onClick = {
+                                    close()
+                                    nav.navigate(Routes.entryEdit(type = kind.name, from = e.id))
+                                },
+                            )
+                        }
                         if (ui.canCopy) {
                             DropdownMenuItem(
                                 text = { Text(t("Make a copy")) },
@@ -536,6 +546,8 @@ private fun SettleRow(ui: EntryUiState, vm: EntryViewModel, nav: NavController) 
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
     )
+    val upi = vm.upiForDue()
+    var showQr by remember { mutableStateOf(false) }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Button(
             onClick = { nav.navigate(Routes.entryEdit(type = with.name, party = party.id)) },
@@ -550,15 +562,29 @@ private fun SettleRow(ui: EntryUiState, vm: EntryViewModel, nav: NavController) 
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (with == EntryType.PAYMENT_IN && party.phone.isNotBlank()) {
-            OutlinedButton(
-                onClick = { openWhatsApp(ctx, party.phone, vm.reminderText()) },
-                Modifier.weight(1f).height(48.dp),
-            ) {
-                Icon(Icons.AutoMirrored.Filled.Chat, null, Modifier.size(18.dp))
+        if (upi != null) {
+            OutlinedButton(onClick = { showQr = true }, Modifier.weight(1f).height(48.dp)) {
+                Icon(Icons.Default.QrCode2, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(t("Remind"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(t("Show UPI QR"), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+        }
+    }
+    if (with == EntryType.PAYMENT_IN && party.phone.isNotBlank()) {
+        OutlinedButton(
+            onClick = { openWhatsApp(ctx, party.phone, vm.reminderText()) },
+            Modifier.fillMaxWidth().height(48.dp),
+        ) {
+            Icon(Icons.AutoMirrored.Filled.Chat, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(t("Remind"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+    if (showQr && upi != null) {
+        UpiQrScreen(ui, ui.stillDue, upi, onClose = { showQr = false }) {
+            showQr = false
+            val r = vm.receiveByUpi()
+            toast(ctx, if (r is SaveResult.Ok) t("Payment received by UPI") else (r as SaveResult.Denied).reason)
         }
     }
 }

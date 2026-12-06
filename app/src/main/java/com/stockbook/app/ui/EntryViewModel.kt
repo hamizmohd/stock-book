@@ -4,7 +4,10 @@ import androidx.lifecycle.ViewModel
 import com.stockbook.app.data.BankLine
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.Paise
 import com.stockbook.app.data.Party
+import com.stockbook.app.data.Returns
+import com.stockbook.app.data.SaveResult
 import com.stockbook.app.data.Settings
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.repo.EntryRepository
@@ -13,6 +16,7 @@ import com.stockbook.app.util.dateStr
 import com.stockbook.app.util.inEnglish
 import com.stockbook.app.util.moneyAbs
 import com.stockbook.app.util.t
+import com.stockbook.app.util.upiLink
 
 /** Everything the bill screen shows besides the bill's own fields, already looked up. */
 data class EntryUiState(
@@ -42,6 +46,8 @@ data class EntryUiState(
     val stillDue: Double = 0.0,
     /** The payment that settles it (Payment In for sales, Payment Out for purchases), if this user may make it. */
     val settleWith: EntryType? = null,
+    /** The return this bill's items can be taken back with (B7), if this user may make it and anything is left. */
+    val returnAs: EntryType? = null,
 ) {
     val printerSet: Boolean get() = settings.printerAddress.isNotBlank()
 }
@@ -80,6 +86,7 @@ class EntryViewModel(
                 convertTo = target.takeIf { e.type.isOrder && p.canCreate(it) },
                 stillDue = stillDue(e, party),
                 settleWith = settleWith(e).takeIf { it != null && p.canCreate(it) },
+                returnAs = Returns.kindFor(e.type)?.takeIf { p.canCreate(it) && Returns.anythingLeft(shop.entries, e) },
             )
         }
 
@@ -103,6 +110,40 @@ class EntryViewModel(
         return "Hi ${s.party?.name.orEmpty()}, bill ${e.numberStr} of ${inEnglish { e.date.dateStr() }} " +
             "for ${moneyAbs(e.billTotal.rupees())}: ${moneyAbs(s.stillDue)} is still due " +
             "at ${shop.settings.businessName.ifBlank { "our shop" }}. Thank you!"
+    }
+
+    /** The customer's UPI app link for what is still due on this bill, or null (no UPI ID set, nothing due). */
+    fun upiForDue(): String? {
+        val s = state ?: return null
+        if (s.settleWith != EntryType.PAYMENT_IN || s.stillDue <= 0.004) return null
+        return upiLink(shop, s.stillDue, s.entry.numberStr)
+    }
+
+    /**
+     * B6: the customer paid what is still due by scanning the bill's UPI QR. Saved as a Payment In from the party
+     * into the bank account set for UPI, like "Receive payment" would. It is the shop's word that the money came:
+     * the app can't see it arrive.
+     */
+    fun receiveByUpi(): SaveResult {
+        val s = state ?: return SaveResult.Denied(t("This entry no longer exists"))
+        val party = s.party
+        if (party == null || s.settleWith != EntryType.PAYMENT_IN || s.stillDue <= 0.004) {
+            return SaveResult.Denied(t("Nothing is due on this bill"))
+        }
+        val p = policy()
+        return entries.save(
+            Entry(
+                type = EntryType.PAYMENT_IN,
+                storeId = s.entry.storeId,
+                partyId = party.id,
+                paid = Paise.of(s.stillDue),
+                accountId = upiBankAccount(shop.settings, shop.accounts),
+                mode = "UPI",
+                remark = "UPI for ${s.entry.numberStr}",
+                createdBy = p.userName,
+                createdById = p.userId,
+            ),
+        )
     }
 
     /** An account's name (payments, transfers), or null. */

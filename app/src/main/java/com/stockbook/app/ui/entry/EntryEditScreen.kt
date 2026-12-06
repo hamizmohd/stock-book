@@ -154,6 +154,8 @@ fun EntryEditScreen(
         runCatching { EntryType.valueOf(typeName) }.getOrDefault(EntryType.SALE)
     }
     val kindLabel = if (proforma) t("Proforma Invoice") else type.label
+    // Returning items from a saved bill (B7): it starts with what is left to return on that bill.
+    val returning = source != null && Returns.kindFor(source.type) == type
     var reverseCharge by remember { mutableStateOf(editing?.reverseCharge ?: copyOf?.reverseCharge ?: false) }
     val storeId = editing?.storeId ?: vm.shop.storeId
     val settings = vm.shop.settings
@@ -178,7 +180,7 @@ fun EntryEditScreen(
                         it.discount.rupees() -
                             it.pointsUsed * (settings.pointValue.takeIf { v -> v > 0 } ?: 1.0)
                     }
-                        ?: source?.discount?.rupees()
+                        ?: source?.takeIf { !returning }?.discount?.rupees()
                         ?: copyOf?.let {
                             it.discount.rupees() - it.pointsUsed * (settings.pointValue.takeIf { v -> v > 0 } ?: 1.0)
                         }
@@ -188,7 +190,10 @@ fun EntryEditScreen(
         )
     }
     var charges by remember {
-        mutableStateOf((editing?.charges ?: source?.charges ?: copyOf?.charges)?.rupees()?.field() ?: 0.0.field())
+        mutableStateOf(
+            (editing?.charges ?: source?.takeIf { !returning }?.charges ?: copyOf?.charges)?.rupees()?.field()
+                ?: 0.0.field(),
+        )
     }
     var paid by remember {
         mutableStateOf(
@@ -250,7 +255,9 @@ fun EntryEditScreen(
     var toStore by remember { mutableStateOf(vm.shop.stores.firstOrNull { it.id != storeId }?.id) }
     val lines = remember {
         mutableStateListOf<LineState>().apply {
-            val init = editing?.lines ?: source?.lines ?: copyOf?.lines
+            val init = editing?.lines
+                ?: source?.let { if (returning) Returns.startLines(vm.shop.entries, it) else it.lines }
+                ?: copyOf?.lines
             init?.forEach { l -> vm.shop.item(l.itemId)?.let { add(savedLine(it, l)) } }
             if (init == null) vm.shop.item(itemId)?.let { add(newLine(vm.shop, it, 1.0, type, vm.shop.party(party))) }
         }
