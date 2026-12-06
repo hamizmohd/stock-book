@@ -1215,6 +1215,8 @@ val GUJARATI: Map<String, String> = mapOf(
     "Demo shop" to "ડેમો દુકાન",
     "Made-up data to explore" to "જોવા માટે બનાવટી માહિતી",
     "Start my own shop" to "મારી દુકાન શરૂ કરો",
+    "Sale price includes GST" to "વેચાણ કિંમતમાં GST સામેલ છે",
+    "Sale bills charge the sale price as it is; the GST in it is worked out. The purchase price is before GST." to "વેચાણ બિલમાં વેચાણ કિંમત જેમ છે તેમ લેવાય છે; તેમાં સામેલ GST ગણાય છે. ખરીદ કિંમત GST વગરની છે.",
     "Start your own shop?" to "તમારી દુકાન શરૂ કરવી છે?",
     "The demo shop and everything in it will be deleted. Your own shop starts empty." to "ડેમો દુકાન અને તેમાંનું બધું કાઢી નાખવામાં આવશે. તમારી પોતાની દુકાન ખાલી શરૂ થશે.",
     "Stock Out" to "સ્ટોક ગયો",

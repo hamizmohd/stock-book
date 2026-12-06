@@ -1054,6 +1054,8 @@ val HINDI: Map<String, String> = mapOf(
     "Demo shop" to "डेमो दुकान",
     "Made-up data to explore" to "देखने के लिए नकली डेटा",
     "Start my own shop" to "अपनी दुकान शुरू करें",
+    "Sale price includes GST" to "बिक्री मूल्य में GST शामिल है",
+    "Sale bills charge the sale price as it is; the GST in it is worked out. The purchase price is before GST." to "बिक्री बिल में बिक्री मूल्य जैसा है वैसा लिया जाता है; उसमें शामिल GST निकाला जाता है। खरीद मूल्य GST के बिना है।",
     "Start your own shop?" to "अपनी दुकान शुरू करें?",
     "The demo shop and everything in it will be deleted. Your own shop starts empty." to "डेमो दुकान और उसका सब कुछ हटा दिया जाएगा। आपकी अपनी दुकान खाली शुरू होगी।",
     "Stock Out" to "स्टॉक गया",

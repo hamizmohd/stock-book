@@ -1220,6 +1220,8 @@ val TELUGU: Map<String, String> = mapOf(
     "Demo shop" to "డెమో దుకాణం",
     "Made-up data to explore" to "చూడటానికి నమూనా డేటా",
     "Start my own shop" to "నా దుకాణం ప్రారంభించు",
+    "Sale price includes GST" to "అమ్మకపు ధరలో GST కలిసి ఉంది",
+    "Sale bills charge the sale price as it is; the GST in it is worked out. The purchase price is before GST." to "అమ్మకపు బిల్లుల్లో అమ్మకపు ధర ఉన్నది ఉన్నట్టే తీసుకోబడుతుంది; అందులోని GST లెక్కించబడుతుంది. కొనుగోలు ధర GST లేకుండా ఉంటుంది.",
     "Start your own shop?" to "మీ దుకాణం ప్రారంభించాలా?",
     "The demo shop and everything in it will be deleted. Your own shop starts empty." to "డెమో దుకాణం మరియు అందులోని ప్రతిదీ తొలగించబడుతుంది. మీ సొంత దుకాణం ఖాళీగా ప్రారంభమవుతుంది.",
     "Stock Out" to "స్టాక్ పోయింది",

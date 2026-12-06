@@ -47,6 +47,11 @@ Written only when not zero.
 A bill line has `hsn`: the item's HSN code when the bill was saved, so reprints and exports never change when the item
 does. Lines saved by older versions get it once from the item when the data is opened. Written only when set.
 
+A bill line may have `incl`: its price per primary unit including GST and cess, when it was priced that way (an item
+with `priceInclGst: true`, or "Price incl. GST" on the line). `price` is then that price less the taxes, and the line's
+taxable value and GST are worked back from quantity × `incl`, so they add up to it to the paisa. Written only when not
+zero; a version that doesn't know it reads the line from `price` and may differ from it by a paisa.
+
 Items, parties and bills may have `fields`: the owner's own fields (Settings → Custom fields), as
 `{"<field id>": "value"}`. The field names live in the settings (`customFields`: `id`, `name`, `kind` ITEM / PARTY /
 BILL, `onBill`, and when set `type` NUMBER / DATE / CHOICE / YES_NO (missing = text), `options` (the choices) and

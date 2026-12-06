@@ -1222,6 +1222,8 @@ val TAMIL: Map<String, String> = mapOf(
     "Demo shop" to "டெமோ கடை",
     "Made-up data to explore" to "பார்ப்பதற்கான மாதிரி தரவு",
     "Start my own shop" to "என் கடையைத் தொடங்கு",
+    "Sale price includes GST" to "விற்பனை விலையில் GST அடங்கும்",
+    "Sale bills charge the sale price as it is; the GST in it is worked out. The purchase price is before GST." to "விற்பனை பில்களில் விற்பனை விலை அப்படியே வசூலிக்கப்படும்; அதிலுள்ள GST கணக்கிடப்படும். வாங்கும் விலை GST இல்லாமல் உள்ளது.",
     "Start your own shop?" to "உங்கள் கடையைத் தொடங்கவா?",
     "The demo shop and everything in it will be deleted. Your own shop starts empty." to "டெமோ கடையும் அதிலுள்ள அனைத்தும் நீக்கப்படும். உங்கள் சொந்த கடை காலியாகத் தொடங்கும்.",
     "Stock Out" to "சரக்கு செலவு",

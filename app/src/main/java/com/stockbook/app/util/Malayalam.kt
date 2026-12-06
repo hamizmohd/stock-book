@@ -1217,6 +1217,8 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Demo shop" to "ഡെമോ കട",
     "Made-up data to explore" to "നോക്കാനുള്ള മാതൃകാ വിവരങ്ങൾ",
     "Start my own shop" to "എന്റെ കട തുടങ്ങുക",
+    "Sale price includes GST" to "വിൽപ്പന വിലയിൽ GST ഉൾപ്പെടുന്നു",
+    "Sale bills charge the sale price as it is; the GST in it is worked out. The purchase price is before GST." to "വിൽപ്പന ബില്ലുകളിൽ വിൽപ്പന വില അതേപടി ഈടാക്കും; അതിലുള്ള GST കണക്കാക്കും. വാങ്ങൽ വില GST ഇല്ലാതെയാണ്.",
     "Start your own shop?" to "നിങ്ങളുടെ കട തുടങ്ങണോ?",
     "The demo shop and everything in it will be deleted. Your own shop starts empty." to "ഡെമോ കടയും അതിലുള്ളതെല്ലാം ഇല്ലാതാക്കും. നിങ്ങളുടെ സ്വന്തം കട ശൂന്യമായി തുടങ്ങും.",
     "Stock Out" to "സ്റ്റോക്ക് പോയി",

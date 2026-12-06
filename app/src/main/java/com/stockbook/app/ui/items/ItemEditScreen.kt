@@ -58,6 +58,7 @@ fun ItemEditScreen(nav: NavController, id: String, scannedBarcode: String = "") 
     var wholesale by rememberSaveable { mutableStateOf(base.wholesalePrice.field()) }
     var mrp by rememberSaveable { mutableStateOf(base.mrp.field()) }
     var gst by rememberSaveable { mutableDoubleStateOf(base.gst) }
+    var inclGst by rememberSaveable { mutableStateOf(base.priceInclGst) }
     var hsn by rememberSaveable { mutableStateOf(base.hsn) }
     var barcode by rememberSaveable { mutableStateOf(base.barcode.ifBlank { scannedBarcode }) }
     var opening by rememberSaveable { mutableStateOf(base.openingStock.field()) }
@@ -90,7 +91,7 @@ fun ItemEditScreen(nav: NavController, id: String, scannedBarcode: String = "") 
     val formNow = listOf<Any?>(
         name, categoryId, unit, hasSec, secUnit, conversion, purchase, sale, wholesale, mrp, gst, hsn, barcode, opening,
         low, location, trackBatch, openingBatch, openingExpiry, cess, trackSerial, openingSerials, size, color, sizes,
-        colors, showVariants, bom.toList(), fieldValues,
+        colors, showVariants, bom.toList(), fieldValues, inclGst,
     )
     val formAtStart = remember { formNow }
     val leave = discardGuard(changed = formNow != formAtStart) { nav.back() }
@@ -137,6 +138,7 @@ fun ItemEditScreen(nav: NavController, id: String, scannedBarcode: String = "") 
             secUnit = if (hasSec) secUnit.trim() else "", conversion = if (hasSec) num(conversion) else 0.0,
             purchasePrice = num(purchase),
             salePrice = num(sale), wholesalePrice = num(wholesale), mrp = num(mrp), gst = gst, hsn = hsn.trim(),
+            priceInclGst = inclGst,
             barcode = barcode.trim(), openingStock = num(opening), lowStock = num(low), location = location.trim(),
             trackBatch = trackBatch, openingBatch = if (trackBatch) openingBatch.trim() else "",
             openingExpiry = if (trackBatch) openingExpiry else 0L,
@@ -409,7 +411,20 @@ fun ItemEditScreen(nav: NavController, id: String, scannedBarcode: String = "") 
                     }
                 }
                 Field(cess, { cess = it }, t("Cess % (tobacco, aerated drinks…)"), number = true)
-                Text(t("Prices are entered without GST. GST is added on bills."), fontSize = 12.sp, color = TextMuted)
+                // F5: retail shops think in prices with GST (MRP); the purchase price stays before tax.
+                CheckRow(
+                    inclGst,
+                    { inclGst = it },
+                    t("Sale price includes GST"),
+                    if (inclGst) {
+                        t(
+                            "Sale bills charge the sale price as it is; the GST in it is worked out. " +
+                                "The purchase price is before GST.",
+                        )
+                    } else {
+                        t("Prices are entered without GST. GST is added on bills.")
+                    },
+                )
             }
             Spacer(Modifier.height(40.dp))
         }

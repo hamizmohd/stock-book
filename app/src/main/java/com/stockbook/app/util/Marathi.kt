@@ -1216,6 +1216,8 @@ val MARATHI: Map<String, String> = mapOf(
     "Demo shop" to "डेमो दुकान",
     "Made-up data to explore" to "पाहण्यासाठी बनावट माहिती",
     "Start my own shop" to "माझे दुकान सुरू करा",
+    "Sale price includes GST" to "विक्री किमतीत GST समाविष्ट आहे",
+    "Sale bills charge the sale price as it is; the GST in it is worked out. The purchase price is before GST." to "विक्री बिलात विक्री किंमत जशी आहे तशी घेतली जाते; त्यातील GST काढला जातो. खरेदी किंमत GST शिवाय आहे.",
     "Start your own shop?" to "तुमचे दुकान सुरू करायचे?",
     "The demo shop and everything in it will be deleted. Your own shop starts empty." to "डेमो दुकान आणि त्यातील सर्व काही हटवले जाईल. तुमचे स्वतःचे दुकान रिकामे सुरू होईल.",
     "Stock Out" to "स्टॉक गेला",

@@ -171,7 +171,7 @@ internal object StaffLinkRules {
         // Purchase-side bills keep their quantities (stock stays right) but lose their amounts.
         if (!policy.canSeeCost && e.type.priceKind == PriceKind.PURCHASE) {
             return e.copy(
-                lines = e.lines.map { it.copy(price = 0.0) },
+                lines = e.lines.map { it.copy(price = 0.0, incl = 0.0) },
                 discount = Paise.ZERO,
                 charges = Paise.ZERO,
                 paid = Paise.ZERO,

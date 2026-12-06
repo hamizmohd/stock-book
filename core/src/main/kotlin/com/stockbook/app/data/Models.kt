@@ -323,6 +323,11 @@ data class Item(
     val fields: Map<String, String> = emptyMap(),
     /** Hidden from new bills and the active item list, but retained for saved bills and reports. */
     val archived: Boolean = false,
+    /**
+     * F5: the sale and wholesale prices include GST (MRP-style), as retail shops think of them. Sale bills take them
+     * as typed and work the taxable value back ([EntryLine.incl]); the purchase price is always before tax.
+     */
+    val priceInclGst: Boolean = false,
 ) {
     val hasSecUnit: Boolean get() = secUnit.isNotBlank() && conversion > 0
 
@@ -334,6 +339,7 @@ data class Item(
         .put("hsn", hsn).put("barcode", barcode).put("openingStock", openingStock).put("lowStock", lowStock)
         .put("location", location).put("createdAt", createdAt)
         .put("archived", archived)
+        .apply { if (priceInclGst) put("priceInclGst", true) }
         .put(
             "cess",
             cess,
@@ -379,6 +385,7 @@ data class Item(
             } ?: emptyList(),
             fields = fieldsFrom(o),
             archived = o.optBoolean("archived", false),
+            priceInclGst = o.optBoolean("priceInclGst", false),
         )
     }
 }
@@ -483,6 +490,12 @@ data class EntryLine(
      * not the item's code today. Blank on lines saved before (filled once from the item when the data is opened).
      */
     val hsn: String = "",
+    /**
+     * F5: the price per primary unit including GST and cess, when the line was priced that way (MRP-style); 0 when
+     * it was priced before tax. [price] is then this price less the taxes, for everything that reads a rate before
+     * tax, and the line's amounts are worked back from what the customer pays, so they add up to it to the paisa.
+     */
+    val incl: Double = 0.0,
 ) {
     /** What moves in or out of stock: the billed quantity and the free pieces. */
     val moved: Double get() = qty + free
@@ -492,12 +505,25 @@ data class EntryLine(
     // Amounts are whole paise (Paise.of: the bills' one rounding rule); the price is a rate and keeps its decimals.
     val gross: Paise = Paise.of(qty * price)
 
-    /** Taxable value after line discount. */
-    val amount: Paise = Paise.of(qty * price * (1 - discPct / 100.0))
+    /**
+     * What the customer pays for a line priced including GST ([incl]), after its discount: quantity × that price,
+     * rounded once. Null for a line priced before tax.
+     */
+    private val inclTotal: Paise? =
+        if (incl > 0 && gst + cess > 0) Paise.of(qty * incl * (1 - discPct / 100.0)) else null
 
-    /** GST on this line (cess is separate: [cessAmt]). */
-    val tax: Paise = Paise.of(amount.rupees() * gst / 100.0)
+    /** Taxable value after line discount (for a line priced including GST: worked back from what is paid). */
+    val amount: Paise = inclTotal?.let { Paise.of(it.rupees() * 100.0 / (100.0 + gst + cess)) }
+        ?: Paise.of(qty * price * (1 - discPct / 100.0))
+
     val cessAmt: Paise = Paise.of(amount.rupees() * cess / 100.0)
+
+    /**
+     * GST on this line (cess is separate: [cessAmt]). Priced including GST, it is what is left of the price after the
+     * taxable value and cess, so the three add up exactly; it may then differ from taxable × rate by a paisa, as on
+     * any MRP bill.
+     */
+    val tax: Paise = inclTotal?.let { it - amount - cessAmt } ?: Paise.of(amount.rupees() * gst / 100.0)
     val serialList: List<String> get() = serials.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
 
     fun toJson(): JSONObject = JSONObject().put("itemId", itemId).put("name", name).put("qty", qty)
@@ -510,6 +536,7 @@ data class EntryLine(
             if (serials.isNotEmpty()) put("serials", serials)
             if (free != 0.0) put("free", free)
             if (hsn.isNotEmpty()) put("hsn", hsn)
+            if (incl != 0.0) put("incl", incl)
         }
 
     companion object {
@@ -519,6 +546,7 @@ data class EntryLine(
             o.optDouble("gst", 0.0),
             o.optString("unit"), o.optDouble("discPct", 0.0), o.optString("batch"), o.optLong("expiry", 0),
             o.optDouble("cess", 0.0), o.optString("serials"), o.optDouble("free", 0.0), o.optString("hsn"),
+            o.optDouble("incl", 0.0),
         )
     }
 }

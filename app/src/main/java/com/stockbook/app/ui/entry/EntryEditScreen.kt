@@ -70,8 +70,14 @@ private fun savedLine(item: Item, l: EntryLine): LineState {
         price /= item.conversion
     }
     val rate = l.gst + l.cess
-    val incl = rate > 0 && !isRound(price, 2) && isRound(price * (1 + rate / 100), 2)
-    if (incl) price = Math.rint(price * (1 + rate / 100) * 100) / 100
+    // Priced including GST (F5): shown at the price typed. Older bills didn't keep it: a price before tax that is
+    // round once GST is added was typed that way.
+    val incl = rate > 0 && (l.incl > 0 || (!isRound(price, 2) && isRound(price * (1 + rate / 100), 2)))
+    if (l.incl > 0 && rate > 0) {
+        price = if (useSec) l.incl / item.conversion else l.incl
+    } else if (incl) {
+        price = Math.rint(price * (1 + rate / 100) * 100) / 100
+    }
     return LineState(item, qty, price, l.gst, useSec, l.discPct, l.batch, l.expiry, l.cess, l.serials, incl)
         .also { if (free > 0) it.free = free.exact() }
 }
@@ -322,9 +328,15 @@ fun EntryEditScreen(
         val f = num(ls.free).coerceAtLeast(0.0)
         return if (ls.useSec && it.hasSecUnit) f / it.conversion else f
     }
-    fun linePricePrimary(ls: LineState): Double {
+
+    /** The typed price per primary unit, including GST when the line is priced that way. */
+    fun lineTypedPrimary(ls: LineState): Double {
         val it = vm.shop.item(ls.itemId) ?: return 0.0
-        val p = if (ls.useSec && it.hasSecUnit) num(ls.price) * it.conversion else num(ls.price)
+        return if (ls.useSec && it.hasSecUnit) num(ls.price) * it.conversion else num(ls.price)
+    }
+    fun lineInclPrimary(ls: LineState): Double = if (ls.incl && ls.gst + ls.cess > 0) lineTypedPrimary(ls) else 0.0
+    fun linePricePrimary(ls: LineState): Double {
+        val p = lineTypedPrimary(ls)
         return if (ls.incl && ls.gst + ls.cess > 0) p / (1 + (ls.gst + ls.cess) / 100) else p
     }
     val built = lines.mapNotNull { ls ->
@@ -343,6 +355,7 @@ fun EntryEditScreen(
                 ""
             },
             lineFreePrimary(ls),
+            incl = lineInclPrimary(ls),
         )
     }
     val partyObj = vm.shop.party(party)
@@ -1048,8 +1061,13 @@ private fun newLine(
         i, qty, price ?: defaultPrice(shop, i, type, party), if (noTax) 0.0 else i.gst, false, 0.0, fefo?.name ?: "",
         fefo?.expiry ?: 0L,
         if (noTax) 0.0 else i.cess,
+        incl = !noTax && startsInclGst(i, type),
     )
 }
+
+/** An item priced including GST (F5) starts its sale-side lines that way: the price is used as typed. */
+private fun startsInclGst(i: Item, type: EntryType) =
+    i.priceInclGst && type.priceKind == PriceKind.SALE && i.gst + i.cess > 0
 
 fun defaultPrice(shop: ShopQueries, i: Item, t: EntryType, p: Party? = null): Double =
     if (t.priceKind != PriceKind.SALE) i.purchasePrice else shop.salePriceFor(i, p)

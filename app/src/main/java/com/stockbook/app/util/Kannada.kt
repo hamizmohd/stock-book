@@ -1218,6 +1218,8 @@ val KANNADA: Map<String, String> = mapOf(
     "Demo shop" to "ಡೆಮೊ ಅಂಗಡಿ",
     "Made-up data to explore" to "ನೋಡಲು ಮಾದರಿ ಡೇಟಾ",
     "Start my own shop" to "ನನ್ನ ಅಂಗಡಿ ಪ್ರಾರಂಭಿಸಿ",
+    "Sale price includes GST" to "ಮಾರಾಟ ಬೆಲೆಯಲ್ಲಿ GST ಸೇರಿದೆ",
+    "Sale bills charge the sale price as it is; the GST in it is worked out. The purchase price is before GST." to "ಮಾರಾಟ ಬಿಲ್‌ಗಳಲ್ಲಿ ಮಾರಾಟ ಬೆಲೆಯನ್ನು ಇದ್ದಂತೆಯೇ ಹಾಕಲಾಗುತ್ತದೆ; ಅದರಲ್ಲಿರುವ GST ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತದೆ. ಖರೀದಿ ಬೆಲೆ GST ಇಲ್ಲದೆ ಇದೆ.",
     "Start your own shop?" to "ನಿಮ್ಮ ಅಂಗಡಿ ಪ್ರಾರಂಭಿಸಬೇಕೆ?",
     "The demo shop and everything in it will be deleted. Your own shop starts empty." to "ಡೆಮೊ ಅಂಗಡಿ ಮತ್ತು ಅದರಲ್ಲಿರುವ ಎಲ್ಲವೂ ಅಳಿಸಲಾಗುತ್ತದೆ. ನಿಮ್ಮ ಸ್ವಂತ ಅಂಗಡಿ ಖಾಲಿಯಾಗಿ ಪ್ರಾರಂಭವಾಗುತ್ತದೆ.",
     "Stock Out" to "ಸ್ಟಾಕ್ ಹೋಯಿತು",
