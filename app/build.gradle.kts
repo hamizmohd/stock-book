@@ -279,6 +279,17 @@ tasks.withType<Test>().configureEach {
     dependsOn(robolectricJars)
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", robolectricJarsDir.get().asFile.absolutePath)
+    // Test JVMs put their temporary files (the shops tests make with createTempDirectory, Conscrypt's native library,
+    // Robolectric's files) in build/tmp/<task>/files, not the computer's temp folder: there nothing removed them, and
+    // on 6 Dec 2026 about 65 GB of them had filled the disk. Emptied when the task starts, removed when it passes
+    // (kept after a failure, to look at).
+    val testTmp = temporaryDir.resolve("files")
+    systemProperty("java.io.tmpdir", testTmp.absolutePath)
+    doFirst {
+        testTmp.deleteRecursively()
+        testTmp.mkdirs()
+    }
+    doLast { testTmp.deleteRecursively() }
 }
 
 /** How many 2 GB test JVMs fit in this machine's memory, leaving about 3 GB for Gradle and the system. */

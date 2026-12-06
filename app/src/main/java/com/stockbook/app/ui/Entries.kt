@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -19,6 +20,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -82,6 +84,7 @@ fun EntriesTab(nav: NavController) {
                 openFile(ctx, "application/pdf") { reportPdf(ctx.container.shop, ctx, vm.report()) }
             }) { Icon(Icons.Default.PictureAsPdf, t("PDF"), tint = TextMuted) }
         }
+        HeldBillsRow(nav)
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatBox(t("Sales"), money(ui.sales), Modifier.weight(1f), typeColor(EntryType.SALE))
             StatBox(t("Purchases"), money(ui.purchases), Modifier.weight(1f), typeColor(EntryType.PURCHASE))
@@ -131,5 +134,82 @@ private fun EntriesEmpty(ui: EntriesUiState, onEvent: (EntriesEvent) -> Unit) {
             t("No entries yet"),
             t("Sales, purchases, payments and expenses will show here"),
         )
+    }
+}
+
+/** Bills on hold at this counter (B4): one row while there are any; tap to see them, pick one up or discard it. */
+@Composable
+private fun HeldBillsRow(nav: NavController) {
+    val app = LocalContext.current.container
+    val held = HeldBills.list(app.shop.settings)
+    if (held.isEmpty()) return
+    var open by remember { mutableStateOf(false) }
+    Row(
+        Modifier.padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .background(MarigoldSoft).clickable { open = true }.padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Default.PauseCircle, null, tint = Amber)
+        Spacer(Modifier.width(10.dp))
+        Text(
+            tn(held.size, "{0} bill on hold", "{0} bills on hold"),
+            Modifier.weight(1f),
+            fontWeight = FontWeight.SemiBold,
+            color = Ink,
+        )
+        Text(t("Open"), color = Amber, fontWeight = FontWeight.SemiBold)
+    }
+    if (open) HeldBillsDialog(held, nav) { open = false }
+}
+
+@Composable
+private fun HeldBillsDialog(held: List<Entry>, nav: NavController, onClose: () -> Unit) {
+    val app = LocalContext.current.container
+    var discarding by remember { mutableStateOf<Entry?>(null) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(t("Bills on hold")) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                held.forEach { e ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable {
+                            onClose()
+                            nav.navigate(Routes.entryHeld(e.type.name, e.id))
+                        }.padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                app.shop.party(e.partyId)?.name ?: t("Walk-in sale"),
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                e.kindLabel + " · " + tn(e.lines.size, "{0} item", "{0} items") + " · " +
+                                    e.createdAt.dateTimeStr(),
+                                fontSize = 12.sp,
+                                color = TextMuted,
+                            )
+                        }
+                        AmountText(money(e.billTotal.rupees()), fontSize = 15.sp)
+                        IconButton(onClick = {
+                            discarding = e
+                        }) { Icon(Icons.Default.Delete, t("Discard"), tint = TextMuted) }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text(t("Close")) } },
+    )
+    discarding?.let { e ->
+        ConfirmDialog(
+            t("Discard this bill?"),
+            t("It was never saved, so nothing else changes."),
+            t("Discard"),
+            onDismiss = { discarding = null },
+        ) {
+            discarding = null
+            HeldBills.release(app.settings, e.id)
+        }
     }
 }

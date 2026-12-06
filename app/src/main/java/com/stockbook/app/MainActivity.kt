@@ -52,6 +52,9 @@ object Routes {
 
     /** A new bill of [type] filled in like bill [id] (not linked to it). */
     fun entryCopy(type: String, id: String) = "entryEdit?type=$type&id=&party=&item=&from=&bank=&copy=$id"
+
+    /** Bill [id] put on hold ([com.stockbook.app.data.HeldBills]), picked up again in the bill form. */
+    fun entryHeld(type: String, id: String) = "entryEdit?type=$type&id=&party=&item=&from=&bank=&copy=&held=$id"
     fun bankReco(accountId: String) = "bankReco/$accountId"
     fun entryView(id: String) = "entryView/$id"
 
@@ -209,8 +212,8 @@ private fun strArgs(vararg names: String) = names.map { n ->
 private fun androidx.navigation.NavGraphBuilder.entryEditRoute(nav: androidx.navigation.NavHostController) {
     composable(
         "entryEdit?type={type}&id={id}&party={party}&item={item}&from={from}&bank={bank}&copy={copy}" +
-            "&acc={acc}&to={to}&cat={cat}",
-        strArgs("type", "id", "party", "item", "from", "bank", "copy", "acc", "to", "cat"),
+            "&acc={acc}&to={to}&cat={cat}&held={held}",
+        strArgs("type", "id", "party", "item", "from", "bank", "copy", "acc", "to", "cat", "held"),
     ) {
         val a = it.arguments
         EntryEditScreen(
@@ -222,6 +225,7 @@ private fun androidx.navigation.NavGraphBuilder.entryEditRoute(nav: androidx.nav
             fromId = a?.getString("from").orEmpty(),
             bankLineId = a?.getString("bank").orEmpty(),
             copyId = a?.getString("copy").orEmpty(),
+            heldId = a?.getString("held").orEmpty(),
             preset = MoneyPreset(
                 a?.getString("acc").orEmpty(),
                 a?.getString("to").orEmpty(),

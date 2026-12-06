@@ -832,6 +832,8 @@ data class Settings(
     val customFields: List<CustomField> = emptyList(),
     /** Bills this phone repeats ([RepeatBill]); kept per phone so two phones never both make the copy. */
     val repeats: List<RepeatBill> = emptyList(),
+    /** Unsaved bills put on hold at this phone's counter (B4): no number, no stock or money moved, not synced. */
+    val held: List<Entry> = emptyList(),
     /** Scanning on a bill asks how many of the item to add (backlog 15); off = each scan adds one. */
     val scanAskQty: Boolean = false,
     /** The label paper last used (the name of a label layout, e.g. "ROLL_50X25"); blank = A4, 24 labels. */
@@ -908,6 +910,7 @@ data class Settings(
         if (syncPhones.isNotEmpty()) o.put("syncPhones", JSONObject(syncPhones as Map<*, *>))
         if (customFields.isNotEmpty()) o.put("customFields", JSONArray(customFields.map { it.toJson() }))
         if (repeats.isNotEmpty()) o.put("repeats", JSONArray(repeats.map { it.toJson() }))
+        if (held.isNotEmpty()) o.put("held", JSONArray(held.map { it.toJson() }))
     }
 
     /** Linked staff phones (owner phone) or the link to the owner (staff phone); written only when set. */
@@ -995,9 +998,15 @@ data class Settings(
             repeats = o.optJSONArray("repeats")?.let { a ->
                 (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(RepeatBill::from) }
             } ?: emptyList(),
+            held = readHeld(o),
         )
     }
 }
+
+/** Bills on hold ([Settings.held]); one that can't be read is left out rather than losing the rest. */
+private fun readHeld(o: JSONObject): List<Entry> = o.optJSONArray("held")?.let { a ->
+    (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { runCatching { Entry.from(it) }.getOrNull() } }
+} ?: emptyList()
 
 private fun readEnabledFeatures(o: JSONObject): Set<String> = o.optJSONArray("enabledFeatures")?.let { a ->
     (0 until a.length()).mapNotNull { a.optString(it).takeIf(String::isNotBlank) }.toSet()

@@ -136,6 +136,7 @@ fun EntryEditScreen(
     fromId: String,
     bankLineId: String = "",
     copyId: String = "",
+    heldId: String = "",
     preset: MoneyPreset = MoneyPreset(),
 ) {
     val ctx = LocalContext.current
@@ -144,8 +145,10 @@ fun EntryEditScreen(
     val editing = remember { vm.shop.entry(editId) }
     val source = remember { vm.shop.entry(fromId) }
 
+    // A bill put on hold (B4), picked up again: filled in exactly as it was held, dated today.
+    val held = remember { if (editId.isBlank()) HeldBills.get(vm.shop.settings, heldId) else null }
     // A copy of a bill: a new bill, dated today with the next number, filled in like that one but not linked to it.
-    val copyOf = remember { if (editId.isBlank()) vm.shop.entry(copyId) else null }
+    val copyOf = remember { held ?: if (editId.isBlank()) vm.shop.entry(copyId) else null }
     // "PROFORMA" opens a quotation sent as a proforma invoice (numbered PI-).
     val proforma = editing?.proforma ?: copyOf?.proforma ?: (typeName == "PROFORMA")
     val type = editing?.type ?: if (typeName == "PROFORMA") {
@@ -200,11 +203,13 @@ fun EntryEditScreen(
             (
                 editing?.paid?.rupees() ?: bankLine?.amount?.let {
                     kotlin.math.abs(it.rupees())
-                } ?: copyOf?.takeIf { it.type.noItems }?.paid?.rupees() ?: 0.0
+                } ?: (held ?: copyOf?.takeIf { it.type.noItems })?.paid?.rupees() ?: 0.0
                 ).field(),
         )
     }
-    var paidTouched by remember { mutableStateOf(editing != null || bankLine != null || copyOf?.type?.noItems == true) }
+    var paidTouched by remember {
+        mutableStateOf(editing != null || bankLine != null || held != null || copyOf?.type?.noItems == true)
+    }
     var mode by remember { mutableStateOf((editing ?: copyOf)?.mode?.takeIf { it != "Cash" } ?: "UPI") }
     var account by remember {
         mutableStateOf(
@@ -426,6 +431,7 @@ fun EntryEditScreen(
             saving = false
             return
         }
+        if (heldId.isNotBlank()) HeldBills.release(app.settings, heldId)
         if (type == EntryType.SALE && editing == null && settings.shopKind == "grocery") {
             app.settings.update { it.copy(firstSaleGuideDone = true) }
         }
@@ -512,7 +518,25 @@ fun EntryEditScreen(
                 subtitle =
                 (editing?.numberStr ?: vm.nextNumberStr(type, date, proforma)) + "  •  " +
                     (vm.shop.store(storeId)?.name?.let(::t) ?: ""),
-            )
+            ) {
+                // Hold (B4): set this half-made bill aside to serve another customer; it waits in Entries.
+                val holdable = editing == null && !type.noItems && type != EntryType.TRANSFER_OUT
+                if (holdable && draft.lines.isNotEmpty()) {
+                    TextButton(onClick = {
+                        val asHeld = draft.copy(id = heldId.ifBlank { newEntryId })
+                        if (HeldBills.hold(app.settings, asHeld)) {
+                            toast(ctx, t("Bill put on hold. Pick it up again in Entries."))
+                            nav.back()
+                        } else {
+                            toast(ctx, t("Up to {0} bills can be on hold", HeldBills.MAX))
+                        }
+                    }) {
+                        Icon(Icons.Default.PauseCircle, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(t("Hold"))
+                    }
+                }
+            }
         },
         bottomBar = {
             Column(Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().imePadding()) {
