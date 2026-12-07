@@ -50,6 +50,11 @@ internal class BillStart(
      */
     val source: Entry? = madeFrom ?: held?.linkId?.let { shop.entry(it) }
 
+    /** A payment made from a bill ("Receive payment" on its page): what is still due on that bill. */
+    val dueOnBill: Double? = madeFrom?.takeIf { editing == null }?.let { bill ->
+        shop.party(bill.partyId)?.let { p -> shop.outstandingBills(p).firstOrNull { it.first.id == bill.id }?.second }
+    }
+
     // "PROFORMA" opens a quotation sent as a proforma invoice (numbered PI-).
     val proforma: Boolean = editing?.proforma ?: copyOf?.proforma ?: (typeName == "PROFORMA")
     val type: EntryType = editing?.type ?: if (typeName == "PROFORMA") {
@@ -92,6 +97,10 @@ internal class BillForm(
     val isEditing = editing != null
     val editingId: String? = editing?.id
 
+    // A bill made from another starts with its items, discount and charges; a payment made from a bill only with its
+    // party and what is still due on it.
+    private val itemsFrom = start.madeFrom?.takeIf { !type.noItems }
+
     var reverseCharge by mutableStateOf(editing?.reverseCharge ?: copyOf?.reverseCharge ?: false)
     var party by mutableStateOf(
         editing?.partyId ?: start.madeFrom?.partyId ?: copyOf?.partyId ?: partyId.ifBlank {
@@ -101,7 +110,7 @@ internal class BillForm(
     var date by mutableLongStateOf(editing?.date ?: bankLine?.date ?: System.currentTimeMillis())
     var discount by mutableStateOf(startDiscount().field())
     var charges by mutableStateOf(
-        (editing?.charges ?: start.madeFrom?.takeIf { !start.returning }?.charges ?: copyOf?.charges)?.rupees()?.field()
+        (editing?.charges ?: itemsFrom?.takeIf { !start.returning }?.charges ?: copyOf?.charges)?.rupees()?.field()
             ?: 0.0.field(),
     )
     var paid by mutableStateOf(startPaid().field())
@@ -125,7 +134,7 @@ internal class BillForm(
     var toStore by mutableStateOf(shop.stores.firstOrNull { it.id != start.storeId }?.id)
     val lines = mutableStateListOf<LineState>().apply {
         val init = editing?.lines
-            ?: start.madeFrom?.let { if (start.returning) Returns.startLines(shop.entries, it) else it.lines }
+            ?: itemsFrom?.let { if (start.returning) Returns.startLines(shop.entries, it) else it.lines }
             ?: copyOf?.lines
         init?.forEach { l -> shop.item(l.itemId)?.let { add(savedLine(it, l)) } }
         if (init == null) shop.item(itemId)?.let { add(newLine(shop, it, 1.0, type, shop.party(party))) }
@@ -146,13 +155,14 @@ internal class BillForm(
     private val pointValue: Double get() = shop.settings.pointValue.takeIf { it > 0 } ?: 1.0
 
     private fun startDiscount(): Double = editing?.let { it.discount.rupees() - it.pointsUsed * pointValue }
-        ?: start.madeFrom?.takeIf { !start.returning }?.discount?.rupees()
+        ?: itemsFrom?.takeIf { !start.returning }?.discount?.rupees()
         ?: copyOf?.let { it.discount.rupees() - it.pointsUsed * pointValue }
         ?: 0.0
 
     private fun startPaid(): Double = editing?.paid?.rupees()
         ?: bankLine?.amount?.let { kotlin.math.abs(it.rupees()) }
         ?: (start.held ?: copyOf?.takeIf { it.type.noItems })?.paid?.rupees()
+        ?: start.dueOnBill?.takeIf { type.noItems }
         ?: 0.0
 
     private fun startAccount(preset: MoneyPreset): String = editing?.accountId

@@ -437,10 +437,14 @@ fun EntryRow(
     }
 }
 
+/**
+ * What is still unpaid on a bill, after the payments since: a bill paid off later (against it, or by the
+ * oldest-first rule) shows no "Due" here, matching the bill's own page ([ShopQueries.outstandingBills]).
+ */
 internal fun rowDueAmount(shop: ShopQueries, e: Entry, remainingDue: Double?): Double {
     if (remainingDue != null) return remainingDue
-    if (!e.type.isOldDue) return e.due.rupees()
-    val party = shop.party(e.partyId) ?: return 0.0
+    if (e.due <= Paise.of(0.004)) return 0.0
+    val party = shop.party(e.partyId) ?: return if (e.type.isOldDue) 0.0 else e.due.rupees()
     return shop.outstandingBills(party).firstOrNull { it.first.id == e.id }?.second ?: 0.0
 }
 

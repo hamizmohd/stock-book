@@ -140,6 +140,8 @@ class EntryViewModel(
                 accountId = upiBankAccount(shop.settings, shop.accounts),
                 mode = "UPI",
                 remark = "UPI for ${s.entry.numberStr}",
+                // Against this bill: it is this bill the payment settles ([Totals.outstandingBills]).
+                linkId = s.entry.id,
                 createdBy = p.userName,
                 createdById = p.userId,
             ),

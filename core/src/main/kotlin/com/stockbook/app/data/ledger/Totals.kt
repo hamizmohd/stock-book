@@ -174,8 +174,10 @@ object Totals {
     }
 
     /**
-     * A party's sale bills that are still unpaid. Payments are taken to settle the oldest bills first, so what the
-     * party still owes ([balance]) sits on the newest ones. Returns (bill, amount still outstanding), oldest first.
+     * A party's sale bills that are still unpaid. A payment taken against a bill (its [Entry.linkId], e.g. "Receive
+     * payment" or the UPI QR on the bill's page) settles that bill first; every other payment, and anything a payment
+     * against a bill had over, settles the oldest bills first, so what the party still owes ([balance]) sits on the
+     * newest ones. Returns (bill, amount still outstanding), oldest first.
      */
     fun outstandingBills(balance: Double, partyEntries: List<Entry>): List<Pair<Entry, Double>> {
         var remaining = balance
@@ -190,13 +192,28 @@ object Totals {
             }
             correctSide && e.due > Paise.of(0.004)
         }.sortedByDescending { it.date }
+        val left = leftAfterPaymentsAgainst(bills, partyEntries, payable)
         val out = mutableListOf<Pair<Entry, Double>>()
         for (b in bills) {
-            if (remaining <= 0.004) break
-            val o = minOf(b.due.rupees(), remaining)
-            out += b to o
-            remaining -= o
+            val o = minOf(left.getValue(b.id), remaining)
+            if (o > 0.004) {
+                out += b to o
+                remaining -= o
+            }
         }
         return out.reversed()
+    }
+
+    /** What each of [bills] has left to pay after the payments taken against it (never below nothing). */
+    private fun leftAfterPaymentsAgainst(
+        bills: List<Entry>,
+        partyEntries: List<Entry>,
+        payable: Boolean,
+    ): Map<String, Double> {
+        val paymentType = if (payable) EntryType.PAYMENT_OUT else EntryType.PAYMENT_IN
+        val against = partyEntries.filter { it.type == paymentType && it.linkId != null }
+            .groupBy { it.linkId }
+            .mapValues { (_, payments) -> payments.sumOf { it.paid.rupees() } }
+        return bills.associate { b -> b.id to (b.due.rupees() - (against[b.id] ?: 0.0)).coerceAtLeast(0.0) }
     }
 }

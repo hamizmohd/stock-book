@@ -108,7 +108,7 @@ fun PartyDetailScreen(nav: NavController, id: String) {
                     e,
                     showStore = ui.showStore,
                     showParty = false,
-                    remainingDue = if (e.type.isOldDue) ui.outstanding[e.id] ?: 0.0 else null,
+                    remainingDue = ui.outstanding[e.id] ?: 0.0,
                 ) { nav.navigate(Routes.entryView(e.id)) }
             }
         }

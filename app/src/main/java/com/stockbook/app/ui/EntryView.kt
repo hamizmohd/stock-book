@@ -607,7 +607,8 @@ private fun SettleRow(ui: EntryUiState, vm: EntryViewModel, nav: NavController) 
     val pad = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Button(
-            onClick = { nav.navigate(Routes.entryEdit(type = with.name, party = party.id)) },
+            // Made from this bill: against it, for what is still due on it.
+            onClick = { nav.navigate(Routes.entryEdit(type = with.name, party = party.id, from = ui.entry.id)) },
             Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp),
             colors = ButtonDefaults.buttonColors(containerColor = typeColor(with)),
             contentPadding = pad,

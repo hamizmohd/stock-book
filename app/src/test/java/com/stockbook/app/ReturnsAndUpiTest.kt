@@ -10,6 +10,7 @@ import com.stockbook.app.data.*
 import com.stockbook.app.ui.AppTheme
 import com.stockbook.app.ui.EntryViewModel
 import com.stockbook.app.ui.EntryViewScreen
+import com.stockbook.app.ui.rowDueAmount
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -167,6 +168,56 @@ class ReturnsAndUpiTest {
         assertTrue(vm.receiveByUpi() is SaveResult.Denied)
         rule.runOnUiThread { testShop.updateSettings { it.copy(upi = "") } }
         assertNull("no UPI ID, no QR", vm(sale().id).upiForDue())
+    }
+
+    /** Ravi's unpaid ₹500 rice bill from last week, and today's ₹400 dal bill. */
+    private fun twoUnpaidBills(): Pair<Entry, Entry> {
+        val week = 7 * 86_400_000L
+        val now = System.currentTimeMillis()
+        val older = save(
+            Entry(
+                type = EntryType.SALE, storeId = testShop.storeId, partyId = ravi.id, date = now - week,
+                lines = listOf(EntryLine(rice.id, "Rice", 10.0, 50.0, 0.0, "PCS")),
+            ),
+        )
+        val newer = save(
+            Entry(
+                type = EntryType.SALE, storeId = testShop.storeId, partyId = ravi.id, date = now,
+                lines = listOf(EntryLine(dal.id, "Dal", 5.0, 80.0, 0.0, "PCS")),
+            ),
+        )
+        return older to newer
+    }
+
+    /** Found on the phone: the QR's payment cleared an older bill first, so the bill paid by QR still showed due. */
+    @Test fun theQrOnABillPaysThatBillNotAnOlderOne() {
+        val (older, newer) = twoUnpaidBills()
+        val vm = vm(newer.id)
+        assertEquals(400.0, vm.state!!.stillDue, 1e-9)
+        assertEquals(SaveResult.Ok, rule.runOnUiThread<SaveResult> { vm.receiveByUpi() })
+        val pay = testShop.entries.single { it.type == EntryType.PAYMENT_IN }
+        assertEquals("against the bill it was paid on", newer.id, pay.linkId)
+        assertEquals("the bill paid by QR is paid", 0.0, vm.state!!.stillDue, 1e-9)
+        assertEquals("the older bill is still due", 500.0, vm(older.id).state!!.stillDue, 1e-9)
+        assertEquals(500.0, testShop.queries.partyBalance(ravi), 1e-9)
+        // The entry lists say the same: no "Due" on the paid bill, the older one still due.
+        assertEquals(0.0, rowDueAmount(testShop.queries, testShop.entry(newer.id)!!, null), 1e-9)
+        assertEquals(500.0, rowDueAmount(testShop.queries, testShop.entry(older.id)!!, null), 1e-9)
+    }
+
+    @Test fun receivePaymentOnABillStartsAgainstThatBillForWhatIsDue() {
+        val (_, newer) = twoUnpaidBills()
+        val start = com.stockbook.app.ui.BillStart(
+            testShop.queries, EntryType.PAYMENT_IN.name, "", newer.id, "", "", "",
+        )
+        val form = com.stockbook.app.ui.BillForm(testShop.queries, start, "", "", com.stockbook.app.ui.MoneyPreset())
+        assertEquals(ravi.id, form.party)
+        assertEquals("what is due on this bill, not the party's ₹900", 400.0, form.paid.toDouble(), 1e-9)
+        val draft = form.draft("pay-1", "", "")
+        assertEquals(newer.id, draft.linkId)
+        assertTrue("a payment has no items", draft.lines.isEmpty())
+        assertEquals("nor the bill's discount or charges", Paise.ZERO, draft.discount)
+        assertEquals(Paise.ZERO, draft.charges)
     }
 
     @Test fun theBillPageShowsTheQrAndPaidSavesIt() {
