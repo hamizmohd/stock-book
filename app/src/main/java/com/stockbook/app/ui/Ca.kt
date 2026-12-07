@@ -2,6 +2,7 @@
 
 package com.stockbook.app.ui
 
+import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -30,9 +31,137 @@ fun CaExportScreen(nav: NavController) {
     val ctx = LocalContext.current
     val vm = viewModel { CaViewModel(ctx.container.shop) }
     val ui = vm.state
-    val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
+    val files = remember(vm) { CaFiles(ctx, vm) }
 
-    // Each file is made off the main thread (a year of bills takes a while), then shared; a failure shows a message.
+    Scaffold(topBar = {
+        BackBar(t("Send to CA / Tally"), { nav.back() }, subtitle = ui.businessName)
+    }, containerColor = Surface2) { pad ->
+        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 32.dp)) {
+            item {
+                HowItWorks(
+                    "ca-export",
+                    "Choose the period, then make the file you need: reports for your CA, a Tally import, e-invoices or e-way bills.",
+                    "Files are made on this phone and go only where you share them.",
+                    modifier = Modifier.padding(16.dp, 8.dp),
+                )
+                PeriodBar(ui.period, ui.from, ui.to, { p, f, t -> vm.onEvent(CaEvent.ChangePeriod(p, f, t)) })
+                Text(
+                    ui.label,
+                    fontSize = 13.sp,
+                    color = TextMuted,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                )
+            }
+            item {
+                ExportCard(
+                    Icons.Default.AccountBalance,
+                    "TallyPrime import (XML)",
+                    "Ledgers + vouchers for sales, purchases, returns, receipts, payments, expenses and cash/bank " +
+                        "transfers, with GST. " +
+                        "In Tally: Gateway → Import → Masters (file 1), then Import → Transactions (file 2).",
+                    "Export for Tally",
+                ) {
+                    files.tally()
+                }
+            }
+            item {
+                ExportCard(
+                    Icons.Default.QrCode2,
+                    "e-Invoice JSON (GST portal)",
+                    "B2B invoices and credit notes in the government e-invoice format. Upload on the e-invoice " +
+                        "portal (bulk upload) or give to your CA / GST software to get the IRN. " +
+                        "Needs GSTIN, pincode and HSN codes.",
+                    "Export e-Invoice file",
+                ) { files.einvoice() }
+            }
+            if (ui.missing.isNotEmpty()) {
+                item { MissingDetailsCard(ui.missing) { nav.navigate(Routes.BUSINESS) } }
+            }
+            item {
+                ExportCard(
+                    Icons.Default.LocalShipping,
+                    t("e-Way Bill JSON"),
+                    t(
+                        "Sales above ₹50,000 with vehicle no. and distance, in the e-way bill portal's bulk upload format. Upload at ewaybillgst.gov.in → Generate Bulk to get the EWB numbers.",
+                    ),
+                    t("Export e-Way Bill file"),
+                ) { files.eway() }
+            }
+            ui.composition?.let { c -> item { CompositionCard(c) } }
+            item {
+                ExportCard(
+                    Icons.Default.TableChart,
+                    "Excel files (CSV)",
+                    "Day book, GST sales register (GSTR-1), GST purchase register, HSN summary, Profit & Loss and party balances.",
+                    "Export Excel files",
+                ) {
+                    files.excel()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExportCard(icon: ImageVector, title: String, text: String, button: String, onClick: () -> Unit) {
+    InfoCard(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconChip(icon, Brand, size = 40)
+            Spacer(Modifier.width(12.dp))
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(text, fontSize = 13.sp, color = TextMuted)
+        Spacer(Modifier.height(10.dp))
+        Button(onClick = onClick, shape = CircleShape) { Text(button) }
+    }
+}
+
+/** The invoices that cannot be exported until their details are filled in (first 20). */
+@Composable
+private fun MissingDetailsCard(missing: List<String>, onOpenSettings: () -> Unit) {
+    InfoCard(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()) {
+        Text(t("These invoices need details first"), fontWeight = FontWeight.Bold, color = OutRed)
+        missing.take(20).forEach { Text(it, fontSize = 13.sp, color = TextMuted) }
+        TextButton(onClick = onOpenSettings) { Text(t("Open Bill Settings")) }
+    }
+}
+
+/** The composition-scheme tax for the period (CMP-08), split into CGST and SGST. */
+@Composable
+private fun CompositionCard(c: Composition.Summary) {
+    InfoCard(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth()) {
+        Text(t("Composition scheme – CMP-08"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(t("Pay this by the 18th after each quarter"), fontSize = 13.sp, color = TextMuted)
+        Spacer(Modifier.height(6.dp))
+        Row {
+            Text(t("Outward turnover"), Modifier.weight(1f))
+            Text(money(c.turnover))
+        }
+        Row {
+            Text(t("Rate"), Modifier.weight(1f))
+            Text("${c.rate.q()}%")
+        }
+        Row {
+            Text("CGST", Modifier.weight(1f))
+            Text(money(c.tax / 2))
+        }
+        Row {
+            Text("SGST", Modifier.weight(1f))
+            Text(money(c.tax / 2))
+        }
+        Row {
+            Text(t("Total tax"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
+            Text(money(c.tax), fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** Makes each file for the accountant and shares it. Each is made off the main thread (a year of bills takes a
+ * while), then shared; a failure shows a message. */
+private class CaFiles(private val ctx: Context, private val vm: CaViewModel) {
+    private val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
+
     fun tally() = makeInBackground(ctx, {
         vm.tally()?.let { (masters, vouchers) ->
             listOf(
@@ -90,122 +219,5 @@ fun CaExportScreen(nav: NavController) {
 
     fun excel() = makeInBackground(ctx, { inEnglish { vm.excelReports().map { reportCsv(ctx, it) } } }) { files ->
         shareFiles(ctx, files, "text/csv", "Send Excel files")
-    }
-
-    Scaffold(topBar = {
-        BackBar(t("Send to CA / Tally"), { nav.back() }, subtitle = ui.businessName)
-    }, containerColor = Surface2) { pad ->
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 32.dp)) {
-            item {
-                HowItWorks(
-                    "ca-export",
-                    "Choose the period, then make the file you need: reports for your CA, a Tally import, e-invoices or e-way bills.",
-                    "Files are made on this phone and go only where you share them.",
-                    modifier = Modifier.padding(16.dp, 8.dp),
-                )
-                PeriodBar(ui.period, ui.from, ui.to, { p, f, t -> vm.onEvent(CaEvent.ChangePeriod(p, f, t)) })
-                Text(
-                    ui.label,
-                    fontSize = 13.sp,
-                    color = TextMuted,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-                )
-            }
-            item {
-                ExportCard(
-                    Icons.Default.AccountBalance,
-                    "TallyPrime import (XML)",
-                    "Ledgers + vouchers for sales, purchases, returns, receipts, payments, expenses and cash/bank " +
-                        "transfers, with GST. " +
-                        "In Tally: Gateway → Import → Masters (file 1), then Import → Transactions (file 2).",
-                    "Export for Tally",
-                ) {
-                    tally()
-                }
-            }
-            item {
-                ExportCard(
-                    Icons.Default.QrCode2,
-                    "e-Invoice JSON (GST portal)",
-                    "B2B invoices and credit notes in the government e-invoice format. Upload on the e-invoice " +
-                        "portal (bulk upload) or give to your CA / GST software to get the IRN. " +
-                        "Needs GSTIN, pincode and HSN codes.",
-                    "Export e-Invoice file",
-                ) { einvoice() }
-            }
-            if (ui.missing.isNotEmpty()) {
-                item {
-                    InfoCard(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()) {
-                        Text(t("These invoices need details first"), fontWeight = FontWeight.Bold, color = OutRed)
-                        ui.missing.take(20).forEach { Text(it, fontSize = 13.sp, color = TextMuted) }
-                        TextButton(onClick = { nav.navigate(Routes.BUSINESS) }) { Text(t("Open Bill Settings")) }
-                    }
-                }
-            }
-            item {
-                ExportCard(
-                    Icons.Default.LocalShipping,
-                    t("e-Way Bill JSON"),
-                    t(
-                        "Sales above ₹50,000 with vehicle no. and distance, in the e-way bill portal's bulk upload format. Upload at ewaybillgst.gov.in → Generate Bulk to get the EWB numbers.",
-                    ),
-                    t("Export e-Way Bill file"),
-                ) { eway() }
-            }
-            ui.composition?.let { c ->
-                item {
-                    InfoCard(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth()) {
-                        Text(t("Composition scheme – CMP-08"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text(t("Pay this by the 18th after each quarter"), fontSize = 13.sp, color = TextMuted)
-                        Spacer(Modifier.height(6.dp))
-                        Row {
-                            Text(t("Outward turnover"), Modifier.weight(1f))
-                            Text(money(c.turnover))
-                        }
-                        Row {
-                            Text(t("Rate"), Modifier.weight(1f))
-                            Text("${c.rate.q()}%")
-                        }
-                        Row {
-                            Text("CGST", Modifier.weight(1f))
-                            Text(money(c.tax / 2))
-                        }
-                        Row {
-                            Text("SGST", Modifier.weight(1f))
-                            Text(money(c.tax / 2))
-                        }
-                        Row {
-                            Text(t("Total tax"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                            Text(money(c.tax), fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-            item {
-                ExportCard(
-                    Icons.Default.TableChart,
-                    "Excel files (CSV)",
-                    "Day book, GST sales register (GSTR-1), GST purchase register, HSN summary, Profit & Loss and party balances.",
-                    "Export Excel files",
-                ) {
-                    excel()
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ExportCard(icon: ImageVector, title: String, text: String, button: String, onClick: () -> Unit) {
-    InfoCard(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconChip(icon, Brand, size = 40)
-            Spacer(Modifier.width(12.dp))
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(text, fontSize = 13.sp, color = TextMuted)
-        Spacer(Modifier.height(10.dp))
-        Button(onClick = onClick, shape = CircleShape) { Text(button) }
     }
 }

@@ -113,50 +113,54 @@ fun CategoriesScreen(nav: NavController) {
             del = null
         }) { vm.delete(c) }
     }
-    assign?.let { c ->
-        val selected =
-            remember(c.id) {
-                mutableStateListOf<String>().apply { addAll(items.filter { it.categoryId == c.id }.map { it.id }) }
-            }
-        AlertDialog(
-            onDismissRequest = { assign = null },
-            title = { Text(t("Items in {0}", c.name)) },
-            text = {
-                LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                    items(items.sortedBy { it.name.lowercase() }, key = { it.id }) { i ->
-                        Row(
-                            Modifier.fillMaxWidth().clickable {
-                                if (i.id in
-                                    selected
-                                ) {
-                                    selected.remove(i.id)
-                                } else {
-                                    selected.add(i.id)
-                                }
-                            },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(i.id in selected, { if (it) selected.add(i.id) else selected.remove(i.id) })
-                            Column {
-                                Text(i.name)
-                                vm.shop.category(i.categoryId)?.takeIf {
-                                    it.id != c.id
-                                }?.let { Text(t("Now in {0}", it.name), fontSize = 11.sp, color = TextMuted) }
+    assign?.let { c -> CategoryItemsDialog(c, items, vm) { assign = null } }
+}
+
+/** Tick the items that belong in category [c]; Save moves them in or out. */
+@Composable
+private fun CategoryItemsDialog(c: Category, items: List<Item>, vm: CategoriesViewModel, onDismiss: () -> Unit) {
+    val selected =
+        remember(c.id) {
+            mutableStateListOf<String>().apply { addAll(items.filter { it.categoryId == c.id }.map { it.id }) }
+        }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(t("Items in {0}", c.name)) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                items(items.sortedBy { it.name.lowercase() }, key = { it.id }) { i ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable {
+                            if (i.id in
+                                selected
+                            ) {
+                                selected.remove(i.id)
+                            } else {
+                                selected.add(i.id)
                             }
+                        },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(i.id in selected, { if (it) selected.add(i.id) else selected.remove(i.id) })
+                        Column {
+                            Text(i.name)
+                            vm.shop.category(i.categoryId)?.takeIf {
+                                it.id != c.id
+                            }?.let { Text(t("Now in {0}", it.name), fontSize = 11.sp, color = TextMuted) }
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    items.forEach { i ->
-                        val want = i.id in selected
-                        vm.setCategory(i, c, want)
-                    }
-                    assign = null
-                }) { Text(t("Save")) }
-            },
-            dismissButton = { TextButton(onClick = { assign = null }) { Text(t("Cancel")) } },
-        )
-    }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                items.forEach { i ->
+                    val want = i.id in selected
+                    vm.setCategory(i, c, want)
+                }
+                onDismiss()
+            }) { Text(t("Save")) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
+    )
 }

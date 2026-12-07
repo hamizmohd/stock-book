@@ -84,45 +84,12 @@ fun HomeScreen(nav: NavController) {
     }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var sheet by remember { mutableStateOf<String?>(null) }
-    val tabs = listOf(
-        Triple("Home", Icons.Outlined.Home, Icons.Default.Home),
-        Triple("Items", Icons.Outlined.Category, Icons.Default.Category),
-        Triple("Parties", Icons.Outlined.People, Icons.Default.People),
-        Triple("Entries", Icons.Outlined.Receipt, Icons.Default.Receipt),
-        Triple("Settings", Icons.Outlined.Settings, Icons.Default.Settings),
-    )
     Scaffold(
         // The Entries tab's Sale / Purchase bar sits in the middle; the other tabs' single button at the end.
         floatingActionButtonPosition = if (tab == 3) FabPosition.Center else FabPosition.End,
         topBar = {
             HomeBar(
-                title = {
-                    Column(Modifier.padding(start = 4.dp)) {
-                        // One store: a friendly greeting. Several: the store switcher takes that line (the bar has room for two).
-                        // Home shows the business; the other tabs say which tab is open, with the business above it.
-                        val business = vm.businessName.ifBlank { "Stock Book" }
-                        if (vm.multiStore) {
-                            StoreSwitcher { nav.navigate(Routes.STORES) }
-                        } else {
-                            Text(
-                                if (tab == 0) greeting(vm.isOwner, vm.ownerFirstName) else business,
-                                fontSize = 13.sp,
-                                color = TextMuted,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        Text(
-                            if (tab == 0) business else t(tabs[tab].first),
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 26.sp,
-                            letterSpacing = (-0.6).sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                },
+                title = { HomeTitle(vm, tab) { nav.navigate(Routes.STORES) } },
                 actions = {
                     if (vm.access.canSeeReports) {
                         IconButton(
@@ -134,72 +101,10 @@ fun HomeScreen(nav: NavController) {
             )
         },
         bottomBar = {
-            Column {
-                HorizontalDivider(color = Hairline)
-                NavigationBar(containerColor = Surface2, tonalElevation = 0.dp) {
-                    tabs.forEachIndexed { i, (label, outlined, filled) ->
-                        val sel = tab == i
-                        NavigationBarItem(
-                            selected = sel,
-                            onClick = { tab = i },
-                            icon = { Icon(if (sel) filled else outlined, null) },
-                            // Long words (Tamil, Malayalam…) shrink instead of wrapping to two lines.
-                            label = {
-                                Text(
-                                    t(label),
-                                    fontSize = if (t(label).length > 8) 10.sp else 12.sp,
-                                    fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Brand,
-                                selectedTextColor = Brand,
-                                indicatorColor = BrandSoft,
-                                unselectedIconColor = IconMuted,
-                                unselectedTextColor = IconMuted,
-                            ),
-                        )
-                    }
-                }
-            }
+            HomeNavBar(tab) { tab = it }
         },
         floatingActionButton = {
-            val fab: @Composable (String, ImageVector, () -> Unit) -> Unit = { text, icon, onClick ->
-                ExtendedFloatingActionButton(
-                    onClick = onClick,
-                    // TalkBack reads this even while the button is still growing in and its text isn't shown.
-                    modifier = Modifier.semantics { contentDescription = text },
-                    icon = {
-                        Icon(icon, null)
-                    },
-                    text = { Text(text, fontWeight = FontWeight.Bold, fontSize = 15.sp) },
-                    containerColor = Brand,
-                    contentColor = OnBrand,
-                    shape = CircleShape,
-                    elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
-                )
-            }
-            when {
-                tab == 1 && vm.access.canManageItems -> fab(t("Add item"), Icons.Default.Add) {
-                    nav.navigate(Routes.itemEdit())
-                }
-
-                tab == 2 && vm.access.canManageParties -> fab(t("Add party"), Icons.Default.PersonAdd) {
-                    nav.navigate(Routes.partyEdit())
-                }
-
-                tab == 3 && vm.canCreateAny -> EntryQuickActions(
-                    canSale = vm.access.canCreate(EntryType.SALE),
-                    canPurchase = vm.access.canCreate(EntryType.PURCHASE),
-                    onType = { nav.navigate(Routes.entryEdit(type = it.name)) },
-                    onMore = { sheet = "all" },
-                )
-
-                else -> {}
-            }
+            HomeFab(vm, tab, nav) { sheet = "all" }
         },
         containerColor = Surface2,
     ) { pad ->
@@ -221,6 +126,119 @@ fun HomeScreen(nav: NavController) {
             sheet = null
             nav.navigate(Routes.entryEdit(type = kind))
         }
+    }
+}
+
+/** The five tabs at the bottom: label, icon, and the icon when chosen. */
+private val HOME_TABS = listOf(
+    Triple("Home", Icons.Outlined.Home, Icons.Default.Home),
+    Triple("Items", Icons.Outlined.Category, Icons.Default.Category),
+    Triple("Parties", Icons.Outlined.People, Icons.Default.People),
+    Triple("Entries", Icons.Outlined.Receipt, Icons.Default.Receipt),
+    Triple("Settings", Icons.Outlined.Settings, Icons.Default.Settings),
+)
+
+/** Greeting or business on top; below it the business on Home, else the open tab's name. */
+@Composable
+private fun HomeTitle(vm: HomeViewModel, tab: Int, onStores: () -> Unit) {
+    Column(Modifier.padding(start = 4.dp)) {
+        // One store: a friendly greeting. Several: the store switcher takes that line (the bar has room for two).
+        // Home shows the business; the other tabs say which tab is open, with the business above it.
+        val business = vm.businessName.ifBlank { "Stock Book" }
+        if (vm.multiStore) {
+            StoreSwitcher(onStores)
+        } else {
+            Text(
+                if (tab == 0) greeting(vm.isOwner, vm.ownerFirstName) else business,
+                fontSize = 13.sp,
+                color = TextMuted,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text(
+            if (tab == 0) business else t(HOME_TABS[tab].first),
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 26.sp,
+            letterSpacing = (-0.6).sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** The bottom bar with the five tabs. */
+@Composable
+private fun HomeNavBar(tab: Int, onTab: (Int) -> Unit) {
+    Column {
+        HorizontalDivider(color = Hairline)
+        NavigationBar(containerColor = Surface2, tonalElevation = 0.dp) {
+            HOME_TABS.forEachIndexed { i, (label, outlined, filled) ->
+                val sel = tab == i
+                NavigationBarItem(
+                    selected = sel,
+                    onClick = { onTab(i) },
+                    icon = { Icon(if (sel) filled else outlined, null) },
+                    // Long words (Tamil, Malayalam…) shrink instead of wrapping to two lines.
+                    label = {
+                        Text(
+                            t(label),
+                            fontSize = if (t(label).length > 8) 10.sp else 12.sp,
+                            fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = Brand,
+                        selectedTextColor = Brand,
+                        indicatorColor = BrandSoft,
+                        unselectedIconColor = IconMuted,
+                        unselectedTextColor = IconMuted,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+/** The tab's own button: Add item, Add party, or the Entries tab's Sale / Purchase bar. */
+@Composable
+private fun HomeFab(vm: HomeViewModel, tab: Int, nav: NavController, onMore: () -> Unit) {
+    val fab: @Composable (String, ImageVector, () -> Unit) -> Unit = { text, icon, onClick ->
+        ExtendedFloatingActionButton(
+            onClick = onClick,
+            // TalkBack reads this even while the button is still growing in and its text isn't shown.
+            modifier = Modifier.semantics { contentDescription = text },
+            icon = {
+                Icon(icon, null)
+            },
+            text = { Text(text, fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+            containerColor = Brand,
+            contentColor = OnBrand,
+            shape = CircleShape,
+            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
+        )
+    }
+    when {
+        tab == 1 && vm.access.canManageItems -> fab(t("Add item"), Icons.Default.Add) {
+            nav.navigate(Routes.itemEdit())
+        }
+
+        tab == 2 && vm.access.canManageParties -> fab(t("Add party"), Icons.Default.PersonAdd) {
+            nav.navigate(Routes.partyEdit())
+        }
+
+        tab == 3 && vm.canCreateAny -> EntryQuickActions(
+            canSale = vm.access.canCreate(EntryType.SALE),
+            canPurchase = vm.access.canCreate(EntryType.PURCHASE),
+            onType = { nav.navigate(Routes.entryEdit(type = it.name)) },
+            onMore = onMore,
+        )
+
+        else -> {}
     }
 }
 

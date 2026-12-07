@@ -49,7 +49,6 @@ import java.io.File
 // Business & bill settings (logo, signature, bill design, GST scheme, loyalty) and stores.
 
 @Composable
-@Suppress("CyclomaticComplexMethod", "LongMethod")
 fun BusinessScreen(nav: NavController) {
     val ctx = LocalContext.current
     val vm = viewModel { BusinessViewModel(ctx.container.settings, ctx.container.entries) }
@@ -90,120 +89,11 @@ fun BusinessScreen(nav: NavController) {
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(t("Business information"), fontWeight = FontWeight.SemiBold)
-                Field(f.name, { edit { c -> c.copy(name = it) } }, t("Business name"))
-                val kindLabel = shopKinds.firstOrNull { it.first == f.shopKind }?.second?.let(::t) ?: t("Other")
-                PickField(t("Shop type"), kindLabel) {
-                    pickKind = true
-                }
-                Field(f.owner, { edit { c -> c.copy(owner = it) } }, t("Owner name"))
-                Field(f.phone, { edit { c -> c.copy(phone = it) } }, t("Phone number (shown on bill)"), phone = true)
-                Field(f.email, { edit { c -> c.copy(email = it) } }, t("Email"))
-                Field(f.address, {
-                    edit { c -> c.copy(address = it) }
-                }, t("Business address"), singleLine = false, minLines = 2)
-                Field(
-                    f.gstin,
-                    { value -> edit { form -> form.copy(gstin = value) } },
-                    t("GSTIN (optional)"),
-                    error = vm.gstinProblem?.let(::t),
-                )
-                PickField(t("State (for IGST / CGST+SGST)"), f.state.ifBlank { t("Select state") }) { pickState = true }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Field(f.city, { edit { c -> c.copy(city = it) } }, t("City"), Modifier.weight(1f))
-                    Field(f.pincode, { v ->
-                        if (v.length <= 6 && v.all(Char::isDigit)) {
-                            edit { c -> c.copy(pincode = v) }
-                        }
-                    }, t("Pincode"), Modifier.weight(1f), number = true)
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(t("Payment details on bill"), fontWeight = FontWeight.SemiBold)
-                Field(f.upi, { edit { c -> c.copy(upi = it) } }, t("UPI ID"))
-                PickField(
-                    t("UPI bank account"),
-                    bankAccounts.firstOrNull { it.id == f.upiAccountId }?.name?.let(::t) ?: t("Bank account"),
-                ) { pickUpiBank = true }
-                Field(f.bank, {
-                    edit { c -> c.copy(bank = it) }
-                }, t("Bank details (name, account no., IFSC)"), singleLine = false, minLines = 3)
-                Field(f.footer, {
-                    edit { c -> c.copy(footer = it) }
-                }, t("Bill footer / terms"), singleLine = false, minLines = 2)
-
-                Spacer(Modifier.height(6.dp))
-                Text(t("Bill design"), fontWeight = FontWeight.SemiBold)
-                BillDesignPicker(f, ::edit)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BrandImage(LOGO, t("Logo"), Modifier.weight(1f))
-                    SignatureBox(Modifier.weight(1f))
-                }
-                CheckRow(f.roundOff, {
-                    edit { c -> c.copy(roundOff = it) }
-                }, t("Round off bill totals"), t("Grand total to the nearest rupee, shown as Round Off on the bill"))
-                CheckRow(
-                    f.showBalance,
-                    { edit { c -> c.copy(showBalance = it) } },
-                    t("Show old balance on bills"),
-                    t("Bills for a party show what they owed before and the total due after the bill"),
-                )
-                BillLayoutOptions(f, ::edit)
-
-                Spacer(Modifier.height(6.dp))
-                Text(t("Bill numbers"), fontWeight = FontWeight.SemiBold)
-                Field(
-                    f.salePrefix,
-                    // Kept as typed (changing the text while typing confuses some keyboards); tidied when saved,
-                    // and the next number below shows it tidied.
-                    { v -> edit { c -> c.copy(salePrefix = v.take(12)) } },
-                    t("Sale bill prefix (optional, e.g. GM/)"),
-                    capitals = true,
-                )
-                CheckRow(
-                    f.yearlyNumbers,
-                    { edit { c -> c.copy(yearlyNumbers = it) } },
-                    t("Start again every financial year"),
-                    t("Numbers restart at 1 on 1 April, with the year in the number"),
-                )
-                Text(
-                    t("Next sale bill: {0}", vm.nextSaleNumber) + " · " + t("Bills already made keep their numbers."),
-                    fontSize = 13.sp,
-                    color = TextMuted,
-                )
-                vm.numberProblem?.let { Text(it, fontSize = 13.sp, color = OutRed) }
-
-                Spacer(Modifier.height(6.dp))
-                Text(t("GST scheme"), fontWeight = FontWeight.SemiBold)
-                CheckRow(
-                    f.composition,
-                    { edit { c -> c.copy(composition = it) } },
-                    t("Composition scheme"),
-                    t("No GST on sales bills (Bill of Supply). Pay a flat rate on turnover every quarter (CMP-08)."),
-                )
-                if (f.composition) {
-                    Field(f.compRate, {
-                        edit { c -> c.copy(compRate = it) }
-                    }, t("Composition rate % (traders 1%, restaurants 5%)"), number = true)
-                }
-
-                Spacer(Modifier.height(6.dp))
-                Text(t("Loyalty points"), fontWeight = FontWeight.SemiBold)
-                CheckRow(
-                    f.loyalty,
-                    { edit { c -> c.copy(loyalty = it) } },
-                    t("Give loyalty points to customers"),
-                    t("Customers earn points on sales and use them as a discount"),
-                )
-                if (f.loyalty) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Field(f.per100, {
-                            edit { c -> c.copy(per100 = it) }
-                        }, t("Points per ₹100"), Modifier.weight(1f), number = true)
-                        Field(f.pointValue, {
-                            edit { c -> c.copy(pointValue = it) }
-                        }, t("₹ value of 1 point"), Modifier.weight(1f), number = true)
-                    }
-                }
+                BusinessInfoSection(f, vm.gstinProblem, ::edit, onPickKind = { pickKind = true }) { pickState = true }
+                PaymentSection(f, bankAccounts, ::edit) { pickUpiBank = true }
+                BillDesignSection(f, ::edit)
+                BillNumbersSection(f, vm.nextSaleNumber, vm.numberProblem, ::edit)
+                SchemeAndLoyaltySection(f, ::edit)
             }
         }
     }
@@ -217,6 +107,157 @@ fun BusinessScreen(nav: NavController) {
     }
     UpiBankPicker(pickUpiBank, bankAccounts, onDismiss = { pickUpiBank = false }) { id ->
         edit { c -> c.copy(upiAccountId = id) }
+    }
+}
+
+/** The shop's name, owner, contacts, GSTIN and state. */
+@Composable
+private fun BusinessInfoSection(
+    f: BusinessForm,
+    gstinProblem: String?,
+    edit: ((BusinessForm) -> BusinessForm) -> Unit,
+    onPickKind: () -> Unit,
+    onPickState: () -> Unit,
+) {
+    Text(t("Business information"), fontWeight = FontWeight.SemiBold)
+    Field(f.name, { edit { c -> c.copy(name = it) } }, t("Business name"))
+    val kindLabel = shopKinds.firstOrNull { it.first == f.shopKind }?.second?.let(::t) ?: t("Other")
+    PickField(t("Shop type"), kindLabel, onClick = onPickKind)
+    Field(f.owner, { edit { c -> c.copy(owner = it) } }, t("Owner name"))
+    Field(f.phone, { edit { c -> c.copy(phone = it) } }, t("Phone number (shown on bill)"), phone = true)
+    Field(f.email, { edit { c -> c.copy(email = it) } }, t("Email"))
+    Field(f.address, {
+        edit { c -> c.copy(address = it) }
+    }, t("Business address"), singleLine = false, minLines = 2)
+    Field(
+        f.gstin,
+        { value -> edit { form -> form.copy(gstin = value) } },
+        t("GSTIN (optional)"),
+        error = gstinProblem?.let(::t),
+    )
+    PickField(t("State (for IGST / CGST+SGST)"), f.state.ifBlank { t("Select state") }, onClick = onPickState)
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Field(f.city, { edit { c -> c.copy(city = it) } }, t("City"), Modifier.weight(1f))
+        Field(f.pincode, { v ->
+            if (v.length <= 6 && v.all(Char::isDigit)) {
+                edit { c -> c.copy(pincode = v) }
+            }
+        }, t("Pincode"), Modifier.weight(1f), number = true)
+    }
+}
+
+/** UPI, bank details and footer printed on bills. */
+@Composable
+private fun PaymentSection(
+    f: BusinessForm,
+    bankAccounts: List<Account>,
+    edit: ((BusinessForm) -> BusinessForm) -> Unit,
+    onPickUpiBank: () -> Unit,
+) {
+    Spacer(Modifier.height(6.dp))
+    Text(t("Payment details on bill"), fontWeight = FontWeight.SemiBold)
+    Field(f.upi, { edit { c -> c.copy(upi = it) } }, t("UPI ID"))
+    PickField(
+        t("UPI bank account"),
+        bankAccounts.firstOrNull { it.id == f.upiAccountId }?.name?.let(::t) ?: t("Bank account"),
+        onClick = onPickUpiBank,
+    )
+    Field(f.bank, {
+        edit { c -> c.copy(bank = it) }
+    }, t("Bank details (name, account no., IFSC)"), singleLine = false, minLines = 3)
+    Field(f.footer, {
+        edit { c -> c.copy(footer = it) }
+    }, t("Bill footer / terms"), singleLine = false, minLines = 2)
+}
+
+/** Design, logo, signature and what the bill shows. */
+@Composable
+private fun BillDesignSection(f: BusinessForm, edit: ((BusinessForm) -> BusinessForm) -> Unit) {
+    Spacer(Modifier.height(6.dp))
+    Text(t("Bill design"), fontWeight = FontWeight.SemiBold)
+    BillDesignPicker(f, edit)
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        BrandImage(LOGO, t("Logo"), Modifier.weight(1f))
+        SignatureBox(Modifier.weight(1f))
+    }
+    CheckRow(f.roundOff, {
+        edit { c -> c.copy(roundOff = it) }
+    }, t("Round off bill totals"), t("Grand total to the nearest rupee, shown as Round Off on the bill"))
+    CheckRow(
+        f.showBalance,
+        { edit { c -> c.copy(showBalance = it) } },
+        t("Show old balance on bills"),
+        t("Bills for a party show what they owed before and the total due after the bill"),
+    )
+    BillLayoutOptions(f, edit)
+}
+
+/** Sale bill prefix and yearly numbering. */
+@Composable
+private fun BillNumbersSection(
+    f: BusinessForm,
+    nextSaleNumber: String,
+    numberProblem: String?,
+    edit: ((BusinessForm) -> BusinessForm) -> Unit,
+) {
+    Spacer(Modifier.height(6.dp))
+    Text(t("Bill numbers"), fontWeight = FontWeight.SemiBold)
+    Field(
+        f.salePrefix,
+        // Kept as typed (changing the text while typing confuses some keyboards); tidied when saved,
+        // and the next number below shows it tidied.
+        { v -> edit { c -> c.copy(salePrefix = v.take(12)) } },
+        t("Sale bill prefix (optional, e.g. GM/)"),
+        capitals = true,
+    )
+    CheckRow(
+        f.yearlyNumbers,
+        { edit { c -> c.copy(yearlyNumbers = it) } },
+        t("Start again every financial year"),
+        t("Numbers restart at 1 on 1 April, with the year in the number"),
+    )
+    Text(
+        t("Next sale bill: {0}", nextSaleNumber) + " · " + t("Bills already made keep their numbers."),
+        fontSize = 13.sp,
+        color = TextMuted,
+    )
+    numberProblem?.let { Text(it, fontSize = 13.sp, color = OutRed) }
+}
+
+/** Composition scheme and loyalty points. */
+@Composable
+private fun SchemeAndLoyaltySection(f: BusinessForm, edit: ((BusinessForm) -> BusinessForm) -> Unit) {
+    Spacer(Modifier.height(6.dp))
+    Text(t("GST scheme"), fontWeight = FontWeight.SemiBold)
+    CheckRow(
+        f.composition,
+        { edit { c -> c.copy(composition = it) } },
+        t("Composition scheme"),
+        t("No GST on sales bills (Bill of Supply). Pay a flat rate on turnover every quarter (CMP-08)."),
+    )
+    if (f.composition) {
+        Field(f.compRate, {
+            edit { c -> c.copy(compRate = it) }
+        }, t("Composition rate % (traders 1%, restaurants 5%)"), number = true)
+    }
+
+    Spacer(Modifier.height(6.dp))
+    Text(t("Loyalty points"), fontWeight = FontWeight.SemiBold)
+    CheckRow(
+        f.loyalty,
+        { edit { c -> c.copy(loyalty = it) } },
+        t("Give loyalty points to customers"),
+        t("Customers earn points on sales and use them as a discount"),
+    )
+    if (f.loyalty) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Field(f.per100, {
+                edit { c -> c.copy(per100 = it) }
+            }, t("Points per ₹100"), Modifier.weight(1f), number = true)
+            Field(f.pointValue, {
+                edit { c -> c.copy(pointValue = it) }
+            }, t("₹ value of 1 point"), Modifier.weight(1f), number = true)
+        }
     }
 }
 
@@ -375,54 +416,62 @@ fun StoresScreen(nav: NavController) {
             }
         }
     }
-    edit?.let { s ->
-        var name by remember(s.id) { mutableStateOf(s.name) }
-        var address by remember(s.id) { mutableStateOf(s.address) }
-        AlertDialog(
-            onDismissRequest = { edit = null },
-            title = { Text(t(if (s.name.isEmpty()) "Add Store" else "Edit Store")) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Field(name, { name = it }, t("Store or godown name *"))
-                    Field(address, { address = it }, t("Store address & city"))
+    edit?.let { s -> StoreEditDialog(s, onSave = { vm.onEvent(StoresEvent.Save(it)) }) { edit = null } }
+    del?.let { s -> StoreDeleteDialog(s, onDelete = { vm.onEvent(StoresEvent.Delete(s.id)) }) { del = null } }
+}
+
+/** Add or rename a store (name and address). */
+@Composable
+private fun StoreEditDialog(s: Store, onSave: (Store) -> Unit, onDismiss: () -> Unit) {
+    var name by remember(s.id) { mutableStateOf(s.name) }
+    var address by remember(s.id) { mutableStateOf(s.address) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(t(if (s.name.isEmpty()) "Add Store" else "Edit Store")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Field(name, { name = it }, t("Store or godown name *"))
+                Field(address, { address = it }, t("Store address & city"))
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = name.isNotBlank(), onClick = {
+                onSave(s.copy(name = name.trim(), address = address.trim()))
+                onDismiss()
+            }) { Text(t("Save")) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
+    )
+}
+
+/** Delete a store, only after the owner ticks that its data goes for good. */
+@Composable
+private fun StoreDeleteDialog(s: Store, onDelete: () -> Unit, onDismiss: () -> Unit) {
+    var agree by remember(s.id) { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(t("Delete {0}?", s.name)) },
+        text = {
+            Column {
+                Text(
+                    t(
+                        "You will lose all the items and entries of this store and will not be able to get them back.",
+                    ),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(agree, { agree = it })
+                    Text(t("I agree to delete the store and its data permanently"), fontSize = 13.sp)
                 }
-            },
-            confirmButton = {
-                TextButton(enabled = name.isNotBlank(), onClick = {
-                    vm.onEvent(StoresEvent.Save(s.copy(name = name.trim(), address = address.trim())))
-                    edit = null
-                }) { Text(t("Save")) }
-            },
-            dismissButton = { TextButton(onClick = { edit = null }) { Text(t("Cancel")) } },
-        )
-    }
-    del?.let { s ->
-        var agree by remember(s.id) { mutableStateOf(false) }
-        AlertDialog(
-            onDismissRequest = { del = null },
-            title = { Text(t("Delete {0}?", s.name)) },
-            text = {
-                Column {
-                    Text(
-                        t(
-                            "You will lose all the items and entries of this store and will not be able to get them back.",
-                        ),
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(agree, { agree = it })
-                        Text(t("I agree to delete the store and its data permanently"), fontSize = 13.sp)
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = agree, onClick = {
-                    vm.onEvent(StoresEvent.Delete(s.id))
-                    del = null
-                }) { Text(t("Delete"), color = OutRed) }
-            },
-            dismissButton = { TextButton(onClick = { del = null }) { Text(t("Cancel")) } },
-        )
-    }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = agree, onClick = {
+                onDelete()
+                onDismiss()
+            }) { Text(t("Delete"), color = OutRed) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
+    )
 }
 
 /** Logo or signature picker for bills (stored next to item photos). */

@@ -48,8 +48,6 @@ fun EntryViewScreen(nav: NavController, id: String) {
         return
     }
     val e = ui.entry
-    val party = ui.party
-    val s = ui.settings
     var confirmDelete by remember { mutableStateOf(false) }
     var repeatDlg by remember { mutableStateOf(false) }
     // This phone repeats the bill weekly or monthly (Settings.repeats).
@@ -57,384 +55,19 @@ fun EntryViewScreen(nav: NavController, id: String) {
 
     Scaffold(
         topBar = {
-            BackBar(e.kindLabel + " " + e.numberStr, { nav.back() }) {
-                if (ui.canEdit) {
-                    IconButton(onClick = {
-                        nav.navigate(Routes.entryEdit(id = e.id))
-                    }) { Icon(Icons.Default.Edit, t("Edit")) }
-                }
-                // The rest in a labelled menu, Delete last and in red, away from a quick tap.
-                if (ui.canCopy || ui.canDelete || ui.returnAs != null) {
-                    MenuButton { close ->
-                        ui.returnAs?.let { kind ->
-                            DropdownMenuItem(
-                                text = { Text(t("Return items")) },
-                                leadingIcon = { Icon(Icons.Default.AssignmentReturn, null) },
-                                onClick = {
-                                    close()
-                                    nav.navigate(Routes.entryEdit(type = kind.name, from = e.id))
-                                },
-                            )
-                        }
-                        if (ui.canCopy) {
-                            DropdownMenuItem(
-                                text = { Text(t("Make a copy")) },
-                                leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
-                                onClick = {
-                                    close()
-                                    nav.navigate(Routes.entryCopy(e.type.name, e.id))
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(t("Repeat every week or month")) },
-                                leadingIcon = { Icon(Icons.Default.Repeat, null) },
-                                onClick = {
-                                    close()
-                                    repeatDlg = true
-                                },
-                            )
-                        }
-                        if (ui.canDelete) {
-                            DropdownMenuItem(
-                                text = { Text(t("Delete"), color = OutRed) },
-                                leadingIcon = { Icon(Icons.Default.Delete, null, tint = OutRed) },
-                                onClick = {
-                                    close()
-                                    confirmDelete = true
-                                },
-                            )
-                        }
-                    }
-                }
-            }
+            EntryViewTopBar(
+                ui,
+                onBack = { nav.back() },
+                onRoute = nav::navigate,
+                onRepeat = { repeatDlg = true },
+                onDelete = { confirmDelete = true },
+            )
         },
-        bottomBar = {
-            Column(
-                Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (ui.convertTo != null) {
-                    Button(
-                        onClick = {
-                            val target = if (e.type == EntryType.PURCHASE_ORDER) EntryType.PURCHASE else EntryType.SALE
-                            nav.navigate(Routes.entryEdit(type = target.name, from = e.id))
-                        },
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = InGreen),
-                    ) {
-                        Text(
-                            t(
-                                when (e.type) {
-                                    EntryType.PURCHASE_ORDER -> "Convert to purchase"
-                                    EntryType.DELIVERY_CHALLAN -> "Make a sale bill from the challan"
-                                    else -> "Convert to sale"
-                                },
-                            ),
-                        )
-                    }
-                }
-                SettleRow(ui, vm, nav)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = {
-                        if (!ui.printerSet) {
-                            toast(ctx, t("Set up your printer in Settings → Thermal printer"))
-                        } else {
-                            toast(ctx, t("Printing…"))
-                            ThermalPrinter.send(vm.shop, ctx, ThermalPrinter.receipt(vm.shop, e)) { err ->
-                                toast(ctx, t(err ?: "Printed"))
-                            }
-                        }
-                    }, Modifier.weight(1f).height(52.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
-                        Icon(Icons.Default.Print, null, Modifier.size(20.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(t("Print"), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    OutlinedButton(
-                        onClick = { openFile(ctx, "application/pdf") { billPdf(vm.shop, ctx, e) } },
-                        Modifier.weight(1f).height(52.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp),
-                    ) {
-                        Icon(Icons.Default.PictureAsPdf, null, Modifier.size(20.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(t("PDF"), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Button(
-                        onClick = { shareFile(ctx, "application/pdf", t("Share bill")) { billPdf(vm.shop, ctx, e) } },
-                        Modifier.weight(1f).height(52.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp),
-                    ) {
-                        Icon(Icons.Default.Share, null, Modifier.size(20.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(t("Share"), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-        },
+        bottomBar = { EntryViewBottomBar(ui, vm, nav) },
         containerColor = Surface2,
     ) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(12.dp)) {
-            item {
-                Column(Modifier.fillMaxWidth().softCard(16).padding(16.dp)) {
-                    Text(s.businessName.ifBlank { t("My business") }, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    if (s.address.isNotBlank()) Text(s.address, fontSize = 12.sp, color = TextMuted)
-                    if (s.phone.isNotBlank()) Text(s.phone, fontSize = 12.sp, color = TextMuted)
-                    if (s.gstin.isNotBlank()) Text("GSTIN: ${s.gstin}", fontSize = 12.sp, color = TextMuted)
-                    HorizontalDivider(Modifier.padding(vertical = 10.dp))
-                    Text(
-                        t(billTitle(vm.shop, e)),
-                        fontWeight = FontWeight.Bold,
-                        color = typeColor(e.type),
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row {
-                        Text(t("No: {0}", e.numberStr), Modifier.weight(1f))
-                        Text(e.date.dateStr())
-                    }
-                    Text(t("Store: {0}", ui.storeName), fontSize = 13.sp, color = TextMuted)
-                    e.otherStoreId?.let {
-                        Text(
-                            t(
-                                if (e.type == EntryType.TRANSFER_OUT) "Transferred to: {0}" else "Received from: {0}",
-                                ui.otherStoreName.orEmpty(),
-                            ),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                    ui.linked?.let {
-                        Text(t("Against {0}", "${it.type.label} ${it.numberStr}"), fontSize = 12.sp, color = TextMuted)
-                    }
-                    party?.let { p ->
-                        Spacer(Modifier.height(8.dp))
-                        Text(t("Party"), fontSize = 12.sp, color = TextMuted)
-                        Text(
-                            p.name,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clickable {
-                                nav.navigate(Routes.partyDetail(p.id))
-                            },
-                        )
-                        if (p.phone.isNotBlank()) Text(p.phone, fontSize = 13.sp)
-                        if (p.gstin.isNotBlank()) Text("GSTIN: ${p.gstin}", fontSize = 12.sp, color = TextMuted)
-                    }
-                    if (e.dueDate > 0 && ui.stillDue > 0.004) {
-                        Text(
-                            t("Payment due by {0}", e.dueDate.dateStr()) +
-                                if (e.dueDate < startOfDay(System.currentTimeMillis())) {
-                                    "  " + t("(overdue)")
-                                } else {
-                                    ""
-                                },
-                            fontSize = 13.sp,
-                            color = if (e.dueDate < startOfDay(System.currentTimeMillis())) OutRed else TextMuted,
-                        )
-                    }
-                    HorizontalDivider(Modifier.padding(vertical = 10.dp))
-                    if (e.type.isOldDue) {
-                        Row {
-                            Text(t("Grand Total"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                            Text(money(e.oldDueAmount.rupees()), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        }
-                        Row {
-                            Text(t("Balance due"), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                            Text(
-                                money(ui.stillDue),
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (ui.stillDue > 0.004) Amber else Color.Unspecified,
-                            )
-                        }
-                    } else if (e.type.noItems) {
-                        if (e.category.isNotBlank()) {
-                            Row {
-                                Text(t("Category"), Modifier.weight(1f), color = TextMuted)
-                                Text(e.category)
-                            }
-                        }
-                        Row {
-                            Text(
-                                when (e.type) {
-                                    EntryType.PAYMENT_IN,
-                                    EntryType.INCOME,
-                                    -> "Amount received"
-
-                                    EntryType.CONTRA -> "Amount moved"
-
-                                    else -> "Amount paid"
-                                },
-                                Modifier.weight(1f),
-                            )
-                            Text(money(e.paid.rupees()), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        }
-                        if (e.type == EntryType.CONTRA) {
-                            Row {
-                                Text(t("From"), Modifier.weight(1f), color = TextMuted)
-                                Text(vm.accountName(e.accountId) ?: "")
-                            }
-                            Row {
-                                Text(t("To"), Modifier.weight(1f), color = TextMuted)
-                                Text(vm.accountName(e.toAccountId) ?: "")
-                            }
-                        } else {
-                            Row {
-                                Text(t("Account"), Modifier.weight(1f), color = TextMuted)
-                                Text(
-                                    (vm.accountName(e.accountId) ?: "") + if (e.mode != "Cash") {
-                                        " · ${e.mode}"
-                                    } else {
-                                        ""
-                                    },
-                                )
-                            }
-                        }
-                    } else {
-                        // Each item on two lines (name + amount, then the details) reads well at any screen width.
-                        e.lines.forEach { l -> BillLineRow(l) { nav.navigate(Routes.itemDetail(l.itemId)) } }
-                        HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                        Row {
-                            Text(t("Total quantity"), Modifier.weight(1f), color = TextMuted)
-                            Text(e.totalQty.q())
-                        }
-                        Row {
-                            Text(t("Taxable amount"), Modifier.weight(1f), color = TextMuted)
-                            Text(money(e.subtotal.rupees()))
-                        }
-                        taxSplit(e).forEach { (k, v) ->
-                            Row {
-                                Text(k, Modifier.weight(1f), color = TextMuted)
-                                Text(money(v))
-                            }
-                        }
-                        if (e.discount > Paise.ZERO) {
-                            Row {
-                                Text(t("Discount"), Modifier.weight(1f), color = TextMuted)
-                                Text(t("- ") + money(e.discount.rupees()))
-                            }
-                        }
-                        if (e.charges > Paise.ZERO) {
-                            Row {
-                                Text(t("Extra charges"), Modifier.weight(1f), color = TextMuted)
-                                Text(money(e.charges.rupees()))
-                            }
-                        }
-                        if (kotlin.math.abs(e.roundOff.rupees()) > 0.004) {
-                            Row {
-                                Text(t("Round Off"), Modifier.weight(1f), color = TextMuted)
-                                Text(
-                                    (if (e.roundOff > Paise.ZERO) "+ " else "- ") +
-                                        money(kotlin.math.abs(e.roundOff.rupees())),
-                                )
-                            }
-                        }
-                        Row(Modifier.padding(top = 6.dp)) {
-                            Text(t("Grand Total"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                            Text(money(e.billTotal.rupees()), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        }
-                        if (e.type.tracksPayment) {
-                            Row {
-                                Text(
-                                    t(if (e.type.partySign > 0) "Received" else "Paid") +
-                                        " (${vm.accountName(e.accountId) ?: e.mode})",
-                                    Modifier.weight(1f),
-                                    color = TextMuted,
-                                )
-                                Text(money(e.paid.rupees()))
-                            }
-                            Row {
-                                Text(t("Balance due"), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                                Text(
-                                    money(ui.stillDue),
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (ui.stillDue > 0.004) Amber else Color.Unspecified,
-                                )
-                            }
-                            ui.billBalance?.let { (before, total) ->
-                                // What was owed before this bill and in all after it, so nobody has to add it up.
-                                Row(Modifier.padding(top = 6.dp)) {
-                                    Text(t("Previous balance"), Modifier.weight(1f), color = TextMuted)
-                                    Text(dueText(before), color = TextMuted)
-                                }
-                                Row {
-                                    Text(t("Total due"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                                    Text(dueText(total), fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                    }
-                    fieldLines(s.fieldsOf(FieldKind.BILL), e.fields).takeIf { it.isNotEmpty() }?.let { lines ->
-                        Spacer(Modifier.height(8.dp))
-                        lines.forEach { Text(it, fontSize = 13.sp) }
-                    }
-                    if (e.remark.isNotBlank()) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(t("Remark: {0}", e.remark), fontSize = 13.sp)
-                    }
-                    repeat?.let { r ->
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            if (r.monthly) {
-                                t("Repeats every month · next {0}", r.next.dateStr())
-                            } else {
-                                t("Repeats every week · next {0}", r.next.dateStr())
-                            },
-                            fontSize = 13.sp,
-                            color = Brand,
-                        )
-                    }
-                    if (e.attachments.isNotEmpty()) {
-                        Spacer(Modifier.height(8.dp))
-                        Thumbnails(e.attachments)
-                    }
-                    party?.let {
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            t("Party balance now: ") + balanceLabel(ui.partyBalance ?: 0.0),
-                            fontSize = 12.sp,
-                            color = TextMuted,
-                        )
-                    }
-                    val payable = when (e.type) {
-                        EntryType.SALE -> e.due.rupees()
-                        EntryType.QUOTATION, EntryType.SALES_ORDER -> e.billTotal.rupees()
-                        else -> 0.0
-                    }
-                    if (s.showQrOnBill && payable > 0.004) {
-                        upiLink(vm.shop, payable, e.numberStr)?.let { link ->
-                            val qr = remember(link) { qrBitmap(link, 400).asImageBitmap() }
-                            Column(
-                                Modifier.fillMaxWidth().padding(top = 12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Image(qr, "UPI QR code", Modifier.size(150.dp))
-                                Text(
-                                    t("Scan with any UPI app to pay {0}", money(payable)),
-                                    fontSize = 12.sp,
-                                    color = TextMuted,
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    ui.bankLine?.let { bl ->
-                        Text(
-                            "✓ " + t(
-                                "Matched with {0} statement ({1})",
-                                ui.bankAccountName ?: t("bank"),
-                                bl.date.dateStr(),
-                            ),
-                            fontSize = 12.sp,
-                            color = InGreen,
-                            modifier = Modifier.padding(top = 6.dp),
-                        )
-                    }
-                    Text(
-                        t("Added on {0}", e.createdAt.dateTimeStr()) +
-                            (if (e.createdBy.isNotBlank()) " · ${e.createdBy}" else ""),
-                        fontSize = 11.sp,
-                        color = TextMuted,
-                    )
-                }
-            }
+            item { BillCard(ui, vm, repeat, onRoute = nav::navigate) }
         }
     }
     if (repeatDlg) {
@@ -445,27 +78,448 @@ fun EntryViewScreen(nav: NavController, id: String) {
         }
     }
     if (confirmDelete) {
-        ConfirmDialog(
-            t("Delete entry?"),
-            t(
-                if (e.type.isTransfer) {
-                    "This will delete both sides of the stock transfer and update stock in both stores."
-                } else {
-                    "Stock and party balance will be updated. You can undo it, or bring it back later from the recycle bin."
-                },
-            ),
-            onDismiss = { confirmDelete = false },
-        ) {
+        DeleteEntryDialog(e.type.isTransfer, onDismiss = { confirmDelete = false }) {
             if (vm.delete()) {
                 nav.back()
-                // Undo puts the bill back at once (the same as restoring it from the recycle bin).
-                val audit = app.shop.audits.lastOrNull { it.action == "delete" && it.entryId == e.id && !it.restored }
-                app.notices.show(t("{0} deleted", e.kindLabel + " " + e.numberStr), t("Undo")) {
-                    if (audit != null && app.audit.restoreDeleted(audit)) toast(ctx, t("Restored"))
-                }
+                offerUndo(ctx, e)
             }
         }
     }
+}
+
+/** Edit, then the rest in a labelled menu, Delete last and in red, away from a quick tap. */
+@Composable
+private fun EntryViewTopBar(
+    ui: EntryUiState,
+    onBack: () -> Unit,
+    onRoute: (String) -> Unit,
+    onRepeat: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val e = ui.entry
+    BackBar(e.kindLabel + " " + e.numberStr, onBack) {
+        if (ui.canEdit) {
+            IconButton(onClick = { onRoute(Routes.entryEdit(id = e.id)) }) { Icon(Icons.Default.Edit, t("Edit")) }
+        }
+        if (ui.canCopy || ui.canDelete || ui.returnAs != null) {
+            EntryMenu(ui, onRoute = onRoute, onRepeat = onRepeat, onDelete = onDelete)
+        }
+    }
+}
+
+/** The bill as printed: header, items or money details, totals, notes, QR and stamp. */
+@Composable
+private fun BillCard(ui: EntryUiState, vm: EntryViewModel, repeat: RepeatBill?, onRoute: (String) -> Unit) {
+    val e = ui.entry
+    Column(Modifier.fillMaxWidth().softCard(16).padding(16.dp)) {
+        BillHeader(ui, billTitle(vm.shop, e)) { onRoute(Routes.partyDetail(it)) }
+        HorizontalDivider(Modifier.padding(vertical = 10.dp))
+        when {
+            e.type.isOldDue -> OldDueTotals(e, ui.stillDue)
+
+            e.type.noItems -> MoneyEntryDetails(e, vm::accountName)
+
+            else -> {
+                // Each item on two lines (name + amount, then the details) reads well at any screen width.
+                e.lines.forEach { l -> BillLineRow(l) { onRoute(Routes.itemDetail(l.itemId)) } }
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                BillTotals(e)
+                if (e.type.tracksPayment) BillPayment(ui, vm::accountName)
+            }
+        }
+        BillNotes(ui, repeat)
+        BillQr(ui, vm)
+        Spacer(Modifier.height(4.dp))
+        BillStamp(ui)
+    }
+}
+
+/** After a delete: "Deleted, Undo", which puts the bill back at once (the same as restoring it from the recycle bin). */
+private fun offerUndo(ctx: android.content.Context, e: Entry) {
+    val app = ctx.container
+    val audit = app.shop.audits.lastOrNull { it.action == "delete" && it.entryId == e.id && !it.restored }
+    app.notices.show(t("{0} deleted", e.kindLabel + " " + e.numberStr), t("Undo")) {
+        if (audit != null && app.audit.restoreDeleted(audit)) toast(ctx, t("Restored"))
+    }
+}
+
+/** Return items, make a copy, repeat, and delete (last, in red). [onRoute] opens the return or the copy. */
+@Composable
+private fun EntryMenu(ui: EntryUiState, onRoute: (String) -> Unit, onRepeat: () -> Unit, onDelete: () -> Unit) {
+    val e = ui.entry
+    MenuButton { close ->
+        ui.returnAs?.let { kind ->
+            DropdownMenuItem(
+                text = { Text(t("Return items")) },
+                leadingIcon = { Icon(Icons.Default.AssignmentReturn, null) },
+                onClick = {
+                    close()
+                    onRoute(Routes.entryEdit(type = kind.name, from = e.id))
+                },
+            )
+        }
+        if (ui.canCopy) {
+            DropdownMenuItem(
+                text = { Text(t("Make a copy")) },
+                leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
+                onClick = {
+                    close()
+                    onRoute(Routes.entryCopy(e.type.name, e.id))
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(t("Repeat every week or month")) },
+                leadingIcon = { Icon(Icons.Default.Repeat, null) },
+                onClick = {
+                    close()
+                    onRepeat()
+                },
+            )
+        }
+        if (ui.canDelete) {
+            DropdownMenuItem(
+                text = { Text(t("Delete"), color = OutRed) },
+                leadingIcon = { Icon(Icons.Default.Delete, null, tint = OutRed) },
+                onClick = {
+                    close()
+                    onDelete()
+                },
+            )
+        }
+    }
+}
+
+/** Convert (orders, quotations, challans), settle, and print / PDF / share. */
+@Composable
+private fun EntryViewBottomBar(ui: EntryUiState, vm: EntryViewModel, nav: NavController) {
+    val e = ui.entry
+    Column(
+        Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (ui.convertTo != null) {
+            Button(
+                onClick = {
+                    val target = if (e.type == EntryType.PURCHASE_ORDER) EntryType.PURCHASE else EntryType.SALE
+                    nav.navigate(Routes.entryEdit(type = target.name, from = e.id))
+                },
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = InGreen),
+            ) {
+                Text(
+                    t(
+                        when (e.type) {
+                            EntryType.PURCHASE_ORDER -> "Convert to purchase"
+                            EntryType.DELIVERY_CHALLAN -> "Make a sale bill from the challan"
+                            else -> "Convert to sale"
+                        },
+                    ),
+                )
+            }
+        }
+        SettleRow(ui, vm, nav)
+        BillShareRow(e, vm.shop, ui.printerSet)
+    }
+}
+
+/** Print on the thermal printer, open the PDF, or share it. */
+@Composable
+private fun BillShareRow(e: Entry, shop: com.stockbook.app.data.ledger.ShopQueries, printerSet: Boolean) {
+    val ctx = LocalContext.current
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedButton(onClick = {
+            if (!printerSet) {
+                toast(ctx, t("Set up your printer in Settings → Thermal printer"))
+            } else {
+                toast(ctx, t("Printing…"))
+                ThermalPrinter.send(shop, ctx, ThermalPrinter.receipt(shop, e)) { err ->
+                    toast(ctx, t(err ?: "Printed"))
+                }
+            }
+        }, Modifier.weight(1f).height(52.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
+            Icon(Icons.Default.Print, null, Modifier.size(20.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(t("Print"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        OutlinedButton(
+            onClick = { openFile(ctx, "application/pdf") { billPdf(shop, ctx, e) } },
+            Modifier.weight(1f).height(52.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp),
+        ) {
+            Icon(Icons.Default.PictureAsPdf, null, Modifier.size(20.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(t("PDF"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Button(
+            onClick = { shareFile(ctx, "application/pdf", t("Share bill")) { billPdf(shop, ctx, e) } },
+            Modifier.weight(1f).height(52.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp),
+        ) {
+            Icon(Icons.Default.Share, null, Modifier.size(20.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(t("Share"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** The shop, the bill's title, number, date and store, transfer or linked bill, the party and the due date. */
+@Composable
+private fun ColumnScope.BillHeader(ui: EntryUiState, title: String, onParty: (String) -> Unit) {
+    val e = ui.entry
+    val s = ui.settings
+    Text(s.businessName.ifBlank { t("My business") }, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    if (s.address.isNotBlank()) Text(s.address, fontSize = 12.sp, color = TextMuted)
+    if (s.phone.isNotBlank()) Text(s.phone, fontSize = 12.sp, color = TextMuted)
+    if (s.gstin.isNotBlank()) Text("GSTIN: ${s.gstin}", fontSize = 12.sp, color = TextMuted)
+    HorizontalDivider(Modifier.padding(vertical = 10.dp))
+    Text(
+        t(title),
+        fontWeight = FontWeight.Bold,
+        color = typeColor(e.type),
+        modifier = Modifier.align(Alignment.CenterHorizontally),
+    )
+    Spacer(Modifier.height(8.dp))
+    Row {
+        Text(t("No: {0}", e.numberStr), Modifier.weight(1f))
+        Text(e.date.dateStr())
+    }
+    Text(t("Store: {0}", ui.storeName), fontSize = 13.sp, color = TextMuted)
+    e.otherStoreId?.let {
+        Text(
+            t(
+                if (e.type == EntryType.TRANSFER_OUT) "Transferred to: {0}" else "Received from: {0}",
+                ui.otherStoreName.orEmpty(),
+            ),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+        )
+    }
+    ui.linked?.let {
+        Text(t("Against {0}", "${it.type.label} ${it.numberStr}"), fontSize = 12.sp, color = TextMuted)
+    }
+    ui.party?.let { p -> BillParty(p) { onParty(p.id) } }
+    if (e.dueDate > 0 && ui.stillDue > 0.004) {
+        val overdue = e.dueDate < startOfDay(System.currentTimeMillis())
+        Text(
+            t("Payment due by {0}", e.dueDate.dateStr()) + if (overdue) "  " + t("(overdue)") else "",
+            fontSize = 13.sp,
+            color = if (overdue) OutRed else TextMuted,
+        )
+    }
+}
+
+/** The party's name (tap to open them), phone and GSTIN. */
+@Composable
+private fun BillParty(p: Party, onOpen: () -> Unit) {
+    Spacer(Modifier.height(8.dp))
+    Text(t("Party"), fontSize = 12.sp, color = TextMuted)
+    Text(p.name, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onOpen))
+    if (p.phone.isNotBlank()) Text(p.phone, fontSize = 13.sp)
+    if (p.gstin.isNotBlank()) Text("GSTIN: ${p.gstin}", fontSize = 12.sp, color = TextMuted)
+}
+
+/** A label on the left and its value on the right. */
+@Composable
+private fun BillRow(label: String, value: String, strong: Boolean = false, valueColor: Color = Color.Unspecified) {
+    Row {
+        if (strong) {
+            Text(label, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+            Text(value, fontWeight = FontWeight.SemiBold, color = valueColor)
+        } else {
+            Text(label, Modifier.weight(1f), color = TextMuted)
+            Text(value, color = valueColor)
+        }
+    }
+}
+
+/** An old unpaid bill: its amount and what is still due on it. */
+@Composable
+private fun OldDueTotals(e: Entry, stillDue: Double) {
+    Row {
+        Text(t("Grand Total"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
+        Text(money(e.oldDueAmount.rupees()), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    }
+    val dueColor = if (stillDue > 0.004) Amber else Color.Unspecified
+    BillRow(t("Balance due"), money(stillDue), strong = true, valueColor = dueColor)
+}
+
+/** A payment, expense, income or transfer: category, amount and the account(s). */
+@Composable
+private fun MoneyEntryDetails(e: Entry, accountName: (String?) -> String?) {
+    if (e.category.isNotBlank()) BillRow(t("Category"), e.category)
+    Row {
+        Text(
+            when (e.type) {
+                EntryType.PAYMENT_IN,
+                EntryType.INCOME,
+                -> "Amount received"
+
+                EntryType.CONTRA -> "Amount moved"
+
+                else -> "Amount paid"
+            },
+            Modifier.weight(1f),
+        )
+        Text(money(e.paid.rupees()), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    }
+    if (e.type == EntryType.CONTRA) {
+        BillRow(t("From"), accountName(e.accountId) ?: "")
+        BillRow(t("To"), accountName(e.toAccountId) ?: "")
+    } else {
+        BillRow(t("Account"), (accountName(e.accountId) ?: "") + if (e.mode != "Cash") " · ${e.mode}" else "")
+    }
+}
+
+/** Quantity, taxable amount, each tax, discount, charges, round off and the grand total. */
+@Composable
+private fun BillTotals(e: Entry) {
+    BillRow(t("Total quantity"), e.totalQty.q())
+    BillRow(t("Taxable amount"), money(e.subtotal.rupees()))
+    taxSplit(e).forEach { (k, v) -> BillRow(k, money(v)) }
+    if (e.discount > Paise.ZERO) BillRow(t("Discount"), t("- ") + money(e.discount.rupees()))
+    if (e.charges > Paise.ZERO) BillRow(t("Extra charges"), money(e.charges.rupees()))
+    if (kotlin.math.abs(e.roundOff.rupees()) > 0.004) {
+        BillRow(
+            t("Round Off"),
+            (if (e.roundOff > Paise.ZERO) "+ " else "- ") + money(kotlin.math.abs(e.roundOff.rupees())),
+        )
+    }
+    Row(Modifier.padding(top = 6.dp)) {
+        Text(t("Grand Total"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
+        Text(money(e.billTotal.rupees()), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    }
+}
+
+/** What was paid and into which account, the balance due, and the party's balance before and after the bill. */
+@Composable
+private fun BillPayment(ui: EntryUiState, accountName: (String?) -> String?) {
+    val e = ui.entry
+    BillRow(
+        t(if (e.type.partySign > 0) "Received" else "Paid") + " (${accountName(e.accountId) ?: e.mode})",
+        money(e.paid.rupees()),
+    )
+    BillRow(
+        t("Balance due"),
+        money(ui.stillDue),
+        strong = true,
+        valueColor = if (ui.stillDue > 0.004) Amber else Color.Unspecified,
+    )
+    ui.billBalance?.let { (before, total) ->
+        // What was owed before this bill and in all after it, so nobody has to add it up.
+        Row(Modifier.padding(top = 6.dp)) {
+            Text(t("Previous balance"), Modifier.weight(1f), color = TextMuted)
+            Text(dueText(before), color = TextMuted)
+        }
+        Row {
+            Text(t("Total due"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
+            Text(dueText(total), fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** The owner's own fields, the remark, the repeat schedule, photos and the party's balance now. */
+@Composable
+private fun BillNotes(ui: EntryUiState, repeat: RepeatBill?) {
+    val e = ui.entry
+    fieldLines(ui.settings.fieldsOf(FieldKind.BILL), e.fields).takeIf { it.isNotEmpty() }?.let { lines ->
+        Spacer(Modifier.height(8.dp))
+        lines.forEach { Text(it, fontSize = 13.sp) }
+    }
+    if (e.remark.isNotBlank()) {
+        Spacer(Modifier.height(8.dp))
+        Text(t("Remark: {0}", e.remark), fontSize = 13.sp)
+    }
+    repeat?.let { r ->
+        Spacer(Modifier.height(8.dp))
+        Text(
+            if (r.monthly) {
+                t("Repeats every month · next {0}", r.next.dateStr())
+            } else {
+                t("Repeats every week · next {0}", r.next.dateStr())
+            },
+            fontSize = 13.sp,
+            color = Brand,
+        )
+    }
+    if (e.attachments.isNotEmpty()) {
+        Spacer(Modifier.height(8.dp))
+        Thumbnails(e.attachments)
+    }
+    ui.party?.let {
+        Spacer(Modifier.height(8.dp))
+        Text(
+            t("Party balance now: ") + balanceLabel(ui.partyBalance ?: 0.0),
+            fontSize = 12.sp,
+            color = TextMuted,
+        )
+    }
+}
+
+/** A UPI QR code for what is to be paid on a sale, quotation or order, when the shop shows one on bills. */
+@Composable
+private fun BillQr(ui: EntryUiState, vm: EntryViewModel) {
+    val e = ui.entry
+    val payable = when (e.type) {
+        EntryType.SALE -> e.due.rupees()
+        EntryType.QUOTATION, EntryType.SALES_ORDER -> e.billTotal.rupees()
+        else -> 0.0
+    }
+    if (!ui.settings.showQrOnBill || payable <= 0.004) return
+    upiLink(vm.shop, payable, e.numberStr)?.let { link ->
+        val qr = remember(link) { qrBitmap(link, 400).asImageBitmap() }
+        Column(
+            Modifier.fillMaxWidth().padding(top = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Image(qr, "UPI QR code", Modifier.size(150.dp))
+            Text(
+                t("Scan with any UPI app to pay {0}", money(payable)),
+                fontSize = 12.sp,
+                color = TextMuted,
+            )
+        }
+    }
+}
+
+/** The bank statement line it was matched with, and when and by whom it was added. */
+@Composable
+private fun BillStamp(ui: EntryUiState) {
+    val e = ui.entry
+    ui.bankLine?.let { bl ->
+        Text(
+            "✓ " + t(
+                "Matched with {0} statement ({1})",
+                ui.bankAccountName ?: t("bank"),
+                bl.date.dateStr(),
+            ),
+            fontSize = 12.sp,
+            color = InGreen,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+    Text(
+        t("Added on {0}", e.createdAt.dateTimeStr()) +
+            (if (e.createdBy.isNotBlank()) " · ${e.createdBy}" else ""),
+        fontSize = 11.sp,
+        color = TextMuted,
+    )
+}
+
+/** Asks before deleting; a stock transfer goes from both stores. */
+@Composable
+private fun DeleteEntryDialog(transfer: Boolean, onDismiss: () -> Unit, onDelete: () -> Unit) {
+    ConfirmDialog(
+        t("Delete entry?"),
+        t(
+            if (transfer) {
+                "This will delete both sides of the stock transfer and update stock in both stores."
+            } else {
+                "Stock and party balance will be updated. You can undo it, or bring it back later from the recycle bin."
+            },
+        ),
+        onDismiss = onDismiss,
+        onConfirm = onDelete,
+    )
 }
 
 /** One item on the bill screen: name and line total, then quantity × rate, tax, discount, batch and serials. */

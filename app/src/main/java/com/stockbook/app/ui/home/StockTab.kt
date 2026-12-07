@@ -60,16 +60,6 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
     // Worked out again only when data, store or period changes: with a year of bills, redoing these sums on
     // every redraw froze the phone.
     val d by remember(range.first, range.last) { derivedStateOf { vm.dashboard(range) } }
-    val items = d.items
-    val es = d.entries
-    val stockValue = d.stockValue
-    val saleValue = d.saleValue
-    val inQty = d.inQty
-    val outQty = d.outQty
-    val sales = d.sales
-    val purchase = d.purchase
-    val profit = d.profit
-    val low = d.low
     val recent = d.recent
 
     LazyColumn(contentPadding = PaddingValues(bottom = 32.dp)) {
@@ -83,40 +73,10 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
         // ----- one-tap actions -----
         if (vm.canCreateAny) item { QuickActions(nav, openSheet, showItems) }
         // ----- what needs the owner's attention -----
-        item { AttentionCard(nav, low.size) }
+        item { AttentionCard(nav, d.low.size) }
         // ----- stock value -----
         if (vm.access.canSeeCost) {
-            item {
-                Row(
-                    Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().softCard()
-                        .clickable { nav.navigate(Routes.report("stock")) }.padding(18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(t("Stock value"), fontSize = 13.sp, color = TextMuted)
-                        AmountText(money(stockValue), fontSize = 24.sp, color = Ink)
-                        Text(
-                            t(
-                                "Selling value {0}",
-                                money(saleValue),
-                            ) + "  ·  " + tn(items.size, "{0} item", "{0} items"),
-                            fontSize = 12.sp,
-                            color = TextMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Box(Modifier.size(40.dp).background(BrandSoft, CircleShape), contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowForward,
-                            t("View report"),
-                            tint = Brand,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-            }
+            item { StockValueCard(d.stockValue, d.saleValue, d.items.size) { nav.navigate(Routes.report("stock")) } }
         }
         // ----- the last 7 days at a glance (backlog 14) -----
         if (vm.access.canSeeReports) {
@@ -141,7 +101,7 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
         }
         if (vm.access.canSeeCost) {
             // One compact card: sales, purchase and profit; the rest one tap away.
-            item { ActivitySummary(sales, purchase, profit, es.size, inQty, outQty) }
+            item { ActivitySummary(d.sales, d.purchase, d.profit, d.entries.size, d.inQty, d.outQty) }
         }
         item {
             SectionTitle(t("Recent entries")) {
@@ -160,6 +120,40 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
             }
         }
         items(recent, key = { "r" + it.id }) { e -> EntryRow(e) { nav.navigate(Routes.entryView(e.id)) } }
+    }
+}
+
+/** The stock-value card; tap opens the stock report. */
+@Composable
+private fun StockValueCard(stockValue: Double, saleValue: Double, itemCount: Int, onOpen: () -> Unit) {
+    Row(
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().softCard()
+            .clickable(onClick = onOpen).padding(18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(t("Stock value"), fontSize = 13.sp, color = TextMuted)
+            AmountText(money(stockValue), fontSize = 24.sp, color = Ink)
+            Text(
+                t(
+                    "Selling value {0}",
+                    money(saleValue),
+                ) + "  ·  " + tn(itemCount, "{0} item", "{0} items"),
+                fontSize = 12.sp,
+                color = TextMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Box(Modifier.size(40.dp).background(BrandSoft, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowForward,
+                t("View report"),
+                tint = Brand,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 

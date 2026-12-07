@@ -49,7 +49,6 @@ import kotlinx.coroutines.delay
 fun CashBankScreen(nav: NavController) {
     val app = LocalContext.current.container
     val vm = viewModel { CashBankViewModel(app.shop, app.accounts) }
-    val selected = vm.selected
     var edit by remember { mutableStateOf<Account?>(null) }
     val list = vm.moves
     val totalIn = list.sumOf { if (it.second > 0) it.second else 0.0 }
@@ -64,92 +63,15 @@ fun CashBankScreen(nav: NavController) {
         containerColor = Surface2,
     ) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 32.dp)) {
-            item {
-                Row(
-                    Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    val total = vm.total
-                    AccountCard(
-                        t("All accounts"),
-                        t("Cash + bank"),
-                        total,
-                        selected == null,
-                        Icons.Default.AccountBalanceWallet,
-                        onEdit = null,
-                    ) {
-                        vm.onEvent(CashBankEvent.Select(null))
-                    }
-                    vm.accountsList.forEach { a ->
-                        AccountCard(
-                            t(a.name),
-                            t(a.type.label),
-                            vm.balance(a),
-                            selected == a.id,
-                            accountIcon(a.type),
-                            onEdit = { edit = a },
-                        ) { vm.onEvent(CashBankEvent.Select(a.id)) }
-                    }
-                }
-            }
-            item {
-                Row(
-                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    listOf(
-                        EntryType.EXPENSE to "Expense",
-                        EntryType.INCOME to "Income",
-                        EntryType.CONTRA to "Transfer",
-                    ).forEach { (t, l) ->
-                        OutlinedButton(onClick = {
-                            nav.navigate(Routes.entryEdit(type = t.name))
-                        }, Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) {
-                            Icon(typeIcon(t), null, Modifier.size(16.dp), tint = typeColor(t))
-                            Spacer(Modifier.width(4.dp))
-                            Text(t(l), color = Ink)
-                        }
-                    }
-                }
-            }
+            item { AccountCards(vm, onEdit = { edit = it }) }
+            item { QuickMoneyButtons { type -> nav.navigate(Routes.entryEdit(type = type.name)) } }
             if (vm.loansAndAssets.isNotEmpty()) {
                 item { SectionTitle(t("Loans & fixed assets")) }
                 items(vm.loansAndAssets, key = { it.id }) { a ->
                     LoanOrAssetRow(a, vm.balance(a), onEdit = { edit = a }) { route -> nav.navigate(route) }
                 }
             }
-            item {
-                val banks = vm.banksToReconcile()
-                if (banks.isNotEmpty()) {
-                    Column(
-                        Modifier.padding(
-                            horizontal = 16.dp,
-                            vertical = 6.dp,
-                        ).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(BrandSoft).padding(12.dp),
-                    ) {
-                        Text(t("Match with bank statement"), fontWeight = FontWeight.SemiBold)
-                        Text(
-                            t("Import your bank statement (PDF, Excel or CSV) and tick off entries automatically"),
-                            fontSize = 12.sp,
-                            color = TextMuted,
-                        )
-                        Row(
-                            Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            banks.forEach { (b, open) ->
-                                Button(onClick = {
-                                    nav.navigate(Routes.bankReco(b.id))
-                                }, shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = Brand)) {
-                                    Icon(Icons.Default.AccountBalance, null, Modifier.size(16.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(t("Match {0} statement", t(b.name)) + if (open > 0) " ($open)" else "")
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            item { BankMatchCard(vm.banksToReconcile()) { nav.navigate(Routes.bankReco(it.id)) } }
             item {
                 Spacer(Modifier.height(8.dp))
                 PeriodBar(vm.period, vm.from, vm.to, { p, f, t -> vm.onEvent(CashBankEvent.ChangePeriod(p, f, t)) })
@@ -167,59 +89,9 @@ fun CashBankScreen(nav: NavController) {
                     )
                 }
             }
-            items(list, key = { it.first.id }) { (e, d) ->
-                Row(
-                    Modifier.listCard {
-                        nav.navigate(Routes.entryView(e.id))
-                    },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconChip(typeIcon(e.type), typeColor(e.type), size = 40)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            vm.shop.party(e.partyId)?.name ?: e.category.ifBlank { null }
-                                ?: if (e.type == EntryType.CONTRA) {
-                                    "${vm.shop.account(e.accountId)?.name?.let(::t)} → ${vm.shop.account(e.toAccountId)?.name?.let(::t)}"
-                                } else {
-                                    e.type.label
-                                },
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            "${e.type.label} · ${e.numberStr}",
-                            fontSize = 12.sp,
-                            color = TextMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(e.date.dateStr(), fontSize = 12.sp, color = TextMuted)
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    AmountText(
-                        if (d == 0.0) {
-                            money(e.paid.rupees())
-                        } else {
-                            (
-                                if (d > 0) {
-                                    "+ "
-                                } else {
-                                    "- "
-                                }
-                                ) + moneyAbs(d)
-                        },
-                        Modifier.widthIn(max = 140.dp),
-                        fontSize = 16.sp,
-                        color = when {
-                            d > 0 -> InGreen
-                            d < 0 -> OutRed
-                            else -> Ink
-                        },
-                    )
-                }
-            }
+            items(list, key = {
+                it.first.id
+            }) { (e, d) -> MoneyMoveRow(e, d, vm.shop) { nav.navigate(Routes.entryView(e.id)) } }
         }
     }
     edit?.let { a -> AccountDialog(a, vm) { edit = null } }
@@ -447,4 +319,144 @@ private fun accountDetailsHint(type: AccountType): String? = when (type) {
     AccountType.LOAN -> "Interest rate, EMI, loan no. (optional)"
     AccountType.ASSET -> "Bought on, bill no., notes (optional)"
     AccountType.CASH -> null
+}
+
+/** "All accounts" then one card per cash or bank account; tap to filter, pencil to edit. */
+@Composable
+private fun AccountCards(vm: CashBankViewModel, onEdit: (Account) -> Unit) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        val total = vm.total
+        AccountCard(
+            t("All accounts"),
+            t("Cash + bank"),
+            total,
+            vm.selected == null,
+            Icons.Default.AccountBalanceWallet,
+            onEdit = null,
+        ) {
+            vm.onEvent(CashBankEvent.Select(null))
+        }
+        vm.accountsList.forEach { a ->
+            AccountCard(
+                t(a.name),
+                t(a.type.label),
+                vm.balance(a),
+                vm.selected == a.id,
+                accountIcon(a.type),
+                onEdit = { onEdit(a) },
+            ) { vm.onEvent(CashBankEvent.Select(a.id)) }
+        }
+    }
+}
+
+/** New expense, income or transfer in one tap. */
+@Composable
+private fun QuickMoneyButtons(onNew: (EntryType) -> Unit) {
+    Row(
+        Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        listOf(
+            EntryType.EXPENSE to "Expense",
+            EntryType.INCOME to "Income",
+            EntryType.CONTRA to "Transfer",
+        ).forEach { (t, l) ->
+            OutlinedButton(onClick = { onNew(t) }, Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) {
+                Icon(typeIcon(t), null, Modifier.size(16.dp), tint = typeColor(t))
+                Spacer(Modifier.width(4.dp))
+                Text(t(l), color = Ink)
+            }
+        }
+    }
+}
+
+/** Bank accounts whose statement can be matched, each with the lines still to check. */
+@Composable
+private fun BankMatchCard(banks: List<Pair<Account, Int>>, onOpen: (Account) -> Unit) {
+    if (banks.isNotEmpty()) {
+        Column(
+            Modifier.padding(
+                horizontal = 16.dp,
+                vertical = 6.dp,
+            ).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(BrandSoft).padding(12.dp),
+        ) {
+            Text(t("Match with bank statement"), fontWeight = FontWeight.SemiBold)
+            Text(
+                t("Import your bank statement (PDF, Excel or CSV) and tick off entries automatically"),
+                fontSize = 12.sp,
+                color = TextMuted,
+            )
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                banks.forEach { (b, open) ->
+                    Button(onClick = {
+                        onOpen(b)
+                    }, shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = Brand)) {
+                        Icon(Icons.Default.AccountBalance, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(t("Match {0} statement", t(b.name)) + if (open > 0) " ($open)" else "")
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One entry that moved money: who or what, its number and date, and the amount in or out. */
+@Composable
+private fun MoneyMoveRow(e: Entry, d: Double, shop: com.stockbook.app.data.ledger.ShopQueries, onClick: () -> Unit) {
+    Row(
+        Modifier.listCard(onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconChip(typeIcon(e.type), typeColor(e.type), size = 40)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                shop.party(e.partyId)?.name ?: e.category.ifBlank { null }
+                    ?: if (e.type == EntryType.CONTRA) {
+                        "${shop.account(e.accountId)?.name?.let(::t)} → ${shop.account(e.toAccountId)?.name?.let(::t)}"
+                    } else {
+                        e.type.label
+                    },
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                "${e.type.label} · ${e.numberStr}",
+                fontSize = 12.sp,
+                color = TextMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(e.date.dateStr(), fontSize = 12.sp, color = TextMuted)
+        }
+        Spacer(Modifier.width(8.dp))
+        AmountText(
+            if (d == 0.0) {
+                money(e.paid.rupees())
+            } else {
+                (
+                    if (d > 0) {
+                        "+ "
+                    } else {
+                        "- "
+                    }
+                    ) + moneyAbs(d)
+            },
+            Modifier.widthIn(max = 140.dp),
+            fontSize = 16.sp,
+            color = when {
+                d > 0 -> InGreen
+                d < 0 -> OutRed
+                else -> Ink
+            },
+        )
+    }
 }

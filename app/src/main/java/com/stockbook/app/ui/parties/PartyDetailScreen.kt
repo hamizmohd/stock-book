@@ -61,8 +61,6 @@ fun PartyDetailScreen(nav: NavController, id: String) {
         openFile(ctx, "application/pdf") { reportPdf(ctx.container.shop, ctx, r) }
     }
 
-    fun reminderText() = vm.reminderText()
-
     Scaffold(
         topBar = {
             val sub = listOf(p.phone.ifBlank { p.type.label }, p.group).filter { it.isNotBlank() }.joinToString(" · ")
@@ -82,78 +80,8 @@ fun PartyDetailScreen(nav: NavController, id: String) {
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item {
-                InfoCard(Modifier.fillMaxWidth()) {
-                    Text(
-                        t(
-                            when {
-                                balance > 0.004 -> "You will receive"
-                                balance < -0.004 -> "You will pay"
-                                else -> "Balance"
-                            },
-                        ),
-                        color = TextMuted,
-                        fontSize = 12.sp,
-                    )
-                    Text(
-                        moneyAbs(balance),
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = when {
-                            balance > 0.004 -> InGreen
-                            balance < -0.004 -> OutRed
-                            else -> Color.Unspecified
-                        },
-                    )
-                    if (p.address.isNotBlank()) Text(p.address, fontSize = 13.sp, color = TextMuted)
-                    if (p.gstin.isNotBlank()) Text("GSTIN: ${p.gstin}", fontSize = 13.sp, color = TextMuted)
-                    fieldLines(ctx.container.shop.settings.fieldsOf(FieldKind.PARTY), p.fields).forEach {
-                        Text(it, fontSize = 13.sp, color = TextMuted)
-                    }
-                    if (p.phone.isNotBlank()) {
-                        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            // Tablets without a phone or SMS app have nothing to open these: do nothing instead of crashing.
-                            AssistChip(onClick = {
-                                runCatching {
-                                    ctx.startActivity(Intent(Intent.ACTION_DIAL, "tel:${p.phone}".toUri()))
-                                }
-                            }, label = {
-                                Text(t("Call"))
-                            }, leadingIcon = { Icon(Icons.Default.Call, null, Modifier.size(16.dp)) })
-                            if (abs(balance) > 0.004) {
-                                AssistChip(onClick = { openWhatsApp(ctx, p.phone, reminderText()) }, label = {
-                                    Text(t("WhatsApp reminder"))
-                                }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.Chat, null, Modifier.size(16.dp)) })
-                                AssistChip(onClick = {
-                                    runCatching {
-                                        ctx.startActivity(
-                                            Intent(
-                                                Intent.ACTION_SENDTO,
-                                                "smsto:${p.phone}".toUri(),
-                                            ).putExtra("sms_body", reminderText()),
-                                        )
-                                    }
-                                }, label = {
-                                    Text(t("SMS"))
-                                }, leadingIcon = { Icon(Icons.Default.Sms, null, Modifier.size(16.dp)) })
-                            }
-                        }
-                    }
-                }
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ui.actions.forEach { t ->
-                        OutlinedButton(
-                            onClick = { nav.navigate(Routes.entryEdit(type = t.name, party = p.id)) },
-                            Modifier.weight(1f),
-                            contentPadding = PaddingValues(4.dp),
-                        ) {
-                            Text(t.label, color = typeColor(t), fontSize = 13.sp, maxLines = 1)
-                        }
-                    }
-                }
-            }
+            item { PartyBalanceCard(p, balance) { vm.reminderText() } }
+            item { PartyActions(ui.actions) { t -> nav.navigate(Routes.entryEdit(type = t.name, party = p.id)) } }
             if (ctx.container.policy().canCreate(oldBillType)) {
                 item {
                     OutlinedButton(onClick = { addOldBill = true }, modifier = Modifier.fillMaxWidth()) {
@@ -164,33 +92,7 @@ fun PartyDetailScreen(nav: NavController, id: String) {
                 }
                 item { OldBillImportWorkflow(p) }
             }
-            val overdue = ui.overdue
-            if (overdue.isNotEmpty()) {
-                item {
-                    InfoCard(Modifier.fillMaxWidth()) {
-                        Text(
-                            t(
-                                "Overdue: {0}",
-                                money(
-                                    overdue.sumOf {
-                                        it.second
-                                    },
-                                ),
-                            ),
-                            fontWeight = FontWeight.Bold,
-                            color = OutRed,
-                        )
-                        overdue.forEach { (b, o) ->
-                            Text(
-                                "${b.numberStr} · " + t("due {0}", b.dueDate.dateStr()) + " · ${money(o)}",
-                                fontSize = 13.sp,
-                                color = TextMuted,
-                                modifier = Modifier.clickable { nav.navigate(Routes.entryView(b.id)) },
-                            )
-                        }
-                    }
-                }
-            }
+            if (ui.overdue.isNotEmpty()) item { OverdueCard(ui.overdue) { nav.navigate(Routes.entryView(it.id)) } }
             item {
                 Text(t("Entries ({0})", list.size), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(4.dp))
             }
@@ -218,5 +120,116 @@ fun PartyDetailScreen(nav: NavController, id: String) {
             onDismiss = { addOldBill = false },
             onSave = { e -> ctx.container.entries.save(e) },
         )
+    }
+}
+
+/** What the party owes or is owed, their address, GSTIN and own fields, and ways to reach them. */
+@Composable
+private fun PartyBalanceCard(p: Party, balance: Double, reminder: () -> String) {
+    val ctx = LocalContext.current
+    InfoCard(Modifier.fillMaxWidth()) {
+        Text(
+            t(
+                when {
+                    balance > 0.004 -> "You will receive"
+                    balance < -0.004 -> "You will pay"
+                    else -> "Balance"
+                },
+            ),
+            color = TextMuted,
+            fontSize = 12.sp,
+        )
+        Text(
+            moneyAbs(balance),
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold,
+            color = when {
+                balance > 0.004 -> InGreen
+                balance < -0.004 -> OutRed
+                else -> Color.Unspecified
+            },
+        )
+        if (p.address.isNotBlank()) Text(p.address, fontSize = 13.sp, color = TextMuted)
+        if (p.gstin.isNotBlank()) Text("GSTIN: ${p.gstin}", fontSize = 13.sp, color = TextMuted)
+        fieldLines(ctx.container.shop.settings.fieldsOf(FieldKind.PARTY), p.fields).forEach {
+            Text(it, fontSize = 13.sp, color = TextMuted)
+        }
+        if (p.phone.isNotBlank()) ContactChips(p.phone, owes = abs(balance) > 0.004, reminder)
+    }
+}
+
+/** Call, and (when money is due either way) a WhatsApp or SMS reminder. */
+@Composable
+private fun ContactChips(phone: String, owes: Boolean, reminder: () -> String) {
+    val ctx = LocalContext.current
+    FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Tablets without a phone or SMS app have nothing to open these: do nothing instead of crashing.
+        AssistChip(onClick = {
+            runCatching {
+                ctx.startActivity(Intent(Intent.ACTION_DIAL, "tel:$phone".toUri()))
+            }
+        }, label = {
+            Text(t("Call"))
+        }, leadingIcon = { Icon(Icons.Default.Call, null, Modifier.size(16.dp)) })
+        if (owes) {
+            AssistChip(onClick = { openWhatsApp(ctx, phone, reminder()) }, label = {
+                Text(t("WhatsApp reminder"))
+            }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.Chat, null, Modifier.size(16.dp)) })
+            AssistChip(onClick = {
+                runCatching {
+                    ctx.startActivity(
+                        Intent(
+                            Intent.ACTION_SENDTO,
+                            "smsto:$phone".toUri(),
+                        ).putExtra("sms_body", reminder()),
+                    )
+                }
+            }, label = {
+                Text(t("SMS"))
+            }, leadingIcon = { Icon(Icons.Default.Sms, null, Modifier.size(16.dp)) })
+        }
+    }
+}
+
+/** One button per kind of entry that can be made for this party. */
+@Composable
+private fun PartyActions(actions: List<EntryType>, onNew: (EntryType) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        actions.forEach { t ->
+            OutlinedButton(
+                onClick = { onNew(t) },
+                Modifier.weight(1f),
+                contentPadding = PaddingValues(4.dp),
+            ) {
+                Text(t.label, color = typeColor(t), fontSize = 13.sp, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** The bills past their due date and what is left on each; tap one to open it. */
+@Composable
+private fun OverdueCard(overdue: List<Pair<Entry, Double>>, onOpen: (Entry) -> Unit) {
+    InfoCard(Modifier.fillMaxWidth()) {
+        Text(
+            t(
+                "Overdue: {0}",
+                money(
+                    overdue.sumOf {
+                        it.second
+                    },
+                ),
+            ),
+            fontWeight = FontWeight.Bold,
+            color = OutRed,
+        )
+        overdue.forEach { (b, o) ->
+            Text(
+                "${b.numberStr} · " + t("due {0}", b.dueDate.dateStr()) + " · ${money(o)}",
+                fontSize = 13.sp,
+                color = TextMuted,
+                modifier = Modifier.clickable { onOpen(b) },
+            )
+        }
     }
 }

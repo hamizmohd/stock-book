@@ -2,43 +2,5 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:ItemEditScreen.kt$showVariants &amp;&amp; (size.isNotBlank() || color.isNotBlank() || making)</ID>
-    <ID>ComplexCondition:ItemEditScreen.kt$trackSerial &amp;&amp; existing == null &amp;&amp; openingSerials.isNotBlank() &amp;&amp; num(opening) &gt; 0</ID>
-    <ID>CyclomaticComplexMethod:BankRecoScreen.kt$@Composable fun BankRecoScreen(nav: NavController, accountId: String)</ID>
-    <ID>CyclomaticComplexMethod:Ca.kt$@Composable fun CaExportScreen(nav: NavController)</ID>
-    <ID>CyclomaticComplexMethod:CashBankScreen.kt$@Composable fun CashBankScreen(nav: NavController)</ID>
-    <ID>CyclomaticComplexMethod:EntryEditScreen.kt$@Composable fun EntryEditScreen( nav: NavController, typeName: String, editId: String, partyId: String, itemId: String, fromId: String, bankLineId: String = "", copyId: String = "", heldId: String = "", preset: MoneyPreset = MoneyPreset(), )</ID>
-    <ID>CyclomaticComplexMethod:EntryView.kt$@Composable fun EntryViewScreen(nav: NavController, id: String)</ID>
-    <ID>CyclomaticComplexMethod:HomeScreen.kt$@Composable fun HomeScreen(nav: NavController)</ID>
-    <ID>CyclomaticComplexMethod:ItemDetail.kt$@Composable fun ItemDetailScreen(nav: NavController, id: String)</ID>
-    <ID>CyclomaticComplexMethod:ItemsTab.kt$@Composable fun ItemsTab(nav: NavController)</ID>
-    <ID>CyclomaticComplexMethod:LineCard.kt$@Composable internal fun LineCard( item: Item, ls: LineState, stock: Double, type: EntryType, onRemove: () -&gt; Unit, past: com.stockbook.app.data.ledger.PastPrices? = null, partyName: String? = null, )</ID>
-    <ID>CyclomaticComplexMethod:LockScreen.kt$@Composable fun LockScreen(onUnlock: () -&gt; Unit)</ID>
-    <ID>CyclomaticComplexMethod:MappingDialog.kt$@Composable internal fun MappingDialog( p: BankImport.Parsed, account: Account, onImport: (mapJson: String, lines: List&lt;BankLine&gt;) -&gt; Pair&lt;Int, Int&gt;, onDismiss: () -&gt; Unit, )</ID>
-    <ID>CyclomaticComplexMethod:PartyDetailScreen.kt$@Composable fun PartyDetailScreen(nav: NavController, id: String)</ID>
-    <ID>CyclomaticComplexMethod:PartyEditScreen.kt$@Composable fun PartyEditScreen(nav: NavController, id: String)</ID>
-    <ID>CyclomaticComplexMethod:SettingsTab.kt$@Composable fun SettingsTab(nav: NavController)</ID>
-    <ID>LongMethod:Accounts.kt$@Composable fun AccountsScreen(nav: NavController)</ID>
-    <ID>LongMethod:BankRecoScreen.kt$@Composable fun BankRecoScreen(nav: NavController, accountId: String)</ID>
-    <ID>LongMethod:BusinessSettings.kt$@Composable fun StoresScreen(nav: NavController)</ID>
-    <ID>LongMethod:Ca.kt$@Composable fun CaExportScreen(nav: NavController)</ID>
-    <ID>LongMethod:CashBankScreen.kt$@Composable fun CashBankScreen(nav: NavController)</ID>
-    <ID>LongMethod:CategoriesScreen.kt$@Composable fun CategoriesScreen(nav: NavController)</ID>
-    <ID>LongMethod:EntryEditScreen.kt$@Composable fun EntryEditScreen( nav: NavController, typeName: String, editId: String, partyId: String, itemId: String, fromId: String, bankLineId: String = "", copyId: String = "", heldId: String = "", preset: MoneyPreset = MoneyPreset(), )</ID>
-    <ID>LongMethod:EntryView.kt$@Composable fun EntryViewScreen(nav: NavController, id: String)</ID>
-    <ID>LongMethod:HomeScreen.kt$@Composable fun HomeScreen(nav: NavController)</ID>
-    <ID>LongMethod:ItemDetail.kt$@Composable fun ItemDetailScreen(nav: NavController, id: String)</ID>
-    <ID>LongMethod:ItemsTab.kt$@Composable fun ItemsTab(nav: NavController)</ID>
-    <ID>LongMethod:LineCard.kt$@Composable internal fun LineCard( item: Item, ls: LineState, stock: Double, type: EntryType, onRemove: () -&gt; Unit, past: com.stockbook.app.data.ledger.PastPrices? = null, partyName: String? = null, )</ID>
-    <ID>LongMethod:LockScreen.kt$@Composable fun LockScreen(onUnlock: () -&gt; Unit)</ID>
-    <ID>LongMethod:MappingDialog.kt$@Composable internal fun MappingDialog( p: BankImport.Parsed, account: Account, onImport: (mapJson: String, lines: List&lt;BankLine&gt;) -&gt; Pair&lt;Int, Int&gt;, onDismiss: () -&gt; Unit, )</ID>
-    <ID>LongMethod:PartyDetailScreen.kt$@Composable fun PartyDetailScreen(nav: NavController, id: String)</ID>
-    <ID>LongMethod:PartyEditScreen.kt$@Composable fun PartyEditScreen(nav: NavController, id: String)</ID>
-    <ID>LongMethod:SettingsSections.kt$internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a: SettingsActions)</ID>
-    <ID>LongMethod:SettingsTab.kt$@Composable fun SettingsTab(nav: NavController)</ID>
-    <ID>LongMethod:StaffScreen.kt$@Composable fun StaffScreen(nav: NavController)</ID>
-    <ID>LongMethod:StockTab.kt$@Composable fun StockTab(nav: NavController, openSheet: (String) -&gt; Unit, showEntries: () -&gt; Unit, showItems: () -&gt; Unit)</ID>
-    <ID>LongMethod:SyncScreen.kt$@Composable fun SyncScreen(nav: NavController)</ID>
-    <ID>ReturnCount:ItemEditScreen.kt$fun save(andNew: Boolean)</ID>
   </CurrentIssues>
 </SmellBaseline>

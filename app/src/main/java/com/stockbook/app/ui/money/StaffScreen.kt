@@ -45,6 +45,42 @@ import kotlinx.coroutines.delay
 
 // ======================= Staff & roles =======================
 
+/** What staff PINs and roles are for, and a warning while the owner has no PIN of their own. */
+@Composable
+private fun StaffIntro(hasOwnerPin: Boolean) {
+    InfoCard(Modifier.padding(16.dp).fillMaxWidth()) {
+        Text(t("Staff share this phone"), fontWeight = FontWeight.Bold)
+        Text(
+            t(
+                "Each staff member gets a 4-digit PIN. When the app opens they enter their PIN and only see what their role allows. Entries show who added them.",
+            ),
+            fontSize = 13.sp,
+            color = TextMuted,
+        )
+        if (!hasOwnerPin) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                t("First set your own Owner PIN in Settings → App Lock, so staff can't open the owner account."),
+                color = OutRed,
+                fontSize = 13.sp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StaffRow(s: Staff, onOpen: () -> Unit, onRemove: () -> Unit) {
+    Row(Modifier.listCard(onOpen), verticalAlignment = Alignment.CenterVertically) {
+        LetterChip(s.name)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(s.name, fontWeight = FontWeight.SemiBold)
+            Text(s.role.label, fontSize = 13.sp, color = TextMuted)
+        }
+        IconButton(onClick = onRemove) { Icon(Icons.Default.Delete, t("Remove"), tint = TextMuted) }
+    }
+}
+
 @Composable
 fun StaffScreen(nav: NavController) {
     val app = LocalContext.current.container
@@ -56,43 +92,15 @@ fun StaffScreen(nav: NavController) {
         topBar = { BackBar(t("Staff & roles"), { nav.back() }) },
         floatingActionButton = {
             if (hasOwnerPin) {
-                ExtendedFloatingActionButton(
-                    onClick = {
-                        edit = Staff(joinedOn = com.stockbook.app.data.Payroll.dayOf(System.currentTimeMillis()))
-                    },
-                    icon = { Icon(Icons.Default.PersonAdd, null) },
-                    text = { Text(t("Add staff")) },
-                    containerColor = Brand,
-                    contentColor = OnBrand,
-                    shape = CircleShape,
-                )
+                AddFab(t("Add staff"), Icons.Default.PersonAdd) {
+                    edit = Staff(joinedOn = com.stockbook.app.data.Payroll.dayOf(System.currentTimeMillis()))
+                }
             }
         },
         containerColor = Surface2,
     ) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 96.dp)) {
-            item {
-                InfoCard(Modifier.padding(16.dp).fillMaxWidth()) {
-                    Text(t("Staff share this phone"), fontWeight = FontWeight.Bold)
-                    Text(
-                        t(
-                            "Each staff member gets a 4-digit PIN. When the app opens they enter their PIN and only see what their role allows. Entries show who added them.",
-                        ),
-                        fontSize = 13.sp,
-                        color = TextMuted,
-                    )
-                    if (!hasOwnerPin) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            t(
-                                "First set your own Owner PIN in Settings → App Lock, so staff can't open the owner account.",
-                            ),
-                            color = OutRed,
-                            fontSize = 13.sp,
-                        )
-                    }
-                }
-            }
+            item { StaffIntro(hasOwnerPin) }
             item { SectionTitle(t("Roles")) }
             item {
                 Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -112,17 +120,7 @@ fun StaffScreen(nav: NavController) {
                     EmptyState(Icons.Default.Group, t("No staff added"), if (hasOwnerPin) t("Tap Add staff") else "")
                 }
             }
-            items(vm.list, key = { it.id }) { s ->
-                Row(Modifier.listCard { edit = s }, verticalAlignment = Alignment.CenterVertically) {
-                    LetterChip(s.name)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(s.name, fontWeight = FontWeight.SemiBold)
-                        Text(s.role.label, fontSize = 13.sp, color = TextMuted)
-                    }
-                    IconButton(onClick = { del = s }) { Icon(Icons.Default.Delete, t("Remove"), tint = TextMuted) }
-                }
-            }
+            items(vm.list, key = { it.id }) { s -> StaffRow(s, onOpen = { edit = s }, onRemove = { del = s }) }
         }
     }
     val gate = rememberOwnerGate()

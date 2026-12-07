@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,15 +56,9 @@ fun ItemDetailScreen(nav: NavController, id: String) {
         return
     }
     val stock = vm.stock()
-    val avg = vm.averageCost()
     val history by remember { derivedStateOf { vm.history() } }
     var sheet by remember { mutableStateOf<String?>(null) }
-    val inQ = history.filter {
-        it.type.stockSign > 0
-    }.sumOf { e -> e.lines.filter { it.itemId == i.id }.sumOf { it.moved } }
-    val outQ = history.filter {
-        it.type.stockSign < 0
-    }.sumOf { e -> e.lines.filter { it.itemId == i.id }.sumOf { it.moved } }
+    val moves = ItemMoves(i, history)
 
     Scaffold(
         topBar = {
@@ -74,65 +69,13 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                     .joinToString(" · "),
             ) {
                 IconButton(onClick = {
-                    val rows = history.map { e ->
-                        val q = e.lines.filter { it.itemId == i.id }.sumOf { it.moved }
-                        listOf(
-                            e.date.dateStr(),
-                            e.numberStr,
-                            e.type.label,
-                            entryWho(vm.shop, e),
-                            if (e.type.stockSign > 0) q.q() else "",
-                            if (e.type.stockSign < 0) q.q() else "",
-                        )
-                    }
-                    val r =
-                        Report(
-                            "Item Report: ${i.name}",
-                            "Opening ${i.openingStock.q()} • In ${inQ.q()} • Out ${outQ.q()} • Remaining ${stock.q()} ${i.unit}",
-                            listOf("Date", "No.", "Type", "Party", "In", "Out"),
-                            listOf(1.5f, 1.1f, 1.6f, 2.4f, 1f, 1f),
-                            4,
-                            rows,
-                        )
-                    openFile(ctx, "application/pdf") { reportPdf(vm.shop, ctx, r) }
+                    openFile(ctx, "application/pdf") { reportPdf(vm.shop, ctx, moves.report(vm.shop, stock)) }
                 }) { Icon(Icons.Default.PictureAsPdf, "PDF") }
-                if (vm.access.canManageItems) {
-                    IconButton(onClick = {
-                        if (vm.toggleArchive().ok) {
-                            toast(ctx, t(if (i.archived) "Item restored" else "Item archived"))
-                        }
-                    }) {
-                        Icon(
-                            if (i.archived) Icons.Default.Unarchive else Icons.Default.Archive,
-                            t(if (i.archived) "Restore item" else "Archive item"),
-                        )
-                    }
-                    IconButton(onClick = {
-                        nav.navigate(Routes.itemEdit(i.id))
-                    }) { Icon(Icons.Default.Edit, t("Edit")) }
-                }
+                if (vm.access.canManageItems) ItemManageButtons(vm, i) { nav.navigate(Routes.itemEdit(i.id)) }
             }
         },
         bottomBar = {
-            if (vm.canCreateAny && !i.archived) {
-                Row(
-                    Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    if (vm.access.canCreate(EntryType.PURCHASE)) {
-                        Button(
-                            onClick = { sheet = "in" },
-                            Modifier.weight(1f).height(52.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = InGreen),
-                        ) { Text(t("Stock In")) }
-                    }
-                    Button(
-                        onClick = { sheet = "out" },
-                        Modifier.weight(1f).height(52.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = OutRed),
-                    ) { Text(t("Stock Out")) }
-                }
-            }
+            if (vm.canCreateAny && !i.archived) StockInOutBar(vm.access.canCreate(EntryType.PURCHASE)) { sheet = it }
         },
         containerColor = Surface2,
     ) { pad ->
@@ -146,97 +89,9 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { ItemThumb(i, 180) }
                 }
             }
-            item {
-                InfoCard(Modifier.fillMaxWidth()) {
-                    Text(t("Remaining stock"), color = TextMuted, fontSize = 12.sp)
-                    Text(
-                        "${stock.q()} ${i.unit}",
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isLow(i, stock)) OutRed else Color.Unspecified,
-                    )
-                    if (i.hasSecUnit) {
-                        Text(
-                            "= ${(stock * i.conversion).q()} ${i.secUnit}  (1 ${i.unit} = ${i.conversion.q()} ${i.secUnit})",
-                            color = TextMuted,
-                            fontSize = 13.sp,
-                        )
-                    }
-                    if (isLow(i, stock)) {
-                        Text(
-                            t("Low stock! Alert level: {0}", "${i.lowStock.q()} ${i.unit}"),
-                            color = OutRed,
-                            fontSize = 13.sp,
-                        )
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Row {
-                        Kv(t("Opening"), i.openingStock.q(), Modifier.weight(1f))
-                        Kv(t("Total in"), inQ.q(), Modifier.weight(1f), InGreen)
-                        Kv(t("Total out"), outQ.q(), Modifier.weight(1f), OutRed)
-                    }
-                }
-            }
-            item {
-                // Tapping the prices changes them on the spot (no need to open the whole item form).
-                val priceTap = if (vm.canChangePrices) Modifier.clickable { editPrices = true } else Modifier
-                InfoCard(Modifier.fillMaxWidth().then(priceTap)) {
-                    if (vm.canChangePrices) {
-                        Text(t("Tap to change prices"), fontSize = 12.sp, color = Brand)
-                        Spacer(Modifier.height(6.dp))
-                    }
-                    Row {
-                        if (vm.access.canSeeCost) Kv(t("Purchase price"), money(i.purchasePrice), Modifier.weight(1f))
-                        Kv(t("Sale price"), money(i.salePrice), Modifier.weight(1f))
-                        if (i.wholesalePrice > 0) Kv(t("Wholesale"), money(i.wholesalePrice), Modifier.weight(1f))
-                    }
-                    if (vm.access.canSeeCost) {
-                        Spacer(Modifier.height(8.dp))
-                        Row {
-                            Kv(t("Avg. purchase price"), money(avg), Modifier.weight(1f))
-                            Kv(t("Stock value"), money(stock * avg), Modifier.weight(1f))
-                        }
-                    }
-                    val extra = listOfNotNull(
-                        vm.shop.category(i.categoryId)?.let { t("Category") to it.name },
-                        i.barcode.ifBlank { null }?.let { t("Barcode") to it },
-                        i.hsn.ifBlank { null }?.let { "HSN" to it },
-                        if (i.gst > 0) "GST" to "${i.gst.q()}%" else null,
-                        if (i.mrp > 0) "MRP" to money(i.mrp) else null,
-                        i.location.ifBlank { null }?.let { t("Location") to it },
-                        if (i.cess > 0) t("Cess") to "${i.cess.q()}%" else null,
-                    ) + vm.shop.settings.fieldsOf(FieldKind.ITEM).mapNotNull { d ->
-                        i.fields[d.id]?.takeIf { it.isNotBlank() }?.let { d.name to it }
-                    }
-                    if (extra.isNotEmpty()) {
-                        Spacer(Modifier.height(8.dp))
-                        HorizontalDivider()
-                        Spacer(Modifier.height(8.dp))
-                        extra.forEach { (k, v) ->
-                            Row(Modifier.padding(vertical = 3.dp)) {
-                                Text(k, fontSize = 14.sp, color = TextMuted, modifier = Modifier.weight(1f))
-                                Text(v, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                            }
-                        }
-                    }
-                }
-            }
-            if (i.trackSerial) item { SerialsCard(vm.shop.serialsInStock(i.id)) }
-            if (i.variantGroup.isNotBlank()) {
-                item {
-                    val sibs = vm.shop.storeItems().filter { it.variantGroup == i.variantGroup }.sortedBy { it.name }
-                    VariantsCard(i, sibs, vm.shop.stockMap()) { nav.navigate(Routes.itemDetail(it)) }
-                }
-            }
-            if (i.bom.isNotEmpty()) {
-                item {
-                    ProductionCard(i, vm.shop, canMake = vm.access.canCreate(EntryType.STOCK_IN)) { qty ->
-                        vm.produce(qty)?.let { toast(ctx, t("Made {0} {1}", qty.q(), i.unit)) }
-                            ?: toast(ctx, t("Enter quantity"))
-                    }
-                }
-            }
-            if (i.trackBatch) item { BatchesCard(i, vm.shop.batches(i)) }
+            item { StockCard(i, stock, moves) }
+            item { PricesCard(i, vm, stock) { editPrices = true } }
+            itemExtras(i, vm, onOpenItem = { nav.navigate(Routes.itemDetail(it)) })
             item {
                 Text(
                     t("Entries ({0})", history.size),
@@ -246,41 +101,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
             }
             if (history.isEmpty()) item { EmptyState(Icons.Default.Receipt, t("No entries for this item yet")) }
             items(history, key = { it.id }) { e ->
-                val l = e.lines.filter { it.itemId == i.id }
-                val q = l.sumOf { it.moved }
-                Row(
-                    Modifier.fillMaxWidth().softCard(16).clickable {
-                        nav.navigate(Routes.entryView(e.id))
-                    }.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Row {
-                            TagBadge(e.type.label, typeColor(e.type))
-                            Spacer(Modifier.width(6.dp))
-                            Text(e.numberStr, fontSize = 12.sp, color = TextMuted)
-                        }
-                        Text(
-                            entryWho(vm.shop, e),
-                            fontWeight = FontWeight.Medium,
-                        )
-                        Text(
-                            e.date.dateStr() + (
-                                l.firstOrNull()?.let {
-                                    " • @ ${money(it.price)}"
-                                } ?: ""
-                                ),
-                            fontSize = 12.sp,
-                            color = TextMuted,
-                        )
-                    }
-                    val sign = when {
-                        e.type.stockSign > 0 -> "+"
-                        e.type.stockSign < 0 -> "-"
-                        else -> ""
-                    }
-                    Text("$sign${q.q()} ${i.unit}", color = typeColor(e.type), fontWeight = FontWeight.SemiBold)
-                }
+                ItemEntryRow(e, i, entryWho(vm.shop, e)) { nav.navigate(Routes.entryView(e.id)) }
             }
         }
     }
@@ -297,6 +118,214 @@ fun ItemDetailScreen(nav: NavController, id: String) {
             val r = vm.savePrices(sale, buy)
             if (r.ok) editPrices = false else (r as? SaveResult.Denied)?.let { toast(ctx, it.reason) }
         }
+    }
+}
+
+/** Serial numbers, variants, making it from parts, and batches, for items that use them. */
+private fun LazyListScope.itemExtras(i: Item, vm: ItemDetailViewModel, onOpenItem: (String) -> Unit) {
+    if (i.trackSerial) item { SerialsCard(vm.shop.serialsInStock(i.id)) }
+    if (i.variantGroup.isNotBlank()) {
+        item {
+            val sibs = vm.shop.storeItems().filter { it.variantGroup == i.variantGroup }.sortedBy { it.name }
+            VariantsCard(i, sibs, vm.shop.stockMap(), onOpenItem)
+        }
+    }
+    if (i.bom.isNotEmpty()) {
+        item {
+            val ctx = LocalContext.current
+            ProductionCard(i, vm.shop, canMake = vm.access.canCreate(EntryType.STOCK_IN)) { qty ->
+                vm.produce(qty)?.let { toast(ctx, t("Made {0} {1}", qty.q(), i.unit)) }
+                    ?: toast(ctx, t("Enter quantity"))
+            }
+        }
+    }
+    if (i.trackBatch) item { BatchesCard(i, vm.shop.batches(i)) }
+}
+
+/** How much of item [i] each entry in [history] moved, and the totals in and out. */
+private class ItemMoves(private val i: Item, private val history: List<Entry>) {
+    fun moved(e: Entry): Double = e.lines.filter { it.itemId == i.id }.sumOf { it.moved }
+
+    val inQ = history.filter { it.type.stockSign > 0 }.sumOf(::moved)
+    val outQ = history.filter { it.type.stockSign < 0 }.sumOf(::moved)
+
+    /** The item report PDF: every entry with what came in or went out. */
+    fun report(shop: com.stockbook.app.data.ledger.ShopQueries, stock: Double): Report {
+        val rows = history.map { e ->
+            val q = moved(e)
+            listOf(
+                e.date.dateStr(),
+                e.numberStr,
+                e.type.label,
+                entryWho(shop, e),
+                if (e.type.stockSign > 0) q.q() else "",
+                if (e.type.stockSign < 0) q.q() else "",
+            )
+        }
+        return Report(
+            "Item Report: ${i.name}",
+            "Opening ${i.openingStock.q()} • In ${inQ.q()} • Out ${outQ.q()} • Remaining ${stock.q()} ${i.unit}",
+            listOf("Date", "No.", "Type", "Party", "In", "Out"),
+            listOf(1.5f, 1.1f, 1.6f, 2.4f, 1f, 1f),
+            4,
+            rows,
+        )
+    }
+}
+
+/** Archive / restore and edit, for those who manage items. */
+@Composable
+private fun ItemManageButtons(vm: ItemDetailViewModel, i: Item, onEdit: () -> Unit) {
+    val ctx = LocalContext.current
+    IconButton(onClick = {
+        if (vm.toggleArchive().ok) {
+            toast(ctx, t(if (i.archived) "Item restored" else "Item archived"))
+        }
+    }) {
+        Icon(
+            if (i.archived) Icons.Default.Unarchive else Icons.Default.Archive,
+            t(if (i.archived) "Restore item" else "Archive item"),
+        )
+    }
+    IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, t("Edit")) }
+}
+
+/** Stock In (when purchases are allowed) and Stock Out at the bottom; [onSheet] gets "in" or "out". */
+@Composable
+private fun StockInOutBar(canIn: Boolean, onSheet: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (canIn) {
+            Button(
+                onClick = { onSheet("in") },
+                Modifier.weight(1f).height(52.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = InGreen),
+            ) { Text(t("Stock In")) }
+        }
+        Button(
+            onClick = { onSheet("out") },
+            Modifier.weight(1f).height(52.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = OutRed),
+        ) { Text(t("Stock Out")) }
+    }
+}
+
+/** The stock left (also in the second unit), a low-stock warning, and opening / in / out. */
+@Composable
+private fun StockCard(i: Item, stock: Double, moves: ItemMoves) {
+    InfoCard(Modifier.fillMaxWidth()) {
+        Text(t("Remaining stock"), color = TextMuted, fontSize = 12.sp)
+        Text(
+            "${stock.q()} ${i.unit}",
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (isLow(i, stock)) OutRed else Color.Unspecified,
+        )
+        if (i.hasSecUnit) {
+            Text(
+                "= ${(stock * i.conversion).q()} ${i.secUnit}  (1 ${i.unit} = ${i.conversion.q()} ${i.secUnit})",
+                color = TextMuted,
+                fontSize = 13.sp,
+            )
+        }
+        if (isLow(i, stock)) {
+            Text(
+                t("Low stock! Alert level: {0}", "${i.lowStock.q()} ${i.unit}"),
+                color = OutRed,
+                fontSize = 13.sp,
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Row {
+            Kv(t("Opening"), i.openingStock.q(), Modifier.weight(1f))
+            Kv(t("Total in"), moves.inQ.q(), Modifier.weight(1f), InGreen)
+            Kv(t("Total out"), moves.outQ.q(), Modifier.weight(1f), OutRed)
+        }
+    }
+}
+
+/** Prices (cost only for those who may see it), stock value, and the item's other details. */
+@Composable
+private fun PricesCard(i: Item, vm: ItemDetailViewModel, stock: Double, onEditPrices: () -> Unit) {
+    // Tapping the prices changes them on the spot (no need to open the whole item form).
+    val priceTap = if (vm.canChangePrices) Modifier.clickable(onClick = onEditPrices) else Modifier
+    InfoCard(Modifier.fillMaxWidth().then(priceTap)) {
+        if (vm.canChangePrices) {
+            Text(t("Tap to change prices"), fontSize = 12.sp, color = Brand)
+            Spacer(Modifier.height(6.dp))
+        }
+        Row {
+            if (vm.access.canSeeCost) Kv(t("Purchase price"), money(i.purchasePrice), Modifier.weight(1f))
+            Kv(t("Sale price"), money(i.salePrice), Modifier.weight(1f))
+            if (i.wholesalePrice > 0) Kv(t("Wholesale"), money(i.wholesalePrice), Modifier.weight(1f))
+        }
+        if (vm.access.canSeeCost) {
+            val avg = vm.averageCost()
+            Spacer(Modifier.height(8.dp))
+            Row {
+                Kv(t("Avg. purchase price"), money(avg), Modifier.weight(1f))
+                Kv(t("Stock value"), money(stock * avg), Modifier.weight(1f))
+            }
+        }
+        val extra = itemFacts(i, vm.shop)
+        if (extra.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            HorizontalDivider()
+            Spacer(Modifier.height(8.dp))
+            extra.forEach { (k, v) ->
+                Row(Modifier.padding(vertical = 3.dp)) {
+                    Text(k, fontSize = 14.sp, color = TextMuted, modifier = Modifier.weight(1f))
+                    Text(v, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                }
+            }
+        }
+    }
+}
+
+/** Category, barcode, HSN, GST, MRP, location, cess and the owner's own fields, where filled in. */
+private fun itemFacts(i: Item, shop: com.stockbook.app.data.ledger.ShopQueries): List<Pair<String, String>> =
+    listOfNotNull(
+        shop.category(i.categoryId)?.let { t("Category") to it.name },
+        i.barcode.ifBlank { null }?.let { t("Barcode") to it },
+        i.hsn.ifBlank { null }?.let { "HSN" to it },
+        if (i.gst > 0) "GST" to "${i.gst.q()}%" else null,
+        if (i.mrp > 0) "MRP" to money(i.mrp) else null,
+        i.location.ifBlank { null }?.let { t("Location") to it },
+        if (i.cess > 0) t("Cess") to "${i.cess.q()}%" else null,
+    ) + shop.settings.fieldsOf(FieldKind.ITEM).mapNotNull { d ->
+        i.fields[d.id]?.takeIf { it.isNotBlank() }?.let { d.name to it }
+    }
+
+/** One entry that moved this item: its kind, number, who, date and price, and the quantity in or out. */
+@Composable
+private fun ItemEntryRow(e: Entry, i: Item, who: String, onClick: () -> Unit) {
+    val l = e.lines.filter { it.itemId == i.id }
+    val q = l.sumOf { it.moved }
+    Row(
+        Modifier.fillMaxWidth().softCard(16).clickable(onClick = onClick).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Row {
+                TagBadge(e.type.label, typeColor(e.type))
+                Spacer(Modifier.width(6.dp))
+                Text(e.numberStr, fontSize = 12.sp, color = TextMuted)
+            }
+            Text(who, fontWeight = FontWeight.Medium)
+            Text(
+                e.date.dateStr() + (l.firstOrNull()?.let { " • @ ${money(it.price)}" } ?: ""),
+                fontSize = 12.sp,
+                color = TextMuted,
+            )
+        }
+        val sign = when {
+            e.type.stockSign > 0 -> "+"
+            e.type.stockSign < 0 -> "-"
+            else -> ""
+        }
+        Text("$sign${q.q()} ${i.unit}", color = typeColor(e.type), fontWeight = FontWeight.SemiBold)
     }
 }
 

@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,87 +33,100 @@ import com.stockbook.app.util.money
 import com.stockbook.app.util.t
 import kotlin.math.abs
 
-/** A pre-app bill contributes a dated debt, but never new stock, revenue, tax or cash. */
-@Composable
-@Suppress("CyclomaticComplexMethod")
-fun OldBillDialog(party: Party, shop: ShopQueries, onDismiss: () -> Unit, onSave: (Entry) -> SaveResult) {
+/** How much of [party]'s opening balance old bills can still take: none when the opening balance isn't a debt. */
+private fun openingLeft(party: Party, shop: ShopQueries): Double {
     val applied = shop.entries.filter { it.partyId == party.id && it.type.isOldDue }
         .sumOf { it.openingApplied.rupees() }
-    val openingHasDebt = if (party.type == PartyType.SUPPLIER) {
-        party.openingBalance < Paise.ZERO
-    } else {
-        party.openingBalance > Paise.ZERO
-    }
-    val availableOpening = if (openingHasDebt) {
-        (abs(party.openingBalance.rupees()) - applied).coerceAtLeast(0.0)
-    } else {
-        0.0
-    }
-    var reference by remember(party.id) { mutableStateOf("") }
-    var amount by remember(party.id) { mutableStateOf("") }
-    var billDate by remember(party.id) { mutableStateOf(shop.now()) }
-    var dueDate by remember(party.id) { mutableStateOf(shop.now()) }
-    var datePicker by remember { mutableStateOf(false) }
-    var duePicker by remember { mutableStateOf(false) }
-    var inOpening by remember(party.id) { mutableStateOf(availableOpening > 0.0) }
-    var error by remember { mutableStateOf("") }
+    val supplier = party.type == PartyType.SUPPLIER
+    val openingHasDebt = if (supplier) party.openingBalance < Paise.ZERO else party.openingBalance > Paise.ZERO
+    return if (openingHasDebt) (abs(party.openingBalance.rupees()) - applied).coerceAtLeast(0.0) else 0.0
+}
 
-    if (datePicker) DatePick(billDate, { datePicker = false }) { billDate = it }
-    if (duePicker) DatePick(dueDate, { duePicker = false }) { dueDate = it }
+/** The old bill being typed, and what is wrong with it. */
+private class OldBillForm(today: Long, inOpening: Boolean) {
+    var reference by mutableStateOf("")
+    var amount by mutableStateOf("")
+    var billDate by mutableLongStateOf(today)
+    var dueDate by mutableLongStateOf(today)
+    var inOpening by mutableStateOf(inOpening)
+    var error by mutableStateOf("")
 
+    /** Why it can't be saved yet, or "" when it can; [openingLeft] is what the opening balance can still take. */
+    fun problem(now: Long, openingLeft: Double): String {
+        val value = amount.toDoubleOrNull()
+        return when {
+            reference.isBlank() -> t("Enter the original bill number")
+            value == null || !value.isFinite() || value <= 0.0 -> t("Enter a valid unpaid amount")
+            billDate > now -> t("Bill date cannot be in the future")
+            dueDate < billDate -> t("Due date cannot be before bill date")
+            inOpening && value > openingLeft + 0.004 -> t("Amount exceeds the remaining opening balance")
+            else -> ""
+        }
+    }
+
+    /** The old bill as an entry: owed to a supplier, or by a customer. */
+    fun entry(party: Party, storeId: String): Entry {
+        val value = Paise.of(amount.toDouble())
+        return Entry(
+            type = if (party.type == PartyType.SUPPLIER) EntryType.OLD_PAYABLE else EntryType.OLD_RECEIVABLE,
+            storeId = storeId, partyId = party.id, date = billDate,
+            dueDate = dueDate, oldDueAmount = value, oldBillRef = reference.trim(),
+            openingApplied = if (inOpening) value else Paise.ZERO,
+        )
+    }
+}
+
+/** A pre-app bill contributes a dated debt, but never new stock, revenue, tax or cash. */
+@Composable
+fun OldBillDialog(party: Party, shop: ShopQueries, onDismiss: () -> Unit, onSave: (Entry) -> SaveResult) {
+    val availableOpening = openingLeft(party, shop)
+    val form = remember(party.id) { OldBillForm(shop.now(), inOpening = availableOpening > 0.0) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(t("Add old unpaid bill")) },
-        text = {
-            Column(
-                Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(t("Record an unpaid bill from before StockBook. It will not change sales, tax, stock or cash."))
-                Field(reference, {
-                    reference = it
-                    error = ""
-                }, t("Original bill number"))
-                Field(amount, {
-                    amount = it
-                    error = ""
-                }, t("Amount still unpaid"), number = true)
-                PickField(t("Bill date"), billDate.dateStr()) { datePicker = true }
-                PickField(t("Due date"), dueDate.dateStr()) { duePicker = true }
-                if (availableOpening > 0.0) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = inOpening, onCheckedChange = { inOpening = it })
-                        Text(t("Already included in opening balance ({0})", money(availableOpening)))
-                    }
-                }
-                if (error.isNotBlank()) Text(error)
-            }
-        },
+        text = { OldBillFields(form, availableOpening) },
         confirmButton = {
             TextButton(onClick = {
-                val value = amount.toDoubleOrNull()
-                error = when {
-                    reference.isBlank() -> t("Enter the original bill number")
-                    value == null || !value.isFinite() || value <= 0.0 -> t("Enter a valid unpaid amount")
-                    billDate > shop.now() -> t("Bill date cannot be in the future")
-                    dueDate < billDate -> t("Due date cannot be before bill date")
-                    inOpening && value > availableOpening + 0.004 -> t("Amount exceeds the remaining opening balance")
-                    else -> ""
-                }
-                if (error.isBlank() && value != null) {
-                    val type = if (party.type == PartyType.SUPPLIER) EntryType.OLD_PAYABLE else EntryType.OLD_RECEIVABLE
-                    val e = Entry(
-                        type = type, storeId = shop.storeId, partyId = party.id, date = billDate,
-                        dueDate = dueDate, oldDueAmount = Paise.of(value), oldBillRef = reference.trim(),
-                        openingApplied = if (inOpening) Paise.of(value) else Paise.ZERO,
-                    )
-                    when (val result = onSave(e)) {
+                form.error = form.problem(shop.now(), availableOpening)
+                if (form.error.isBlank()) {
+                    when (val result = onSave(form.entry(party, shop.storeId))) {
                         SaveResult.Ok -> onDismiss()
-                        is SaveResult.Denied -> error = result.reason
+                        is SaveResult.Denied -> form.error = result.reason
                     }
                 }
             }) { Text(t("Save")) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
     )
+}
+
+@Composable
+private fun OldBillFields(form: OldBillForm, availableOpening: Double) {
+    var datePicker by remember { mutableStateOf(false) }
+    var duePicker by remember { mutableStateOf(false) }
+    if (datePicker) DatePick(form.billDate, { datePicker = false }) { form.billDate = it }
+    if (duePicker) DatePick(form.dueDate, { duePicker = false }) { form.dueDate = it }
+    Column(
+        Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(t("Record an unpaid bill from before StockBook. It will not change sales, tax, stock or cash."))
+        Field(form.reference, {
+            form.reference = it
+            form.error = ""
+        }, t("Original bill number"))
+        Field(form.amount, {
+            form.amount = it
+            form.error = ""
+        }, t("Amount still unpaid"), number = true)
+        PickField(t("Bill date"), form.billDate.dateStr()) { datePicker = true }
+        PickField(t("Due date"), form.dueDate.dateStr()) { duePicker = true }
+        if (availableOpening > 0.0) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = form.inOpening, onCheckedChange = { form.inOpening = it })
+                Text(t("Already included in opening balance ({0})", money(availableOpening)))
+            }
+        }
+        if (form.error.isNotBlank()) Text(form.error)
+    }
 }

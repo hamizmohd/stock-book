@@ -1,6 +1,9 @@
 package com.stockbook.app.ui
 
+import android.content.Context
+import android.net.Uri
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -37,6 +41,8 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.container
+import com.stockbook.app.data.AppContainer
+import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.util.Gstin
 import com.stockbook.app.util.LANGUAGES
 import com.stockbook.app.util.importItemsCsv
@@ -82,50 +88,55 @@ private fun setupActionLabel(step: Int, itemPath: String): String = when {
     else -> "Add your first item"
 }
 
-/** Four short steps for a new owner, ending with a deliberate first-item path. */
+/** Saves the owner's answers and marks the shop as set up; [gstin] is null when the shop has no GST. */
+private fun SettingsRepository.saveSetup(name: String, kind: String, gstin: String?) = update {
+    it.copy(
+        businessName = name.trim(),
+        shopKind = kind,
+        simpleMode = kind == "grocery",
+        gstin = gstin?.trim()?.uppercase().orEmpty(),
+        state = gstin?.let(Gstin::state) ?: it.state,
+        setupComplete = true,
+    )
+}
+
+/** A file picker that hands back the chosen CSV file's text, or says it could not be read. */
 @Composable
-@Suppress("LongMethod", "CyclomaticComplexMethod")
-fun SetupScreen(nav: NavController) {
+internal fun rememberCsvPicker(onText: (String) -> Unit): ManagedActivityResultLauncher<Array<String>, Uri?> {
     val ctx = LocalContext.current
-    val app = ctx.container
-    val current = app.settings.current
-    var step by rememberSaveable { mutableIntStateOf(0) }
-    var name by rememberSaveable { mutableStateOf(current.businessName) }
-    var kind by rememberSaveable { mutableStateOf(current.shopKind.ifBlank { "grocery" }) }
-    var hasGst by rememberSaveable { mutableStateOf(current.gstin.isNotBlank()) }
-    var gstin by rememberSaveable { mutableStateOf(current.gstin) }
-    var itemPath by rememberSaveable { mutableStateOf("manual") }
-    var importText by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(kind) {
-        if (kind != "grocery" && itemPath == "starter") itemPath = "manual"
-    }
-
-    fun finish(next: String? = null) {
-        app.settings.update {
-            it.copy(
-                businessName = name.trim(),
-                shopKind = kind,
-                simpleMode = kind == "grocery",
-                gstin = if (hasGst) gstin.trim().uppercase() else "",
-                state = if (hasGst) Gstin.state(gstin) ?: it.state else it.state,
-                setupComplete = true,
-            )
-        }
-        nav.navigate("home") { popUpTo(Routes.SETUP) { inclusive = true } }
-        if (next != null) nav.navigate(next)
-    }
-
-    val scan = rememberScanner { code -> finish(Routes.itemEdit(barcode = code)) }
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    return rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching {
                 ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
                     ?: error("Could not open CSV")
             }
-                .onSuccess { importText = it }
+                .onSuccess(onText)
                 .onFailure { toast(ctx, t("Could not read the file")) }
         }
     }
+}
+
+/** Four short steps for a new owner, ending with a deliberate first-item path. */
+@Composable
+fun SetupScreen(nav: NavController) {
+    val ctx = LocalContext.current
+    val app = ctx.container
+    val current = app.settings.current
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    val a = rememberSaveable(saver = SetupAnswers.Saver) {
+        SetupAnswers(current.businessName, current.shopKind.ifBlank { "grocery" }, current.gstin)
+    }
+    var importText by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(a.kind) { a.fitPathToKind() }
+
+    fun finish(next: String? = null) {
+        app.settings.saveSetup(a.name, a.kind, a.gstin.takeIf { a.hasGst })
+        nav.navigate("home") { popUpTo(Routes.SETUP) { inclusive = true } }
+        if (next != null) nav.navigate(next)
+    }
+
+    val scan = rememberScanner { code -> finish(Routes.itemEdit(barcode = code)) }
+    val importLauncher = rememberCsvPicker { importText = it }
 
     Scaffold(
         topBar = {
@@ -139,23 +150,17 @@ fun SetupScreen(nav: NavController) {
                     if (step < 3) {
                         step++
                     } else {
-                        when (itemPath) {
+                        when (a.itemPath) {
                             "scan" -> scan()
-
                             "import" -> importLauncher.launch(arrayOf("text/*"))
-
-                            "starter" -> {
-                                val result = importItemsCsv(app.shop, app.items, kiranaStarterCsv())
-                                if (result.added > 0) finish() else toast(ctx, t("No items were imported"))
-                            }
-
+                            "starter" -> if (app.addStarterItems(ctx)) finish()
                             else -> finish(Routes.itemEdit())
                         }
                     }
                 },
-                enabled = canContinueSetup(step, name, hasGst, gstin),
+                enabled = canContinueSetup(step, a.name, a.hasGst, a.gstin),
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(16.dp),
-            ) { Text(t(setupActionLabel(step, itemPath))) }
+            ) { Text(t(setupActionLabel(step, a.itemPath))) }
         },
     ) { padding ->
         LazyColumn(
@@ -168,12 +173,7 @@ fun SetupScreen(nav: NavController) {
                 Text(t(setupStepTitle(step)))
             }
             item {
-                when (step) {
-                    0 -> LanguageStep(current.language) { code -> app.settings.update { it.copy(language = code) } }
-                    1 -> ShopStep(name, { name = it }, kind, { kind = it })
-                    2 -> GstStep(hasGst, { hasGst = it }, gstin, { gstin = it.take(15) })
-                    else -> ItemPathStep(kind, itemPath) { itemPath = it }
-                }
+                SetupStepBody(step, a, current.language) { code -> app.settings.update { it.copy(language = code) } }
             }
             if (step == 0) item { DemoShopOffer { app.openDemo(app.settings.current.language) } }
         }
@@ -184,16 +184,68 @@ fun SetupScreen(nav: NavController) {
             t("Import the selected CSV? Matching item names will be updated."),
             "Import",
             onDismiss = { importText = null },
-        ) {
-            val result = importItemsCsv(app.shop, app.items, text)
-            if (result.added + result.updated > 0) {
-                toast(ctx, t("{0} added, {1} updated", result.added, result.updated))
-                finish()
-            } else {
-                toast(ctx, result.skipped.firstOrNull() ?: t("No items were imported"))
-            }
-        }
+        ) { if (app.importSetupCsv(ctx, text)) finish() }
     }
+}
+
+/** The owner's answers so far; kept when the phone turns or Android closes the app in the background. */
+private class SetupAnswers(
+    name: String,
+    kind: String,
+    gstin: String,
+    hasGst: Boolean = gstin.isNotBlank(),
+    itemPath: String = "manual",
+) {
+    var name by mutableStateOf(name)
+    var kind by mutableStateOf(kind)
+    var hasGst by mutableStateOf(hasGst)
+    var gstin by mutableStateOf(gstin)
+    var itemPath by mutableStateOf(itemPath)
+
+    /** The starter list is for grocery shops only. */
+    fun fitPathToKind() {
+        if (kind != "grocery" && itemPath == "starter") itemPath = "manual"
+    }
+
+    companion object {
+        val Saver = listSaver<SetupAnswers, Any>(
+            save = { listOf(it.name, it.kind, it.gstin, it.hasGst, it.itemPath) },
+            restore = {
+                SetupAnswers(it[0] as String, it[1] as String, it[2] as String, it[3] as Boolean, it[4] as String)
+            },
+        )
+    }
+}
+
+/** The question on the current step. */
+@Composable
+private fun SetupStepBody(step: Int, a: SetupAnswers, language: String, onLanguage: (String) -> Unit) {
+    when (step) {
+        0 -> LanguageStep(language, onLanguage)
+        1 -> ShopStep(a.name, { a.name = it }, a.kind, { a.kind = it })
+        2 -> GstStep(a.hasGst, { a.hasGst = it }, a.gstin, { a.gstin = it.take(15) })
+        else -> ItemPathStep(a.kind, a.itemPath) { a.itemPath = it }
+    }
+}
+
+/** Adds the chosen CSV's items; true when any came in (the owner is told how many), else says why not. */
+private fun AppContainer.importSetupCsv(ctx: Context, text: String): Boolean {
+    val result = importItemsCsv(shop, items, text)
+    val ok = result.added + result.updated > 0
+    val message = if (ok) {
+        t("{0} added, {1} updated", result.added, result.updated)
+    } else {
+        result.skipped.firstOrNull() ?: t("No items were imported")
+    }
+    toast(ctx, message)
+    return ok
+}
+
+/** Adds the kirana starter list; true when any item came in. */
+private fun AppContainer.addStarterItems(ctx: Context): Boolean {
+    val ok = importItemsCsv(shop, items, kiranaStarterCsv()).added > 0
+    if (!ok) toast(ctx, t("No items were imported"))
+    return ok
 }
 
 @Composable

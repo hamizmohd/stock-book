@@ -2,6 +2,8 @@
 
 package com.stockbook.app.ui
 
+import android.net.Uri
+import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -69,12 +71,7 @@ fun SettingsTab(nav: NavController) {
     var printerDlg by remember { mutableStateOf(false) }
     var autoList by remember { mutableStateOf(false) }
     val backup = rememberBackupActions()
-    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri ?: return@rememberLauncherForActivityResult
-        val open = { ctx.contentResolver.openInputStream(uri) ?: error("could not open the file") }
-        runCatching { open().close() }
-            .onSuccess { restoreFrom = open }.onFailure { toast(ctx, t("Could not read file")) }
-    }
+    val restoreLauncher = rememberBackupPicker { restoreFrom = it }
 
     val gate = rememberOwnerGate()
     val actions =
@@ -102,45 +99,7 @@ fun SettingsTab(nav: NavController) {
             SearchBox(search, { search = it }, t("Search settings"), Modifier.padding(12.dp))
             LazyColumn(Modifier.weight(1f)) {
                 if (search.isBlank()) {
-                    item {
-                        Row(
-                            Modifier.fillMaxWidth().padding(12.dp).softCard(20)
-                                .clickable { nav.navigate(Routes.BUSINESS) }.padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(
-                                Modifier.size(54.dp).background(Brand, CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    s.businessName.ifBlank {
-                                        "B"
-                                    }.take(1).uppercase(),
-                                    color = OnBrand,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 22.sp,
-                                )
-                            }
-                            Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    s.businessName.ifBlank {
-                                        t("Add business name")
-                                    },
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 17.sp,
-                                )
-                                Text(
-                                    listOf(s.ownerName, s.phone).filter {
-                                        it.isNotBlank()
-                                    }.joinToString(" • ").ifBlank { t("Tap to add your business details for bills") },
-                                    color = TextMuted,
-                                    fontSize = 13.sp,
-                                )
-                            }
-                            Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
-                        }
-                    }
+                    item { BusinessCard(s) { nav.navigate(Routes.BUSINESS) } }
                 }
                 featuresSection(vm)
                 businessSection(vm, nav, gate)
@@ -151,31 +110,9 @@ fun SettingsTab(nav: NavController) {
         }
     }
 
-    if (currencyDlg) {
-        val options = listOf("₹", "$", "€", "£", "AED ", "SAR ", "Rs ", "৳", "Rp ", "RM ", "₦", "KSh ", "")
-        PickerDialog(t("Select currency"), options, { if (it.isEmpty()) "No symbol" else it.trim() }, onDismiss = {
-            currencyDlg = false
-        }) { c ->
-            vm.update { it.copy(currency = c) }
-        }
-    }
+    if (currencyDlg) CurrencyPicker(onDismiss = { currencyDlg = false }) { c -> vm.update { it.copy(currency = c) } }
     if (pinDlg) PinSetupDialog(onDismiss = { pinDlg = false })
-    if (vm.fingerprintWarning) {
-        // T8: said once, at the moment it is turned on.
-        ConfirmDialog(
-            t("Unlock with fingerprint?"),
-            t(
-                "Every fingerprint saved on this phone will open Stock Book as the owner and confirm owner changes. " +
-                    "Turn this on only if no one else's fingerprint is saved on this phone. Restoring or sharing a " +
-                    "backup, linking a staff phone and changing the App Lock still ask for the PIN.",
-            ),
-            t("Turn on"),
-            onDismiss = { vm.fingerprintWarning = false },
-        ) {
-            vm.fingerprintWarning = false
-            vm.update { it.copy(bioUnlock = true) }
-        }
-    }
+    if (vm.fingerprintWarning) FingerprintWarning(vm)
     if (langDlg) {
         PickerDialog(t("Select language"), LANGUAGES, { it.second }, onDismiss = { langDlg = false }) { l ->
             vm.update { it.copy(language = l.first) }
@@ -183,48 +120,144 @@ fun SettingsTab(nav: NavController) {
     }
     if (printerDlg) PrinterDialog { printerDlg = false }
     if (autoList) {
-        val files = AutoBackup.list(ctx)
-        PickerDialog(
-            t("Restore automatic backup"),
-            files,
-            {
-                it.name.removePrefix("StockBook_auto_").removeSuffix(".json")
-            },
-            { t("Saved {0}", it.lastModified().dateTimeStr()) },
-            onDismiss = { autoList = false },
-        ) { f ->
+        AutoBackupPicker(onDismiss = { autoList = false }) { f ->
             if (f.canRead()) restoreFrom = { f.inputStream() } else toast(ctx, t("Could not read backup"))
         }
     }
     if (backupPwDlg) BackupPasswordDialog { backupPwDlg = false }
-    restoreFrom?.let { open ->
-        val locked = remember(open) { runCatching { AutoBackup.isLocked(open) }.getOrDefault(false) }
-        if (locked) {
-            LockedRestoreDialog(open) { restoreFrom = null }
-        } else {
-            ConfirmDialog(
-                t("Restore backup?"),
-                t("All current data on this phone will be replaced by the backup. Take a backup first if unsure."),
-                t("Restore"),
-                onDismiss = { restoreFrom = null },
-            ) {
-                restoreInBackground(ctx, open, null) { r ->
-                    r.onSuccess {
-                        // Backups never carry the staff phones' secrets: on a new phone they are linked again.
-                        val st = ctx.container.shop.settings
-                        val relink = st.linkedDevices.any { it.linked && it.secret.isBlank() } ||
-                            st.staffLink?.secret?.isBlank() == true
-                        toast(
-                            ctx,
-                            if (relink) {
-                                t("Data restored. Link the staff phones again (Staff & roles → Staff phones).")
-                            } else {
-                                t("Data restored")
-                            },
-                        )
-                    }
-                        .onFailure { toast(ctx, t("This is not a Stock Book backup file")) }
+    restoreFrom?.let { open -> RestoreBackupDialog(open) { restoreFrom = null } }
+}
+
+/** The currency symbol shown on amounts (or none). */
+@Composable
+private fun CurrencyPicker(onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    val options = listOf("₹", "$", "€", "£", "AED ", "SAR ", "Rs ", "৳", "Rp ", "RM ", "₦", "KSh ", "")
+    PickerDialog(t("Select currency"), options, {
+        if (it.isEmpty()) "No symbol" else it.trim()
+    }, onDismiss = onDismiss, onPick = onPick)
+}
+
+/** A file picker for a backup to restore; [onPicked] gets a way to open it, once it is known to be readable. */
+@Composable
+private fun rememberBackupPicker(
+    onPicked: (() -> java.io.InputStream) -> Unit,
+): ManagedActivityResultLauncher<Array<String>, Uri?> {
+    val ctx = LocalContext.current
+    return rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        val open = { ctx.contentResolver.openInputStream(uri) ?: error("could not open the file") }
+        runCatching { open().close() }
+            .onSuccess { onPicked(open) }.onFailure { toast(ctx, t("Could not read file")) }
+    }
+}
+
+/** The business name, owner and phone at the top; tap to edit the business details. */
+@Composable
+private fun BusinessCard(s: Settings, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(12.dp).softCard(20)
+            .clickable(onClick = onClick).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(54.dp).background(Brand, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                s.businessName.ifBlank {
+                    "B"
+                }.take(1).uppercase(),
+                color = OnBrand,
+                fontWeight = FontWeight.Bold,
+                fontSize = 22.sp,
+            )
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                s.businessName.ifBlank {
+                    t("Add business name")
+                },
+                fontWeight = FontWeight.Bold,
+                fontSize = 17.sp,
+            )
+            Text(
+                listOf(s.ownerName, s.phone).filter {
+                    it.isNotBlank()
+                }.joinToString(" • ").ifBlank { t("Tap to add your business details for bills") },
+                color = TextMuted,
+                fontSize = 13.sp,
+            )
+        }
+        Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
+    }
+}
+
+/** T8: said once, at the moment fingerprint unlock is turned on. */
+@Composable
+private fun FingerprintWarning(vm: SettingsViewModel) {
+    // T8: said once, at the moment it is turned on.
+    ConfirmDialog(
+        t("Unlock with fingerprint?"),
+        t(
+            "Every fingerprint saved on this phone will open Stock Book as the owner and confirm owner changes. " +
+                "Turn this on only if no one else's fingerprint is saved on this phone. Restoring or sharing a " +
+                "backup, linking a staff phone and changing the App Lock still ask for the PIN.",
+        ),
+        t("Turn on"),
+        onDismiss = { vm.fingerprintWarning = false },
+    ) {
+        vm.fingerprintWarning = false
+        vm.update { it.copy(bioUnlock = true) }
+    }
+}
+
+/** The daily backups kept on this phone, newest first. */
+@Composable
+private fun AutoBackupPicker(onDismiss: () -> Unit, onPick: (File) -> Unit) {
+    val files = AutoBackup.list(LocalContext.current)
+    PickerDialog(
+        t("Restore automatic backup"),
+        files,
+        {
+            it.name.removePrefix("StockBook_auto_").removeSuffix(".json")
+        },
+        { t("Saved {0}", it.lastModified().dateTimeStr()) },
+        onDismiss = onDismiss,
+        onPick = onPick,
+    )
+}
+
+/** Asks before a backup replaces the shop (or asks for its password first), then restores it. */
+@Composable
+private fun RestoreBackupDialog(open: () -> java.io.InputStream, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val locked = remember(open) { runCatching { AutoBackup.isLocked(open) }.getOrDefault(false) }
+    if (locked) {
+        LockedRestoreDialog(open, onDismiss)
+    } else {
+        ConfirmDialog(
+            t("Restore backup?"),
+            t("All current data on this phone will be replaced by the backup. Take a backup first if unsure."),
+            t("Restore"),
+            onDismiss = onDismiss,
+        ) {
+            restoreInBackground(ctx, open, null) { r ->
+                r.onSuccess {
+                    // Backups never carry the staff phones' secrets: on a new phone they are linked again.
+                    val st = ctx.container.shop.settings
+                    val relink = st.linkedDevices.any { it.linked && it.secret.isBlank() } ||
+                        st.staffLink?.secret?.isBlank() == true
+                    toast(
+                        ctx,
+                        if (relink) {
+                            t("Data restored. Link the staff phones again (Staff & roles → Staff phones).")
+                        } else {
+                            t("Data restored")
+                        },
+                    )
                 }
+                    .onFailure { toast(ctx, t("This is not a Stock Book backup file")) }
             }
         }
     }

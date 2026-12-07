@@ -63,160 +63,195 @@ internal fun LineCard(
         ShortLine(item, ls, unit, onRemove)
         return
     }
-    val shop = LocalContext.current.container.shop
     InfoCard(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(item.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    t("Stock: {0}", "${stock.q()} ${item.unit}"),
-                    fontSize = 12.sp,
-                    color = if (isLow(item, stock)) OutRed else TextMuted,
-                )
-            }
-            if (ls.foldable && !needsInput(item, ls, type)) {
-                IconButton(onClick = { ls.short = true }) { Icon(Icons.Default.Check, t("Done"), tint = Brand) }
-            }
-            IconButton(onClick = onRemove) { Icon(Icons.Default.Close, t("Remove"), tint = TextMuted) }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = {
-                ls.qty = (num(ls.qty) - 1).coerceAtLeast(0.0).q()
-            }) { Icon(Icons.Default.RemoveCircleOutline, t("Less")) }
-            Field(ls.qty, { ls.qty = it }, t("Qty"), Modifier.weight(1f), number = true)
-            IconButton(onClick = { ls.qty = (num(ls.qty) + 1).q() }) { Icon(Icons.Default.AddCircleOutline, t("More")) }
-            Field(ls.price, { ls.price = it }, "Price/$unit", Modifier.weight(1.2f), number = true)
-        }
+        LineHeader(item, stock, canFold = ls.foldable && !needsInput(item, ls, type), onFold = {
+            ls.short = true
+        }, onRemove)
+        QtyPriceRow(ls, unit)
         if (past != null) PastPriceChips(item, ls, past, partyName, type.priceKind == PriceKind.SALE)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Field(ls.disc, { ls.disc = it }, t("Disc %"), Modifier.width(96.dp), number = true)
-            // Scheme pieces ("10 + 1 free"): they move stock, not money. Bills with a party only.
-            if (type.usesParty) Field(ls.free, { ls.free = it }, t("Free qty"), Modifier.width(96.dp), number = true)
-            if (ls.gst > 0) {
-                FilterChip(selected = ls.incl, onClick = {
-                    ls.incl = !ls.incl
-                }, label = { Text(t("Price incl. GST")) })
-            }
-        }
+        DiscountRow(ls, freeQty = type.usesParty)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (item.hasSecUnit) {
-                FilterChip(selected = !ls.useSec, onClick = {
-                    if (ls.useSec) {
-                        ls.qty = (num(ls.qty) / item.conversion).exact()
-                        ls.price = (num(ls.price) * item.conversion).exact()
-                        ls.useSec = false
-                    }
-                }, label = { Text(item.unit) })
-                Spacer(Modifier.width(6.dp))
-                FilterChip(selected = ls.useSec, onClick = {
-                    if (!ls.useSec) {
-                        ls.qty = (num(ls.qty) * item.conversion).exact()
-                        ls.price = (num(ls.price) / item.conversion).exact()
-                        ls.useSec = true
-                    }
-                }, label = { Text(item.secUnit) })
-            }
+            if (item.hasSecUnit) UnitChips(item, ls)
             Spacer(Modifier.weight(1f))
-            val (taxable, tax) = lineAmounts(ls)
-            Column(horizontalAlignment = Alignment.End) {
-                Text(money(taxable + tax), fontWeight = FontWeight.SemiBold)
-                if (ls.gst > 0) {
-                    Text(
-                        t("incl. {0}% GST", ls.gst.q()) + (
-                            if (ls.cess > 0) {
-                                " + " + t("{0}% cess", ls.cess.q())
-                            } else {
-                                ""
-                            }
-                            ) + " ${money(tax)}",
-                        fontSize = 11.sp,
-                        color = TextMuted,
-                    )
-                }
-                if (num(ls.disc) > 0) {
-                    Text(t("after {0}% discount", num(ls.disc).q()), fontSize = 11.sp, color = TextMuted)
-                }
-            }
+            LineTotal(ls)
         }
-        if (item.trackBatch && type.stockSign > 0) {
-            var pickExp by remember { mutableStateOf(false) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Field(ls.batch, { ls.batch = it }, t("Batch no. *"), Modifier.weight(1f))
-                PickField(
-                    t("Expiry"),
-                    if (ls.expiry > 0) ls.expiry.dateStr() else "Set date",
-                    Modifier.weight(1f),
-                ) { pickExp = true }
-            }
-            if (pickExp) {
-                DatePick(
-                    if (ls.expiry > 0) ls.expiry else System.currentTimeMillis(),
-                    { pickExp = false },
-                ) { ls.expiry = it }
-            }
-        }
-        if (item.trackBatch && type.stockSign < 0) {
-            val bs = shop.batches(item).filter { it.qty > 0.0001 || it.name == ls.batch }
-            Text(t("Batch (earliest expiry first)"), fontSize = 12.sp, color = TextMuted)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                bs.forEach { b ->
-                    val expired = b.expiry in 1 until System.currentTimeMillis()
-                    FilterChip(
-                        selected = ls.batch == b.name,
-                        onClick = {
-                            ls.batch = b.name
-                            ls.expiry = b.expiry
-                        },
-                        label = {
-                            Text(
-                                b.name.ifBlank { "No batch" } + " · ${b.qty.q()}" +
-                                    (if (b.expiry > 0) " · exp ${b.expiry.dateStr()}" else ""),
-                                color = if (expired) OutRed else Color.Unspecified,
-                            )
-                        },
-                    )
-                }
-                if (bs.isEmpty()) Text(t("No batch in stock"), fontSize = 12.sp, color = OutRed)
-            }
-            bs.firstOrNull { it.name == ls.batch }?.let { b ->
-                if (b.expiry in
-                    1 until System.currentTimeMillis()
-                ) {
-                    Text(t("This batch has expired"), fontSize = 12.sp, color = OutRed)
-                }
-                if (num(ls.qty) > b.qty + 1e-9) {
-                    Text(t("Only {0} left in this batch", b.qty.q()), fontSize = 12.sp, color = Amber)
-                }
-            }
-        }
-        if (item.trackSerial && type.stockSign != 0) {
-            Field(ls.serials, { ls.serials = it }, t("Serial no. / IMEI (comma or new line)"), singleLine = false)
-            val entered = ls.serials.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
-            if (type.stockSign < 0) {
-                val free = shop.serialsInStock(item.id).filter { it !in entered }
-                if (free.isNotEmpty()) {
-                    Row(
-                        Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        free.take(30).forEach { sn ->
-                            AssistChip(onClick = {
-                                ls.serials = (entered + sn).joinToString(", ")
-                            }, label = { Text(sn) })
-                        }
-                    }
-                }
-            }
-            Text(
-                t("{0} of {1} entered", entered.size, (num(ls.qty) + num(ls.free)).q()),
-                fontSize = 11.sp,
-                color = if (entered.size.toDouble() == num(ls.qty) + num(ls.free)) TextMuted else Amber,
-            )
-        }
+        LineTracking(item, ls, type.stockSign)
         if (num(ls.qty) <= 0) {
             Text(t("Quantity can't be empty, this item will not be saved"), fontSize = 11.sp, color = OutRed)
         }
     }
+}
+
+/** Batch and serial numbers, for items that track them, on lines that move stock in ([sign] > 0) or out. */
+@Composable
+private fun LineTracking(item: Item, ls: LineState, sign: Int) {
+    val shop = LocalContext.current.container.shop
+    if (item.trackBatch && sign > 0) BatchInFields(ls)
+    if (item.trackBatch && sign < 0) BatchOutChips(ls, shop.batches(item))
+    if (item.trackSerial && sign != 0) SerialInput(ls, if (sign < 0) shop.serialsInStock(item.id) else emptyList())
+}
+
+/** Quantity with − and + buttons, and the price for the unit in use. */
+@Composable
+private fun QtyPriceRow(ls: LineState, unit: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = {
+            ls.qty = (num(ls.qty) - 1).coerceAtLeast(0.0).q()
+        }) { Icon(Icons.Default.RemoveCircleOutline, t("Less")) }
+        Field(ls.qty, { ls.qty = it }, t("Qty"), Modifier.weight(1f), number = true)
+        IconButton(onClick = { ls.qty = (num(ls.qty) + 1).q() }) { Icon(Icons.Default.AddCircleOutline, t("More")) }
+        Field(ls.price, { ls.price = it }, "Price/$unit", Modifier.weight(1.2f), number = true)
+    }
+}
+
+/** Discount, free pieces ([freeQty]: bills with a party only) and whether the price includes GST. */
+@Composable
+private fun DiscountRow(ls: LineState, freeQty: Boolean) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Field(ls.disc, { ls.disc = it }, t("Disc %"), Modifier.width(96.dp), number = true)
+        // Scheme pieces ("10 + 1 free"): they move stock, not money. Bills with a party only.
+        if (freeQty) Field(ls.free, { ls.free = it }, t("Free qty"), Modifier.width(96.dp), number = true)
+        if (ls.gst > 0) {
+            FilterChip(selected = ls.incl, onClick = {
+                ls.incl = !ls.incl
+            }, label = { Text(t("Price incl. GST")) })
+        }
+    }
+}
+
+/** The item's name and stock, the fold-away tick (when nothing more is needed) and remove. */
+@Composable
+private fun LineHeader(item: Item, stock: Double, canFold: Boolean, onFold: () -> Unit, onRemove: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(item.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                t("Stock: {0}", "${stock.q()} ${item.unit}"),
+                fontSize = 12.sp,
+                color = if (isLow(item, stock)) OutRed else TextMuted,
+            )
+        }
+        if (canFold) {
+            IconButton(onClick = onFold) { Icon(Icons.Default.Check, t("Done"), tint = Brand) }
+        }
+        IconButton(onClick = onRemove) { Icon(Icons.Default.Close, t("Remove"), tint = TextMuted) }
+    }
+}
+
+/** Main unit or second unit; switching converts the quantity and price typed so far. */
+@Composable
+private fun UnitChips(item: Item, ls: LineState) {
+    FilterChip(selected = !ls.useSec, onClick = {
+        if (ls.useSec) {
+            ls.qty = (num(ls.qty) / item.conversion).exact()
+            ls.price = (num(ls.price) * item.conversion).exact()
+            ls.useSec = false
+        }
+    }, label = { Text(item.unit) })
+    Spacer(Modifier.width(6.dp))
+    FilterChip(selected = ls.useSec, onClick = {
+        if (!ls.useSec) {
+            ls.qty = (num(ls.qty) * item.conversion).exact()
+            ls.price = (num(ls.price) / item.conversion).exact()
+            ls.useSec = true
+        }
+    }, label = { Text(item.secUnit) })
+}
+
+/** The line's amount with the GST (and cess) in it, and the discount given. */
+@Composable
+private fun LineTotal(ls: LineState) {
+    val (taxable, tax) = lineAmounts(ls)
+    Column(horizontalAlignment = Alignment.End) {
+        Text(money(taxable + tax), fontWeight = FontWeight.SemiBold)
+        if (ls.gst > 0) {
+            val cess = if (ls.cess > 0) " + " + t("{0}% cess", ls.cess.q()) else ""
+            Text(t("incl. {0}% GST", ls.gst.q()) + cess + " ${money(tax)}", fontSize = 11.sp, color = TextMuted)
+        }
+        if (num(ls.disc) > 0) {
+            Text(t("after {0}% discount", num(ls.disc).q()), fontSize = 11.sp, color = TextMuted)
+        }
+    }
+}
+
+/** Goods coming in: the batch number and its expiry date. */
+@Composable
+private fun BatchInFields(ls: LineState) {
+    var pickExp by remember { mutableStateOf(false) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Field(ls.batch, { ls.batch = it }, t("Batch no. *"), Modifier.weight(1f))
+        PickField(
+            t("Expiry"),
+            if (ls.expiry > 0) ls.expiry.dateStr() else "Set date",
+            Modifier.weight(1f),
+        ) { pickExp = true }
+    }
+    if (pickExp) {
+        DatePick(
+            if (ls.expiry > 0) ls.expiry else System.currentTimeMillis(),
+            { pickExp = false },
+        ) { ls.expiry = it }
+    }
+}
+
+/** Goods going out: the batches in stock (earliest expiry first) to take from, with warnings. */
+@Composable
+private fun BatchOutChips(ls: LineState, batches: List<com.stockbook.app.data.ledger.Batch>) {
+    val bs = batches.filter { it.qty > 0.0001 || it.name == ls.batch }
+    Text(t("Batch (earliest expiry first)"), fontSize = 12.sp, color = TextMuted)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        bs.forEach { b ->
+            val expired = b.expiry in 1 until System.currentTimeMillis()
+            FilterChip(
+                selected = ls.batch == b.name,
+                onClick = {
+                    ls.batch = b.name
+                    ls.expiry = b.expiry
+                },
+                label = {
+                    Text(
+                        b.name.ifBlank { "No batch" } + " · ${b.qty.q()}" +
+                            (if (b.expiry > 0) " · exp ${b.expiry.dateStr()}" else ""),
+                        color = if (expired) OutRed else Color.Unspecified,
+                    )
+                },
+            )
+        }
+        if (bs.isEmpty()) Text(t("No batch in stock"), fontSize = 12.sp, color = OutRed)
+    }
+    bs.firstOrNull { it.name == ls.batch }?.let { b ->
+        if (b.expiry in 1 until System.currentTimeMillis()) {
+            Text(t("This batch has expired"), fontSize = 12.sp, color = OutRed)
+        }
+        if (num(ls.qty) > b.qty + 1e-9) {
+            Text(t("Only {0} left in this batch", b.qty.q()), fontSize = 12.sp, color = Amber)
+        }
+    }
+}
+
+/** Serial numbers / IMEIs typed or (going out) tapped from those in stock, and how many are still needed. */
+@Composable
+private fun SerialInput(ls: LineState, inStock: Collection<String>) {
+    Field(ls.serials, { ls.serials = it }, t("Serial no. / IMEI (comma or new line)"), singleLine = false)
+    val entered = ls.serials.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
+    val free = inStock.filter { it !in entered }
+    if (free.isNotEmpty()) {
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            free.take(30).forEach { sn ->
+                AssistChip(onClick = {
+                    ls.serials = (entered + sn).joinToString(", ")
+                }, label = { Text(sn) })
+            }
+        }
+    }
+    Text(
+        t("{0} of {1} entered", entered.size, (num(ls.qty) + num(ls.free)).q()),
+        fontSize = 11.sp,
+        color = if (entered.size.toDouble() == num(ls.qty) + num(ls.free)) TextMuted else Amber,
+    )
 }
 
 /** A line already filled in from the item picker: name, qty × price and amount; tap it (or the pencil) to change it. */

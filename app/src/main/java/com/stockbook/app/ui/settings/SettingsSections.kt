@@ -499,6 +499,11 @@ internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a:
             a.backup.auto,
         )
     }
+    backupFileItems(ctx, s, a)
+}
+
+/** Backing up now, sharing a backup, the backup password and restoring from a file. */
+private fun LazyListScope.backupFileItems(ctx: Context, s: Settings, a: SettingsActions) {
     item {
         SettingRow(
             Icons.Default.Backup,

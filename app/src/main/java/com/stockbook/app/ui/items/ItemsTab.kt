@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -56,11 +57,7 @@ fun ItemsTab(nav: NavController) {
     }
     var importText by remember { mutableStateOf<String?>(null) }
     var catalog by remember { mutableStateOf(false) }
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri ?: return@rememberLauncherForActivityResult
-        runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } }
-            .onSuccess { importText = it }.onFailure { toast(ctx, t("Could not read the file")) }
-    }
+    val importLauncher = rememberCsvPicker { importText = it }
     val list = ui.rows
 
     Column(Modifier.fillMaxSize()) {
@@ -69,155 +66,17 @@ fun ItemsTab(nav: NavController) {
                 vm.onEvent(ItemsEvent.Search(it))
             }, t("Search item name, barcode"), Modifier.weight(1f), onScan = scan)
             MenuButton { close ->
-                listOf(
-                    "Sort: Name (A-Z)",
-                    "Sort: Stock low → high",
-                    "Sort: Stock high → low",
-                    "Sort: Newest first",
-                ).forEachIndexed {
-                        i,
-                        s,
-                    ->
-                    DropdownMenuItem(text = { Text(s) }, leadingIcon = {
-                        if (ui.sort == i) {
-                            Icon(Icons.Default.Check, null)
-                        }
-                    }, onClick = {
-                        vm.onEvent(ItemsEvent.Sort(i))
-                        close()
-                    })
-                }
-                HorizontalDivider()
-                if (ui.canManage) {
-                    DropdownMenuItem(text = { Text(t("Manage categories")) }, leadingIcon = {
-                        Icon(Icons.Default.Category, null)
-                    }, onClick = {
-                        close()
-                        nav.navigate(Routes.CATEGORIES)
-                    })
-                    DropdownMenuItem(text = {
-                        Text(t("Import items from Excel (CSV)"))
-                    }, leadingIcon = { Icon(Icons.Default.UploadFile, null) }, onClick = {
-                        close()
-                        importLauncher.launch(
-                            arrayOf(
-                                "text/csv",
-                                "text/comma-separated-values",
-                                "text/plain",
-                                "application/vnd.ms-excel",
-                                "*/*",
-                            ),
-                        )
-                    })
-                    DropdownMenuItem(text = {
-                        Text(t("Get import template"))
-                    }, leadingIcon = { Icon(Icons.Default.Description, null) }, onClick = {
-                        close()
-                        shareFile(ctx, "text/csv", "Save or send template") {
-                            itemTemplateCsv(ctx, app.shop.settings.fieldsOf(FieldKind.ITEM).map { it.name })
-                        }
-                    })
-                }
-                DropdownMenuItem(
-                    text = { Text(t("Share catalogue (PDF)")) },
-                    leadingIcon = { Icon(Icons.Default.MenuBook, null) },
-                    onClick = {
-                        close()
-                        catalog = true
-                    },
+                val actions = ItemsMenuActions(
+                    onRoute = nav::navigate,
+                    onImport = { importLauncher.launch(CSV_TYPES) },
+                    onCatalog = { catalog = true },
+                    onStockPdf = { openFile(ctx, "application/pdf") { reportPdf(app.shop, ctx, vm.stockReport()) } },
+                    onStockCsv = { shareFile(ctx, "text/csv") { reportCsv(ctx, vm.stockReport()) } },
                 )
-                DropdownMenuItem(
-                    text = {
-                        Text(t("Labels & price tags"))
-                    },
-                    leadingIcon = { Icon(Icons.Default.QrCode, null) },
-                    onClick = {
-                        close()
-                        nav.navigate(Routes.LABELS)
-                    },
-                )
-                if (ui.canManage) {
-                    DropdownMenuItem(
-                        text = { Text(t("Stock count")) },
-                        leadingIcon = { Icon(Icons.Default.Checklist, null) },
-                        onClick = {
-                            close()
-                            nav.navigate(Routes.STOCK_COUNT)
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(t("Price lists")) },
-                        leadingIcon = { Icon(Icons.Default.Sell, null) },
-                        onClick = {
-                            close()
-                            nav.navigate(Routes.PRICE_LISTS)
-                        },
-                    )
-                }
-                if (ui.canCopy) {
-                    DropdownMenuItem(
-                        text = { Text(t("Copy items from another store")) },
-                        leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
-                        onClick = {
-                            close()
-                            nav.navigate(Routes.COPY_ITEMS)
-                        },
-                    )
-                }
-                if (ui.canSeeCost) {
-                    DropdownMenuItem(text = {
-                        Text(t("Stock Summary PDF"))
-                    }, leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) }, onClick = {
-                        close()
-                        openFile(ctx, "application/pdf") {
-                            reportPdf(app.shop, ctx, vm.stockReport())
-                        }
-                    })
-                }
-                if (ui.canSeeCost) {
-                    DropdownMenuItem(
-                        text = { Text(t("Export items (CSV / Excel)")) },
-                        leadingIcon = { Icon(Icons.Default.TableChart, null) },
-                        onClick = {
-                            close()
-                            shareFile(ctx, "text/csv") {
-                                reportCsv(ctx, vm.stockReport())
-                            }
-                        },
-                    )
-                }
+                ItemsMenu(ui, vm::onEvent, actions, close)
             }
         }
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            FilterChip(selected = ui.category.isEmpty() && !ui.lowOnly && !ui.archivedOnly, onClick = {
-                vm.onEvent(ItemsEvent.ShowAll)
-            }, label = { Text(t("All")) })
-            FilterChip(
-                selected = ui.lowOnly,
-                onClick = { vm.onEvent(ItemsEvent.ToggleLow) },
-                label = { Text(t("Low stock")) },
-                leadingIcon = { Icon(Icons.Default.Warning, null, Modifier.size(16.dp)) },
-            )
-            FilterChip(
-                selected = ui.archivedOnly,
-                onClick = { vm.onEvent(if (ui.archivedOnly) ItemsEvent.ShowAll else ItemsEvent.ShowArchived) },
-                label = { Text(t("Archived")) },
-                leadingIcon = { Icon(Icons.Default.Inventory2, null, Modifier.size(16.dp)) },
-            )
-            ui.categories.forEach { c ->
-                FilterChip(selected = ui.category == c.id, onClick = {
-                    vm.onEvent(ItemsEvent.Category(c.id))
-                }, label = { Text(c.name) })
-            }
-            AssistChip(
-                onClick = { nav.navigate(Routes.CATEGORIES) },
-                label = { Text(t("Category")) },
-                leadingIcon = { Icon(Icons.Default.Add, null, Modifier.size(16.dp)) },
-            )
-        }
+        ItemFilters(ui, vm::onEvent) { nav.navigate(Routes.CATEGORIES) }
         Text(
             tn(list.size, "{0} item", "{0} items") + "  •  " + t("Stock value {0}", money(ui.listValue)),
             fontSize = 12.sp,
@@ -228,29 +87,9 @@ fun ItemsTab(nav: NavController) {
             // Inside the list, so its button can be scrolled to on a small screen or with large text.
             if (list.isEmpty()) {
                 item(key = "empty") {
-                    if (ui.storeEmpty) {
-                        EmptyState(
-                            Icons.Default.Inventory2,
-                            t("No items in this store yet"),
-                            t("Add the items you sell or buy to keep their stock"),
-                            action = if (ui.canManage) {
-                                t("Add your first item") to {
-                                    nav.navigate(Routes.itemEdit())
-                                }
-                            } else {
-                                null
-                            },
-                        )
-                    } else {
-                        EmptyState(
-                            Icons.Default.SearchOff,
-                            t("Nothing matches"),
-                            t("Try other words, or clear the search and filter"),
-                            t("Clear search and filter") to {
-                                vm.onEvent(ItemsEvent.Search(""))
-                                vm.onEvent(ItemsEvent.ShowAll)
-                            },
-                        )
+                    NoItems(ui, onAdd = { nav.navigate(Routes.itemEdit()) }) {
+                        vm.onEvent(ItemsEvent.Search(""))
+                        vm.onEvent(ItemsEvent.ShowAll)
                     }
                 }
             }
@@ -260,14 +99,7 @@ fun ItemsTab(nav: NavController) {
     if (catalog) {
         CatalogDialog(onDismiss = { catalog = false }) { options ->
             catalog = false
-            val list = Catalog.items(app.shop, options)
-            if (list.isEmpty()) {
-                toast(ctx, t("No items to show"))
-            } else {
-                shareFile(ctx, "application/pdf", t("Share catalogue")) {
-                    Catalog.pdf(ctx, app.shop, list, options.showPrice)
-                }
-            }
+            shareCatalog(ctx, app.shop, options)
         }
     }
     importText?.let { text ->
@@ -286,6 +118,135 @@ fun ItemsTab(nav: NavController) {
                     if (r.skipped.isNotEmpty()) ", " + t("{0} skipped", r.skipped.size) else "",
             )
         }
+    }
+}
+
+/** The file kinds offered when importing items (Excel saves CSV under several names). */
+private val CSV_TYPES =
+    arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/vnd.ms-excel", "*/*")
+
+/** What the items menu's entries do outside the list itself. */
+private class ItemsMenuActions(
+    val onRoute: (String) -> Unit,
+    val onImport: () -> Unit,
+    val onCatalog: () -> Unit,
+    val onStockPdf: () -> Unit,
+    val onStockCsv: () -> Unit,
+)
+
+/** One menu entry; the menu closes before [onClick] runs. */
+@Composable
+private fun MenuEntry(label: String, icon: ImageVector, close: () -> Unit, onClick: () -> Unit) {
+    DropdownMenuItem(text = { Text(label) }, leadingIcon = { Icon(icon, null) }, onClick = {
+        close()
+        onClick()
+    })
+}
+
+/** Sorting, then what the owner (or a staff member allowed to) can do with the items. */
+@Composable
+private fun ItemsMenu(ui: ItemsUiState, onEvent: (ItemsEvent) -> Unit, a: ItemsMenuActions, close: () -> Unit) {
+    listOf("Sort: Name (A-Z)", "Sort: Stock low → high", "Sort: Stock high → low", "Sort: Newest first")
+        .forEachIndexed { i, s ->
+            DropdownMenuItem(text = { Text(s) }, leadingIcon = {
+                if (ui.sort == i) Icon(Icons.Default.Check, null)
+            }, onClick = {
+                onEvent(ItemsEvent.Sort(i))
+                close()
+            })
+        }
+    HorizontalDivider()
+    val ctx = LocalContext.current
+    if (ui.canManage) {
+        MenuEntry(t("Manage categories"), Icons.Default.Category, close) { a.onRoute(Routes.CATEGORIES) }
+        MenuEntry(t("Import items from Excel (CSV)"), Icons.Default.UploadFile, close, a.onImport)
+        MenuEntry(t("Get import template"), Icons.Default.Description, close) {
+            shareFile(ctx, "text/csv", "Save or send template") {
+                itemTemplateCsv(ctx, ctx.container.shop.settings.fieldsOf(FieldKind.ITEM).map { it.name })
+            }
+        }
+    }
+    MenuEntry(t("Share catalogue (PDF)"), Icons.Default.MenuBook, close, a.onCatalog)
+    MenuEntry(t("Labels & price tags"), Icons.Default.QrCode, close) { a.onRoute(Routes.LABELS) }
+    if (ui.canManage) {
+        MenuEntry(t("Stock count"), Icons.Default.Checklist, close) { a.onRoute(Routes.STOCK_COUNT) }
+        MenuEntry(t("Price lists"), Icons.Default.Sell, close) { a.onRoute(Routes.PRICE_LISTS) }
+    }
+    if (ui.canCopy) {
+        MenuEntry(t("Copy items from another store"), Icons.Default.ContentCopy, close) { a.onRoute(Routes.COPY_ITEMS) }
+    }
+    if (ui.canSeeCost) {
+        MenuEntry(t("Stock Summary PDF"), Icons.Default.PictureAsPdf, close, a.onStockPdf)
+        MenuEntry(t("Export items (CSV / Excel)"), Icons.Default.TableChart, close, a.onStockCsv)
+    }
+}
+
+/** All, low stock, archived and one chip per category; the last chip adds a category. */
+@Composable
+private fun ItemFilters(ui: ItemsUiState, onEvent: (ItemsEvent) -> Unit, onAddCategory: () -> Unit) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FilterChip(selected = ui.category.isEmpty() && !ui.lowOnly && !ui.archivedOnly, onClick = {
+            onEvent(ItemsEvent.ShowAll)
+        }, label = { Text(t("All")) })
+        FilterChip(
+            selected = ui.lowOnly,
+            onClick = { onEvent(ItemsEvent.ToggleLow) },
+            label = { Text(t("Low stock")) },
+            leadingIcon = { Icon(Icons.Default.Warning, null, Modifier.size(16.dp)) },
+        )
+        FilterChip(
+            selected = ui.archivedOnly,
+            onClick = { onEvent(if (ui.archivedOnly) ItemsEvent.ShowAll else ItemsEvent.ShowArchived) },
+            label = { Text(t("Archived")) },
+            leadingIcon = { Icon(Icons.Default.Inventory2, null, Modifier.size(16.dp)) },
+        )
+        ui.categories.forEach { c ->
+            FilterChip(selected = ui.category == c.id, onClick = {
+                onEvent(ItemsEvent.Category(c.id))
+            }, label = { Text(c.name) })
+        }
+        AssistChip(
+            onClick = onAddCategory,
+            label = { Text(t("Category")) },
+            leadingIcon = { Icon(Icons.Default.Add, null, Modifier.size(16.dp)) },
+        )
+    }
+}
+
+/** An empty store (with "Add your first item" for those who may), or a search that matched nothing. */
+@Composable
+private fun NoItems(ui: ItemsUiState, onAdd: () -> Unit, onClear: () -> Unit) {
+    if (ui.storeEmpty) {
+        EmptyState(
+            Icons.Default.Inventory2,
+            t("No items in this store yet"),
+            t("Add the items you sell or buy to keep their stock"),
+            action = if (ui.canManage) t("Add your first item") to onAdd else null,
+        )
+    } else {
+        EmptyState(
+            Icons.Default.SearchOff,
+            t("Nothing matches"),
+            t("Try other words, or clear the search and filter"),
+            t("Clear search and filter") to onClear,
+        )
+    }
+}
+
+/** Makes the catalogue PDF for the chosen items and shares it. */
+private fun shareCatalog(
+    ctx: android.content.Context,
+    shop: com.stockbook.app.data.ledger.ShopQueries,
+    options: Catalog.Options,
+) {
+    val list = Catalog.items(shop, options)
+    if (list.isEmpty()) {
+        toast(ctx, t("No items to show"))
+    } else {
+        shareFile(ctx, "application/pdf", t("Share catalogue")) { Catalog.pdf(ctx, shop, list, options.showPrice) }
     }
 }
 

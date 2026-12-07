@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.stockbook.app.container
+import com.stockbook.app.data.Paise
 import com.stockbook.app.data.Party
 import com.stockbook.app.data.SaveResult
 import com.stockbook.app.util.OldBillImport
@@ -33,7 +34,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-@Suppress("LongMethod")
 fun OldBillImportWorkflow(party: Party) {
     val ctx = LocalContext.current
     val app = ctx.container
@@ -71,35 +71,7 @@ fun OldBillImportWorkflow(party: Party) {
                 source = null
             },
             title = { Text(t("Review old bills")) },
-            text = {
-                Column {
-                    Text(
-                        t(
-                            "For this party only. Columns: Bill No, Bill Date, Due Date, Amount, " +
-                                "Included in Opening (Yes/No). Dates: YYYY-MM-DD.",
-                        ),
-                    )
-                    if (result.problem.isNotBlank()) Text(result.problem)
-                    LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                        items(result.rows) { row ->
-                            val bill = row.bill
-                            Text(
-                                if (bill == null) {
-                                    "${row.line}: ${row.problem}"
-                                } else {
-                                    "${row.line}: ${bill.oldBillRef} · ${money(bill.oldDueAmount.rupees())}\n" +
-                                        "${bill.date.dateStr()} → ${bill.dueDate.dateStr()}" +
-                                        if (bill.openingApplied > com.stockbook.app.data.Paise.ZERO) {
-                                            " · in opening"
-                                        } else {
-                                            ""
-                                        }
-                                },
-                            )
-                        }
-                    }
-                }
-            },
+            text = { OldBillPreview(result) },
             confirmButton = {
                 TextButton(enabled = result.ready, onClick = {
                     val bytes = source ?: return@TextButton
@@ -126,5 +98,33 @@ fun OldBillImportWorkflow(party: Party) {
                 }) { Text(t("Cancel")) }
             },
         )
+    }
+}
+
+/** What the file holds: each row as it will be saved, or why it can't be. */
+@Composable
+private fun OldBillPreview(result: OldBillImport.Preview) {
+    Column {
+        Text(
+            t(
+                "For this party only. Columns: Bill No, Bill Date, Due Date, Amount, " +
+                    "Included in Opening (Yes/No). Dates: YYYY-MM-DD.",
+            ),
+        )
+        if (result.problem.isNotBlank()) Text(result.problem)
+        LazyColumn(Modifier.heightIn(max = 420.dp)) {
+            items(result.rows) { row ->
+                val bill = row.bill
+                Text(
+                    if (bill == null) {
+                        "${row.line}: ${row.problem}"
+                    } else {
+                        val inOpening = if (bill.openingApplied > Paise.ZERO) " · in opening" else ""
+                        "${row.line}: ${bill.oldBillRef} · ${money(bill.oldDueAmount.rupees())}\n" +
+                            "${bill.date.dateStr()} → ${bill.dueDate.dateStr()}" + inOpening
+                    },
+                )
+            }
+        }
     }
 }

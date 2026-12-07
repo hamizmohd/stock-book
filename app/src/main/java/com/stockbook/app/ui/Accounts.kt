@@ -55,18 +55,7 @@ fun AccountsScreen(nav: NavController) {
             )
             Text(t(explanation[tab]), color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(16.dp, 8.dp))
             if (tab == 0) {
-                // On a phone the two sides are stacked; the PDF keeps the classic side-by-side layout.
-                val bs = ui.sheet
-                val w = listOf(2.6f, 1.6f)
-                LazyColumn(Modifier.weight(1f)) {
-                    item { ReportRow(listOf(t("Liabilities"), t("Amount")), w, 1, header = true) }
-                    items(bs.liabilities) { (k, v) -> ReportRow(listOf(t(k), f2(v)), w, 1) }
-                    item { ReportRow(listOf(t("Total"), f2(bs.totalLiabilities)), w, 1, header = true) }
-                    item { Spacer(Modifier.height(12.dp)) }
-                    item { ReportRow(listOf(t("Assets"), t("Amount")), w, 1, header = true) }
-                    items(bs.assets) { (k, v) -> ReportRow(listOf(t(k), f2(v)), w, 1) }
-                    item { ReportRow(listOf(t("Total"), f2(bs.totalAssets)), w, 1, header = true) }
-                }
+                BalanceSheetList(ui.sheet, Modifier.weight(1f))
             } else if (tab < 3) {
                 val r = remember(ui.trialBalance, ui.pnl, tab) { vm.report()!! }
                 ReportRow(r.headers.map { t(it) }, r.weights, r.rightFrom, header = true)
@@ -74,20 +63,7 @@ fun AccountsScreen(nav: NavController) {
                 r.footer?.let { ReportRow(it, r.weights, r.rightFrom, header = true) }
             }
             if (tab < 3) {
-                if (tab == 0) {
-                    val bs = ui.sheet
-                    val ok = kotlin.math.abs(bs.totalAssets - bs.totalLiabilities) < 0.05
-                    Text(
-                        if (ok) {
-                            t("Balance sheet tallies ✓")
-                        } else {
-                            t("Difference: {0}", f2(bs.totalAssets - bs.totalLiabilities))
-                        },
-                        color = if (ok) InGreen else OutRed,
-                        fontSize = 13.sp,
-                        modifier = Modifier.padding(16.dp, 8.dp),
-                    )
-                }
+                if (tab == 0) BalanceTally(ui.sheet)
                 Text(
                     t("Stock is valued at average purchase cost. Figures are as on today, from the first entry."),
                     fontSize = 12.sp,
@@ -95,57 +71,105 @@ fun AccountsScreen(nav: NavController) {
                     modifier = Modifier.padding(16.dp, 4.dp, 16.dp, 16.dp),
                 )
             } else {
-                LazyColumn {
-                    items(ui.trialBalance, key = { it.ledger }) { b ->
-                        ListItem(
-                            headlineContent = { Text(b.ledger, fontWeight = FontWeight.Medium) },
-                            supportingContent = { Text(t(b.group)) },
-                            trailingContent = { Text(Books.drCr(b.amount), fontWeight = FontWeight.SemiBold) },
-                            modifier = Modifier.clickable { vm.onEvent(AccountsEvent.OpenLedger(b.ledger)) },
-                        )
-                    }
-                }
+                LedgerList(ui.trialBalance) { vm.onEvent(AccountsEvent.OpenLedger(it)) }
             }
         }
     }
     ui.ledger?.let { name ->
-        val rows = ui.ledgerRows
-        AlertDialog(
-            onDismissRequest = { vm.onEvent(AccountsEvent.CloseLedger) },
-            title = { Text(name) },
-            text = {
-                LazyColumn(Modifier.heightIn(max = 460.dp)) {
-                    items(rows) { (p, run) ->
-                        Column(Modifier.padding(vertical = 4.dp)) {
-                            Row {
-                                Text(
-                                    if (p.date == 0L) t("Opening") else p.date.dateStr(),
-                                    Modifier.weight(1f),
-                                    fontSize = 12.sp,
-                                    color = TextMuted,
-                                )
-                                Text(Books.drCr(p.amount), fontSize = 13.sp)
-                            }
-                            Row {
-                                Text(
-                                    listOf(p.type, p.no).filter {
-                                        it.isNotBlank()
-                                    }.joinToString(" "),
-                                    Modifier.weight(1f),
-                                    fontSize = 13.sp,
-                                )
-                                Text(Books.drCr(run), fontSize = 12.sp, color = TextMuted)
-                            }
+        LedgerDialog(name, ui.ledgerRows, onClose = { vm.onEvent(AccountsEvent.CloseLedger) }) {
+            openFile(ctx, "application/pdf") { reportPdf(ctx.container.shop, ctx, vm.ledgerReport()!!) }
+        }
+    }
+}
+
+/** Liabilities above assets, each with its total; on a phone the two sides are stacked. */
+@Composable
+private fun BalanceSheetList(bs: Books.Sheet, modifier: Modifier) {
+    // The PDF keeps the classic side-by-side layout.
+    val w = listOf(2.6f, 1.6f)
+    LazyColumn(modifier) {
+        item { ReportRow(listOf(t("Liabilities"), t("Amount")), w, 1, header = true) }
+        items(bs.liabilities) { (k, v) -> ReportRow(listOf(t(k), f2(v)), w, 1) }
+        item { ReportRow(listOf(t("Total"), f2(bs.totalLiabilities)), w, 1, header = true) }
+        item { Spacer(Modifier.height(12.dp)) }
+        item { ReportRow(listOf(t("Assets"), t("Amount")), w, 1, header = true) }
+        items(bs.assets) { (k, v) -> ReportRow(listOf(t(k), f2(v)), w, 1) }
+        item { ReportRow(listOf(t("Total"), f2(bs.totalAssets)), w, 1, header = true) }
+    }
+}
+
+/** Whether assets and liabilities agree, or by how much they differ. */
+@Composable
+private fun BalanceTally(sheet: Books.Sheet) {
+    val ok = kotlin.math.abs(sheet.totalAssets - sheet.totalLiabilities) < 0.05
+    Text(
+        if (ok) {
+            t("Balance sheet tallies ✓")
+        } else {
+            t("Difference: {0}", f2(sheet.totalAssets - sheet.totalLiabilities))
+        },
+        color = if (ok) InGreen else OutRed,
+        fontSize = 13.sp,
+        modifier = Modifier.padding(16.dp, 8.dp),
+    )
+}
+
+/** Every ledger with its balance; tap one to see its entries. */
+@Composable
+private fun LedgerList(balances: List<Books.Bal>, onOpen: (String) -> Unit) {
+    LazyColumn {
+        items(balances, key = { it.ledger }) { b ->
+            ListItem(
+                headlineContent = { Text(b.ledger, fontWeight = FontWeight.Medium) },
+                supportingContent = { Text(t(b.group)) },
+                trailingContent = { Text(Books.drCr(b.amount), fontWeight = FontWeight.SemiBold) },
+                modifier = Modifier.clickable { onOpen(b.ledger) },
+            )
+        }
+    }
+}
+
+/** One ledger's entries with the running balance. */
+@Composable
+private fun LedgerDialog(
+    name: String,
+    rows: List<Pair<Books.Posting, Double>>,
+    onClose: () -> Unit,
+    onPdf: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(name) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 460.dp)) {
+                items(rows) { (p, run) ->
+                    Column(Modifier.padding(vertical = 4.dp)) {
+                        Row {
+                            Text(
+                                if (p.date == 0L) t("Opening") else p.date.dateStr(),
+                                Modifier.weight(1f),
+                                fontSize = 12.sp,
+                                color = TextMuted,
+                            )
+                            Text(Books.drCr(p.amount), fontSize = 13.sp)
+                        }
+                        Row {
+                            Text(
+                                listOf(p.type, p.no).filter {
+                                    it.isNotBlank()
+                                }.joinToString(" "),
+                                Modifier.weight(1f),
+                                fontSize = 13.sp,
+                            )
+                            Text(Books.drCr(run), fontSize = 12.sp, color = TextMuted)
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    openFile(ctx, "application/pdf") { reportPdf(ctx.container.shop, ctx, vm.ledgerReport()!!) }
-                }) { Text(t("PDF")) }
-            },
-            dismissButton = { TextButton(onClick = { vm.onEvent(AccountsEvent.CloseLedger) }) { Text(t("Close")) } },
-        )
-    }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onPdf) { Text(t("PDF")) }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text(t("Close")) } },
+    )
 }

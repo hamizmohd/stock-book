@@ -70,51 +70,8 @@ internal fun MappingDialog(
                     fontSize = 13.sp,
                     color = TextMuted,
                 )
-                val fields = listOf(
-                    "Date *" to m.date,
-                    "Narration" to m.desc,
-                    "Cheque / Ref no." to m.ref,
-                    "Withdrawal (Debit)" to m.debit,
-                    "Deposit (Credit)" to m.credit,
-                    "Single amount column" to m.amount,
-                    "Dr / Cr column" to m.drcr,
-                    "Balance" to m.balance,
-                )
-                fields.forEach { (label, idx) -> PickField(label, name(idx)) { pick = label } }
-                HorizontalDivider(Modifier.padding(vertical = 6.dp))
-                Text(t("Preview"), fontWeight = FontWeight.SemiBold)
-                val (pl, skipped) = preview
-                if (pl.isEmpty()) Text(t("No rows could be read with these columns."), color = OutRed, fontSize = 13.sp)
-                pl.take(4).forEach { l ->
-                    Row {
-                        Text(l.date.dateStr(), fontSize = 12.sp, modifier = Modifier.width(84.dp))
-                        Text(
-                            l.desc,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            (
-                                if (l.amount.isPositive) {
-                                    "+"
-                                } else {
-                                    ""
-                                }
-                                ) + inr(l.amount.rupees()),
-                            fontSize = 12.sp,
-                            color = if (l.amount.isPositive) InGreen else OutRed,
-                        )
-                    }
-                }
-                if (skipped > 0) {
-                    Text(
-                        t("{0} rows without a date or amount will be skipped (headers, totals, blank lines).", skipped),
-                        fontSize = 12.sp,
-                        color = TextMuted,
-                    )
-                }
+                columnsOf(m).forEach { (label, idx) -> PickField(label, name(idx)) { pick = label } }
+                MappingPreview(preview)
             }
         },
         confirmButton = {
@@ -123,16 +80,7 @@ internal fun MappingDialog(
                 val final = m.copy(dateFormat = fmt)
                 val (lines, skipped) = BankImport.toLines(p, final, account.id)
                 val (added, auto) = onImport(final.toJson(p.headers), lines)
-                toast(
-                    ctx,
-                    t("{0} new lines", added) + (
-                        if (lines.size > added) {
-                            ", " + t("{0} already imported", lines.size - added)
-                        } else {
-                            ""
-                        }
-                        ) + ", " + t("{0} matched automatically", auto),
-                )
+                toast(ctx, importedMessage(lines.size, added, auto))
                 onDismiss()
             }) { Text(t("Import")) }
         },
@@ -141,27 +89,89 @@ internal fun MappingDialog(
     pick?.let { field ->
         PickerDialog("Column for $field", opts, { it }, onDismiss = { pick = null }) { choice ->
             val i = opts.indexOf(choice) - 1
-            m = when (field) {
-                "Date *" -> m.copy(date = i)
-
-                "Narration" -> m.copy(desc = i)
-
-                "Cheque / Ref no." -> m.copy(ref = i)
-
-                "Withdrawal (Debit)" -> m.copy(debit = i, amount = if (i >= 0) -1 else m.amount)
-
-                "Deposit (Credit)" -> m.copy(credit = i, amount = if (i >= 0) -1 else m.amount)
-
-                "Single amount column" -> m.copy(
-                    amount = i,
-                    debit = if (i >= 0) -1 else m.debit,
-                    credit = if (i >= 0) -1 else m.credit,
-                )
-
-                "Dr / Cr column" -> m.copy(drcr = i)
-
-                else -> m.copy(balance = i)
-            }
+            m = m.withColumn(field, i)
         }
+    }
+}
+
+/** The fields the owner can point at a column, with the column now used (-1 for none). */
+private fun columnsOf(m: BankImport.Mapping) = listOf(
+    "Date *" to m.date,
+    "Narration" to m.desc,
+    "Cheque / Ref no." to m.ref,
+    "Withdrawal (Debit)" to m.debit,
+    "Deposit (Credit)" to m.credit,
+    "Single amount column" to m.amount,
+    "Dr / Cr column" to m.drcr,
+    "Balance" to m.balance,
+)
+
+/** [field] read from column [i] (-1: none). Debit / credit columns and a single amount column exclude each other. */
+private fun BankImport.Mapping.withColumn(field: String, i: Int): BankImport.Mapping {
+    val chosen = i >= 0
+    return when (field) {
+        "Date *" -> copy(date = i)
+
+        "Narration" -> copy(desc = i)
+
+        "Cheque / Ref no." -> copy(ref = i)
+
+        "Withdrawal (Debit)" -> copy(debit = i, amount = if (chosen) -1 else amount)
+
+        "Deposit (Credit)" -> copy(credit = i, amount = if (chosen) -1 else amount)
+
+        "Single amount column" -> copy(
+            amount = i,
+            debit = if (chosen) -1 else debit,
+            credit = if (chosen) -1 else credit,
+        )
+
+        "Dr / Cr column" -> copy(drcr = i)
+
+        else -> copy(balance = i)
+    }
+}
+
+/** "3 new lines, 1 already imported, 2 matched automatically". */
+private fun importedMessage(read: Int, added: Int, auto: Int): String =
+    t("{0} new lines", added) + (if (read > added) ", " + t("{0} already imported", read - added) else "") +
+        ", " + t("{0} matched automatically", auto)
+
+/** The first few lines as they will be imported, and how many rows will be skipped. */
+@Composable
+private fun MappingPreview(preview: Pair<List<BankLine>, Int>) {
+    HorizontalDivider(Modifier.padding(vertical = 6.dp))
+    Text(t("Preview"), fontWeight = FontWeight.SemiBold)
+    val (pl, skipped) = preview
+    if (pl.isEmpty()) Text(t("No rows could be read with these columns."), color = OutRed, fontSize = 13.sp)
+    pl.take(4).forEach { l ->
+        Row {
+            Text(l.date.dateStr(), fontSize = 12.sp, modifier = Modifier.width(84.dp))
+            Text(
+                l.desc,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                (
+                    if (l.amount.isPositive) {
+                        "+"
+                    } else {
+                        ""
+                    }
+                    ) + inr(l.amount.rupees()),
+                fontSize = 12.sp,
+                color = if (l.amount.isPositive) InGreen else OutRed,
+            )
+        }
+    }
+    if (skipped > 0) {
+        Text(
+            t("{0} rows without a date or amount will be skipped (headers, totals, blank lines).", skipped),
+            fontSize = 12.sp,
+            color = TextMuted,
+        )
     }
 }

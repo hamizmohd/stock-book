@@ -73,28 +73,15 @@ fun LockScreen(onUnlock: () -> Unit) {
     val activity = ctx as? FragmentActivity
     val app = ctx.container
     val vm = viewModel { LockViewModel(app.shop, app.settings, app.staff, app::logIn) }
-    var pin by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf(false) }
-    // Too many wrong PINs: count down before the keypad works again.
-    var waitSec by remember { mutableIntStateOf(vm.waitSeconds()) }
-    LaunchedEffect(vm.lockedUntil) {
-        while (true) {
-            waitSec = vm.waitSeconds()
-            if (waitSec <= 0) break
-            delay(1000)
-        }
-    }
+    val entry = remember { PinEntry() }
+    val waitSec by rememberPinWait(vm)
     val bio = vm.fingerprintOn && activity != null && biometricAvailable(ctx)
-    fun ownerIn() {
+    fun fingerprint(a: FragmentActivity) = askFingerprint(a, t("Unlock {0}", vm.businessName), t("Owner login")) {
         vm.ownerIn()
         onUnlock()
     }
-    fun fingerprint(a: FragmentActivity) = askFingerprint(a, t("Unlock {0}", vm.businessName), t("Owner login")) {
-        ownerIn()
-    }
     LaunchedEffect(Unit) { if (bio) fingerprint(activity) }
     var forgot by remember { mutableStateOf(false) }
-    var newPin by remember { mutableStateOf(false) }
 
     LightStatusBarIcons()
     // Scrolls on short screens so the keypad and "Forgot PIN?" are never cut off; centred when it fits.
@@ -106,81 +93,17 @@ fun LockScreen(onUnlock: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Icon(Icons.Default.Lock, null, tint = Color.White, modifier = Modifier.size(48.dp))
-                Spacer(Modifier.height(12.dp))
-                Text(vm.businessName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    t(if (!vm.hasStaff || vm.isStaffPhone) "Enter your PIN" else "Owner or staff: enter your PIN"),
-                    color = Color.White.copy(alpha = .8f),
-                )
+                LockHeader(vm.businessName, askWho = vm.hasStaff && !vm.isStaffPhone)
                 Spacer(Modifier.height(20.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    repeat(4) { i ->
-                        Box(
-                            Modifier.size(16.dp).background(
-                                if (i < pin.length) {
-                                    Color.White
-                                } else {
-                                    Color.White.copy(alpha = .3f)
-                                },
-                                CircleShape,
-                            ),
-                        )
-                    }
-                }
-                if (waitSec > 0) {
-                    Text(
-                        t("Too many wrong PINs. Try again in {0} s", waitSec),
-                        color = OnBrandError,
-                        modifier = Modifier.padding(top = 10.dp),
-                    )
-                } else if (error) {
-                    Text(t("Wrong PIN"), color = OnBrandError, modifier = Modifier.padding(top = 10.dp))
-                }
+                PinDots(entry.pin.length)
+                PinMessage(waitSec, entry.wrong)
                 Spacer(Modifier.height(24.dp))
-                val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", if (bio) "☝" else "", "0", "⌫")
-                keys.chunked(3).forEach { row ->
-                    Row {
-                        row.forEach { k ->
-                            Box(
-                                Modifier.size(78.dp).padding(6.dp).clip(CircleShape)
-                                    .background(if (k.isEmpty()) Color.Transparent else Color.White.copy(alpha = .12f))
-                                    .clickable(enabled = k.isNotEmpty() && (waitSec <= 0 || k == "☝")) {
-                                        error = false
-                                        when {
-                                            k == "⌫" -> pin = pin.dropLast(1)
-
-                                            k == "☝" -> activity?.let { fingerprint(it) }
-
-                                            pin.length < 4 -> {
-                                                pin += k
-                                                if (pin.length == 4) {
-                                                    when (vm.check(pin)) {
-                                                        Unlock.OWNER, Unlock.STAFF -> onUnlock()
-
-                                                        Unlock.WRONG -> {
-                                                            error = true
-                                                            pin = ""
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                if (k == "☝") {
-                                    Icon(
-                                        Icons.Default.Fingerprint,
-                                        t("Fingerprint"),
-                                        tint = Color.White,
-                                        modifier = Modifier.size(30.dp),
-                                    )
-                                } else {
-                                    Text(k, color = Color.White, fontSize = 24.sp)
-                                }
-                            }
-                        }
+                PinKeypad(bio, waitSec) { k ->
+                    entry.wrong = false
+                    when (k) {
+                        "⌫" -> entry.back()
+                        "☝" -> activity?.let { fingerprint(it) }
+                        else -> entry.type(k)?.let { if (vm.check(it) == Unlock.WRONG) entry.reject() else onUnlock() }
                     }
                 }
                 if (vm.canResetPin) {
@@ -192,15 +115,121 @@ fun LockScreen(onUnlock: () -> Unit) {
         }
     }
     if (forgot) {
-        ForgotPinDialog(app.ownerConfirm, onDismiss = { forgot = false }) {
-            forgot = false
-            newPin = true
-        }
-    }
-    if (newPin) {
-        NewPinDialog(onDismiss = { newPin = false }) { p ->
+        ForgotPinFlow(app.ownerConfirm, onDismiss = { forgot = false }) { p ->
             vm.setNewPin(p)
             onUnlock()
+        }
+    }
+}
+
+/** The PIN being typed, and whether the last full PIN was wrong. */
+private class PinEntry {
+    var pin by mutableStateOf("")
+    var wrong by mutableStateOf(false)
+
+    /** Adds digit [k]; the whole PIN once it is the fourth digit, else null. */
+    fun type(k: String): String? {
+        if (pin.length >= 4) return null
+        pin += k
+        return pin.takeIf { it.length == 4 }
+    }
+
+    fun back() {
+        pin = pin.dropLast(1)
+    }
+
+    fun reject() {
+        wrong = true
+        pin = ""
+    }
+}
+
+/** Seconds left before the keypad works again after too many wrong PINs, counting down. */
+@Composable
+private fun rememberPinWait(vm: LockViewModel): State<Int> {
+    val waitSec = remember { mutableIntStateOf(vm.waitSeconds()) }
+    LaunchedEffect(vm.lockedUntil) {
+        while (true) {
+            waitSec.intValue = vm.waitSeconds()
+            if (waitSec.intValue <= 0) break
+            delay(1000)
+        }
+    }
+    return waitSec
+}
+
+/** Lock icon, the shop's name and what to type; [askWho] when owner and staff share this phone. */
+@Composable
+private fun LockHeader(businessName: String, askWho: Boolean) {
+    Icon(Icons.Default.Lock, null, tint = Color.White, modifier = Modifier.size(48.dp))
+    Spacer(Modifier.height(12.dp))
+    Text(businessName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    Text(
+        t(if (askWho) "Owner or staff: enter your PIN" else "Enter your PIN"),
+        color = Color.White.copy(alpha = .8f),
+    )
+}
+
+/** Forgot PIN: the backup password first, then a new PIN, which [onNewPin] gets. */
+@Composable
+private fun ForgotPinFlow(confirm: OwnerConfirm, onDismiss: () -> Unit, onNewPin: (String) -> Unit) {
+    var newPin by remember { mutableStateOf(false) }
+    if (newPin) {
+        NewPinDialog(onDismiss = onDismiss, onSave = onNewPin)
+    } else {
+        ForgotPinDialog(confirm, onDismiss = onDismiss) { newPin = true }
+    }
+}
+
+/** Four dots, filled for each digit typed. */
+@Composable
+private fun PinDots(typed: Int) {
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        repeat(4) { i ->
+            Box(Modifier.size(16.dp).background(Color.White.copy(alpha = if (i < typed) 1f else .3f), CircleShape))
+        }
+    }
+}
+
+/** The wait after too many wrong PINs, or "Wrong PIN" after one. */
+@Composable
+private fun PinMessage(waitSec: Int, wrong: Boolean) {
+    if (waitSec > 0) {
+        Text(
+            t("Too many wrong PINs. Try again in {0} s", waitSec),
+            color = OnBrandError,
+            modifier = Modifier.padding(top = 10.dp),
+        )
+    } else if (wrong) {
+        Text(t("Wrong PIN"), color = OnBrandError, modifier = Modifier.padding(top = 10.dp))
+    }
+}
+
+/** Digits 0-9, backspace and (when [bio]) the fingerprint key; only the fingerprint key works while [waitSec] runs. */
+@Composable
+private fun PinKeypad(bio: Boolean, waitSec: Int, onKey: (String) -> Unit) {
+    val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", if (bio) "☝" else "", "0", "⌫")
+    keys.chunked(3).forEach { row ->
+        Row {
+            row.forEach { k ->
+                Box(
+                    Modifier.size(78.dp).padding(6.dp).clip(CircleShape)
+                        .background(if (k.isEmpty()) Color.Transparent else Color.White.copy(alpha = .12f))
+                        .clickable(enabled = k.isNotEmpty() && (waitSec <= 0 || k == "☝")) { onKey(k) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (k == "☝") {
+                        Icon(
+                            Icons.Default.Fingerprint,
+                            t("Fingerprint"),
+                            tint = Color.White,
+                            modifier = Modifier.size(30.dp),
+                        )
+                    } else {
+                        Text(k, color = Color.White, fontSize = 24.sp)
+                    }
+                }
+            }
         }
     }
 }
