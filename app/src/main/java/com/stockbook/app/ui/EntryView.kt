@@ -374,7 +374,7 @@ private fun MoneyEntryDetails(e: Entry, accountName: (String?) -> String?) {
 @Composable
 private fun BillTotals(e: Entry) {
     BillRow(t("Total quantity"), e.totalQty.q())
-    BillRow(t("Taxable amount"), money(e.subtotal.rupees()))
+    BillRow(t("Amount before GST"), money(e.subtotal.rupees()))
     taxSplit(e).forEach { (k, v) -> BillRow(k, money(v)) }
     if (e.discount > Paise.ZERO) BillRow(t("Discount"), t("- ") + money(e.discount.rupees()))
     if (e.charges > Paise.ZERO) BillRow(t("Extra charges"), money(e.charges.rupees()))

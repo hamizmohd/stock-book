@@ -84,7 +84,13 @@ val DEFAULT_UNITS =
         "PCS", "NOS", "BOX", "KG", "GM", "LTR", "ML", "MTR", "FT", "DOZ", "PKT", "BAG", "SET", "PAIR", "ROLL", "BTL",
         "CTN", "TON",
     )
-val GST_RATES = listOf(0.0, 0.25, 3.0, 5.0, 12.0, 18.0, 28.0)
+
+/**
+ * The GST rates offered when making an item: GST 2.0 (from 22 September 2025) dropped 12% and 28% and added 40% for
+ * aerated drinks, tobacco and luxury goods. 0.25% (rough diamonds) and 3% (gold, silver) stay. An item saved earlier
+ * at another rate keeps it; the item form still shows that rate.
+ */
+val GST_RATES = listOf(0.0, 0.25, 3.0, 5.0, 18.0, 40.0)
 val EXPENSE_CATEGORIES = listOf(
     "Rent", "Salary", "Electricity", "Transport", "Loading / Labour", "Telephone & Internet", "Shop Maintenance",
     "Packing Material", "Tea & Food", "Bank Charges", "Petrol", "Repairs", "Advertising", "Other",
@@ -856,6 +862,10 @@ data class Settings(
     val counterMode: Boolean = false,
     /** P5: the advanced screens whose "How this works" note was folded away on this phone. */
     val helpSeen: Set<String> = emptySet(),
+    /** F10: the owner's WhatsApp number for the day-end summary; blank = no summary. */
+    val summaryPhone: String = "",
+    /** F10: the hour (0-23) the shop closes, from when Home offers to send the day-end summary. */
+    val closingHour: Int = 20,
     /** Sale bills' own prefix (e.g. "GM/"); blank = S-. See [BillNumbers]. */
     val salePrefix: String = "",
     /** Every kind of bill starts again at 1 each financial year (1 April), with the year in the number. */
@@ -934,6 +944,7 @@ data class Settings(
             if (billColor != 0) put("billColor", billColor)
             putLists(this)
             putStaffPhones(this)
+            putDaySummary(this)
         }
 
     /** The owner's own fields, this phone's repeating bills and scan / label choices; written only when set. */
@@ -951,6 +962,12 @@ data class Settings(
         if (customFields.isNotEmpty()) o.put("customFields", JSONArray(customFields.map { it.toJson() }))
         if (repeats.isNotEmpty()) o.put("repeats", JSONArray(repeats.map { it.toJson() }))
         if (held.isNotEmpty()) o.put("held", JSONArray(held.map { it.toJson() }))
+    }
+
+    /** F10's day-end summary: the owner's number and the closing hour, written only when set. */
+    private fun putDaySummary(o: JSONObject) {
+        if (summaryPhone.isNotEmpty()) o.put("summaryPhone", summaryPhone)
+        if (closingHour != 20) o.put("closingHour", closingHour)
     }
 
     /** Linked staff phones (owner phone) or the link to the owner (staff phone); written only when set. */
@@ -1014,6 +1031,8 @@ data class Settings(
             firstSaleGuideDone = o.optBoolean("firstSaleGuideDone", false),
             counterMode = o.optBoolean("counterMode", false),
             helpSeen = readStrings(o, "helpSeen"),
+            summaryPhone = o.optString("summaryPhone"),
+            closingHour = o.optInt("closingHour", 20).coerceIn(0, 23),
             salePrefix = o.optString("salePrefix"),
             yearlyNumbers = o.optBoolean("yearlyNumbers", false),
             showBalanceOnBill = o.optBoolean("showBalanceOnBill", true),

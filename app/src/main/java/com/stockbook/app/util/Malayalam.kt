@@ -1647,4 +1647,48 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Enter a valid phone number" to "ശരിയായ ഫോൺ നമ്പർ നൽകുക",
     "Hi {0}, this is a reminder that {1} is overdue at {2}. Thank you!" to
         "നമസ്കാരം {0}, {2} ൽ നിങ്ങളുടെ {1} കുടിശ്ശികയുണ്ട്. ദയവായി അടയ്ക്കുക. നന്ദി!",
+    "Amount before GST" to "GST-ക്ക് മുമ്പുള്ള തുക",
+    "HSN code: the item's tax code, printed on GST bills." to
+        "HSN കോഡ്: സാധനത്തിന്റെ നികുതി കോഡ്, GST ബില്ലിൽ അച്ചടിക്കും.",
+    "Select state (sets which GST applies)" to "സംസ്ഥാനം തിരഞ്ഞെടുക്കുക (ഏത് GST ബാധകമാകും എന്ന് ഇത് തീരുമാനിക്കും)",
+    "State (sets which GST applies)" to "സംസ്ഥാനം (ഏത് GST ബാധകമാകും എന്ന് ഇത് തീരുമാനിക്കും)",
+    "Party in another state ({0}): GST is charged as IGST instead of CGST + SGST" to
+        "മറ്റൊരു സംസ്ഥാനത്തെ പാർട്ടി ({0}): GST, CGST + SGST-ക്ക് പകരം IGST ആയി ഈടാക്കും",
+    "Ready item list" to "തയ്യാർ സാധന പട്ടിക",
+    "Tick the items you sell. Type a price now (with GST, as you sell it) or leave it for later." to
+        "നിങ്ങൾ വിൽക്കുന്ന സാധനങ്ങൾ ടിക് ചെയ്യുക. വില ഇപ്പോൾ നൽകാം (GST ഉൾപ്പെടെ, നിങ്ങൾ വിൽക്കുന്ന പോലെ) അല്ലെങ്കിൽ പിന്നീട്.",
+    "Each item comes with its unit, HSN code and GST rate. Stock starts at zero." to
+        "ഓരോ സാധനത്തിനും അതിന്റെ യൂണിറ്റ്, HSN കോഡ്, GST നിരക്ക് ഉണ്ട്. സ്റ്റോക്ക് പൂജ്യത്തിൽ തുടങ്ങും.",
+    "Loose grain, flour and dal have no GST; the same packed and labelled has 5%." to
+        "അയഞ്ഞ ധാന്യം, മാവ്, പരിപ്പ് എന്നിവയ്ക്ക് GST ഇല്ല; അതേ സാധനം പായ്ക്ക് ചെയ്ത് ലേബൽ ഉണ്ടെങ്കിൽ 5%.",
+    "GST rates as of {0}. Check with your accountant if unsure." to
+        "{0} പ്രകാരമുള്ള GST നിരക്കുകൾ. സംശയമുണ്ടെങ്കിൽ നിങ്ങളുടെ അക്കൗണ്ടന്റിനോട് ചോദിക്കുക.",
+    "Sale price per {0} (optional)" to "ഓരോ {0}-നും വിൽപ്പന വില (ഐച്ഛികം)",
+    "{0} item added" to "{0} സാധനം ചേർത്തു",
+    "{0} items added" to "{0} സാധനങ്ങൾ ചേർത്തു",
+    "Add from ready list" to "തയ്യാർ പട്ടികയിൽ നിന്ന് ചേർക്കുക",
+    "Choose from ready list" to "തയ്യാർ പട്ടികയിൽ നിന്ന് തിരഞ്ഞെടുക്കുക",
+    "About {0} common kirana items with unit, HSN code and GST rate. You tick what you sell." to
+        "യൂണിറ്റ്, HSN കോഡ്, GST നിരക്ക് എന്നിവയോടെ ഏകദേശം {0} സാധാരണ പലചരക്ക് സാധനങ്ങൾ. നിങ്ങൾ വിൽക്കുന്നവ ടിക് ചെയ്യുക.",
+    "Day-end summary on WhatsApp" to "WhatsApp-ൽ ദിവസാന്ത്യ സംഗ്രഹം",
+    "At closing time, Home offers to send today's sales and money to this number on WhatsApp." to
+        "കട അടയ്ക്കുന്ന സമയത്ത്, ഇന്നത്തെ വിൽപ്പനയും പണക്കണക്കും ഈ നമ്പറിലേക്ക് WhatsApp-ൽ അയയ്ക്കാൻ ഹോം സ്ക്രീൻ നിർദ്ദേശിക്കും.",
+    "Owner's WhatsApp number" to "ഉടമയുടെ WhatsApp നമ്പർ",
+    "Closing time" to "കട അടയ്ക്കുന്ന സമയം",
+    "Nothing is sent by itself: WhatsApp opens with the message and you tap Send." to
+        "ഒന്നും സ്വയം അയയ്ക്കില്ല: സന്ദേശത്തോടെ WhatsApp തുറക്കും, നിങ്ങൾ അയയ്ക്കുക അമർത്തണം.",
+    "Send now" to "ഇപ്പോൾ അയയ്ക്കുക",
+    "Closing summary, {0}" to "ദിവസാന്ത്യ സംഗ്രഹം, {0}",
+    "Sales: {0} ({1})" to "വിൽപ്പന: {0} ({1})",
+    "Returns: {0}" to "തിരിച്ചുനൽകിയത്: {0}",
+    "Money in: {0} (cash {1}, bank / UPI {2})" to "വന്ന പണം: {0} (പണം {1}, ബാങ്ക് / UPI {2})",
+    "Money out: {0}" to "പോയ പണം: {0}",
+    "Cash in hand now: {0}" to "ഇപ്പോൾ കൈയിലുള്ള പണം: {0}",
+    "Customers owe: {0}" to "ഉപഭോക്താക്കളുടെ കുടിശ്ശിക: {0}",
+    "{0} item low on stock" to "{0} സാധനത്തിന്റെ സ്റ്റോക്ക് കുറവ്",
+    "{0} items low on stock" to "{0} സാധനങ്ങളുടെ സ്റ്റോക്ക് കുറവ്",
+    "Sent from Stock Book" to "Stock Book-ൽ നിന്ന് അയച്ചത്",
+    "Send today's summary to the owner on WhatsApp" to "ഇന്നത്തെ സംഗ്രഹം ഉടമയ്ക്ക് WhatsApp-ൽ അയയ്ക്കുക",
+    "Get today's sales on WhatsApp at closing time" to "കട അടയ്ക്കുമ്പോൾ ഇന്നത്തെ വിൽപ്പന WhatsApp-ൽ ലഭിക്കും",
+    "To {0} after {1}" to "{1}-ന് ശേഷം {0}-ലേക്ക്",
 )

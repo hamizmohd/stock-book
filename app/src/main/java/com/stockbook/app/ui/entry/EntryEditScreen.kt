@@ -602,7 +602,7 @@ private fun BillTotalsCard(form: BillForm, draft: Entry, vm: EntryEditViewModel)
 @Composable
 private fun TaxRows(form: BillForm, draft: Entry) {
     Row {
-        Text(t("Taxable amount"), Modifier.weight(1f))
+        Text(t("Amount before GST"), Modifier.weight(1f))
         Text(money(draft.subtotal.rupees()))
     }
     if (form.type == EntryType.PURCHASE && draft.tax + draft.cess > Paise.ZERO) {

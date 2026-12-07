@@ -64,6 +64,7 @@ object Routes {
     fun report(key: String) = "report/$key"
     const val STORES = "stores"
     const val CATEGORIES = "categories"
+    const val READY_ITEMS = "readyItems"
     const val REPORTS = "reports"
     const val BUSINESS = "business"
     const val SETUP = "setup"
@@ -190,6 +191,7 @@ fun App() {
             composable("staffWorkspace") { StaffJoinScreen { nav.popBackStack() } }
             composable(Routes.STORES) { StoresScreen(nav) }
             composable(Routes.CATEGORIES) { CategoriesScreen(nav) }
+            composable(Routes.READY_ITEMS) { ReadyListScreen(nav) }
             composable(Routes.REPORTS) { ReportsScreen(nav) }
             composable("report/{key}") { ReportScreen(nav, it.arguments?.getString("key").orEmpty()) }
             composable(Routes.BUSINESS) { BusinessScreen(nav) }

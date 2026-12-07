@@ -1657,4 +1657,49 @@ val TAMIL: Map<String, String> = mapOf(
     "Enter a valid phone number" to "சரியான தொலைபேசி எண்ணை உள்ளிடுங்கள்",
     "Hi {0}, this is a reminder that {1} is overdue at {2}. Thank you!" to
         "வணக்கம் {0}, {2} இல் உங்கள் {1} நிலுவையில் உள்ளது. தயவுசெய்து செலுத்துங்கள். நன்றி!",
+    "Amount before GST" to "GST-க்கு முந்தைய தொகை",
+    "HSN code: the item's tax code, printed on GST bills." to
+        "HSN குறியீடு: பொருளின் வரிக் குறியீடு, GST பில்லில் அச்சிடப்படும்.",
+    "Select state (sets which GST applies)" to
+        "மாநிலத்தைத் தேர்ந்தெடுக்கவும் (எந்த GST பொருந்தும் என்பதை இது முடிவு செய்யும்)",
+    "State (sets which GST applies)" to "மாநிலம் (எந்த GST பொருந்தும் என்பதை இது முடிவு செய்யும்)",
+    "Party in another state ({0}): GST is charged as IGST instead of CGST + SGST" to
+        "வேறு மாநிலத் தரப்பு ({0}): GST, CGST + SGST-க்குப் பதிலாக IGST ஆக விதிக்கப்படும்",
+    "Ready item list" to "தயார் பொருள் பட்டியல்",
+    "Tick the items you sell. Type a price now (with GST, as you sell it) or leave it for later." to
+        "நீங்கள் விற்கும் பொருட்களைத் டிக் செய்யவும். விலையை இப்போது இடவும் (GST உட்பட, நீங்கள் விற்கும் விலை) அல்லது பிறகு.",
+    "Each item comes with its unit, HSN code and GST rate. Stock starts at zero." to
+        "ஒவ்வொரு பொருளுடனும் அதன் அலகு, HSN குறியீடு, GST விகிதம் வரும். இருப்பு பூஜ்ஜியத்தில் தொடங்கும்.",
+    "Loose grain, flour and dal have no GST; the same packed and labelled has 5%." to
+        "தளர்வான தானியம், மாவு, பருப்புக்கு GST இல்லை; அதே பொருள் பேக் செய்து லேபிள் இருந்தால் 5%.",
+    "GST rates as of {0}. Check with your accountant if unsure." to
+        "{0} நிலவரப்படி GST விகிதங்கள். சந்தேகம் இருந்தால் உங்கள் கணக்காளரிடம் கேளுங்கள்.",
+    "Sale price per {0} (optional)" to "ஒரு {0}-க்கு விற்பனை விலை (விருப்பம்)",
+    "{0} item added" to "{0} பொருள் சேர்க்கப்பட்டது",
+    "{0} items added" to "{0} பொருட்கள் சேர்க்கப்பட்டன",
+    "Add from ready list" to "தயார் பட்டியலில் இருந்து சேர்க்கவும்",
+    "Choose from ready list" to "தயார் பட்டியலில் இருந்து தேர்ந்தெடுக்கவும்",
+    "About {0} common kirana items with unit, HSN code and GST rate. You tick what you sell." to
+        "அலகு, HSN குறியீடு, GST விகிதத்துடன் சுமார் {0} பொதுவான மளிகைப் பொருட்கள். நீங்கள் விற்பவற்றை டிக் செய்யவும்.",
+    "Day-end summary on WhatsApp" to "WhatsApp-இல் நாள் முடிவு சுருக்கம்",
+    "At closing time, Home offers to send today's sales and money to this number on WhatsApp." to
+        "கடை மூடும் நேரத்தில், இன்றைய விற்பனை மற்றும் பணக் கணக்கை இந்த எண்ணுக்கு WhatsApp-இல் அனுப்ப முகப்புத் திரை கேட்கும்.",
+    "Owner's WhatsApp number" to "உரிமையாளரின் WhatsApp எண்",
+    "Closing time" to "கடை மூடும் நேரம்",
+    "Nothing is sent by itself: WhatsApp opens with the message and you tap Send." to
+        "தானாக எதுவும் அனுப்பப்படாது: செய்தியுடன் WhatsApp திறக்கும், நீங்கள் அனுப்பு என்பதைத் தட்டுவீர்கள்.",
+    "Send now" to "இப்போது அனுப்பு",
+    "Closing summary, {0}" to "நாள் முடிவு சுருக்கம், {0}",
+    "Sales: {0} ({1})" to "விற்பனை: {0} ({1})",
+    "Returns: {0}" to "திருப்பம்: {0}",
+    "Money in: {0} (cash {1}, bank / UPI {2})" to "வந்த பணம்: {0} (ரொக்கம் {1}, வங்கி / UPI {2})",
+    "Money out: {0}" to "சென்ற பணம்: {0}",
+    "Cash in hand now: {0}" to "இப்போது கையிருப்பு ரொக்கம்: {0}",
+    "Customers owe: {0}" to "வாடிக்கையாளர்கள் தர வேண்டியது: {0}",
+    "{0} item low on stock" to "{0} பொருளின் இருப்பு குறைவு",
+    "{0} items low on stock" to "{0} பொருட்களின் இருப்பு குறைவு",
+    "Sent from Stock Book" to "Stock Book-இலிருந்து அனுப்பப்பட்டது",
+    "Send today's summary to the owner on WhatsApp" to "இன்றைய சுருக்கத்தை உரிமையாளருக்கு WhatsApp-இல் அனுப்பவும்",
+    "Get today's sales on WhatsApp at closing time" to "கடை மூடும் நேரத்தில் இன்றைய விற்பனையை WhatsApp-இல் பெறுங்கள்",
+    "To {0} after {1}" to "{1}-க்குப் பிறகு {0}-க்கு",
 )

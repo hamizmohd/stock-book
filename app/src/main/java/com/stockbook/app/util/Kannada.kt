@@ -1650,4 +1650,48 @@ val KANNADA: Map<String, String> = mapOf(
     "Enter a valid phone number" to "ಸರಿಯಾದ ಫೋನ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ",
     "Hi {0}, this is a reminder that {1} is overdue at {2}. Thank you!" to
         "ನಮಸ್ಕಾರ {0}, {2} ನಲ್ಲಿ ನಿಮ್ಮ {1} ಬಾಕಿ ಇದೆ. ದಯವಿಟ್ಟು ಪಾವತಿಸಿ. ಧನ್ಯವಾದಗಳು!",
+    "Amount before GST" to "GST ಮೊದಲಿನ ಮೊತ್ತ",
+    "HSN code: the item's tax code, printed on GST bills." to
+        "HSN ಕೋಡ್: ವಸ್ತುವಿನ ತೆರಿಗೆ ಕೋಡ್, GST ಬಿಲ್‌ನಲ್ಲಿ ಮುದ್ರಿಸಲಾಗುತ್ತದೆ.",
+    "Select state (sets which GST applies)" to "ರಾಜ್ಯ ಆಯ್ಕೆಮಾಡಿ (ಯಾವ GST ಅನ್ವಯಿಸುತ್ತದೆ ಎಂದು ಇದು ನಿರ್ಧರಿಸುತ್ತದೆ)",
+    "State (sets which GST applies)" to "ರಾಜ್ಯ (ಯಾವ GST ಅನ್ವಯಿಸುತ್ತದೆ ಎಂದು ಇದು ನಿರ್ಧರಿಸುತ್ತದೆ)",
+    "Party in another state ({0}): GST is charged as IGST instead of CGST + SGST" to
+        "ಬೇರೆ ರಾಜ್ಯದ ಪಾರ್ಟಿ ({0}): GST, CGST + SGST ಬದಲಿಗೆ IGST ಆಗಿ ವಿಧಿಸಲಾಗುತ್ತದೆ",
+    "Ready item list" to "ಸಿದ್ಧ ವಸ್ತುಗಳ ಪಟ್ಟಿ",
+    "Tick the items you sell. Type a price now (with GST, as you sell it) or leave it for later." to
+        "ನೀವು ಮಾರುವ ವಸ್ತುಗಳನ್ನು ಟಿಕ್ ಮಾಡಿ. ಬೆಲೆಯನ್ನು ಈಗಲೇ ಹಾಕಿ (GST ಸೇರಿ, ನೀವು ಮಾರುವಂತೆ) ಅಥವಾ ನಂತರ.",
+    "Each item comes with its unit, HSN code and GST rate. Stock starts at zero." to
+        "ಪ್ರತಿ ವಸ್ತುವಿನೊಂದಿಗೆ ಅದರ ಯೂನಿಟ್, HSN ಕೋಡ್ ಮತ್ತು GST ದರ ಬರುತ್ತದೆ. ಸ್ಟಾಕ್ ಶೂನ್ಯದಿಂದ ಆರಂಭವಾಗುತ್ತದೆ.",
+    "Loose grain, flour and dal have no GST; the same packed and labelled has 5%." to
+        "ಬಿಡಿ ಧಾನ್ಯ, ಹಿಟ್ಟು ಮತ್ತು ಬೇಳೆಗೆ GST ಇಲ್ಲ; ಅದೇ ಪ್ಯಾಕ್ ಮಾಡಿ ಲೇಬಲ್ ಇದ್ದರೆ 5%.",
+    "GST rates as of {0}. Check with your accountant if unsure." to
+        "{0} ರ ಪ್ರಕಾರ GST ದರಗಳು. ಸಂದೇಹವಿದ್ದರೆ ನಿಮ್ಮ ಅಕೌಂಟೆಂಟ್ ಅನ್ನು ಕೇಳಿ.",
+    "Sale price per {0} (optional)" to "ಪ್ರತಿ {0} ಮಾರಾಟ ಬೆಲೆ (ಐಚ್ಛಿಕ)",
+    "{0} item added" to "{0} ವಸ್ತು ಸೇರಿಸಲಾಗಿದೆ",
+    "{0} items added" to "{0} ವಸ್ತುಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ",
+    "Add from ready list" to "ಸಿದ್ಧ ಪಟ್ಟಿಯಿಂದ ಸೇರಿಸಿ",
+    "Choose from ready list" to "ಸಿದ್ಧ ಪಟ್ಟಿಯಿಂದ ಆಯ್ಕೆಮಾಡಿ",
+    "About {0} common kirana items with unit, HSN code and GST rate. You tick what you sell." to
+        "ಯೂನಿಟ್, HSN ಕೋಡ್ ಮತ್ತು GST ದರದೊಂದಿಗೆ ಸುಮಾರು {0} ಸಾಮಾನ್ಯ ಕಿರಾಣಿ ವಸ್ತುಗಳು. ನೀವು ಮಾರುವವನ್ನು ಟಿಕ್ ಮಾಡಿ.",
+    "Day-end summary on WhatsApp" to "WhatsApp ನಲ್ಲಿ ದಿನದ ಸಾರಾಂಶ",
+    "At closing time, Home offers to send today's sales and money to this number on WhatsApp." to
+        "ಅಂಗಡಿ ಮುಚ್ಚುವ ಸಮಯದಲ್ಲಿ, ಇಂದಿನ ಮಾರಾಟ ಮತ್ತು ಹಣದ ವಿವರವನ್ನು ಈ ನಂಬರ್‌ಗೆ WhatsApp ನಲ್ಲಿ ಕಳುಹಿಸಲು ಹೋಮ್ ಪರದೆ ಸೂಚಿಸುತ್ತದೆ.",
+    "Owner's WhatsApp number" to "ಮಾಲೀಕರ WhatsApp ನಂಬರ್",
+    "Closing time" to "ಅಂಗಡಿ ಮುಚ್ಚುವ ಸಮಯ",
+    "Nothing is sent by itself: WhatsApp opens with the message and you tap Send." to
+        "ಯಾವುದೂ ತಾನಾಗಿ ಕಳುಹಿಸಲ್ಪಡುವುದಿಲ್ಲ: ಸಂದೇಶದೊಂದಿಗೆ WhatsApp ತೆರೆಯುತ್ತದೆ, ನೀವು ಕಳುಹಿಸಿ ಒತ್ತುತ್ತೀರಿ.",
+    "Send now" to "ಈಗಲೇ ಕಳುಹಿಸಿ",
+    "Closing summary, {0}" to "ದಿನದ ಸಾರಾಂಶ, {0}",
+    "Sales: {0} ({1})" to "ಮಾರಾಟ: {0} ({1})",
+    "Returns: {0}" to "ಹಿಂತಿರುಗಿಸಿದ್ದು: {0}",
+    "Money in: {0} (cash {1}, bank / UPI {2})" to "ಬಂದ ಹಣ: {0} (ನಗದು {1}, ಬ್ಯಾಂಕ್ / UPI {2})",
+    "Money out: {0}" to "ಹೋದ ಹಣ: {0}",
+    "Cash in hand now: {0}" to "ಈಗ ಕೈಯಲ್ಲಿರುವ ನಗದು: {0}",
+    "Customers owe: {0}" to "ಗ್ರಾಹಕರ ಬಾಕಿ: {0}",
+    "{0} item low on stock" to "{0} ವಸ್ತುವಿನ ಸ್ಟಾಕ್ ಕಡಿಮೆ",
+    "{0} items low on stock" to "{0} ವಸ್ತುಗಳ ಸ್ಟಾಕ್ ಕಡಿಮೆ",
+    "Sent from Stock Book" to "Stock Book ನಿಂದ ಕಳುಹಿಸಲಾಗಿದೆ",
+    "Send today's summary to the owner on WhatsApp" to "ಇಂದಿನ ಸಾರಾಂಶವನ್ನು ಮಾಲೀಕರಿಗೆ WhatsApp ನಲ್ಲಿ ಕಳುಹಿಸಿ",
+    "Get today's sales on WhatsApp at closing time" to "ಅಂಗಡಿ ಮುಚ್ಚುವಾಗ ಇಂದಿನ ಮಾರಾಟವನ್ನು WhatsApp ನಲ್ಲಿ ಪಡೆಯಿರಿ",
+    "To {0} after {1}" to "{1} ನಂತರ {0} ಗೆ",
 )

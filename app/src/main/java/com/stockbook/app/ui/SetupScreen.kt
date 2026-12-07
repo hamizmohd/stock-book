@@ -42,6 +42,7 @@ import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.container
 import com.stockbook.app.data.AppContainer
+import com.stockbook.app.data.ReadyItems
 import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.util.Gstin
 import com.stockbook.app.util.LANGUAGES
@@ -72,19 +73,11 @@ private fun setupStepTitle(step: Int): String = when (step) {
     else -> "Add your first item"
 }
 
-private val kiranaStarterItems = listOf(
-    "Rice" to "KG", "Wheat flour" to "KG", "Sugar" to "KG", "Salt" to "KG", "Tea" to "PCS",
-    "Milk" to "L", "Cooking oil" to "L", "Dal" to "KG", "Biscuits" to "PCS", "Soap" to "PCS",
-)
-
-private fun kiranaStarterCsv(): String =
-    "Item Name,Unit\n" + kiranaStarterItems.joinToString("\n") { (name, unit) -> "$name,$unit" }
-
 private fun setupActionLabel(step: Int, itemPath: String): String = when {
     step < 3 -> "Next"
     itemPath == "scan" -> "Scan barcode"
     itemPath == "import" -> "Import items from Excel (CSV)"
-    itemPath == "starter" -> "Use starter list"
+    itemPath == "starter" -> "Choose from ready list"
     else -> "Add your first item"
 }
 
@@ -153,7 +146,7 @@ fun SetupScreen(nav: NavController) {
                         when (a.itemPath) {
                             "scan" -> scan()
                             "import" -> importLauncher.launch(arrayOf("text/*"))
-                            "starter" -> if (app.addStarterItems(ctx)) finish()
+                            "starter" -> finish(Routes.READY_ITEMS)
                             else -> finish(Routes.itemEdit())
                         }
                     }
@@ -202,9 +195,9 @@ private class SetupAnswers(
     var gstin by mutableStateOf(gstin)
     var itemPath by mutableStateOf(itemPath)
 
-    /** The starter list is for grocery shops only. */
+    /** The ready list is only for kinds of shop that have one. */
     fun fitPathToKind() {
-        if (kind != "grocery" && itemPath == "starter") itemPath = "manual"
+        if (ReadyItems.forKind(kind).isEmpty() && itemPath == "starter") itemPath = "manual"
     }
 
     companion object {
@@ -241,13 +234,6 @@ private fun AppContainer.importSetupCsv(ctx: Context, text: String): Boolean {
     return ok
 }
 
-/** Adds the kirana starter list; true when any item came in. */
-private fun AppContainer.addStarterItems(ctx: Context): Boolean {
-    val ok = importItemsCsv(shop, items, kiranaStarterCsv()).added > 0
-    if (!ok) toast(ctx, t("No items were imported"))
-    return ok
-}
-
 @Composable
 private fun ItemPathStep(kind: String, selected: String, onSelect: (String) -> Unit) {
     Column {
@@ -259,14 +245,17 @@ private fun ItemPathStep(kind: String, selected: String, onSelect: (String) -> U
         ).forEach { (code, label) ->
             FilterChip(selected = selected == code, onClick = { onSelect(code) }, label = { Text(t(label)) })
         }
-        if (kind == "grocery") {
+        val ready = ReadyItems.forKind(kind)
+        if (ready.isNotEmpty()) {
             FilterChip(
                 selected = selected == "starter", onClick = { onSelect("starter") },
-                label = { Text(t("Kirana starter list")) },
+                label = { Text(t("Choose from ready list")) },
             )
             if (selected == "starter") {
-                Text(kiranaStarterItems.joinToString(", ") { it.first })
-                Text(t("Prices and stock start at zero. Set them before billing."))
+                val about = ready.size / 10 * 10
+                Text(
+                    t("About {0} common kirana items with unit, HSN code and GST rate. You tick what you sell.", about),
+                )
             }
         }
     }

@@ -135,7 +135,7 @@ private fun BusinessInfoSection(
         t("GSTIN (optional)"),
         error = gstinProblem?.let(::t),
     )
-    PickField(t("State (for IGST / CGST+SGST)"), f.state.ifBlank { t("Select state") }, onClick = onPickState)
+    PickField(t("State (sets which GST applies)"), f.state.ifBlank { t("Select state") }, onClick = onPickState)
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Field(f.city, { edit { c -> c.copy(city = it) } }, t("City"), Modifier.weight(1f))
         Field(f.pincode, { v ->

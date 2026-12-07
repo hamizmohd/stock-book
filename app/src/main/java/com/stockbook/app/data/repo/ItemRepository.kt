@@ -43,6 +43,16 @@ class ItemRepository(
         return SaveResult.Ok
     }
 
+    /** Adds [newCategories] and saves [list] as one change (the ready list, S2): one write, however many items. */
+    fun saveAll(newCategories: List<Category>, list: List<Item>): SaveResult {
+        refuse(policy().canManageItems, "save items")?.let { return it }
+        if (list.isEmpty()) return SaveResult.Ok
+        newCategories.forEach { c -> state.categories.upsert(c) { it.id } }
+        list.forEach { i -> state.items.upsert(i) { it.id } }
+        save()
+        return SaveResult.Ok
+    }
+
     fun delete(id: String): SaveResult {
         refuse(policy().canDelete, "delete item")?.let { return it }
         val bills = billsWith(id)

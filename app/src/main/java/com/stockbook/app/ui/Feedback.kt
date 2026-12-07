@@ -30,6 +30,29 @@ fun shareText(ctx: Context, text: String, title: String) {
     ctx.startActivity(Intent.createChooser(i, title))
 }
 
+/**
+ * Where problem and crash reports go (E7). With an address, "Send report" opens an email to it with the report
+ * filled in, and the owner only taps Send; empty, the owner picks the app and the person. Set before release
+ * (publish/PUBLISHING.md). Every shop can see it when they send a report.
+ */
+internal const val SUPPORT_EMAIL = ""
+
+/**
+ * Hands a report to the support email when there is one (and the phone has an email app), else to the share list.
+ * Nothing is sent until the owner taps Send in the app that opens.
+ */
+fun sendReport(ctx: Context, text: String, chooserTitle: String, to: String = SUPPORT_EMAIL) {
+    if (to.isNotBlank()) {
+        val mail = Intent(Intent.ACTION_SENDTO, "mailto:".toUri()).apply {
+            putExtra(Intent.EXTRA_EMAIL, arrayOf(to))
+            putExtra(Intent.EXTRA_SUBJECT, "Stock Book problem report")
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        if (runCatching { ctx.startActivity(mail) }.isSuccess) return
+    }
+    shareText(ctx, text, chooserTitle)
+}
+
 /** Feedback message the shop owner sends over WhatsApp / email (they pick the app and the recipient). */
 fun problemReportText(ctx: Context): String {
     val saved = runCatching { CrashLog.file(ctx).takeIf(File::exists)?.readText() }.getOrNull()
@@ -40,7 +63,7 @@ fun problemReportText(ctx: Context): String {
 }
 
 fun sendProblemReport(ctx: Context) {
-    shareText(ctx, problemReportText(ctx), t("Send a problem report"))
+    sendReport(ctx, problemReportText(ctx), t("Send a problem report"))
 }
 
 fun rateApp(ctx: Context) {
@@ -85,7 +108,7 @@ fun CrashReportDialog() {
             },
             confirmButton = {
                 TextButton(onClick = {
-                    shareText(ctx, r, t("Send error report"))
+                    sendReport(ctx, r, t("Send error report"))
                     CrashLog.file(ctx).delete()
                     report = null
                 }) { Text(t("Send report")) }

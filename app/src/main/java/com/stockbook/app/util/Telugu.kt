@@ -1654,4 +1654,48 @@ val TELUGU: Map<String, String> = mapOf(
     "Enter a valid phone number" to "సరైన ఫోన్ నంబర్ నమోదు చేయండి",
     "Hi {0}, this is a reminder that {1} is overdue at {2}. Thank you!" to
         "నమస్తే {0}, {2} వద్ద మీకు {1} బాకీ ఉంది. దయచేసి చెల్లించండి. ధన్యవాదాలు!",
+    "Amount before GST" to "GST ముందు మొత్తం",
+    "HSN code: the item's tax code, printed on GST bills." to
+        "HSN కోడ్: వస్తువు పన్ను కోడ్, GST బిల్లుపై ముద్రించబడుతుంది.",
+    "Select state (sets which GST applies)" to "రాష్ట్రాన్ని ఎంచుకోండి (ఏ GST వర్తిస్తుందో ఇది నిర్ణయిస్తుంది)",
+    "State (sets which GST applies)" to "రాష్ట్రం (ఏ GST వర్తిస్తుందో ఇది నిర్ణయిస్తుంది)",
+    "Party in another state ({0}): GST is charged as IGST instead of CGST + SGST" to
+        "వేరే రాష్ట్రం పార్టీ ({0}): GST, CGST + SGST బదులుగా IGST గా వసూలు అవుతుంది",
+    "Ready item list" to "సిద్ధమైన వస్తువుల జాబితా",
+    "Tick the items you sell. Type a price now (with GST, as you sell it) or leave it for later." to
+        "మీరు అమ్మే వస్తువులను టిక్ చేయండి. ధరను ఇప్పుడే ఇవ్వండి (GST తో, మీరు అమ్మే ధర) లేదా తర్వాత.",
+    "Each item comes with its unit, HSN code and GST rate. Stock starts at zero." to
+        "ప్రతి వస్తువుతో దాని యూనిట్, HSN కోడ్, GST రేటు వస్తాయి. స్టాక్ సున్నా నుండి మొదలవుతుంది.",
+    "Loose grain, flour and dal have no GST; the same packed and labelled has 5%." to
+        "విడి ధాన్యం, పిండి, పప్పుకు GST లేదు; అదే ప్యాక్ చేసి లేబుల్ ఉంటే 5%.",
+    "GST rates as of {0}. Check with your accountant if unsure." to
+        "{0} నాటికి GST రేట్లు. సందేహం ఉంటే మీ అకౌంటెంట్‌ను అడగండి.",
+    "Sale price per {0} (optional)" to "ఒక్కో {0} అమ్మకం ధర (ఐచ్ఛికం)",
+    "{0} item added" to "{0} వస్తువు జోడించబడింది",
+    "{0} items added" to "{0} వస్తువులు జోడించబడ్డాయి",
+    "Add from ready list" to "సిద్ధ జాబితా నుండి జోడించండి",
+    "Choose from ready list" to "సిద్ధ జాబితా నుండి ఎంచుకోండి",
+    "About {0} common kirana items with unit, HSN code and GST rate. You tick what you sell." to
+        "యూనిట్, HSN కోడ్, GST రేటుతో సుమారు {0} సాధారణ కిరాణా వస్తువులు. మీరు అమ్మేవాటిని టిక్ చేయండి.",
+    "Day-end summary on WhatsApp" to "WhatsApp లో రోజు ముగింపు సారాంశం",
+    "At closing time, Home offers to send today's sales and money to this number on WhatsApp." to
+        "షాప్ మూసే సమయంలో, ఈరోజు అమ్మకాలు, డబ్బు వివరాలను ఈ నంబర్‌కు WhatsApp లో పంపమని హోమ్ స్క్రీన్ సూచిస్తుంది.",
+    "Owner's WhatsApp number" to "యజమాని WhatsApp నంబర్",
+    "Closing time" to "షాప్ మూసే సమయం",
+    "Nothing is sent by itself: WhatsApp opens with the message and you tap Send." to
+        "ఏదీ దానంతట అదే పంపబడదు: సందేశంతో WhatsApp తెరుచుకుంటుంది, మీరు పంపు నొక్కుతారు.",
+    "Send now" to "ఇప్పుడే పంపండి",
+    "Closing summary, {0}" to "రోజు ముగింపు సారాంశం, {0}",
+    "Sales: {0} ({1})" to "అమ్మకాలు: {0} ({1})",
+    "Returns: {0}" to "రిటర్న్‌లు: {0}",
+    "Money in: {0} (cash {1}, bank / UPI {2})" to "వచ్చిన డబ్బు: {0} (నగదు {1}, బ్యాంక్ / UPI {2})",
+    "Money out: {0}" to "వెళ్లిన డబ్బు: {0}",
+    "Cash in hand now: {0}" to "ఇప్పుడు చేతిలో నగదు: {0}",
+    "Customers owe: {0}" to "కస్టమర్ల బాకీ: {0}",
+    "{0} item low on stock" to "{0} వస్తువు స్టాక్ తక్కువ",
+    "{0} items low on stock" to "{0} వస్తువుల స్టాక్ తక్కువ",
+    "Sent from Stock Book" to "Stock Book నుండి పంపబడింది",
+    "Send today's summary to the owner on WhatsApp" to "ఈరోజు సారాంశాన్ని యజమానికి WhatsApp లో పంపండి",
+    "Get today's sales on WhatsApp at closing time" to "షాప్ మూసే సమయంలో ఈరోజు అమ్మకాలను WhatsApp లో పొందండి",
+    "To {0} after {1}" to "{1} తర్వాత {0} కు",
 )

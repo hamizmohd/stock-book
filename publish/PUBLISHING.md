@@ -32,6 +32,9 @@ Upload `app/build/outputs/bundle/release/app-release.aab`. (`gradlew.bat assembl
 Without `keystore.properties` the release build is left **unsigned** (`app-release-unsigned.apk`, which phones refuse to
 install) instead of being signed with this PC's debug key, which could never be updated by the real key later.
 Every new upload needs a higher `versionCode` in `app/build.gradle.kts`.
+Before the first release, set the support email for problem and crash reports: `SUPPORT_EMAIL` in
+`app/src/main/java/com/stockbook/app/ui/Feedback.kt`. While it is empty, the owner has to pick the app and the person
+each time, so reports may not reach you. Every shop sees the address when they send a report.
 
 ## 3. Play Console account
 - https://play.google.com/console → pay the one-time US $25 fee, verify your identity.

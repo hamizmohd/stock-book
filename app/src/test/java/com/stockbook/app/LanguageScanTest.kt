@@ -59,6 +59,8 @@ class LanguageScanTest(private val code: String) {
             "OK|DDMMYYYY|e-Invoice|e-invoice|e-way|ewaybillgst\\.gov\\.in|v\\d.*|[A-Z]{1,4}-?\\d*|₹.*|" +
             // Bill Settings: colour codes (#1A56DB), a bill-number prefix example (GM/), the GST split (CGST+SGST).
             "#[0-9A-F]{6}|[A-Z]{1,5}/|CGST\\+SGST|" +
+            // The language row names each language in English too ("हिन्दी (Hindi)"), so anyone can find their own.
+            "English|Hindi|Marathi|Gujarati|Tamil|Telugu|Kannada|Malayalam|" +
             "[\\d.,:%/ ()+\\-×·•₹*#@]+)$",
     )
     private val languageEnding = Regex("""-?[^\x00-\x7F]+$""")

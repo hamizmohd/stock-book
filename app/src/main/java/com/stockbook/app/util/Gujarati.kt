@@ -1641,4 +1641,47 @@ val GUJARATI: Map<String, String> = mapOf(
     "Enter a valid phone number" to "સાચો ફોન નંબર દાખલ કરો",
     "Hi {0}, this is a reminder that {1} is overdue at {2}. Thank you!" to
         "નમસ્તે {0}, {2} ખાતે તમારા {1} બાકી છે. કૃપા કરીને ચુકવણી કરો. આભાર!",
+    "Amount before GST" to "GST પહેલાંની રકમ",
+    "HSN code: the item's tax code, printed on GST bills." to "HSN કોડ: આઇટમનો ટેક્સ કોડ, GST બિલ પર છપાય છે.",
+    "Select state (sets which GST applies)" to "રાજ્ય પસંદ કરો (કયો GST લાગશે તે નક્કી થાય છે)",
+    "State (sets which GST applies)" to "રાજ્ય (કયો GST લાગશે તે નક્કી થાય છે)",
+    "Party in another state ({0}): GST is charged as IGST instead of CGST + SGST" to
+        "બીજા રાજ્યની પાર્ટી ({0}): GST, CGST + SGST ને બદલે IGST તરીકે લાગશે",
+    "Ready item list" to "તૈયાર આઇટમ યાદી",
+    "Tick the items you sell. Type a price now (with GST, as you sell it) or leave it for later." to
+        "તમે વેચો છો તે આઇટમ પર ટિક કરો. કિંમત હમણાં લખો (GST સાથે, જેમ તમે વેચો છો) અથવા પછી.",
+    "Each item comes with its unit, HSN code and GST rate. Stock starts at zero." to
+        "દરેક આઇટમ સાથે તેનું યુનિટ, HSN કોડ અને GST દર આવે છે. સ્ટોક શૂન્યથી શરૂ થાય છે.",
+    "Loose grain, flour and dal have no GST; the same packed and labelled has 5%." to
+        "છૂટા અનાજ, લોટ અને દાળ પર GST નથી; તે જ પેક અને લેબલવાળું હોય તો 5%.",
+    "GST rates as of {0}. Check with your accountant if unsure." to
+        "{0} સુધીના GST દર. શંકા હોય તો તમારા એકાઉન્ટન્ટને પૂછો.",
+    "Sale price per {0} (optional)" to "પ્રતિ {0} વેચાણ કિંમત (વૈકલ્પિક)",
+    "{0} item added" to "{0} આઇટમ ઉમેરાઈ",
+    "{0} items added" to "{0} આઇટમ ઉમેરાઈ",
+    "Add from ready list" to "તૈયાર યાદીમાંથી ઉમેરો",
+    "Choose from ready list" to "તૈયાર યાદીમાંથી પસંદ કરો",
+    "About {0} common kirana items with unit, HSN code and GST rate. You tick what you sell." to
+        "યુનિટ, HSN કોડ અને GST દર સાથે લગભગ {0} સામાન્ય કરિયાણા આઇટમ. તમે વેચો છો તેના પર ટિક કરો.",
+    "Day-end summary on WhatsApp" to "WhatsApp પર દિવસનો હિસાબ",
+    "At closing time, Home offers to send today's sales and money to this number on WhatsApp." to
+        "દુકાન બંધ થવાના સમયે, હોમ સ્ક્રીન આજનું વેચાણ અને પૈસાનો હિસાબ આ નંબર પર WhatsApp થી મોકલવાનું કહેશે.",
+    "Owner's WhatsApp number" to "માલિકનો WhatsApp નંબર",
+    "Closing time" to "દુકાન બંધ થવાનો સમય",
+    "Nothing is sent by itself: WhatsApp opens with the message and you tap Send." to
+        "આપમેળે કંઈ મોકલાતું નથી: WhatsApp સંદેશ સાથે ખૂલે છે અને તમે મોકલો દબાવો છો.",
+    "Send now" to "હમણાં મોકલો",
+    "Closing summary, {0}" to "દિવસનો હિસાબ, {0}",
+    "Sales: {0} ({1})" to "વેચાણ: {0} ({1})",
+    "Returns: {0}" to "પરત: {0}",
+    "Money in: {0} (cash {1}, bank / UPI {2})" to "આવેલા પૈસા: {0} (રોકડ {1}, બેંક / UPI {2})",
+    "Money out: {0}" to "ગયેલા પૈસા: {0}",
+    "Cash in hand now: {0}" to "હમણાં હાથમાં રોકડ: {0}",
+    "Customers owe: {0}" to "ગ્રાહકો પાસે બાકી: {0}",
+    "{0} item low on stock" to "{0} આઇટમનો સ્ટોક ઓછો",
+    "{0} items low on stock" to "{0} આઇટમનો સ્ટોક ઓછો",
+    "Sent from Stock Book" to "Stock Book થી મોકલ્યું",
+    "Send today's summary to the owner on WhatsApp" to "આજનો હિસાબ માલિકને WhatsApp પર મોકલો",
+    "Get today's sales on WhatsApp at closing time" to "દુકાન બંધ થાય ત્યારે આજનું વેચાણ WhatsApp પર મેળવો",
+    "To {0} after {1}" to "{1} પછી {0} ને",
 )

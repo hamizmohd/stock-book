@@ -228,6 +228,7 @@ private fun LazyListScope.moneySection(vm: SettingsViewModel, nav: NavController
             )
         }
     }
+    daySummarySection(vm, gate)
     item { SectionTitle(t("Reports & records")) }
     item {
         SettingRow(
@@ -421,6 +422,32 @@ private fun LazyListScope.securitySection(vm: SettingsViewModel, ctx: Context, a
             a.app.printer,
         )
     }
+}
+
+/** F10: the day-end summary row, for people who may change settings. */
+private fun LazyListScope.daySummarySection(vm: SettingsViewModel, gate: OwnerGate) {
+    if (vm.access.canSettings) item { DaySummaryRow(vm, gate) }
+}
+
+/**
+ * F10: where the day-end summary goes on WhatsApp, and when. Behind the owner check, so nobody at the counter can send
+ * the shop's figures to another number.
+ */
+@Composable
+private fun DaySummaryRow(vm: SettingsViewModel, gate: OwnerGate) {
+    var open by remember { mutableStateOf(false) }
+    val s = vm.settings
+    SettingRow(
+        Icons.Default.Summarize,
+        t("Day-end summary on WhatsApp"),
+        if (s.summaryPhone.isBlank()) {
+            t("Get today's sales on WhatsApp at closing time")
+        } else {
+            t("To {0} after {1}", s.summaryPhone, closingHourLabel(s.closingHour))
+        },
+        { gate.then { open = true } },
+    )
+    if (open) DaySummaryDialog { open = false }
 }
 
 /** Light, dark or the phone's own choice (C17): this phone only (staff and synced phones keep their own). */

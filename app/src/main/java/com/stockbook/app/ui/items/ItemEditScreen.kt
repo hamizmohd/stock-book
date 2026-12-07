@@ -561,9 +561,11 @@ private fun TaxFields(form: ItemForm, currency: String) {
         Field(form.hsn, { form.hsn = it }, t("HSN code"), Modifier.weight(1f))
         Field(form.mrp, { form.mrp = it }, t("MRP"), Modifier.weight(1f), number = true, prefix = currency)
     }
+    Text(t("HSN code: the item's tax code, printed on GST bills."), fontSize = 12.sp, color = TextMuted)
     Text(t("GST rate"), fontSize = 13.sp, color = TextMuted)
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        GST_RATES.forEach { r ->
+        // An item saved at a rate GST 2.0 dropped (12%, 28%) keeps it on show until the owner picks another.
+        (GST_RATES + form.gst).distinct().sorted().forEach { r ->
             FilterChip(selected = form.gst == r, onClick = { form.gst = r }, label = {
                 Text(if (r == 0.0) t("None") else "${r.q()}%")
             })

@@ -171,7 +171,7 @@ internal fun PartyNotes(
         color = TextMuted,
         modifier = Modifier.padding(top = 6.dp),
     )
-    if (igst) Note(t("Inter-state party ({0}): GST will be shown as IGST", p.state))
+    if (igst) Note(t("Party in another state ({0}): GST is charged as IGST instead of CGST + SGST", p.state))
     if (p.wholesale && sale) Note(t("Wholesale party: wholesale prices are used"))
     if (dueDate > 0) Note(t("Payment due by {0} ({1} days credit)", dueDate.dateStr(), p.creditDays))
     if (p.creditLimit.v > 0 && type == EntryType.SALE) {

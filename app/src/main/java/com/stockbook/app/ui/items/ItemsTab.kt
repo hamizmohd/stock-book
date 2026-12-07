@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistAddCheck
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -159,6 +160,11 @@ private fun ItemsMenu(ui: ItemsUiState, onEvent: (ItemsEvent) -> Unit, a: ItemsM
     val ctx = LocalContext.current
     if (ui.canManage) {
         MenuEntry(t("Manage categories"), Icons.Default.Category, close) { a.onRoute(Routes.CATEGORIES) }
+        if (ReadyItems.forKind(ctx.container.shop.settings.shopKind).isNotEmpty()) {
+            MenuEntry(t("Add from ready list"), Icons.AutoMirrored.Filled.PlaylistAddCheck, close) {
+                a.onRoute(Routes.READY_ITEMS)
+            }
+        }
         MenuEntry(t("Import items from Excel (CSV)"), Icons.Default.UploadFile, close, a.onImport)
         MenuEntry(t("Get import template"), Icons.Default.Description, close) {
             shareFile(ctx, "text/csv", "Save or send template") {

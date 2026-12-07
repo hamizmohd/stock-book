@@ -315,7 +315,7 @@ internal fun AttentionCard(nav: NavController, lowCount: Int) {
     val vm = homeViewModel()
     val overdue by remember { derivedStateOf { vm.overdue() } }
     val expiring by remember { derivedStateOf { vm.expiring(30) } }
-    val rows = backupReminders() + buildList {
+    val rows = backupReminders() + daySummaryReminder() + buildList {
         billNumberAttention(vm.isOwner, vm.shop.settings, nav)?.let(::add)
         if (lowCount > 0) {
             add(
@@ -389,6 +389,23 @@ internal fun AttentionCard(nav: NavController, lowCount: Int) {
             }
         }
     }
+}
+
+/**
+ * F10: after closing time, until it's sent today, Home offers to send the day's summary to the owner's WhatsApp.
+ * Only for people who may see money, and only once a number is set in Settings.
+ */
+@Composable
+private fun daySummaryReminder(): List<Attention> {
+    val ctx = LocalContext.current
+    val app = ctx.container
+    var sentDay by remember { mutableLongStateOf(DaySummarySent.day(ctx)) }
+    if (!app.policy().canSeeMoney || !daySummaryDue(app.settings.current, sentDay, app.shop.now())) return emptyList()
+    return listOf(
+        Attention(t("Send today's summary to the owner on WhatsApp"), InGreen, Icons.Default.Summarize) {
+            if (sendDaySummary(ctx, app.shop)) sentDay = DaySummarySent.day(ctx)
+        },
+    )
 }
 
 /**

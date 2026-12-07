@@ -3,9 +3,11 @@ package com.stockbook.app
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
+import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import com.stockbook.app.ui.CrashLog
 import com.stockbook.app.ui.problemReportText
+import com.stockbook.app.ui.sendReport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -38,6 +40,22 @@ class CrashLogTest {
         } finally {
             file.delete()
         }
+    }
+
+    /** E7: with a support email, a report opens an email to it, filled in; without one, the share list. */
+    @Test fun aReportGoesToTheSupportEmailWhenThereIsOne() {
+        val app = shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>())
+        val activity = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        sendReport(activity, "the report", "Send", to = "help@example.com")
+        val mail = shadowOf(activity).nextStartedActivity
+        assertEquals(Intent.ACTION_SENDTO, mail.action)
+        assertEquals("mailto", mail.data?.scheme)
+        assertEquals(listOf("help@example.com"), mail.getStringArrayExtra(Intent.EXTRA_EMAIL)?.toList())
+        assertEquals("the report", mail.getStringExtra(Intent.EXTRA_TEXT))
+        sendReport(activity, "the report", "Send", to = "")
+        val share = shadowOf(activity).nextStartedActivity
+        assertEquals(Intent.ACTION_CHOOSER, share.action)
+        assertNull(app.nextStartedActivity)
     }
 
     @Test fun reportsLeaveOutTheErrorsMessages() {

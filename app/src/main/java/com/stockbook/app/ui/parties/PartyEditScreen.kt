@@ -313,7 +313,7 @@ private fun PartyMoreDetails(form: PartyForm, vm: PartyEditViewModel, onPickStat
     if (Gstin.problem(form.gstin) == null && form.gstin.isNotBlank()) {
         Text(t("State and PAN will be filled from GSTIN when saved."), color = TextMuted)
     }
-    PickField(t("State"), form.state.ifBlank { t("Select state (for IGST)") }, onClick = onPickState)
+    PickField(t("State"), form.state.ifBlank { t("Select state (sets which GST applies)") }, onClick = onPickState)
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Field(form.city, { form.city = it }, t("City"), Modifier.weight(1f))
         Field(form.pincode, { v ->
