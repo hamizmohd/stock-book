@@ -16,7 +16,7 @@ import com.stockbook.app.util.*
 // The bill being made: where it starts from, what has been typed, and saving it.
 
 /**
- * Where a new or edited bill starts from: the bill being edited, a bill it returns or converts ([source]), a bill
+ * Where a new or edited bill starts from: the bill being edited, a bill it returns or converts ([madeFrom]), a bill
  * put on hold or copied ([copyOf]), or a bank statement line.
  */
 internal class BillStart(
@@ -29,7 +29,9 @@ internal class BillStart(
     heldId: String,
 ) {
     val editing: Entry? = shop.entry(editId)
-    val source: Entry? = shop.entry(fromId)
+
+    /** The bill this one is being made from (a return, or an order made into a bill): it starts like that bill. */
+    val madeFrom: Entry? = shop.entry(fromId)
 
     // A bill put on hold (B4), picked up again: filled in exactly as it was held, dated today; a line held before its
     // item's unit was corrected (F8) is put in the corrected unit.
@@ -41,6 +43,12 @@ internal class BillStart(
 
     // A copy of a bill: a new bill, dated today with the next number, filled in like that one but not linked to it.
     val copyOf: Entry? = held ?: if (editId.isBlank()) shop.entry(copyId) else null
+
+    /**
+     * The bill this one is linked to and checked against (what is left to return, an order made into a bill):
+     * [madeFrom], or for a held bill the one it was made from before it was put on hold.
+     */
+    val source: Entry? = madeFrom ?: held?.linkId?.let { shop.entry(it) }
 
     // "PROFORMA" opens a quotation sent as a proforma invoice (numbered PI-).
     val proforma: Boolean = editing?.proforma ?: copyOf?.proforma ?: (typeName == "PROFORMA")
@@ -86,14 +94,14 @@ internal class BillForm(
 
     var reverseCharge by mutableStateOf(editing?.reverseCharge ?: copyOf?.reverseCharge ?: false)
     var party by mutableStateOf(
-        editing?.partyId ?: start.source?.partyId ?: copyOf?.partyId ?: partyId.ifBlank {
+        editing?.partyId ?: start.madeFrom?.partyId ?: copyOf?.partyId ?: partyId.ifBlank {
             null
         },
     )
     var date by mutableLongStateOf(editing?.date ?: bankLine?.date ?: System.currentTimeMillis())
     var discount by mutableStateOf(startDiscount().field())
     var charges by mutableStateOf(
-        (editing?.charges ?: start.source?.takeIf { !start.returning }?.charges ?: copyOf?.charges)?.rupees()?.field()
+        (editing?.charges ?: start.madeFrom?.takeIf { !start.returning }?.charges ?: copyOf?.charges)?.rupees()?.field()
             ?: 0.0.field(),
     )
     var paid by mutableStateOf(startPaid().field())
@@ -111,13 +119,13 @@ internal class BillForm(
     )
     var category by mutableStateOf(editing?.category ?: copyOf?.category ?: preset.category.ifBlank { null } ?: "")
     var remark by mutableStateOf(
-        editing?.remark ?: start.source?.let { "Against ${it.numberStr}" } ?: copyOf?.remark
+        editing?.remark ?: start.madeFrom?.let { "Against ${it.numberStr}" } ?: copyOf?.remark
             ?: bankLine?.desc?.take(120) ?: "",
     )
     var toStore by mutableStateOf(shop.stores.firstOrNull { it.id != start.storeId }?.id)
     val lines = mutableStateListOf<LineState>().apply {
         val init = editing?.lines
-            ?: start.source?.let { if (start.returning) Returns.startLines(shop.entries, it) else it.lines }
+            ?: start.madeFrom?.let { if (start.returning) Returns.startLines(shop.entries, it) else it.lines }
             ?: copyOf?.lines
         init?.forEach { l -> shop.item(l.itemId)?.let { add(savedLine(it, l)) } }
         if (init == null) shop.item(itemId)?.let { add(newLine(shop, it, 1.0, type, shop.party(party))) }
@@ -138,7 +146,7 @@ internal class BillForm(
     private val pointValue: Double get() = shop.settings.pointValue.takeIf { it > 0 } ?: 1.0
 
     private fun startDiscount(): Double = editing?.let { it.discount.rupees() - it.pointsUsed * pointValue }
-        ?: start.source?.takeIf { !start.returning }?.discount?.rupees()
+        ?: start.madeFrom?.takeIf { !start.returning }?.discount?.rupees()
         ?: copyOf?.let { it.discount.rupees() - it.pointsUsed * pointValue }
         ?: 0.0
 

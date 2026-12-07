@@ -117,6 +117,25 @@ class ReturnsAndUpiTest {
         assertTrue("an edit is checked against the bill it was made from", r is BillRules.Result.Stop)
     }
 
+    /** Found on the phone: a return put on hold and picked up again lost its bill, so it took back more than was left. */
+    @Test fun aHeldReturnStaysLinkedToItsBill() {
+        val bill = sale()
+        save(returnOf(bill, EntryLine(rice.id, "Rice", 10.0, 50.0, 0.0, "PCS")))
+        val held = returnOf(bill, EntryLine(rice.id, "Rice", 3.0, 50.0, 0.0, "PCS"))
+        rule.runOnUiThread { assertTrue(HeldBills.hold(testShop.settingsRepo, held)) }
+        val start = com.stockbook.app.ui.BillStart(
+            testShop.queries, EntryType.SALES_RETURN.name, "", "", "", "", held.id,
+        )
+        assertNull("picked up from hold, not opened from the bill", start.madeFrom)
+        assertEquals("still checked against its bill", bill.id, start.source?.id)
+        assertTrue(start.returning)
+        val form = com.stockbook.app.ui.BillForm(testShop.queries, start, "", "", com.stockbook.app.ui.MoneyPreset())
+        assertEquals("typed as held", 3.0, form.lines.single().qty.toDouble(), 1e-9)
+        assertEquals("saved against its bill", bill.id, form.draft(held.id, "", "").linkId)
+        val r = BillRules.check(testShop.queries, testShop.settings, held, null, start.source)
+        assertTrue("3 rice when only 2 are left is refused", r is BillRules.Result.Stop)
+    }
+
     @Test fun theBillOffersReturnOnlyWhileSomethingIsLeft() {
         val bill = sale()
         assertEquals(EntryType.SALES_RETURN, vm(bill.id).state!!.returnAs)

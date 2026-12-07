@@ -602,25 +602,34 @@ private fun SettleRow(ui: EntryUiState, vm: EntryViewModel, nav: NavController) 
     )
     val upi = vm.upiForDue()
     var showQr by remember { mutableStateOf(false) }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    // Side by side on a narrow phone: a label that doesn't fit wraps to a second line (the button grows) instead of
+    // being cut to "Receive pay…".
+    val pad = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Button(
             onClick = { nav.navigate(Routes.entryEdit(type = with.name, party = party.id)) },
-            Modifier.weight(1f).height(48.dp),
+            Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp),
             colors = ButtonDefaults.buttonColors(containerColor = typeColor(with)),
+            contentPadding = pad,
         ) {
             Icon(Icons.Default.Payments, null, Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text(
                 t(if (with == EntryType.PAYMENT_IN) "Receive payment" else "Pay supplier"),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
             )
         }
         if (upi != null) {
-            OutlinedButton(onClick = { showQr = true }, Modifier.weight(1f).height(48.dp)) {
+            OutlinedButton(
+                onClick = { showQr = true },
+                Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp),
+                contentPadding = pad,
+            ) {
                 Icon(Icons.Default.QrCode2, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(t("Show UPI QR"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(t("Show UPI QR"), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             }
         }
     }

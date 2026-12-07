@@ -69,12 +69,15 @@ object DemoShop {
                 upi = "sharmakirana@upi", state = "Maharashtra", city = "Pune",
             )
         }
-        val month = Month(shop, day0)
+        val month = Month(shop, day0, now)
         for (d in 0 until DAYS) month.day(d)
     }
 
-    /** The month being made: the shop's items and parties, the stock left and what each customer still owes. */
-    private class Month(private val shop: ShopData, day0: Long) {
+    /**
+     * The month being made: the shop's items and parties, the stock left and what each customer still owes. Nothing
+     * is dated after [now]: opened at 1 pm, today has the morning's bills and none from this evening yet.
+     */
+    private class Month(private val shop: ShopData, day0: Long, private val now: Long) {
         private val rnd = Random(DAYS * 7919)
         private val store = shop.storeId
         private val start = day0
@@ -99,16 +102,18 @@ object DemoShop {
 
         fun day(d: Int) {
             val day = start + d * DAY
-            if (d % 7 == 1) restock(day, sellers[(d / 7) % sellers.size])
+            if (d % 7 == 1 && day + RESTOCK_AT <= now) restock(day, sellers[(d / 7) % sellers.size])
             // Through the day, in time order, so bill numbers follow the clock.
             val times = List(6 + rnd.nextInt(4)) { day + 8 * HOUR + rnd.nextLong(12 * HOUR) }.sorted()
             times.forEachIndexed { s, at ->
                 // The first bill of every other day is on credit, to the next regular customer in turn.
-                sale(at, if (s == 0 && d % 2 == 0) people[(d / 2) % people.size] else null)
+                if (at <= now) sale(at, if (s == 0 && d % 2 == 0) people[(d / 2) % people.size] else null)
             }
-            if (d % 7 == 5) collect(day)
-            if (d == 10) shop.saveEntry(expense(store, day, 8_000.0, "Rent", "Shop rent"))
-            if (d == 20) shop.saveEntry(expense(store, day, 1_450.0, "Electricity", "Electricity bill"))
+            if (d % 7 == 5 && day + COLLECT_AT <= now) collect(day)
+            if (day + EXPENSE_AT <= now) {
+                if (d == 10) shop.saveEntry(expense(store, day, 8_000.0, "Rent", "Shop rent"))
+                if (d == 20) shop.saveEntry(expense(store, day, 1_450.0, "Electricity", "Electricity bill"))
+            }
         }
 
         /** Once a week, from the next supplier in turn: what has run low, back to its opening stock, half paid now. */
@@ -121,7 +126,7 @@ object DemoShop {
             if (lines.isEmpty()) return
             val bill = Entry(
                 type = EntryType.PURCHASE, storeId = store, partyId = supplier.id, lines = lines,
-                date = day + 10 * HOUR, createdAt = day + 10 * HOUR, mode = "Cash",
+                date = day + RESTOCK_AT, createdAt = day + RESTOCK_AT, mode = "Cash",
             )
             shop.saveEntry(bill.copy(paid = Paise.of((bill.billTotal.rupees() / 2).roundToHundreds())))
         }
@@ -152,7 +157,7 @@ object DemoShop {
                 shop.saveEntry(
                     Entry(
                         type = EntryType.PAYMENT_IN, storeId = store, partyId = p.id, paid = Paise.of(amount),
-                        date = day + 18 * HOUR, createdAt = day + 18 * HOUR, mode = "UPI", accountId = BANK_ACCOUNT,
+                        date = day + COLLECT_AT, createdAt = day + COLLECT_AT, mode = "UPI", accountId = BANK_ACCOUNT,
                     ),
                 )
             }
@@ -161,13 +166,18 @@ object DemoShop {
 
     private fun expense(store: String, day: Long, amount: Double, category: String, remark: String) = Entry(
         type = EntryType.EXPENSE, storeId = store, paid = Paise.of(amount), category = category, remark = remark,
-        date = day + 11 * HOUR, createdAt = day + 11 * HOUR,
+        date = day + EXPENSE_AT, createdAt = day + EXPENSE_AT,
     )
 
     private fun Double.roundToHundreds() = (this / 100).toInt() * 100.0
 
     private const val HOUR = 3_600_000L
     private const val DAY = 24 * HOUR
+
+    // Times of day: the weekly restock, rent and electricity, and customers paying what they owe.
+    private const val RESTOCK_AT = 10 * HOUR
+    private const val EXPENSE_AT = 11 * HOUR
+    private const val COLLECT_AT = 18 * HOUR
 
     private fun startOfDay(t: Long): Long = Calendar.getInstance().apply {
         timeInMillis = t

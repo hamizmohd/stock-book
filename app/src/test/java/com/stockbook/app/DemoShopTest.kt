@@ -71,7 +71,7 @@ class DemoShopTest {
         assertTrue("UPI and cash sales", sales.any { it.mode == "UPI" } && sales.any { it.mode == "Cash" })
 
         val dates = testShop.entries.map { it.date }
-        assertTrue("nothing in the future", dates.all { it <= now + day })
+        assertTrue("nothing later than now, not even later today", dates.all { it <= now })
         assertTrue("goes back about 30 days", now - dates.min() in (28 * day)..(31 * day))
         val numbers = sales.sortedBy { it.date }.map { it.number }
         assertEquals(1, numbers.first())

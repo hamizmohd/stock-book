@@ -35,7 +35,7 @@ internal fun BillProfitRow(p: com.stockbook.app.data.ledger.BillProfit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(t("Profit on this bill"), Modifier.weight(1f), fontSize = 13.sp, color = TextMuted)
         Text(
-            money(p.amount) + " (" + p.percent.q() + "%)",
+            money(p.amount) + " (" + onePlace(p.percent) + "%)",
             fontSize = 13.sp,
             color = if (p.amount < 0) OutRed else InGreen,
             fontWeight = FontWeight.SemiBold,
@@ -44,6 +44,13 @@ internal fun BillProfitRow(p: com.stockbook.app.data.ledger.BillProfit) {
     if (!p.costKnown) {
         Text(t("Some items have no purchase price yet, so the profit shows too high."), fontSize = 11.sp, color = Amber)
     }
+}
+
+/** A percentage to one decimal place, without a trailing ".0": 5.595 → "5.6", 50.0 → "50". */
+private fun onePlace(v: Double): String = if (!v.isFinite()) {
+    "0"
+} else {
+    java.math.BigDecimal(v).setScale(1, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
 }
 
 /** The round-off line, shown only when the total was rounded. */

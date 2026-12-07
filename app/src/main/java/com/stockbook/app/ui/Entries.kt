@@ -184,13 +184,15 @@ private fun HeldBillsDialog(held: List<Entry>, nav: NavController, onClose: () -
                                 app.shop.party(e.partyId)?.name ?: t("Walk-in sale"),
                                 fontWeight = FontWeight.SemiBold,
                             )
+                            // The time on a line of its own: on a narrow dialog it would wrap into the amount.
                             Text(
-                                e.kindLabel + " · " + tn(e.lines.size, "{0} item", "{0} items") + " · " +
-                                    e.createdAt.dateTimeStr(),
+                                e.kindLabel + " · " + tn(e.lines.size, "{0} item", "{0} items"),
                                 fontSize = 12.sp,
                                 color = TextMuted,
                             )
+                            Text(e.createdAt.dateTimeStr(), fontSize = 12.sp, color = TextMuted)
                         }
+                        Spacer(Modifier.width(8.dp))
                         AmountText(money(e.billTotal.rupees()), fontSize = 15.sp)
                         IconButton(onClick = {
                             discarding = e
