@@ -221,10 +221,17 @@ private fun voucherBlock(p: PdfWriter, shop: ShopQueries, e: Entry, party: Party
                 "Paid through",
                 (shop.account(e.accountId)?.name ?: "") + if (e.mode != "Cash") " (${e.mode})" else "",
             )
-            party?.let { p.pair("Balance after this", balanceLabel(shop.partyBalance(it))) }
+            party?.let { p.pair("Balance after this", balanceLabel(balanceAfter(shop, it, e))) }
         }
     }
 }
+
+/**
+ * What [party] owed just after [e] (positive: owes the shop). Not the balance today: a receipt printed again weeks
+ * later still says what was left after that payment.
+ */
+internal fun balanceAfter(shop: ShopQueries, party: Party, e: Entry): Double =
+    Paise.of(shop.balanceBefore(party, e)).plus(e.partyDelta).rupees()
 
 /** The table of items: a column only when some line uses it (MRP, discount, GST, cess). */
 private fun itemsTable(p: PdfWriter, shop: ShopQueries, e: Entry) {
@@ -330,10 +337,14 @@ private fun paymentDetails(p: PdfWriter, shop: ShopQueries, e: Entry) {
 
 /** The bill's footer, "For" the shop, and the signature (drawn in the app, or a space to sign). */
 private fun signOff(p: PdfWriter, s: Settings) {
-    p.space(16f)
+    val signature = runCatching { Photos.load(SIGNATURE, 400) }.getOrNull()
+    // All on one page: "Authorised Signatory" never ends up alone at the top of the next page. The gap above
+    // goes first when that keeps the block on this page.
+    val block = (if (s.billFooter.isNotBlank()) 15f else 0f) + 15f + (if (signature != null) 50f else 18f) + 14f
+    if (p.fits(16f + block)) p.space(16f) else p.ensure(block)
     if (s.billFooter.isNotBlank()) p.text(s.billFooter, 9f, align = Paint.Align.CENTER, color = Color.DKGRAY)
     p.text("For ${s.businessName.ifBlank { "My Business" }}", 9f, align = Paint.Align.RIGHT)
-    runCatching { Photos.load(SIGNATURE, 400) }.getOrNull()?.let { sig ->
+    signature?.let { sig ->
         p.ensure(50f)
         p.imageBox(sig, 120f, 40f, left = false)
         p.space(42f)

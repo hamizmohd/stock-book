@@ -165,7 +165,7 @@ class PdfWriter {
     private fun newPage() {
         page?.let { doc.finishPage(it) }
         pageNo++
-        val p = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNo).create())
+        val p = doc.startWhitePage(595, 842, pageNo)
         page = p
         canvas = p.canvas
         y = m
@@ -181,6 +181,9 @@ class PdfWriter {
 
     /** Starts a new page now (each copy of a bill begins on its own page). */
     fun pageBreak() = newPage()
+
+    /** Whether [space] more points fit on this page. */
+    fun fits(space: Float): Boolean = page != null && y + space <= h - m
 
     fun ensure(space: Float) {
         if (page == null || y + space > h - m) newPage()
@@ -319,6 +322,17 @@ class PdfWriter {
         doc.close()
     }
 }
+
+/**
+ * Starts a page painted white. Without the white, a page of only text and lines (a payment receipt, an old unpaid
+ * bill) opened blank in Google Drive's PDF viewer until it was touched; pages with any filled box showed at once.
+ */
+internal fun PdfDocument.startWhitePage(width: Int, height: Int, number: Int): PdfDocument.Page =
+    startPage(PdfDocument.PageInfo.Builder(width, height, number).create()).also {
+        it.canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), WHITE_PAGE)
+    }
+
+private val WHITE_PAGE = Paint().apply { color = Color.WHITE }
 
 /** Business name, address and logo at the top of bills and reports, in the chosen bill design and colour. */
 fun PdfWriter.businessHeader(shop: ShopQueries) {

@@ -38,6 +38,20 @@ class ArchitectureTest {
         assertTrue(!callsDb.containsMatchIn(code("val q = shop.queries // not Db.queries")))
     }
 
+    /**
+     * Found on the vivo (7 December): a receipt PDF of only text and lines opened blank in Google Drive's viewer
+     * until touched. Every PDF page starts through startWhitePage, which paints it white first.
+     */
+    @Test fun everyPdfPageStartsWhite() {
+        val startsAPage = Regex("""startPage\(|PageInfo\.Builder""")
+        val starters = offenders(kotlinFiles(src), startsAPage)
+        assertEquals("start PDF pages with startWhitePage", listOf("util/PdfWriter.kt"), starters)
+        val writer = code(File(src, "util/PdfWriter.kt").readText())
+        assertEquals("only startWhitePage starts a page", 1, Regex("""startPage\(""").findAll(writer).count())
+        val paintsWhite = Regex("""startPage\(.*\)\.also \{\s*it\.canvas\.drawRect""")
+        assertTrue("startWhitePage paints the page first", paintsWhite.containsMatchIn(writer))
+    }
+
     @Test fun nothingInUtilOrBillRulesCallsDb() {
         assertTrue("source folder not found: run from the app module", src.isDirectory)
         val files = kotlinFiles(File(src, "util")) + File(src, "data/BillRules.kt")

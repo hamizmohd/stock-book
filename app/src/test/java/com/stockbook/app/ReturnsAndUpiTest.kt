@@ -11,6 +11,7 @@ import com.stockbook.app.ui.AppTheme
 import com.stockbook.app.ui.EntryViewModel
 import com.stockbook.app.ui.EntryViewScreen
 import com.stockbook.app.ui.rowDueAmount
+import com.stockbook.app.util.balanceAfter
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -187,6 +188,22 @@ class ReturnsAndUpiTest {
             ),
         )
         return older to newer
+    }
+
+    /** Found on the phone: a receipt from weeks ago printed today's balance as "Balance after this". */
+    @Test fun aReceiptShowsTheBalanceJustAfterThatPayment() {
+        val (older, newer) = twoUnpaidBills()
+        fun payment(amount: Double, at: Long) = save(
+            Entry(
+                type = EntryType.PAYMENT_IN, storeId = testShop.storeId, partyId = ravi.id, date = at,
+                accountId = CASH_ACCOUNT, paid = Paise.of(amount),
+            ),
+        )
+        val first = payment(300.0, older.date + 1)
+        val later = payment(100.0, newer.date + 1)
+        assertEquals("500 owed, 300 paid", 200.0, balanceAfter(testShop.queries, ravi, first), 1e-9)
+        assertEquals("then 400 more, 100 paid", 500.0, balanceAfter(testShop.queries, ravi, later), 1e-9)
+        assertEquals(500.0, testShop.queries.partyBalance(ravi), 1e-9)
     }
 
     /** Found on the phone: the QR's payment cleared an older bill first, so the bill paid by QR still showed due. */

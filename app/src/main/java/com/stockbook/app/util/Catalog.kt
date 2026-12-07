@@ -47,7 +47,7 @@ object Catalog {
         val ch = (H - 2 * MARGIN - HEADER) / ROWS
         val pages = maxOf(1, (items.size + perPage - 1) / perPage)
         for (p in 0 until pages) {
-            val page = doc.startPage(PdfDocument.PageInfo.Builder(W.toInt(), H.toInt(), p + 1).create())
+            val page = doc.startWhitePage(W.toInt(), H.toInt(), p + 1)
             header(page.canvas, shop, p + 1, pages)
             items.drop(p * perPage).take(perPage).forEachIndexed { k, i ->
                 val x = MARGIN + (k % COLS) * cw

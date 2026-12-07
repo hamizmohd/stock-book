@@ -122,14 +122,14 @@ object Labels {
             val slot = k % l.perPage
             val current = page.takeIf { slot != 0 } ?: run {
                 page?.let { doc.finishPage(it) }
-                doc.startPage(PdfDocument.PageInfo.Builder(pw, ph, k / l.perPage + 1).create()).also { page = it }
+                doc.startWhitePage(pw, ph, k / l.perPage + 1).also { page = it }
             }
             val x0 = mx + (slot % l.cols) * cw
             val y0 = my + (slot / l.cols) * ch
             val cell = Cell(x0, y0, cw, ch)
             if (l.tag) tag(current.canvas, cell, i, o) else label(current.canvas, cell, i, o)
         }
-        if (page == null) page = doc.startPage(PdfDocument.PageInfo.Builder(pw, ph, 1).create())
+        if (page == null) page = doc.startWhitePage(pw, ph, 1)
         doc.finishPage(page)
         val f = File(File(ctx.cacheDir, "share").apply { mkdirs() }, "Labels_${fileStamp()}.pdf")
         f.outputStream().use { doc.writeTo(it) }
