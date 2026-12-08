@@ -257,7 +257,7 @@ private fun PartyImportPreview(result: PartyImport.Preview, onDismiss: () -> Uni
             }
         },
         confirmButton = {
-            Button(onClick = onImport, enabled = result.ready) { Text(t("Import")) }
+            TextButton(onClick = onImport, enabled = result.ready) { Text(t("Import")) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
     )
@@ -272,7 +272,7 @@ private fun GroupChip(group: String, groups: List<String>, onPick: (String) -> U
             selected = group.isNotEmpty(),
             onClick = { open = true },
             label = { Text(group.ifEmpty { t("Group") }) },
-            leadingIcon = { Icon(Icons.Default.Groups, null, Modifier.size(18.dp)) },
+            leadingIcon = { Icon(Icons.Default.Groups, null, Modifier.size(16.dp)) },
             trailingIcon = { Icon(Icons.Default.ArrowDropDown, null, Modifier.size(18.dp)) },
         )
         DropdownMenu(open, { open = false }) {

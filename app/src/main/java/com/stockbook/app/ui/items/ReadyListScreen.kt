@@ -116,9 +116,11 @@ private fun LazyListScope.readyGroups(shown: List<ReadyItem>, here: Set<String>,
 @Composable
 private fun ReadyRow(r: ReadyItem, exists: Boolean, picks: ReadyListPicks) {
     val ticked = picks.ticked(r.name)
-    Column(Modifier.fillMaxWidth().clickable(enabled = !exists) { picks.toggle(r.name) }.padding(horizontal = 8.dp)) {
+    Column(
+        Modifier.fillMaxWidth().checkRow(ticked, enabled = !exists) { picks.toggle(r.name) }.padding(horizontal = 8.dp),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(ticked, { picks.toggle(r.name) }, enabled = !exists)
+            Checkbox(ticked, null, enabled = !exists)
             Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
                 Text(r.name)
                 Text(

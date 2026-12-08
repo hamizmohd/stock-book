@@ -294,6 +294,7 @@ private fun totalsBlock(p: PdfWriter, shop: ShopQueries, e: Entry) {
     if (e.discount > Paise.ZERO) p.pair("Discount", "- " + money(e.discount.rupees()))
     if (e.charges > Paise.ZERO) p.pair("Extra Charges", money(e.charges.rupees()))
     if (e.pointsUsed > 0) p.pair("Loyalty points used", e.pointsUsed.q())
+    if (e.tcsAmount > Paise.ZERO) p.pair("TCS", money(e.tcsAmount.rupees()))
     if (kotlin.math.abs(e.roundOff.rupees()) > 0.004) {
         p.pair(
             "Round Off",
@@ -308,6 +309,7 @@ private fun totalsBlock(p: PdfWriter, shop: ShopQueries, e: Entry) {
             "${if (e.type.partySign > 0) "Received" else "Paid"} (${shop.account(e.accountId)?.name ?: e.mode})",
             money(e.paid.rupees()),
         )
+        if (e.tdsAmount > Paise.ZERO) p.pair("TDS deducted", money(e.tdsAmount.rupees()))
         p.pair("Balance Due", money(e.due.rupees()), 10f, bold = true)
         shop.billBalance(e)?.let { (before, total) ->
             p.pair("Previous Balance", dueText(before, english = true))

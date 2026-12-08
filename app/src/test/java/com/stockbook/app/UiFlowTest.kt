@@ -346,7 +346,7 @@ class UiFlowTest {
         back()
         tab("Settings")
         click("Reports")
-        val titles = REPORT_KINDS.map { it.title }
+        val titles = REPORT_KINDS.filter { it.shownFor(testShop.queries) }.map { it.title }
         for (t in titles) {
             click(t)
             see(t.substringBefore(" /").substringBefore(" (").take(14), substring = true)

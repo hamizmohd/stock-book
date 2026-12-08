@@ -61,6 +61,36 @@ object TallyExport {
     const val RCM_PAYABLE = "Output GST Payable on Reverse Charge"
     const val CASH_SALE = "Cash Sales Customer"
 
+    /** F6: TDS the shop kept back from a supplier, owed to the government. */
+    const val TDS_PAYABLE = "TDS Payable"
+
+    /** F6: TDS a customer kept back from the shop, claimed back from the government. */
+    const val TDS_RECEIVABLE = "TDS Receivable"
+
+    /** F6: TCS the shop collected on a sale, owed to the government. */
+    const val TCS_PAYABLE = "TCS Payable"
+
+    /** F6: TCS a supplier collected from the shop, claimed back from the government. */
+    const val TCS_RECEIVABLE = "TCS Receivable"
+
+    /** F6's four ledgers, all under Duties & Taxes (as GST's are). */
+    val AT_SOURCE_LEDGERS = setOf(TDS_PAYABLE, TDS_RECEIVABLE, TCS_PAYABLE, TCS_RECEIVABLE)
+
+    /**
+     * F6's lines on a sale ([sale]) or purchase: the TCS on the bill and the TDS kept back. The party's own line
+     * carries the whole bill; the TDS line moves that much of it to the government's side.
+     */
+    private fun atSourceLines(e: Entry, party: String, sale: Boolean): List<Line> {
+        val sign = if (sale) 1.0 else -1.0
+        val tcs = e.tcsAmount.rupees()
+        val tds = e.tdsAmount.rupees()
+        return listOfNotNull(
+            Line(if (sale) TCS_PAYABLE else TCS_RECEIVABLE, -sign * tcs).takeIf { tcs != 0.0 },
+            Line(if (sale) TDS_RECEIVABLE else TDS_PAYABLE, sign * tds).takeIf { tds != 0.0 },
+            Line(party, -sign * tds).takeIf { tds != 0.0 },
+        )
+    }
+
     /**
      * Reverse charge: the input tax is still claimed (taxLines), but the supplier isn't owed it; the shop owes it to
      * the government instead.
@@ -109,14 +139,15 @@ object TallyExport {
 
             EntryType.SALE -> {
                 val dr = party ?: acc
-                val lines = listOf(Line(dr, e.billTotal.rupees()), Line(SALES, -goods)) + taxLines(e, false, -1.0)
+                val lines = listOf(Line(dr, e.billTotal.rupees()), Line(SALES, -goods)) + taxLines(e, false, -1.0) +
+                    atSourceLines(e, dr, sale = true)
                 listOf(bill("Sales", dr, lines)) + received("-R", "Received against ${e.numberStr}")
             }
 
             EntryType.PURCHASE -> {
                 val cr = party ?: acc
                 val lines = listOf(Line(PURCHASE, goods)) + taxLines(e, true, 1.0) +
-                    Line(cr, (-e.billTotal).rupees()) + rcmLine(e)
+                    Line(cr, (-e.billTotal).rupees()) + rcmLine(e) + atSourceLines(e, cr, sale = false)
                 listOf(bill("Purchase", cr, lines)) + paid("-P", "Paid against ${e.numberStr}")
             }
 
@@ -226,7 +257,8 @@ object TallyExport {
 
                 n == PURCHASE -> Ledger(n, "Purchase Accounts")
 
-                n.startsWith("Output ") || n.startsWith("Input ") -> Ledger(n, "Duties & Taxes")
+                n.startsWith("Output ") || n.startsWith("Input ") || n in AT_SOURCE_LEDGERS ->
+                    Ledger(n, "Duties & Taxes")
 
                 n == ROUND -> Ledger(n, "Indirect Expenses")
 
@@ -326,17 +358,17 @@ object EInvoice {
         val s = shop.settings
         val p = shop.party(e.partyId)
         val out = mutableListOf<String>()
-        if (s.gstin.length != 15) out += "Your GSTIN (Bill Settings)"
-        if (s.pincode.length != 6) out += "Your pincode (Bill Settings)"
-        if (p == null || p.gstin.length != 15) out += "Party GSTIN"
-        if (p != null && p.pincode.length != 6) out += "Party pincode (${p.name})"
+        if (s.gstin.length != 15) out += t("Your GSTIN (Bill Settings)")
+        if (s.pincode.length != 6) out += t("Your pincode (Bill Settings)")
+        if (p == null || p.gstin.length != 15) out += t("Party GSTIN")
+        if (p != null && p.pincode.length != 6) out += t("Party pincode ({0})", p.name)
         // The portal needs at least 3 letters in names and places.
-        if (s.businessName.trim().length < 3) out += "Your business name (at least 3 letters)"
-        if (s.city.ifBlank { s.state }.trim().length < 3) out += "Your city (Bill Settings)"
-        if (p != null && p.name.trim().length < 3) out += "Party name (at least 3 letters)"
-        e.lines.filter { it.name.trim().length < 3 }.forEach { out += "Item name ${it.name} (at least 3 letters)" }
-        e.lines.filter { shop.lineHsn(it).length < 4 }.forEach { out += "HSN code for ${it.name}" }
-        if (e.numberStr.length > BillNumbers.MAX_LENGTH) out += "Bill number ${e.numberStr} (over 16 characters)"
+        if (s.businessName.trim().length < 3) out += t("Your business name (at least 3 letters)")
+        if (s.city.ifBlank { s.state }.trim().length < 3) out += t("Your city (Bill Settings)")
+        if (p != null && p.name.trim().length < 3) out += t("Party name (at least 3 letters)")
+        e.lines.filter { it.name.trim().length < 3 }.forEach { out += t("Item name {0} (at least 3 letters)", it.name) }
+        e.lines.filter { shop.lineHsn(it).length < 4 }.forEach { out += t("HSN code for {0}", it.name) }
+        if (e.numberStr.length > BillNumbers.MAX_LENGTH) out += t("Bill number {0} (over 16 characters)", e.numberStr)
         return out
     }
 
@@ -441,18 +473,18 @@ object EWayBill {
         val s = shop.settings
         val p = shop.party(e.partyId)
         val out = mutableListOf<String>()
-        if (s.gstin.length != 15) out += "Your GSTIN (Bill Settings)"
-        if (s.pincode.length != 6) out += "Your pincode (Bill Settings)"
+        if (s.gstin.length != 15) out += t("Your GSTIN (Bill Settings)")
+        if (s.pincode.length != 6) out += t("Your pincode (Bill Settings)")
         if (p == null) {
-            out += "Party"
+            out += t("Party")
         } else {
-            if (p.pincode.length != 6) out += "Party pincode (${p.name})"
-            if (p.state.isBlank() && p.gstin.length != 15) out += "Party state (${p.name})"
+            if (p.pincode.length != 6) out += t("Party pincode ({0})", p.name)
+            if (p.state.isBlank() && p.gstin.length != 15) out += t("Party state ({0})", p.name)
         }
-        if (e.distanceKm <= 0) out += "Distance in km"
-        if (e.vehicleNo.isBlank()) out += "Vehicle no."
-        e.lines.filter { shop.lineHsn(it).length < 4 }.forEach { out += "HSN code for ${it.name}" }
-        if (e.numberStr.length > BillNumbers.MAX_LENGTH) out += "Bill number ${e.numberStr} (over 16 characters)"
+        if (e.distanceKm <= 0) out += t("Distance in km")
+        if (e.vehicleNo.isBlank()) out += t("Vehicle no.")
+        e.lines.filter { shop.lineHsn(it).length < 4 }.forEach { out += t("HSN code for {0}", it.name) }
+        if (e.numberStr.length > BillNumbers.MAX_LENGTH) out += t("Bill number {0} (over 16 characters)", e.numberStr)
         return out
     }
 

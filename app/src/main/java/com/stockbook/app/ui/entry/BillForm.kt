@@ -102,6 +102,17 @@ internal class BillForm(
     private val itemsFrom = start.madeFrom?.takeIf { !type.noItems }
 
     var reverseCharge by mutableStateOf(editing?.reverseCharge ?: copyOf?.reverseCharge ?: false)
+
+    /** F6: TDS and TCS on a sale or purchase, as typed. A copy starts without them: they depend on its amounts. */
+    var tdsTxt by mutableStateOf(editing?.tds?.rupees()?.field() ?: "")
+    var tcsTxt by mutableStateOf(editing?.tcs?.rupees()?.field() ?: "")
+
+    /**
+     * The bill offers TDS and TCS: a sale or purchase in a shop that has them on, or a bill that already has them
+     * (so turning the setting off never drops what a saved bill holds).
+     */
+    val showAtSource: Boolean = (type == EntryType.SALE || type == EntryType.PURCHASE) &&
+        (shop.settings.taxAtSource || editing?.tds?.isPositive == true || editing?.tcs?.isPositive == true)
     var party by mutableStateOf(
         editing?.partyId ?: start.madeFrom?.partyId ?: copyOf?.partyId ?: partyId.ifBlank {
             null
@@ -222,8 +233,17 @@ internal class BillForm(
             proforma = start.proforma && type == EntryType.QUOTATION,
             reverseCharge = reverseCharge && type == EntryType.PURCHASE,
             attachments = photos,
+            tds = typedTds(),
+            tcs = typedTcs(),
         ),
     )
+
+    /** F6: TDS is kept back by or from a known party, so a bill without one has none. */
+    private fun typedTds(): Paise =
+        Paise.of(num(tdsTxt)).takeIf { showAtSource && party != null && it.isPositive } ?: Paise.ZERO
+
+    /** F6: TCS is on the bill itself, party or not. */
+    private fun typedTcs(): Paise = Paise.of(num(tcsTxt)).takeIf { showAtSource && it.isPositive } ?: Paise.ZERO
 
     /** The lines as saved; a line with no quantity is left out. */
     private fun billLines(): List<EntryLine> = if (type.noItems) {

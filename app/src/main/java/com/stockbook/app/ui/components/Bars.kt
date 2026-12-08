@@ -102,16 +102,3 @@ fun BackBar(
 fun HomeBar(title: @Composable () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
     TopAppBar(title = title, actions = actions, colors = barColors())
 }
-
-/** The round "Add …" button of a list screen. */
-@Composable
-internal fun AddFab(label: String, icon: ImageVector, onClick: () -> Unit) {
-    ExtendedFloatingActionButton(
-        onClick = onClick,
-        icon = { Icon(icon, null) },
-        text = { Text(label) },
-        containerColor = Brand,
-        contentColor = OnBrand,
-        shape = CircleShape,
-    )
-}

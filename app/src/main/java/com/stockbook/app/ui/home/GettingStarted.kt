@@ -67,7 +67,7 @@ internal fun GettingStartedCard(steps: List<SetupStep>, onHide: () -> Unit) {
     var open by rememberSaveable { mutableStateOf(done * 2 < steps.size) }
     if (!open) {
         Row(
-            Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().clip(Corners.Panel)
                 .background(BrandSoft).clickable { open = true }.padding(horizontal = 16.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -85,7 +85,7 @@ internal fun GettingStartedCard(steps: List<SetupStep>, onHide: () -> Unit) {
         return
     }
     Column(
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().clip(Corners.Panel)
             .background(BrandSoft).padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -104,7 +104,7 @@ internal fun GettingStartedCard(steps: List<SetupStep>, onHide: () -> Unit) {
         steps.forEach { s ->
             Row(
                 Modifier.fillMaxWidth().clip(
-                    RoundedCornerShape(12.dp),
+                    Corners.Small,
                 ).clickable(enabled = !s.done, onClick = s.open).padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

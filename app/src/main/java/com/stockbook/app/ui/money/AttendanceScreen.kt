@@ -109,13 +109,7 @@ fun AttendanceScreen(nav: NavController) {
         containerColor = Surface2,
         floatingActionButton = {
             if (vm.canEditStaff && vm.list.isNotEmpty()) {
-                ExtendedFloatingActionButton(
-                    onClick = { adding = true },
-                    icon = { Icon(Icons.Default.PersonAdd, null) },
-                    text = { Text(t("Add worker")) },
-                    containerColor = Brand,
-                    contentColor = OnBrand,
-                )
+                AddFab(t("Add worker"), Icons.Default.PersonAdd) { adding = true }
             }
         },
     ) { pad ->
@@ -333,7 +327,7 @@ internal fun PresencePicker(now: Presence?, enabled: Boolean, onPick: (Presence?
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         PRESENCE_LABELS.forEach { (p, label) ->
             val on = now == p
-            val shape = RoundedCornerShape(10.dp)
+            val shape = Corners.Small
             Box(
                 Modifier.weight(1f).heightIn(min = 40.dp).clip(shape)
                     .background(if (on) presenceColor(p) else Surface2)

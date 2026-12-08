@@ -1,0 +1,128 @@
+// How fixtures/3.0 was made: this test was added to a checkout of the v3.0 tag (commit 10b6369) and run
+// with V30_OUT pointing here. Version 3.0's own code wrote every file and expected.txt (its own sums).
+
+package com.stockbook.app
+
+import com.stockbook.app.data.*
+import com.stockbook.app.util.AutoBackup
+import com.stockbook.app.util.Books
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+
+/**
+ * Not part of Stock Book: run once on the v3.0 tag to record the files version 3.0 really writes, and every number
+ * version 3.0 itself shows for them, for the old-files test (road-to-10 task E3) on the current code.
+ */
+class RecordV30Test {
+    private val out = File(System.getenv("V30_OUT") ?: "build/v30-sample")
+    private val day = 86_400_000L
+    private val start = 1_743_445_800_000L // 1 Apr 2025, 00:00 in India
+
+    @Test fun record() {
+        val dir = Files.createTempDirectory("v30").toFile()
+        Db.reopen(dir)
+        Db.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
+        Db.updateSettings { it.copy(businessName = "Version 3.0 Shop", state = "Madhya Pradesh", roundOff = true) }
+        Db.saveAccount(Db.account(BANK_ACCOUNT)!!.copy(openingBalance = 10_000.10))
+        val st = Db.storeId
+        val items = listOf(
+            Item(id = "i1", storeId = st, name = "Rice", unit = "KG", openingStock = 12.5, purchasePrice = 41.37, gst = 5.0),
+            Item(id = "i2", storeId = st, name = "Soap", openingStock = 3.0, purchasePrice = 0.1, gst = 18.0, cess = 1.0),
+            Item(id = "i3", storeId = st, name = "Oil", unit = "LTR", purchasePrice = 133.33, gst = 12.0),
+            Item(id = "i4", storeId = st, name = "Biscuits", openingStock = 40.0, purchasePrice = 7.25, salePrice = 10.0, gst = 18.0),
+        )
+        items.forEach { Db.saveItem(it) }
+        Db.saveParty(Party(id = "p1", name = "Ravi", openingBalance = 0.01, state = "Madhya Pradesh", createdAt = start))
+        Db.saveParty(
+            Party(id = "p2", name = "Asha", type = PartyType.SUPPLIER, openingBalance = -2500.55, state = "Gujarat", createdAt = start),
+        )
+        Db.saveParty(Party(id = "p3", name = "Hotel Sagar", openingBalance = 1234.56, state = "Madhya Pradesh", createdAt = start))
+        fun line(i: Item, q: Double, p: Double, disc: Double = 0.0) =
+            EntryLine(i.id, i.name, q, p, i.gst, i.unit, discPct = disc, cess = i.cess)
+        val bills = listOf(
+            Entry(
+                id = "e1", type = EntryType.PURCHASE, storeId = st, partyId = "p2", igst = true, date = start + day,
+                lines = listOf(line(items[0], 100.0, 40.005), line(items[2], 7.5, 133.335)), paid = 1000.0,
+                accountId = BANK_ACCOUNT,
+            ),
+            Entry(
+                id = "e2", type = EntryType.SALE, storeId = st, partyId = "p1", date = start + 2 * day,
+                lines = listOf(line(items[0], 2.75, 52.45, 2.5), line(items[1], 33.0, 0.15)),
+                discount = 1.11, charges = 0.99, paid = 50.0, accountId = CASH_ACCOUNT,
+            ),
+            Entry(
+                id = "e3", type = EntryType.SALES_RETURN, storeId = st, partyId = "p1", date = start + 3 * day,
+                lines = listOf(line(items[1], 3.0, 0.15)), accountId = CASH_ACCOUNT,
+            ),
+            Entry(id = "e4", type = EntryType.PAYMENT_IN, storeId = st, partyId = "p1", date = start + 4 * day, paid = 0.1),
+            Entry(
+                id = "e5", type = EntryType.EXPENSE, storeId = st, date = start + 5 * day, paid = 333.33, category = "Rent",
+                accountId = CASH_ACCOUNT,
+            ),
+            Entry(
+                id = "e6", type = EntryType.CONTRA, storeId = st, date = start + 6 * day, paid = 0.07,
+                accountId = CASH_ACCOUNT, toAccountId = BANK_ACCOUNT,
+            ),
+            Entry(
+                id = "e7", type = EntryType.PURCHASE_RETURN, storeId = st, partyId = "p2", igst = true, date = start + 7 * day,
+                lines = listOf(line(items[2], 0.5, 133.335)), accountId = BANK_ACCOUNT,
+            ),
+            Entry(
+                id = "e8", type = EntryType.SALE, storeId = st, partyId = "p3", date = start + 8 * day,
+                lines = listOf(line(items[3], 45.0, 9.99, 1.0), line(items[0], 0.333, 55.55)), paid = 0.0,
+            ),
+            Entry(
+                id = "e9", type = EntryType.PAYMENT_OUT, storeId = st, partyId = "p2", date = start + 9 * day, paid = 777.77,
+                accountId = BANK_ACCOUNT,
+            ),
+            Entry(
+                id = "e10", type = EntryType.SALE, storeId = st, date = start + 10 * day,
+                lines = listOf(line(items[3], 1.0, 10.0)), paid = 10.0,
+            ),
+        )
+        bills.forEach { e ->
+            Db.saveEntry(if (e.type.noItems) e else e.copy(roundOff = Math.round(e.rawTotal) - e.rawTotal))
+        }
+        // Later changes in the journal: an edited item, a deleted bill.
+        Db.saveItem(Db.item("i1")!!.copy(location = "Shelf 2", salePrice = 55.0))
+        Db.deleteEntry("e10")
+        Db.flush()
+        check(File(dir, "stockbook.log").readLines().size > 5) { "the journal should hold the later changes" }
+
+        out.mkdirs()
+        listOf("stockbook.json", "stockbook.log").forEach { File(dir, it).copyTo(File(out, it), overwrite = true) }
+        File(out, "backup.json").writeText(Db.toJson().toString()) // what version 3.0's automatic backup wrote
+        File(out, "backup.zip").writeBytes(AutoBackup.fullZip()) // version 3.0's full backup
+        File(out, "expected.txt").writeText(summary())
+
+        // And version 3.0 reads its own files back with the same numbers.
+        val again = Files.createTempDirectory("v30again").toFile()
+        listOf("stockbook.json", "stockbook.log").forEach { File(out, it).copyTo(File(again, it)) }
+        Db.reopen(again)
+        check(summary() == File(out, "expected.txt").readText()) { "3.0 reads its own files differently" }
+        println("v3.0 sample recorded in ${out.absolutePath}")
+    }
+
+    private fun m(v: Double?) = "%.2f".format(java.util.Locale.US, v ?: 0.0)
+
+    private fun q(v: Double) = "%.3f".format(java.util.Locale.US, v)
+
+    /** The same lines, in the same format, as OldFormatsTest's summary on the current code. */
+    private fun summary(): String = buildString {
+        val avg = Db.avgCostMap()
+        Db.items.sortedBy { it.id }.forEach {
+            val cost = "%.4f".format(java.util.Locale.US, avg[it.id])
+            append("stock ${it.name} ${q(Db.stockOf(it.id))} avg $cost\n")
+        }
+        Db.parties.sortedBy { it.id }.forEach { append("party ${it.name} ${m(Db.partyBalance(it))}\n") }
+        Db.accounts.sortedBy { it.id }.forEach { append("account ${it.name} ${m(Db.accountBalance(it))}\n") }
+        Db.entries.sortedBy { it.id }.forEach { e ->
+            append("${e.id} ${e.type} sub ${m(e.subtotal)} tax ${m(e.tax)} cess ${m(e.cess)} round ${m(e.roundOff)} ")
+            append("total ${m(e.billTotal)} paid ${m(e.paid)} due ${m(e.due)}\n")
+        }
+        Books.trialBalance().forEach { append("tb ${it.ledger} (${it.group}) ${m(it.amount)}\n") }
+    }
+}

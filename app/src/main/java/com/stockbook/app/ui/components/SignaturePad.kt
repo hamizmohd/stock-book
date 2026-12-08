@@ -172,8 +172,8 @@ fun SignaturePadDialog(onDismiss: () -> Unit, onSave: (Bitmap) -> Unit) {
                     onClear = { strokes.clear() },
                 )
                 Box(
-                    Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                        .border(1.dp, Color(0xFFD5D9E0), RoundedCornerShape(16.dp)).background(Color.White),
+                    Modifier.weight(1f).fillMaxWidth().clip(Corners.Card)
+                        .border(1.dp, Color(0xFFD5D9E0), Corners.Card).background(Color.White),
                 ) {
                     SignLine(Modifier.align(Alignment.BottomCenter))
                     Canvas(

@@ -61,6 +61,11 @@ class LanguageScanTest(private val code: String) {
             "#[0-9A-F]{6}|[A-Z]{1,5}/|CGST\\+SGST|" +
             // The language row names each language in English too ("हिन्दी (Hindi)"), so anyone can find their own.
             "English|Hindi|Marathi|Gujarati|Tamil|Telugu|Kannada|Malayalam|" +
+            // Words on other programs' screens that the owner or CA must find as they are: Tally's menu path and
+            // the browsers the reports file opens in.
+            "Gateway|Import|Masters|Transactions|Chrome|Edge|Generate|Bulk|" +
+            // GST and food-licence terms written the same in every language.
+            "B2C|FSSAI|" +
             "[\\d.,:%/ ()+\\-×·•₹*#@]+)$",
     )
     private val languageEnding = Regex("""-?[^\x00-\x7F]+$""")
@@ -123,11 +128,22 @@ class LanguageScanTest(private val code: String) {
         }
     }
 
+    private fun nodesFor(label: String, substring: Boolean): List<SemanticsNode> =
+        rule.onAllNodesWithText(label, substring = substring, useUnmergedTree = true).fetchSemanticsNodes()
+            .ifEmpty { rule.onAllNodesWithContentDescription(label, useUnmergedTree = true).fetchSemanticsNodes() }
+
     private fun click(en: String, last: Boolean = false, substring: Boolean = false): Boolean {
         val label = tr(en)
         // By its text, or by its label for buttons that only show an icon (the Entries tab's round "New entry").
-        val nodes = rule.onAllNodesWithText(label, substring = substring, useUnmergedTree = true).fetchSemanticsNodes()
-            .ifEmpty { rule.onAllNodesWithContentDescription(label, useUnmergedTree = true).fetchSemanticsNodes() }
+        var nodes = nodesFor(label, substring)
+        // A long list only builds the rows on screen: scroll each list until the row is there.
+        val lists = rule.onAllNodes(hasScrollToNodeAction())
+        for (i in lists.fetchSemanticsNodes().indices) {
+            if (nodes.isNotEmpty()) break
+            runCatching { lists[i].performScrollToNode(hasText(label, substring = substring)) }
+            rule.waitForIdle()
+            nodes = nodesFor(label, substring)
+        }
         val target = (if (last) nodes.reversed() else nodes).firstNotNullOfOrNull { s ->
             var n: SemanticsNode? = s
             while (n != null && !n.config.contains(SemanticsActions.OnClick)) n = n.parent
@@ -154,10 +170,16 @@ class LanguageScanTest(private val code: String) {
         }
     }
 
-    /** Opens a screen from the Settings tab (searching for it), scans it and goes back. */
+    /** Screens the scan was meant to open but could not find: a screen it never saw is not checked. */
+    private val missed = sortedSetOf<String>()
+
+    /** Like [click], but the scan fails at the end if [en] could not be found. */
+    private fun reach(en: String): Boolean = click(en).also { if (!it) missed += en }
+
+    /** Opens a screen from the Settings tab, scans it and goes back. */
     private fun settingsScreen(en: String) {
         click("Settings")
-        if (click(en)) {
+        if (reach(en)) {
             scrollAll(en)
             back()
         }
@@ -208,22 +230,38 @@ class LanguageScanTest(private val code: String) {
         for (s in listOf(
             "Bill Settings", "Cash & Bank", "Staff & roles", "Manage stores / godowns", "Manage categories",
             "Sync shop phones", "Price lists", "Activity log & recycle bin", "Accounts",
+            // P1: the rest of the features the review lists.
+            "Custom fields", "Businesses", "Attendance & salary",
         )) {
             settingsScreen(s)
         }
+        // The Items tab's menu: labels, stock count and copying items between stores.
+        for (tool in listOf("Labels & price tags", "Stock count", "Copy items from another store")) {
+            click("Items")
+            if (reach("More") && reach(tool)) {
+                scrollAll(tool)
+                back()
+            }
+        }
         click("Settings")
-        if (click("Reports")) {
+        if (reach("Reports")) {
             scrollAll("Reports")
-            for (k in com.stockbook.app.util.REPORT_KINDS.take(6)) {
-                if (click(k.title)) {
+            // Every report this shop shows (P1), then the CA export screen from the same list.
+            for (k in com.stockbook.app.util.REPORT_KINDS.filter { it.shownFor(testShop.queries) }) {
+                if (reach(k.title)) {
                     scrollAll("Report ${k.title}")
                     back()
                 }
+            }
+            if (reach("Send to CA / Tally / e-Invoice")) {
+                scrollAll("CA export")
+                back()
             }
             back()
         }
         File("build/language-leftovers-$code.txt").writeText(found.joinToString("\n"))
         assertTrue("English still on screen in $code:\n" + found.joinToString("\n"), found.isEmpty())
+        assertTrue("Screens the scan could not open in $code: $missed", missed.isEmpty())
     }
 
     companion object {

@@ -37,29 +37,25 @@ fun CaExportScreen(nav: NavController) {
         BackBar(t("Send to CA / Tally"), { nav.back() }, subtitle = ui.businessName)
     }, containerColor = Surface2) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 32.dp)) {
+            item { CaPeriodHeader(vm) }
             item {
-                HowItWorks(
-                    "ca-export",
-                    "Choose the period, then make the file you need: reports for your CA, a Tally import, e-invoices or e-way bills.",
-                    "Files are made on this phone and go only where you share them.",
-                    modifier = Modifier.padding(16.dp, 8.dp),
-                )
-                PeriodBar(ui.period, ui.from, ui.to, { p, f, t -> vm.onEvent(CaEvent.ChangePeriod(p, f, t)) })
-                Text(
-                    ui.label,
-                    fontSize = 13.sp,
-                    color = TextMuted,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-                )
+                ExportCard(
+                    Icons.Default.Computer,
+                    t("Reports for a computer"),
+                    t(
+                        "Every report for this period in one file. Your CA opens it in any web browser on a laptop (Chrome, Edge), even without internet. Nothing in it can be changed.",
+                    ),
+                    t("Export reports file"),
+                ) { files.computer() }
             }
             item {
                 ExportCard(
                     Icons.Default.AccountBalance,
-                    "TallyPrime import (XML)",
-                    "Ledgers + vouchers for sales, purchases, returns, receipts, payments, expenses and cash/bank " +
-                        "transfers, with GST. " +
-                        "In Tally: Gateway → Import → Masters (file 1), then Import → Transactions (file 2).",
-                    "Export for Tally",
+                    t("TallyPrime import (XML)"),
+                    t(
+                        "Ledgers + vouchers for sales, purchases, returns, receipts, payments, expenses and cash/bank transfers, with GST. In Tally: Gateway → Import → Masters (file 1), then Import → Transactions (file 2).",
+                    ),
+                    t("Export for Tally"),
                 ) {
                     files.tally()
                 }
@@ -67,11 +63,11 @@ fun CaExportScreen(nav: NavController) {
             item {
                 ExportCard(
                     Icons.Default.QrCode2,
-                    "e-Invoice JSON (GST portal)",
-                    "B2B invoices and credit notes in the government e-invoice format. Upload on the e-invoice " +
-                        "portal (bulk upload) or give to your CA / GST software to get the IRN. " +
-                        "Needs GSTIN, pincode and HSN codes.",
-                    "Export e-Invoice file",
+                    t("e-Invoice JSON (GST portal)"),
+                    t(
+                        "B2B invoices and credit notes in the government e-invoice format. Upload on the e-invoice portal (bulk upload) or give to your CA / GST software to get the IRN. Needs GSTIN, pincode and HSN codes.",
+                    ),
+                    t("Export e-Invoice file"),
                 ) { files.einvoice() }
             }
             if (ui.missing.isNotEmpty()) {
@@ -91,15 +87,36 @@ fun CaExportScreen(nav: NavController) {
             item {
                 ExportCard(
                     Icons.Default.TableChart,
-                    "Excel files (CSV)",
-                    "Day book, GST sales register (GSTR-1), GST purchase register, HSN summary, Profit & Loss and party balances.",
-                    "Export Excel files",
+                    t("Excel files (CSV)"),
+                    t(
+                        "Day book, GST sales register (GSTR-1), GST purchase register, HSN summary, Profit & Loss and party balances.",
+                    ),
+                    t("Export Excel files"),
                 ) {
                     files.excel()
                 }
             }
         }
     }
+}
+
+/** What the screen is for, then the period every file covers. */
+@Composable
+private fun CaPeriodHeader(vm: CaViewModel) {
+    val ui = vm.state
+    HowItWorks(
+        "ca-export",
+        "Choose the period, then make the file you need: reports for your CA, a Tally import, e-invoices or e-way bills.",
+        "Files are made on this phone and go only where you share them.",
+        modifier = Modifier.padding(16.dp, 8.dp),
+    )
+    PeriodBar(ui.period, ui.from, ui.to, { p, f, t -> vm.onEvent(CaEvent.ChangePeriod(p, f, t)) })
+    Text(
+        ui.label,
+        fontSize = 13.sp,
+        color = TextMuted,
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+    )
 }
 
 @Composable
@@ -113,7 +130,7 @@ private fun ExportCard(icon: ImageVector, title: String, text: String, button: S
         Spacer(Modifier.height(6.dp))
         Text(text, fontSize = 13.sp, color = TextMuted)
         Spacer(Modifier.height(10.dp))
-        Button(onClick = onClick, shape = CircleShape) { Text(button) }
+        Button(onClick = onClick) { Text(button) }
     }
 }
 
@@ -173,7 +190,7 @@ private class CaFiles(private val ctx: Context, private val vm: CaViewModel) {
         if (files == null) {
             toast(ctx, t("No sales, purchases or payments in this period"))
         } else {
-            shareFiles(ctx, files, "text/xml", "Send Tally files")
+            shareFiles(ctx, files, "text/xml", t("Send Tally files"))
         }
     }
 
@@ -187,13 +204,13 @@ private class CaFiles(private val ctx: Context, private val vm: CaViewModel) {
             toast(
                 ctx,
                 if (bad == 0) {
-                    "No B2B invoices (parties with GSTIN) in this period"
+                    t("No B2B invoices (parties with GSTIN) in this period")
                 } else {
-                    "Fill in the missing details shown below"
+                    t("Fill in the missing details shown below")
                 },
             )
         } else {
-            shareFile(ctx, f, "application/json", "Send e-invoice file")
+            shareFile(ctx, f, "application/json", t("Send e-invoice file"))
             if (bad > 0) toast(ctx, t("{0} invoices exported, {1} need details", out.count, bad))
         }
     }
@@ -213,11 +230,18 @@ private class CaFiles(private val ctx: Context, private val vm: CaViewModel) {
                 },
             )
         } else {
-            shareFile(ctx, f, "application/json", "Send e-way bill file")
+            shareFile(ctx, f, "application/json", t("Send e-way bill file"))
         }
     }
 
+    fun computer() = makeInBackground(ctx, {
+        // In English, like the Excel files: the CA's computer may not have the shop's language set up.
+        inEnglish {
+            File(dir, "Reports_${vm.stamp}.html").apply { writeText(vm.computerReports(System.currentTimeMillis())) }
+        }
+    }) { f -> shareFile(ctx, f, "text/html", t("Send reports file")) }
+
     fun excel() = makeInBackground(ctx, { inEnglish { vm.excelReports().map { reportCsv(ctx, it) } } }) { files ->
-        shareFiles(ctx, files, "text/csv", "Send Excel files")
+        shareFiles(ctx, files, "text/csv", t("Send Excel files"))
     }
 }

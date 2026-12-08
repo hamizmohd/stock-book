@@ -97,8 +97,6 @@ fun ConfirmOwnerDialog(
     val bio = !pinOnly && fingerprintOffered(settings.bioUnlock, activity, ctx)
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(20.dp),
         title = { Text(t("Confirm it's you"), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -132,6 +130,7 @@ fun ConfirmOwnerDialog(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
+                    colors = fieldColors(),
                 )
                 if (bio && activity != null) {
                     TextButton(onClick = {

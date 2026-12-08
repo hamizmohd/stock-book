@@ -276,13 +276,7 @@ private fun LanguageStep(selected: String, onSelect: (String) -> Unit) {
 @Composable
 private fun ShopStep(name: String, onName: (String) -> Unit, kind: String, onKind: (String) -> Unit) {
     Column {
-        OutlinedTextField(
-            value = name,
-            onValueChange = onName,
-            label = { Text(t("Business name")) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Field(name, onName, t("Business name"))
         Text(t("Shop type"), modifier = Modifier.padding(top = 16.dp))
         shopKinds.forEach { (code, label) ->
             FilterChip(selected = kind == code, onClick = { onKind(code) }, label = { Text(t(label)) })
@@ -297,13 +291,7 @@ private fun GstStep(hasGst: Boolean, onHasGst: (Boolean) -> Unit, gstin: String,
         FilterChip(selected = !hasGst, onClick = { onHasGst(false) }, label = { Text(t("No")) })
         FilterChip(selected = hasGst, onClick = { onHasGst(true) }, label = { Text(t("Yes")) })
         if (hasGst) {
-            OutlinedTextField(
-                value = gstin,
-                onValueChange = onGstin,
-                label = { Text(t("GSTIN")) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Field(gstin, onGstin, t("GSTIN"), capitals = true)
             Gstin.problem(gstin)?.let { Text(t(it)) }
             if (gstin.isBlank()) Text(t("Enter your 15-character GSTIN."))
         }

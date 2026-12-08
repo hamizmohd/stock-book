@@ -354,10 +354,10 @@ private fun PriceListField(lists: List<PriceList>, chosen: String, onChoose: (St
 @Composable
 private fun WholesaleRow(on: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable { onChange(!on) },
+        Modifier.fillMaxWidth().checkRow(on, onChange = onChange),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(on, onChange)
+        Checkbox(on, null)
         Column {
             Text(t("Wholesale party"), fontWeight = FontWeight.Medium)
             Text(t("Use item wholesale prices on this party's bills"), fontSize = 12.sp, color = TextMuted)

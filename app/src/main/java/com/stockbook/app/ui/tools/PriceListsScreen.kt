@@ -18,6 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,9 +51,7 @@ fun PriceListsScreen(nav: NavController) {
     Scaffold(
         topBar = { BackBar(t("Price lists"), { nav.back() }) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { newName = true }, icon = {
-                Icon(Icons.Default.Add, null)
-            }, text = { Text(t("New price list")) })
+            AddFab(t("New price list"), Icons.Default.Add) { newName = true }
         },
     ) { pad ->
         LazyColumn(Modifier.padding(pad)) {
@@ -64,14 +67,14 @@ fun PriceListsScreen(nav: NavController) {
             items(rows, key = { it.list.id }) { row ->
                 val pl = row.list
                 val users = row.parties
-                ListItem(
-                    headlineContent = { Text(pl.name, fontWeight = FontWeight.Medium) },
-                    supportingContent = { Text(t("{0} items · {1} parties", pl.prices.size, users)) },
-                    leadingContent = { Icon(Icons.Default.Sell, null, tint = Brand) },
-                    modifier = Modifier.clickable {
+                ListRow(
+                    pl.name,
+                    supporting = t("{0} items · {1} parties", pl.prices.size, users),
+                    onClick = {
                         fresh = false
                         edit = pl
                     },
+                    leading = { IconChip(Icons.Default.Sell) },
                 )
             }
         }
@@ -177,22 +180,25 @@ private fun LazyListScope.customerRows(
 ) {
     item { SearchBox(query, onQuery, t("Search customers")) }
     item {
-        ListItem(
-            headlineContent = { Text(t("Add new customer"), color = Brand, fontWeight = FontWeight.Medium) },
-            leadingContent = { Icon(Icons.Default.PersonAdd, null, tint = Brand) },
-            modifier = Modifier.clickable(onClick = onAdd),
+        ListRow(
+            t("Add new customer"),
+            headlineColor = Brand,
+            onClick = onAdd,
+            leading = { IconChip(Icons.Default.PersonAdd) },
         )
     }
     items(vm.customers(query), key = { "c" + it.id }) { p ->
         val on = chosen[p.id] == true
         val other = p.priceListId?.takeIf { it != pl.id }?.let { vm.listName(it) }
         val sub = listOfNotNull(p.phone.ifBlank { null }, other?.let { t("Now on {0}", it) }).joinToString(" · ")
-        ListItem(
-            headlineContent = { Text(p.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            supportingContent = sub.ifBlank { null }?.let { s -> { Text(s, fontSize = 12.sp, color = TextMuted) } },
-            trailingContent = { Checkbox(on, { chosen[p.id] = it }) },
-            modifier = Modifier.clickable { chosen[p.id] = !on },
-        )
+        // The tile is the tap target; these tell TalkBack it is a tick box and whether it is ticked.
+        val tick = Modifier.semantics {
+            role = Role.Checkbox
+            toggleableState = ToggleableState(on)
+        }
+        ListRow(p.name, tick, supporting = sub, onClick = { chosen[p.id] = !on }) {
+            Checkbox(on, null)
+        }
     }
 }
 

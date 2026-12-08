@@ -58,8 +58,6 @@ internal fun PrinterDialog(onDismiss: () -> Unit) {
     val s = vm.settings
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(20.dp),
         title = { Text(t("Thermal printer"), fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -128,6 +126,7 @@ private fun CurrentBackupPasswordField(value: String, wrong: Boolean, onChange: 
         singleLine = true,
         isError = wrong,
         supportingText = { if (wrong) Text(t("Wrong backup password")) },
+        colors = fieldColors(),
     )
 }
 
@@ -170,6 +169,7 @@ internal fun BackupPasswordDialog(onDismiss: () -> Unit) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
+                    colors = fieldColors(),
                 )
                 OutlinedTextField(
                     again,
@@ -179,6 +179,7 @@ internal fun BackupPasswordDialog(onDismiss: () -> Unit) {
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
                     isError = mismatch,
+                    colors = fieldColors(),
                 )
                 if (mismatch) Text(t("Passwords don't match"), color = OutRed, fontSize = 12.sp)
             }
@@ -237,6 +238,7 @@ internal fun LockedRestoreDialog(open: () -> java.io.InputStream, onDismiss: () 
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
                     isError = wrong,
+                    colors = fieldColors(),
                 )
                 if (wrong) Text(t("Wrong backup password"), color = OutRed, fontSize = 12.sp)
             }
@@ -293,6 +295,7 @@ internal fun PinSetupDialog(onDismiss: () -> Unit) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
+                    colors = fieldColors(),
                 )
                 OutlinedTextField(
                     confirm,
@@ -305,6 +308,7 @@ internal fun PinSetupDialog(onDismiss: () -> Unit) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
+                    colors = fieldColors(),
                 )
             }
         },

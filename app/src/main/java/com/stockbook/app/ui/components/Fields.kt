@@ -49,8 +49,9 @@ import com.stockbook.app.util.startOfDay
 import com.stockbook.app.util.t
 import com.stockbook.app.util.utcPickToLocal
 
+/** The one look of a text box; every OutlinedTextField in the app uses it (DesignRulesTest checks). */
 @Composable
-private fun fieldColors() = OutlinedTextFieldDefaults.colors(
+fun fieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedContainerColor = CardGray,
     focusedContainerColor = Surface2,
     unfocusedBorderColor = Hairline,
@@ -92,7 +93,7 @@ fun Field(
         trailingIcon = trailing, isError = error != null,
         supportingText = error?.let { { Text(it) } },
         prefix = prefix?.let { { Text(it) } },
-        shape = RoundedCornerShape(10.dp),
+        shape = Corners.Small,
         colors = fieldColors(),
     )
 }
@@ -110,7 +111,7 @@ fun PickField(label: String, value: String, modifier: Modifier = Modifier.fillMa
             label = { Text(label) },
             trailingIcon = { Icon(Icons.Default.KeyboardArrowDown, null) },
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(10.dp),
+            shape = Corners.Small,
             colors = fieldColors(),
         )
         // The tap layer carries the field's name and value so screen readers (TalkBack) can announce it.
@@ -143,14 +144,8 @@ fun SearchBox(
                 }
             }
         },
-        shape = CircleShape,
-        colors = OutlinedTextFieldDefaults.colors(
-            unfocusedContainerColor = CardGray,
-            focusedContainerColor = Surface2,
-            unfocusedBorderColor = Hairline,
-            focusedBorderColor = Brand,
-            cursorColor = Brand,
-        ),
+        shape = Corners.Pill,
+        colors = fieldColors(),
         textStyle = TextStyle(fontSize = 16.sp, color = Ink, fontWeight = FontWeight.Medium),
         modifier = modifier.fillMaxWidth(),
     )

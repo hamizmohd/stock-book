@@ -364,11 +364,7 @@ fun StoresScreen(nav: NavController) {
     Scaffold(
         topBar = { BackBar(t("Manage stores"), { nav.back() }) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { edit = Store(name = "") },
-                icon = { Icon(Icons.Default.Add, null) },
-                text = { Text(t("Add new store")) },
-            )
+            AddFab(t("Add new store"), Icons.Default.Add) { edit = Store(name = "") }
         },
     ) { pad ->
         LazyColumn(Modifier.padding(pad)) {
@@ -382,36 +378,27 @@ fun StoresScreen(nav: NavController) {
             }
             items(ui.rows, key = { it.store.id }) { row ->
                 val s = row.store
-                ListItem(
-                    headlineContent = { Text(t(s.name), fontWeight = FontWeight.Medium) },
-                    supportingContent = {
-                        Text(
-                            tn(row.items, "{0} item", "{0} items") + " • " + t("stock {0}", row.stock.q()) +
-                                (if (s.address.isNotBlank()) " • ${s.address}" else ""),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    leadingContent = {
-                        if (row.current) {
-                            Icon(Icons.Default.CheckCircle, t("Current"), tint = InGreen)
-                        } else {
-                            Icon(Icons.Default.Store, null)
-                        }
-                    },
-                    trailingContent = {
-                        Row {
-                            IconButton(onClick = { edit = s }) { Icon(Icons.Default.Edit, t("Rename")) }
-                            if (ui.canDelete) {
-                                IconButton(onClick = { del = s }) { Icon(Icons.Default.Delete, t("Delete")) }
-                            }
-                        }
-                    },
-                    modifier = Modifier.clickable {
+                ListRow(
+                    t(s.name),
+                    supporting = tn(row.items, "{0} item", "{0} items") + " • " + t("stock {0}", row.stock.q()) +
+                        (if (s.address.isNotBlank()) " • ${s.address}" else ""),
+                    onClick = {
                         vm.onEvent(StoresEvent.Select(s.id))
                         nav.back()
                     },
-                )
+                    leading = {
+                        if (row.current) {
+                            IconChip(Icons.Default.CheckCircle, InGreen, description = t("Current"))
+                        } else {
+                            IconChip(Icons.Default.Store)
+                        }
+                    },
+                ) {
+                    IconButton(onClick = { edit = s }) { Icon(Icons.Default.Edit, t("Rename")) }
+                    if (ui.canDelete) {
+                        IconButton(onClick = { del = s }) { Icon(Icons.Default.Delete, t("Delete")) }
+                    }
+                }
                 HorizontalDivider()
             }
         }
@@ -458,8 +445,8 @@ private fun StoreDeleteDialog(s: Store, onDelete: () -> Unit, onDismiss: () -> U
                         "You will lose all the items and entries of this store and will not be able to get them back.",
                     ),
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(agree, { agree = it })
+                Row(Modifier.checkRow(agree) { agree = it }, verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(agree, null)
                     Text(t("I agree to delete the store and its data permanently"), fontSize = 13.sp)
                 }
             }
@@ -468,7 +455,10 @@ private fun StoreDeleteDialog(s: Store, onDelete: () -> Unit, onDismiss: () -> U
             TextButton(enabled = agree, onClick = {
                 onDelete()
                 onDismiss()
-            }) { Text(t("Delete"), color = OutRed) }
+            }) {
+                // Faded until the box is ticked, so it never looks ready while it can't be pressed.
+                Text(t("Delete"), color = OutRed.copy(alpha = if (agree) 1f else .38f), fontWeight = FontWeight.Bold)
+            }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
     )
@@ -484,7 +474,7 @@ private fun BrandImage(key: String, label: String, modifier: Modifier = Modifier
         if (uri != null && !Photos.save(ctx, key, uri)) toast(ctx, t("Couldn't read this picture"))
     }
     Column(
-        modifier.background(CardGray, RoundedCornerShape(12.dp)).clickable { pick.launch("image/*") }.padding(10.dp),
+        modifier.background(CardGray, Corners.Small).clickable { pick.launch("image/*") }.padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.height(64.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -562,14 +552,14 @@ private fun SignatureBox(modifier: Modifier = Modifier) {
         if (uri != null && !Photos.save(ctx, SIGNATURE, uri)) toast(ctx, t("Couldn't read this picture"))
     }
     Column(
-        modifier.background(CardGray, RoundedCornerShape(12.dp)).padding(10.dp),
+        modifier.background(CardGray, Corners.Small).padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.height(64.dp).fillMaxWidth().clickable { drawing = true }, contentAlignment = Alignment.Center) {
             if (bmp != null) {
                 Image(bmp, t("Signature / stamp"), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             } else {
-                Icon(Icons.Default.Draw, null, tint = TextMuted)
+                Icon(Icons.Default.Draw, t("Signature / stamp"), tint = TextMuted)
             }
         }
         Text(t("Signature / stamp"), fontSize = 13.sp, fontWeight = FontWeight.Medium)
@@ -608,12 +598,10 @@ private fun SignatureBox(modifier: Modifier = Modifier) {
 @Composable
 fun CheckRow(checked: Boolean, onChange: (Boolean) -> Unit, title: String, sub: String = "") {
     Row(
-        Modifier.fillMaxWidth().clickable {
-            onChange(!checked)
-        }.padding(vertical = 2.dp),
+        Modifier.fillMaxWidth().checkRow(checked, onChange = onChange).padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked, onChange)
+        Checkbox(checked, null)
         Column(Modifier.weight(1f)) {
             Text(title, fontWeight = FontWeight.Medium)
             if (sub.isNotBlank()) Text(sub, fontSize = 12.sp, color = TextMuted)

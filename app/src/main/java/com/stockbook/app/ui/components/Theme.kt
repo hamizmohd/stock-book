@@ -180,6 +180,15 @@ val HeroBlueDeep = Color(0xFF1E1B4B)
 /** Error text shown on the blue lock screen (readable on [HeroBlue]). */
 val OnBrandError = Color(0xFFFFCDD2)
 
+/** Money in and money out on the Today card (readable on [HeroBlue]). */
+val OnHeroIn = Color(0xFF8BF0C7)
+
+/** See [OnHeroIn]. */
+val OnHeroOut = Color(0xFFFFB4B4)
+
+/** The small dark note at the bottom while a file is being made; the same in both looks, like a toast. */
+val NoticeDark = Color(0xFF263238)
+
 private fun scheme(dark: Boolean): ColorScheme {
     fun c(t: Tone) = t.of(dark)
     val base = if (dark) darkColorScheme() else lightColorScheme()
@@ -217,18 +226,39 @@ private fun scheme(dark: Boolean): ColorScheme {
 private val lightScheme = scheme(false)
 private val darkScheme = scheme(true)
 
+/** P4: the corner sizes. Everything rounded in the app uses one of these (or a full circle). */
+object Corners {
+    /** Small badges such as "To pay". */
+    val Tag = RoundedCornerShape(4.dp)
+
+    /** Text boxes, menus, photos, banners and small tiles. */
+    val Small = RoundedCornerShape(12.dp)
+
+    /** Cards and list rows. */
+    val Card = RoundedCornerShape(16.dp)
+
+    /** Dialogs, the big cards on Home, and the top of a bottom sheet. */
+    val Panel = RoundedCornerShape(20.dp)
+
+    /** Fully round ends: the search box. */
+    val Pill: Shape = CircleShape
+
+    /** A bottom sheet: rounded on top only. */
+    val Sheet = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+}
+
+// Material's own parts take their corners from here, so text boxes, menus, dialogs and sheets match [Corners].
 private val shapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
-    // Dialogs and sheets: one corner size everywhere (some dialogs set 20 dp themselves).
-    extraLarge = RoundedCornerShape(20.dp),
+    extraSmall = Corners.Small,
+    small = Corners.Small,
+    medium = Corners.Card,
+    large = Corners.Panel,
+    extraLarge = Corners.Panel,
 )
 
-/** A white card with a hairline border: the standard surface for grouped content. */
-fun Modifier.softCard(radius: Int = 20): Modifier =
-    clip(RoundedCornerShape(radius.dp)).background(Surface2).border(1.dp, Hairline, RoundedCornerShape(radius.dp))
+/** A white card with a hairline border: the standard surface for grouped content ([Corners.Panel] for Home's). */
+fun Modifier.softCard(shape: Shape = Corners.Card): Modifier =
+    clip(shape).background(Surface2).border(1.dp, Hairline, shape)
 
 private val typography = Typography().let { t ->
     // "tnum": every digit has the same width, so money and quantities line up in lists and bills.

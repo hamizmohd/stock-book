@@ -951,6 +951,10 @@ Date | No. | Particulars | Account | In | Out | Balance
 25 Mar 2026 | CT-6 | Cash / Bank Transfer – Party 05 | HDFC Bank |  | 1,010.44 | 38,547.90
 25 Mar 2026 | RV-7 | Payment In – Party 15 | HDFC Bank | 2,040.78 |  | 40,588.68
 footer:  |  | Closing balance |  |  |  | 40,588.68
+=== report tdstcs @ Main Store: TDS / TCS Register / Main Store  •  FY 2025-26  •  Rules as of 1 April 2026. Check with your CA.
+Date | Bill | Party | PAN | Kind | Amount | Tax
+To pay to the government |  |  |  |  |  | 0.00
+To claim back from the government |  |  |  |  |  | 0.00
 === report gstr1 @ Main Store: GST Sales Register (GSTR-1) / Main Store  •  FY 2025-26
 Date | No. | Party | GSTIN | Taxable | IGST | CGST | SGST | Total
 10 Apr 2025 | SR-8 | Party 15 | B2C | -17,818.76 | 0.00 | -1,285.82 | -1,285.81 | -21,915.00
@@ -1680,6 +1684,10 @@ Date | No. | Particulars | Account | In | Out | Balance
 25 Mar 2026 | CT-6 | Cash / Bank Transfer – Party 05 | HDFC Bank |  | 1,010.44 | 38,547.90
 25 Mar 2026 | RV-7 | Payment In – Party 15 | HDFC Bank | 2,040.78 |  | 40,588.68
 footer:  |  | Closing balance |  |  |  | 40,588.68
+=== report tdstcs @ Godown: TDS / TCS Register / Godown  •  FY 2025-26  •  Rules as of 1 April 2026. Check with your CA.
+Date | Bill | Party | PAN | Kind | Amount | Tax
+To pay to the government |  |  |  |  |  | 0.00
+To claim back from the government |  |  |  |  |  | 0.00
 === report gstr1 @ Godown: GST Sales Register (GSTR-1) / Godown  •  FY 2025-26
 Date | No. | Party | GSTIN | Taxable | IGST | CGST | SGST | Total
 11 Apr 2025 | SR-13 | Party 24 | 24ABCDE0024F1Z4 | -5,332.60 | -639.91 | 0.00 | 0.00 | -5,948.00

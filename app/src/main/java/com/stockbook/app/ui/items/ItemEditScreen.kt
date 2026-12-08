@@ -359,15 +359,16 @@ private fun UnitFields(form: ItemForm, onFixUnits: (() -> Unit)?) {
                 readOnly = true,
                 label = { Text(t("Primary unit *")) },
                 singleLine = true,
+                colors = fieldColors(),
             )
         }
         Field(form.opening, { form.opening = it }, t("Opening stock"), Modifier.weight(1f), number = true)
     }
     Row(
-        Modifier.fillMaxWidth().clickable { form.hasSec = !form.hasSec },
+        Modifier.fillMaxWidth().checkRow(form.hasSec) { form.hasSec = it },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(form.hasSec, { form.hasSec = it })
+        Checkbox(form.hasSec, null)
         Text(t("Add a second unit (main unit BOX, second unit PCS: 1 BOX = 12 PCS)"))
     }
     if (onFixUnits != null) {

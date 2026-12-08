@@ -145,8 +145,9 @@ private fun HeldBillsRow(nav: NavController) {
     if (held.isEmpty()) return
     var open by remember { mutableStateOf(false) }
     Row(
-        Modifier.padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
-            .background(MarigoldSoft).clickable { open = true }.padding(horizontal = 14.dp, vertical = 12.dp),
+        Modifier.padding(horizontal = 12.dp, vertical = 4.dp).banner(MarigoldSoft).clickable {
+            open = true
+        }.bannerPadding(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Default.PauseCircle, null, tint = Amber)

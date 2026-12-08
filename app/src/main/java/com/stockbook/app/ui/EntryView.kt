@@ -111,7 +111,7 @@ private fun EntryViewTopBar(
 @Composable
 private fun BillCard(ui: EntryUiState, vm: EntryViewModel, repeat: RepeatBill?, onRoute: (String) -> Unit) {
     val e = ui.entry
-    Column(Modifier.fillMaxWidth().softCard(16).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().softCard().padding(16.dp)) {
         BillHeader(ui, billTitle(vm.shop, e)) { onRoute(Routes.partyDetail(it)) }
         HorizontalDivider(Modifier.padding(vertical = 10.dp))
         when {
@@ -198,13 +198,13 @@ private fun EntryViewBottomBar(ui: EntryUiState, vm: EntryViewModel, nav: NavCon
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (ui.convertTo != null) {
-            Button(
+            ToneButton(
                 onClick = {
                     val target = if (e.type == EntryType.PURCHASE_ORDER) EntryType.PURCHASE else EntryType.SALE
                     nav.navigate(Routes.entryEdit(type = target.name, from = e.id))
                 },
+                color = InGreen,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = InGreen),
             ) {
                 Text(
                     t(
@@ -378,6 +378,7 @@ private fun BillTotals(e: Entry) {
     taxSplit(e).forEach { (k, v) -> BillRow(k, money(v)) }
     if (e.discount > Paise.ZERO) BillRow(t("Discount"), t("- ") + money(e.discount.rupees()))
     if (e.charges > Paise.ZERO) BillRow(t("Extra charges"), money(e.charges.rupees()))
+    if (e.tcsAmount > Paise.ZERO) BillRow(t("TCS"), money(e.tcsAmount.rupees()))
     if (kotlin.math.abs(e.roundOff.rupees()) > 0.004) {
         BillRow(
             t("Round Off"),
@@ -398,6 +399,7 @@ private fun BillPayment(ui: EntryUiState, accountName: (String?) -> String?) {
         t(if (e.type.partySign > 0) "Received" else "Paid") + " (${accountName(e.accountId) ?: e.mode})",
         money(e.paid.rupees()),
     )
+    if (e.tdsAmount > Paise.ZERO) BillRow(t("TDS deducted"), money(e.tdsAmount.rupees()))
     BillRow(
         t("Balance due"),
         money(ui.stillDue),
@@ -606,11 +608,11 @@ private fun SettleRow(ui: EntryUiState, vm: EntryViewModel, nav: NavController) 
     // being cut to "Receive pay…".
     val pad = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Button(
+        ToneButton(
             // Made from this bill: against it, for what is still due on it.
             onClick = { nav.navigate(Routes.entryEdit(type = with.name, party = party.id, from = ui.entry.id)) },
-            Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = typeColor(with)),
+            color = typeColor(with),
+            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp),
             contentPadding = pad,
         ) {
             Icon(Icons.Default.Payments, null, Modifier.size(18.dp))

@@ -247,10 +247,12 @@ object ThermalPrinter {
         taxSplit(e).forEach { (k, v) -> p.lr(k, amt(v)) }
         if (e.discount > Paise.ZERO) p.lr("Discount", "-" + amt(e.discount.rupees()))
         if (e.charges > Paise.ZERO) p.lr("Charges", amt(e.charges.rupees()))
+        if (e.tcsAmount > Paise.ZERO) p.lr("TCS", amt(e.tcsAmount.rupees()))
         if (kotlin.math.abs(e.roundOff.rupees()) > 0.004) p.lr("Round Off", amt(e.roundOff.rupees()))
         p.bold(true).big(true).center().line("TOTAL Rs.${amt(e.billTotal.rupees())}").big(false).bold(false).left()
         if (e.type.tracksPayment) {
             p.lr("Paid", amt(e.paid.rupees()))
+            if (e.tdsAmount > Paise.ZERO) p.lr("TDS deducted", amt(e.tdsAmount.rupees()))
             if (e.due > Paise.of(0.004)) p.bold(true).lr("Balance due", amt(e.due.rupees())).bold(false)
         }
     }

@@ -108,8 +108,14 @@ class NewScreensTest {
         rule.waitForIdle()
     }
 
-    private fun see(text: String) =
+    private fun see(text: String) {
+        // A long list only builds the rows on screen: scroll to the text first when there is a list.
+        val lists = rule.onAllNodes(hasScrollToNodeAction())
+        if (lists.fetchSemanticsNodes().isNotEmpty()) {
+            runCatching { lists.onFirst().performScrollToNode(hasText(text, substring = true)) }
+        }
         rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).onFirst().assertExists()
+    }
 
     @Test fun accountsScreenShowsATalliedBalanceSheet() {
         show { AccountsScreen(it) }
@@ -145,6 +151,7 @@ class NewScreensTest {
         show { SyncScreen(it) }
         see("Make this the main phone")
         show { CaExportScreen(it) }
+        see("Reports for a computer")
         see("e-Way Bill JSON")
         see("CMP-08")
     }

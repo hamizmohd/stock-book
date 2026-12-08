@@ -82,14 +82,14 @@ internal fun UnmatchedCard(
     onIgnore: () -> Unit,
     onCreate: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).softCard(16).padding(14.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).softCard().padding(14.dp)) {
         LineHeader(l, Modifier.fillMaxWidth())
         if (cands.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
             Text(t("Possible match"), fontSize = 12.sp, color = TextMuted)
             cands.forEach { e ->
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(10.dp)).background(Surface2)
+                    Modifier.fillMaxWidth().padding(top = 4.dp).clip(Corners.Small).background(Surface2)
                         .clickable { onMatch(e) }.padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -111,14 +111,13 @@ internal fun UnmatchedCard(
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = onCreate,
-                shape = RoundedCornerShape(50),
                 contentPadding = PaddingValues(horizontal = 14.dp),
             ) {
                 Icon(Icons.Default.Add, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(t("Add to books"))
             }
-            OutlinedButton(onClick = onIgnore, shape = RoundedCornerShape(50)) { Text(t("Ignore")) }
+            OutlinedButton(onClick = onIgnore) { Text(t("Ignore")) }
         }
     }
 }
@@ -131,7 +130,7 @@ internal fun MatchedCard(
     onUnmatch: () -> Unit,
     nav: NavController,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).softCard(16).padding(14.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).softCard().padding(14.dp)) {
         LineHeader(l, Modifier.fillMaxWidth())
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.CheckCircle, null, tint = InGreen, modifier = Modifier.size(18.dp))

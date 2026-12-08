@@ -190,11 +190,11 @@ private fun AccountCard(
     onClick: () -> Unit,
 ) {
     Column(
-        Modifier.width(170.dp).clip(RoundedCornerShape(16.dp)).then(
+        Modifier.width(170.dp).clip(Corners.Card).then(
             if (selected) {
                 Modifier.background(Brand)
             } else {
-                Modifier.background(Surface2).border(1.dp, Hairline, RoundedCornerShape(16.dp))
+                Modifier.background(Surface2).border(1.dp, Hairline, Corners.Card)
             },
         ).clickable(onClick = onClick).padding(14.dp),
     ) {
@@ -247,8 +247,6 @@ private fun AccountDialog(a: Account, vm: CashBankViewModel, onDismiss: () -> Un
     var confirmDelete by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(20.dp),
         title = { Text(accountDialogTitle(a.type, isNew), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -378,10 +376,7 @@ private fun QuickMoneyButtons(onNew: (EntryType) -> Unit) {
 private fun BankMatchCard(banks: List<Pair<Account, Int>>, onOpen: (Account) -> Unit) {
     if (banks.isNotEmpty()) {
         Column(
-            Modifier.padding(
-                horizontal = 16.dp,
-                vertical = 6.dp,
-            ).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(BrandSoft).padding(12.dp),
+            Modifier.padding(horizontal = 16.dp, vertical = 6.dp).banner(BrandSoft).bannerPadding(),
         ) {
             Text(t("Match with bank statement"), fontWeight = FontWeight.SemiBold)
             Text(
@@ -394,9 +389,7 @@ private fun BankMatchCard(banks: List<Pair<Account, Int>>, onOpen: (Account) -> 
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 banks.forEach { (b, open) ->
-                    Button(onClick = {
-                        onOpen(b)
-                    }, shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = Brand)) {
+                    Button(onClick = { onOpen(b) }) {
                         Icon(Icons.Default.AccountBalance, null, Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(t("Match {0} statement", t(b.name)) + if (open > 0) " ($open)" else "")

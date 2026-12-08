@@ -1,0 +1,29 @@
+stock Atta 73.500 avg 38.2500
+stock Cold Drink 750 ml 1.500 avg 720.0000
+stock Detergent 1 kg 21.000 avg 91.8209
+stock Loose Sugar 27.750 avg 41.0000
+party Meena 1274.00
+party Patel Wholesale -5788.40
+account Bank Account 25330.25
+account Cash in Hand 200.00
+f1 OLD_RECEIVABLE sub 0.00 tax 0.00 cess 0.00 round 0.00 total 1000.00 paid 0.00 due 1000.00
+f2 PURCHASE sub 2043.81 tax 244.55 cess 0.00 round -0.36 total 2288.00 paid 500.00 due 1788.00
+f3 SALE sub 526.62 tax 147.38 cess 0.00 round 0.00 total 674.00 paid 200.00 due 474.00
+f4 PAYMENT_IN sub 0.00 tax 0.00 cess 0.00 round 0.00 total 0.00 paid 700.00 due 0.00
+f5 SALE sub 110.00 tax 19.80 cess 0.00 round 0.20 total 130.00 paid 130.00 due 0.00
+tb Bank Account (Bank Accounts) 25330.25
+tb Capital Account (Capital Account) -28014.85
+tb Cash (Cash-in-Hand) 200.00
+tb Input IGST (Duties & Taxes) 244.55
+tb Output CGST (Duties & Taxes) -83.59
+tb Output SGST (Duties & Taxes) -83.59
+tb Round Off (Indirect Expenses) -0.56
+tb Purchase (Purchase Accounts) 2043.81
+tb Sales (Sales Accounts) -636.62
+tb Opening Stock (Stock-in-Hand) 5515.00
+tb Patel Wholesale (Sundry Creditors) -5788.40
+tb Meena (Sundry Debtors) 1274.00
+item Cold Drink 750 ml 1 BOX = 24.000 PCS archived false incl true
+item Loose Sugar 1 KG = 0.000  archived true incl false
+old bill f1 OLD-17 1000.00 from opening 1000.00 unpaid 800.00
+held h1 total 144.90

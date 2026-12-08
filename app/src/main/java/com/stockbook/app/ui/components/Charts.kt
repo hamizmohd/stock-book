@@ -96,7 +96,7 @@ fun TrendsCard(shop: ShopQueries, monthly: Boolean, showProfit: Boolean, modifie
     var selected by remember(measure, monthly) { mutableIntStateOf(bars.lastIndex) }
     val chosen = bars.getOrNull(selected)
     val measures = Trends.Measure.entries.filter { it != Trends.Measure.PROFIT || showProfit }
-    Column(modifier.fillMaxWidth().softCard().padding(16.dp)) {
+    Column(modifier.fillMaxWidth().softCard(Corners.Panel).padding(16.dp)) {
         Text(
             t(if (monthly) "Last 6 months" else "Last 7 days"),
             fontSize = 13.sp,

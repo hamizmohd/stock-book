@@ -195,20 +195,8 @@ private fun RecoMenu(onAutoMatch: () -> Int, onClear: () -> Unit) {
 /** "Import statement", or a spinner while one is being read. */
 @Composable
 private fun ImportStatementFab(reading: Boolean, onClick: () -> Unit) {
-    ExtendedFloatingActionButton(
-        onClick = onClick,
-        icon = {
-            if (reading) {
-                CircularProgressIndicator(Modifier.size(18.dp), color = OnBrand, strokeWidth = 2.dp)
-            } else {
-                Icon(Icons.Default.UploadFile, null)
-            }
-        },
-        text = { Text(if (reading) t("Reading…") else t("Import statement")) },
-        containerColor = Brand,
-        contentColor = OnBrand,
-        shape = RoundedCornerShape(50),
-    )
+    val label = if (reading) t("Reading…") else t("Import statement")
+    AddFab(label, Icons.Default.UploadFile, busy = reading, onClick = onClick)
 }
 
 /** To check, not in bank, matched and ignored, each with its count. */
@@ -309,8 +297,6 @@ private fun PdfPasswordDialog(onDismiss: () -> Unit, onOpen: (String) -> Unit) {
     var pw by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(20.dp),
         title = { Text(t("PDF is password protected"), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -328,6 +314,7 @@ private fun PdfPasswordDialog(onDismiss: () -> Unit, onOpen: (String) -> Unit) {
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
+                    colors = fieldColors(),
                 )
             }
         },
@@ -343,8 +330,6 @@ private fun PdfPasswordDialog(onDismiss: () -> Unit, onOpen: (String) -> Unit) {
 private fun AddToBooksDialog(l: BankLine, types: List<EntryType>, onDismiss: () -> Unit, onPick: (EntryType) -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(20.dp),
         title = { Text(t("Add to books"), fontWeight = FontWeight.Bold) },
         text = {
             Column {
@@ -360,7 +345,7 @@ private fun AddToBooksDialog(l: BankLine, types: List<EntryType>, onDismiss: () 
                 Spacer(Modifier.height(8.dp))
                 types.forEach { t ->
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onPick(t) }
+                        Modifier.fillMaxWidth().clip(Corners.Small).clickable { onPick(t) }
                             .padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

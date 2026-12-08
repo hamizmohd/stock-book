@@ -155,7 +155,7 @@ fun StoreSwitcher(onManage: () -> Unit) {
         }
         DropdownMenu(expanded = open, onDismissRequest = {
             open = false
-        }, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(12.dp)) {
+        }, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh, shape = Corners.Small) {
             shop.stores.forEach { s ->
                 DropdownMenuItem(
                     text = {

@@ -50,11 +50,21 @@ import com.stockbook.app.util.utcPickToLocal
 
 // ---------- building blocks ----------
 
-/** Round icon holder. Grey on white screens; pass [bg] = White when it sits on a grey card. */
+/**
+ * Round icon holder. Grey on white screens; pass [bg] = White when it sits on a grey card. [description] is what
+ * TalkBack reads when the icon itself means something (such as "Current").
+ */
 @Composable
-fun IconChip(icon: ImageVector, tint: Color = Brand, size: Int = 40, shape: Shape = CircleShape, bg: Color? = null) {
+fun IconChip(
+    icon: ImageVector,
+    tint: Color = Brand,
+    size: Int = 40,
+    shape: Shape = CircleShape,
+    bg: Color? = null,
+    description: String? = null,
+) {
     Box(Modifier.size(size.dp).background(bg ?: tint.copy(alpha = .12f), shape), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size((size * 0.5f).dp))
+        Icon(icon, description, tint = tint, modifier = Modifier.size((size * 0.5f).dp))
     }
 }
 
@@ -67,11 +77,11 @@ fun LetterChip(name: String, tint: Color = Brand, shape: Shape = CircleShape, bg
 }
 
 /** White rounded tile with a hairline border, used for list rows (same surface as [softCard]). */
-fun Modifier.listCard(onClick: () -> Unit): Modifier = this
+fun Modifier.listCard(onClick: (() -> Unit)?): Modifier = this
     .fillMaxWidth()
     .padding(horizontal = 16.dp, vertical = 4.dp)
-    .softCard(16)
-    .clickable(onClick = onClick)
+    .softCard()
+    .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     .padding(horizontal = 14.dp, vertical = 14.dp)
 
 @Composable
@@ -95,7 +105,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, trailing: @Composa
 
 @Composable
 fun InfoCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.softCard(16).padding(16.dp), content = content)
+    Column(modifier.softCard().padding(16.dp), content = content)
 }
 
 @Composable
@@ -177,10 +187,8 @@ fun TagBadge(text: String, color: Color) {
         color = color,
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
-        modifier = Modifier.background(
-            color.copy(alpha = .1f),
-            RoundedCornerShape(4.dp),
-        ).padding(horizontal = 6.dp, vertical = 2.dp),
+        modifier = Modifier.background(color.copy(alpha = .1f), Corners.Tag)
+            .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
 

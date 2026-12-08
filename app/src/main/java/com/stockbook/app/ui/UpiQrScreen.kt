@@ -67,11 +67,9 @@ internal fun UpiQrScreen(ui: EntryUiState, amount: Double, link: String, onClose
                 Spacer(Modifier.height(12.dp))
                 Text(t("Scan with any UPI app to pay {0}", money(amount)), fontSize = 15.sp, color = PRINT)
                 Spacer(Modifier.height(24.dp))
-                Button(
-                    onClick = onPaid,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = HeroBlue, contentColor = Color.White),
-                ) { Text(t("Money received"), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+                ToneButton(onClick = onPaid, HeroBlue, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    Text(t("Money received"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
                 Text(
                     t("Tap Money received only after your UPI app shows the money has arrived."),
                     fontSize = 13.sp,

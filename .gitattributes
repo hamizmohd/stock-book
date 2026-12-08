@@ -6,3 +6,6 @@ gradlew text eol=lf
 *.xlsx binary
 *.png binary
 *.jar binary
+*.zip binary
+# Old-version sample files (task E3) must stay byte-for-byte as that version wrote them.
+app/src/test/resources/fixtures/** binary

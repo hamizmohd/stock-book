@@ -53,6 +53,7 @@ fun DataUnlockScreen(dir: File) {
                 singleLine = true,
                 isError = wrong,
                 modifier = Modifier.fillMaxWidth(),
+                colors = fieldColors(),
             )
             if (wrong) Text(t("Wrong backup password"), color = OutRed, fontSize = 12.sp)
             Button(

@@ -127,7 +127,7 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
 @Composable
 private fun StockValueCard(stockValue: Double, saleValue: Double, itemCount: Int, onOpen: () -> Unit) {
     Row(
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().softCard()
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().softCard(Corners.Panel)
             .clickable(onClick = onOpen).padding(18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -3,7 +3,9 @@ package com.stockbook.app.util
 import android.content.Context
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.Paise
 import com.stockbook.app.data.PartyType
+import com.stockbook.app.data.TaxAtSource
 import com.stockbook.app.data.ledger.ShopQueries
 import java.io.File
 
@@ -27,7 +29,11 @@ data class ReportKind(
     val description: String,
     val usesPeriod: Boolean,
     val group: String = "",
-)
+) {
+    /** On the Reports list for this shop: the TDS / TCS register only where TDS or TCS is in use (F6). */
+    fun shownFor(shop: ShopQueries): Boolean = key != "tdstcs" || shop.settings.taxAtSource ||
+        shop.entries.any { it.tdsAmount.isPositive || it.tcsAmount.isPositive }
+}
 
 /** The groups of the Reports list, in the order shown. */
 val REPORT_GROUPS = listOf("Sales & profit", "Parties", "Stock", "Money", "GST")
@@ -55,6 +61,7 @@ val REPORT_KINDS = listOf(
     ReportKind("pnl", "Profit & Loss", "Sales, cost of goods, expenses and net profit", true, "Sales & profit"),
     ReportKind("expenses", "Expense Report", "Expenses by category", true, "Money"),
     ReportKind("cashbook", "Cash & Bank Book", "Every money in / out with running balance", true, "Money"),
+    ReportKind("tdstcs", "TDS / TCS Register", "Tax kept back or collected at source, bill by bill", true, "Money"),
     ReportKind("gstr1", "GST Sales Register (GSTR-1)", "Invoice-wise taxable value and GST on sales", true, "GST"),
     ReportKind("gstpurchase", "GST Purchase Register", "Bill-wise GST on purchases (input tax credit)", true, "GST"),
     ReportKind("hsn", "HSN Summary", "HSN-wise quantity, taxable value and tax on sales", true, "GST"),
@@ -96,6 +103,7 @@ private val BUILDERS: Map<String, ReportScope.() -> Report> = mapOf(
     "pnl" to ReportScope::pnlReport,
     "expenses" to ReportScope::expensesReport,
     "cashbook" to ReportScope::cashbookReport,
+    "tdstcs" to ReportScope::atSourceReport,
     "gstr1" to { gstRegister(sale = true) },
     "gstpurchase" to { gstRegister(sale = false) },
     "hsn" to ReportScope::hsnReport,
@@ -327,7 +335,7 @@ private fun ReportScope.profitReport(): Report {
         1,
         rows,
         listOf(
-            "Total (after ${f2(discounts)} discount)",
+            t("Total (after {0} discount)", f2(discounts)),
             "",
             f2(tSales),
             f2(tCost),
@@ -481,8 +489,8 @@ private fun ReportScope.pnlReport(): Report {
     rows += listOf("Less: Sales Returns", f2(-f.salesReturns))
     rows += listOf("Less: Cost of Goods Sold (avg. cost)", f2(-f.costOfGoods))
     rows += listOf("GROSS PROFIT", f2(f.gross))
-    f.income.forEach { (c, v) -> rows += listOf("Add: $c", f2(v)) }
-    f.expenses.forEach { (c, v) -> rows += listOf("Less: $c", f2(-v)) }
+    f.income.forEach { (c, v) -> rows += listOf(t("Add: {0}", t(c)), f2(v)) }
+    f.expenses.forEach { (c, v) -> rows += listOf(t("Less: {0}", t(c)), f2(-v)) }
     return Report(
         "Profit & Loss",
         sub,
@@ -691,6 +699,50 @@ private fun ReportScope.gstr3bReport(): Report {
         1,
         rows,
         listOf(if (net >= 0) "Net GST payable" else "Excess ITC (carry forward)", "", "", "", "", f2(net)),
+    )
+}
+
+/**
+ * F6: every bill with TDS or TCS in the period, with the party's PAN and the amount the tax is on, then what is owed
+ * to the government and what can be claimed back: what the CA needs for the quarterly TDS / TCS returns.
+ */
+private fun ReportScope.atSourceReport(): Report {
+    val bills = inRange.filter { it.tdsAmount.isPositive || it.tcsAmount.isPositive }.sortedBy { it.date }
+    val owed = mutableMapOf<String, Paise>()
+    val rows = bills.flatMap { e ->
+        val party = shop.party(e.partyId)
+        val sale = e.type == EntryType.SALE
+        fun row(kind: String, base: Paise, tax: Paise): List<String> {
+            owed[kind] = (owed[kind] ?: Paise.ZERO) + tax
+            return listOf(
+                e.date.dateStr(), e.numberStr, party?.name ?: "-", party?.pan?.ifBlank { "-" } ?: "-", kind,
+                f2(base.rupees()), f2(tax.rupees()),
+            )
+        }
+        listOfNotNull(
+            e.tdsAmount.takeIf { it.isPositive }?.let {
+                row(if (sale) "TDS by customer" else "TDS kept back", TaxAtSource.base(e), it)
+            },
+            e.tcsAmount.takeIf { it.isPositive }?.let {
+                row(if (sale) "TCS collected" else "TCS by supplier", e.rawTotal - it, it)
+            },
+        )
+    }
+    fun total(vararg kinds: String) = kinds.fold(Paise.ZERO) { sum, k -> sum + (owed[k] ?: Paise.ZERO) }
+    val toPay = total("TDS kept back", "TCS collected")
+    val toClaim = total("TDS by customer", "TCS by supplier")
+    val summary = listOf(
+        listOf("To pay to the government", "", "", "", "", "", f2(toPay.rupees())),
+        listOf("To claim back from the government", "", "", "", "", "", f2(toClaim.rupees())),
+    )
+    return Report(
+        "TDS / TCS Register",
+        "$sub  •  Rules as of ${TaxAtSource.RULES_AS_OF}. Check with your CA.",
+        listOf("Date", "Bill", "Party", "PAN", "Kind", "Amount", "Tax"),
+        listOf(1.3f, 1.1f, 2.2f, 1.6f, 1.6f, 1.4f, 1.2f),
+        5,
+        rows + summary,
+        strong = setOf(rows.size, rows.size + 1),
     )
 }
 

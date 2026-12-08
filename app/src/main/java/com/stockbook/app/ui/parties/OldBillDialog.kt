@@ -122,8 +122,11 @@ private fun OldBillFields(form: OldBillForm, availableOpening: Double) {
         PickField(t("Bill date"), form.billDate.dateStr()) { datePicker = true }
         PickField(t("Due date"), form.dueDate.dateStr()) { duePicker = true }
         if (availableOpening > 0.0) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = form.inOpening, onCheckedChange = { form.inOpening = it })
+            Row(
+                Modifier.fillMaxWidth().checkRow(form.inOpening) { form.inOpening = it },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(form.inOpening, null)
                 Text(t("Already included in opening balance ({0})", money(availableOpening)))
             }
         }

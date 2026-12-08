@@ -262,7 +262,7 @@ fun ItemThumb(i: Item, size: Int = 44) {
     val v = Photos.version.intValue
     val bmp = remember(i.id, v) { Photos.load(i.id, size * 3)?.asImageBitmap() }
     if (bmp != null) {
-        Image(bmp, i.name, Modifier.size(size.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+        Image(bmp, i.name, Modifier.size(size.dp).clip(Corners.Small), contentScale = ContentScale.Crop)
     } else {
         LetterChip(i.name)
     }
@@ -279,6 +279,7 @@ fun UnitField(value: String, onChange: (String) -> Unit, label: String, modifier
             singleLine = true,
             trailingIcon = { IconButton(onClick = { open = true }) { Icon(Icons.Default.ArrowDropDown, t("Units")) } },
             modifier = Modifier.fillMaxWidth(),
+            colors = fieldColors(),
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 320.dp)) {
             val shopItems = LocalContext.current.container.shop.items

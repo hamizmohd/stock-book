@@ -628,6 +628,17 @@ data class Entry(
     val oldBillRef: String = "",
     /** Portion already counted in this party's opening balance, to avoid counting the debt twice. */
     val openingApplied: Paise = Paise.ZERO,
+    /**
+     * F6, sales and purchases only: income tax deducted at source on this bill. On a purchase the shop keeps it back
+     * from the supplier and pays it to the government; on a sale the customer kept it back. Either way the party
+     * owes that much less, and the bill total stays the same. See [TaxAtSource].
+     */
+    val tds: Paise = Paise.ZERO,
+    /**
+     * F6, sales and purchases only: income tax collected at source, added to the bill. On a sale the shop collects
+     * it for the government (scrap, liquor...); on a purchase the supplier collected it from the shop.
+     */
+    val tcs: Paise = Paise.ZERO,
 ) {
     /** What kind of bill this is, as shown: a proforma invoice is a quotation of its own name. */
     val kindLabel: String get() = if (proforma) Messages.current.translate("Proforma Invoice") else type.label
@@ -644,6 +655,15 @@ data class Entry(
     val tax: Paise = lines.sumOfPaise { it.tax }
     val cess: Paise = lines.sumOfPaise { it.cessAmt }
 
+    /** TDS and TCS count only on sales and purchases. */
+    private val atSource: Boolean get() = type == EntryType.SALE || type == EntryType.PURCHASE
+
+    /** The [tds] that counts on this bill. */
+    val tdsAmount: Paise get() = if (atSource) tds else Paise.ZERO
+
+    /** The [tcs] that counts on this bill. */
+    val tcsAmount: Paise get() = if (atSource) tcs else Paise.ZERO
+
     /** Total before round-off. Everything here is whole paise, so the sums are exact. */
     val rawTotal: Paise get() = when {
         type.isOldDue -> oldDueAmount
@@ -651,9 +671,9 @@ data class Entry(
         type.noItems -> Paise.ZERO
 
         // Reverse charge: the GST is the shop's to pay to the government, not part of the supplier's bill.
-        reverseCharge -> subtotal - discount + charges
+        reverseCharge -> subtotal - discount + charges + tcsAmount
 
-        else -> subtotal + tax + cess - discount + charges
+        else -> subtotal + tax + cess - discount + charges + tcsAmount
     }
     val billTotal: Paise get() = if (type.noItems) Paise.ZERO else rawTotal + roundOff
 
@@ -662,10 +682,10 @@ data class Entry(
 
     /** Change to the balance of [accountId] (CONTRA is handled by the account itself). */
     val cashDelta: Paise get() = paid * type.cashSign
-    val due: Paise get() = if (type.tracksPayment) billTotal - paid else Paise.ZERO
+    val due: Paise get() = if (type.tracksPayment) billTotal - paid - tdsAmount else Paise.ZERO
 
-    /** Change in "party owes you" caused by this entry. */
-    val partyDelta: Paise get() = (billTotal - paid) * type.partySign
+    /** Change in "party owes you" caused by this entry: the TDS kept back is settled, not owed. */
+    val partyDelta: Paise get() = (billTotal - paid - tdsAmount) * type.partySign
     val totalQty: Double = lines.sumOf { it.qty }
 
     fun toJson(): JSONObject = JSONObject()
@@ -694,9 +714,10 @@ data class Entry(
         if (reverseCharge) o.put("reverseCharge", true)
         if (attachments.isNotEmpty()) o.put("attachments", JSONArray(attachments))
         paidTo?.let { o.put("paidTo", it) }
-        if (oldDueAmount != Paise.ZERO) o.put("oldDueAmount", oldDueAmount.rupees())
+        if (!oldDueAmount.isZero) o.put("oldDueAmount", oldDueAmount.rupees())
         if (oldBillRef.isNotBlank()) o.put("oldBillRef", oldBillRef)
-        if (openingApplied != Paise.ZERO) o.put("openingApplied", openingApplied.rupees())
+        listOf("openingApplied" to openingApplied, "tds" to tds, "tcs" to tcs)
+            .filter { !it.second.isZero }.forEach { (k, v) -> o.put(k, v.rupees()) }
     }
 
     companion object {
@@ -750,6 +771,8 @@ data class Entry(
                 oldDueAmount = Paise.of(o.optDouble("oldDueAmount", 0.0)),
                 oldBillRef = o.optString("oldBillRef"),
                 openingApplied = Paise.of(o.optDouble("openingApplied", 0.0)),
+                tds = Paise.of(o.optDouble("tds", 0.0)).takeIf { it > Paise.ZERO } ?: Paise.ZERO,
+                tcs = Paise.of(o.optDouble("tcs", 0.0)).takeIf { it > Paise.ZERO } ?: Paise.ZERO,
             )
         }
     }
@@ -866,6 +889,8 @@ data class Settings(
     val summaryPhone: String = "",
     /** F10: the hour (0-23) the shop closes, from when Home offers to send the day-end summary. */
     val closingHour: Int = 20,
+    /** F6: sale and purchase bills offer TDS and TCS (bigger traders); off for most shops. */
+    val taxAtSource: Boolean = false,
     /** Sale bills' own prefix (e.g. "GM/"); blank = S-. See [BillNumbers]. */
     val salePrefix: String = "",
     /** Every kind of bill starts again at 1 each financial year (1 April), with the year in the number. */
@@ -945,6 +970,7 @@ data class Settings(
             putLists(this)
             putStaffPhones(this)
             putDaySummary(this)
+            putTaxAtSource(this)
         }
 
     /** The owner's own fields, this phone's repeating bills and scan / label choices; written only when set. */
@@ -968,6 +994,11 @@ data class Settings(
     private fun putDaySummary(o: JSONObject) {
         if (summaryPhone.isNotEmpty()) o.put("summaryPhone", summaryPhone)
         if (closingHour != 20) o.put("closingHour", closingHour)
+    }
+
+    /** F6's switch, written only when on. */
+    private fun putTaxAtSource(o: JSONObject) {
+        if (taxAtSource) o.put("taxAtSource", true)
     }
 
     /** Linked staff phones (owner phone) or the link to the owner (staff phone); written only when set. */
@@ -1001,8 +1032,7 @@ data class Settings(
             bioUnlock = o.optBoolean("bioUnlock", false),
             lowStockAlert = o.optBoolean("lowStockAlert", true),
             showQrOnBill = o.optBoolean("showQrOnBill", true),
-            printerAddress = o.optString("printerAddress"),
-            printerName = o.optString("printerName"),
+            printerAddress = o.optString("printerAddress"), printerName = o.optString("printerName"),
             printerChars = o.optInt("printerChars", 32),
             autoBackup = o.optBoolean("autoBackup", true),
             backupFolder = o.optString("backupFolder"),
@@ -1033,6 +1063,7 @@ data class Settings(
             helpSeen = readStrings(o, "helpSeen"),
             summaryPhone = o.optString("summaryPhone"),
             closingHour = o.optInt("closingHour", 20).coerceIn(0, 23),
+            taxAtSource = o.optBoolean("taxAtSource", false),
             salePrefix = o.optString("salePrefix"),
             yearlyNumbers = o.optBoolean("yearlyNumbers", false),
             showBalanceOnBill = o.optBoolean("showBalanceOnBill", true),

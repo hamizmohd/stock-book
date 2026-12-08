@@ -198,17 +198,9 @@ private fun StockInOutBar(canIn: Boolean, onSheet: (String) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (canIn) {
-            Button(
-                onClick = { onSheet("in") },
-                Modifier.weight(1f).height(52.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = InGreen),
-            ) { Text(t("Stock In")) }
+            ToneButton(onClick = { onSheet("in") }, InGreen, Modifier.weight(1f).height(52.dp)) { Text(t("Stock In")) }
         }
-        Button(
-            onClick = { onSheet("out") },
-            Modifier.weight(1f).height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = OutRed),
-        ) { Text(t("Stock Out")) }
+        ToneButton(onClick = { onSheet("out") }, OutRed, Modifier.weight(1f).height(52.dp)) { Text(t("Stock Out")) }
     }
 }
 
@@ -304,7 +296,7 @@ private fun ItemEntryRow(e: Entry, i: Item, who: String, onClick: () -> Unit) {
     val l = e.lines.filter { it.itemId == i.id }
     val q = l.sumOf { it.moved }
     Row(
-        Modifier.fillMaxWidth().softCard(16).clickable(onClick = onClick).padding(12.dp),
+        Modifier.fillMaxWidth().softCard().clickable(onClick = onClick).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

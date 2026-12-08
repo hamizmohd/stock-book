@@ -119,12 +119,9 @@ private fun BalanceTally(sheet: Books.Sheet) {
 private fun LedgerList(balances: List<Books.Bal>, onOpen: (String) -> Unit) {
     LazyColumn {
         items(balances, key = { it.ledger }) { b ->
-            ListItem(
-                headlineContent = { Text(b.ledger, fontWeight = FontWeight.Medium) },
-                supportingContent = { Text(t(b.group)) },
-                trailingContent = { Text(Books.drCr(b.amount), fontWeight = FontWeight.SemiBold) },
-                modifier = Modifier.clickable { onOpen(b.ledger) },
-            )
+            ListRow(b.ledger, supporting = t(b.group), onClick = { onOpen(b.ledger) }) {
+                Text(Books.drCr(b.amount), fontWeight = FontWeight.SemiBold, color = Ink)
+            }
         }
     }
 }

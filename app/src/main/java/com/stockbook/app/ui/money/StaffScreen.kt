@@ -146,8 +146,6 @@ private fun StaffDialog(s: Staff, vm: StaffViewModel, gate: OwnerGate, onDismiss
     val pinTaken = remember(pin) { vm.pinTaken(pin, s.id) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(20.dp),
         title = { Text(t(if (s.name.isEmpty()) "Add Staff" else "Edit Staff"), fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -165,6 +163,7 @@ private fun StaffDialog(s: Staff, vm: StaffViewModel, gate: OwnerGate, onDismiss
                     isError = pinTaken, supportingText = {
                         if (pinTaken) Text(t("This PIN is already used"))
                     }, modifier = Modifier.fillMaxWidth(),
+                    colors = fieldColors(),
                 )
                 Field(
                     salary,

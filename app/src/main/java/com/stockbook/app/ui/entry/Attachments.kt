@@ -91,7 +91,7 @@ internal fun Thumbnails(photos: List<String>, onRemove: ((String) -> Unit)? = nu
         photos.forEach { id ->
             val bmp = remember(id, Photos.version.intValue) { Photos.load(id, 300)?.asImageBitmap() }
             Box(
-                Modifier.size(84.dp).clip(RoundedCornerShape(12.dp)).background(CardGray)
+                Modifier.size(84.dp).clip(Corners.Small).background(CardGray)
                     .clickable(enabled = bmp != null) { openPhoto(ctx, id) },
                 contentAlignment = Alignment.Center,
             ) {

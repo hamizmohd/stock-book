@@ -86,6 +86,75 @@ class AccessibilityTest {
         rule.onNodeWithText("Ravi Kirana").assertExists()
     }
 
+    /** Taps the button or row showing [label], scrolling a long list to it first; false when it isn't there. */
+    private fun open(label: String): Boolean {
+        fun find() = rule.onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes()
+            .ifEmpty { rule.onAllNodesWithContentDescription(label, useUnmergedTree = true).fetchSemanticsNodes() }
+        var nodes = find()
+        val lists = rule.onAllNodes(hasScrollToNodeAction())
+        for (i in lists.fetchSemanticsNodes().indices) {
+            if (nodes.isNotEmpty()) break
+            runCatching { lists[i].performScrollToNode(hasText(label)) }
+            rule.waitForIdle()
+            nodes = find()
+        }
+        val target = nodes.firstNotNullOfOrNull { s ->
+            var n: androidx.compose.ui.semantics.SemanticsNode? = s
+            while (n != null && !n.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick)) n = n.parent
+            n
+        } ?: return false
+        rule.runOnUiThread { target.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke() }
+        rule.mainClock.advanceTimeBy(1_500)
+        rule.waitForIdle()
+        return true
+    }
+
+    private fun back() {
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+    }
+
+    /**
+     * P1 "small phone, large text" and "TalkBack": every feature screen the review lists opens on a 320 dp phone at
+     * 200% text, and every button on it has something for TalkBack to read.
+     */
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xxhdpi", fontScale = 2.0f)
+    fun everyFeatureScreenWorksOnASmallPhoneAtDoubleText() {
+        rule.runOnUiThread { testShop.saveStore(Store(name = "Godown 2")) }
+        val problems = mutableListOf<String>()
+        val missed = mutableListOf<String>()
+        fun check(where: String) {
+            val missing = unlabelledButtons()
+            if (missing.isNotEmpty()) problems += "$where: $missing"
+        }
+        val settingsScreens = listOf(
+            "Bill Settings", "Manage stores / godowns", "Manage categories", "Custom fields",
+            "Price lists", "Businesses", "Cash & Bank", "Staff & roles", "Attendance & salary", "Accounts",
+            "Activity log & recycle bin", "Sync shop phones",
+        )
+        for (screen in settingsScreens) {
+            tab("Settings")
+            if (open(screen)) check(screen).also { back() } else missed += screen
+        }
+        for (tool in listOf("Labels & price tags", "Stock count", "Copy items from another store")) {
+            tab("Items")
+            if (open("More") && open(tool)) check(tool).also { back() } else missed += tool
+        }
+        tab("Settings")
+        if (open("Reports")) {
+            check("Reports")
+            for (k in com.stockbook.app.util.REPORT_KINDS.filter { it.shownFor(testShop.queries) }) {
+                if (open(k.title)) check(k.title).also { back() } else missed += k.title
+            }
+            if (open("Send to CA / Tally / e-Invoice")) check("CA export").also { back() } else missed += "CA export"
+        } else {
+            missed += "Reports"
+        }
+        assertTrue("Screens that could not be opened: $missed", missed.isEmpty())
+        assertTrue("Buttons without a label for TalkBack:\n" + problems.joinToString("\n"), problems.isEmpty())
+    }
+
     private fun contrast(a: Color, b: Color): Double {
         val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
         return (hi + 0.05) / (lo + 0.05)
@@ -128,6 +197,9 @@ class AccessibilityTest {
             assertTrue("OnBrand on Brand", contrast(OnBrand, Brand) >= 4.5)
             assertTrue("text on BrandSoft", contrast(BrandDark, BrandSoft) >= 4.5)
             assertTrue("white on the blue cards", contrast(Color.White, HeroBlue) >= 4.5)
+            assertTrue("money in on the Today card", contrast(OnHeroIn, HeroBlue) >= 4.5)
+            assertTrue("money out on the Today card", contrast(OnHeroOut, HeroBlue) >= 4.5)
+            assertTrue("white on the file note", contrast(Color.White, NoticeDark) >= 4.5)
             assertTrue("the page is dark", Surface2.luminance() < 0.05f)
         } finally {
             rule.runOnUiThread { testShop.updateSettings { it.copy(theme = "") } }

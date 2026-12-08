@@ -269,8 +269,9 @@ private fun PickerNumberField(
         suffix = { Text(suffix, color = TextMuted, fontSize = 12.sp) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        shape = RoundedCornerShape(10.dp),
+        shape = Corners.Small,
         modifier = modifier,
+        colors = fieldColors(),
     )
 }
 
@@ -332,7 +333,7 @@ private fun CounterTile(
 ) {
     val picked = count > 0
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+        Modifier.fillMaxWidth().clip(Corners.Card)
             .background(if (picked) BrandSoft else MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClickLabel = t("Add one")) { onAdd() }
             .testTag("tile-${item.id}")
@@ -347,7 +348,7 @@ private fun CounterTile(
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 18.sp,
                     color = OnBrand,
-                    modifier = Modifier.background(Brand, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp),
+                    modifier = Modifier.background(Brand, Corners.Small).padding(horizontal = 8.dp),
                 )
             } else if (item.code.isNotBlank()) {
                 Text(item.code, fontSize = 12.sp, color = TextMuted, fontWeight = FontWeight.SemiBold)

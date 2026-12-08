@@ -77,7 +77,8 @@ object Books {
 
             ledger in FIXED_GROUPS -> FIXED_GROUPS.getValue(ledger)
 
-            ledger.startsWith("Output ") || ledger.startsWith("Input ") -> "Duties & Taxes"
+            ledger.startsWith("Output ") || ledger.startsWith("Input ") || ledger in TallyExport.AT_SOURCE_LEDGERS ->
+                "Duties & Taxes"
 
             shop.entries.any {
                 it.type == EntryType.INCOME && it.category.ifBlank { "Other Income" } == ledger

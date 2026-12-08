@@ -227,7 +227,7 @@ internal object StaffLinkRules {
         .put("pointValue", s.pointValue).put("billTerms", s.billTerms).put("showTaxSummary", s.showTaxSummary)
         .put("showMrpOnBill", s.showMrpOnBill).put("billCopies", s.billCopies).put("billColor", s.billColor)
         .put("salePrefix", s.salePrefix).put("yearlyNumbers", s.yearlyNumbers)
-        .put("showBalanceOnBill", s.showBalanceOnBill)
+        .put("showBalanceOnBill", s.showBalanceOnBill).put("taxAtSource", s.taxAtSource)
         .put("customFields", JSONArray(s.customFields.map { it.toJson() }))
 
     /** The staff phone takes the owner's [shopSettings], keeping its own PIN, language, printer and link. */
@@ -244,6 +244,7 @@ internal object StaffLinkRules {
             billTerms = owner.billTerms, showTaxSummary = owner.showTaxSummary, showMrpOnBill = owner.showMrpOnBill,
             billCopies = owner.billCopies, billColor = owner.billColor, salePrefix = owner.salePrefix,
             yearlyNumbers = owner.yearlyNumbers, showBalanceOnBill = owner.showBalanceOnBill,
+            taxAtSource = owner.taxAtSource,
             customFields = owner.customFields,
         )
     }

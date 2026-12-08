@@ -89,8 +89,6 @@ fun rememberBackupActions(): BackupActions {
 fun KeepShopSafeDialog(backup: BackupActions, gate: OwnerGate, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(20.dp),
         title = { Text(t("Keep your shop safe"), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

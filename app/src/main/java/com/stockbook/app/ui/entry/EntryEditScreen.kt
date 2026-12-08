@@ -155,7 +155,10 @@ fun EntryEditScreen(
     val newEntryId = remember { newId() }
     val draft = form.draft(start.editing?.id ?: newEntryId, vm.userName, vm.userId)
     val stock = vm.shop.stockMap()
-    LaunchedEffect(draft.billTotal, form.party, form.paymentChoice) { form.fillPaid(draft.billTotal) }
+    LaunchedEffect(draft.billTotal, draft.tdsAmount, form.party, form.paymentChoice) {
+        // What the party pays: the bill less any TDS kept back (F6).
+        form.fillPaid(draft.billTotal - draft.tdsAmount)
+    }
     val scan = rememberBillScanner(form, vm.shop, start.storeId)
     var pick by remember { mutableStateOf(BillPick.NONE) }
 
@@ -544,7 +547,7 @@ private fun LazyListScope.quickItems(form: BillForm, vm: EntryEditViewModel, sto
     }
     items(quick, key = { "q" + it.id }) { i ->
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp))
+            Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(Corners.Small)
                 .background(CardGray)
                 .clickable { form.addOne(i) }
                 .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -584,6 +587,7 @@ private fun BillTotalsCard(form: BillForm, draft: Entry, vm: EntryEditViewModel)
         if (form.pointsAvail > 0 || form.pointsUsed > 0) {
             PointsField(form.pointsTxt, { form.pointsTxt = it }, form.pointsAvail, form.pointsWorth)
         }
+        if (form.showAtSource) TcsField(form, draft, currency)
         RoundOffRow(draft.roundOff)
         Spacer(Modifier.height(6.dp))
         Row {
@@ -593,6 +597,7 @@ private fun BillTotalsCard(form: BillForm, draft: Entry, vm: EntryEditViewModel)
         if (vm.canSeeCost && type in PROFIT_TYPES && draft.lines.isNotEmpty()) {
             BillProfitRow(vm.shop.billProfit(draft.lines, draft.discount.rupees()))
         }
+        if (form.showAtSource) TdsField(form, draft, vm.shop, currency)
         if (type == EntryType.SALE || type == EntryType.DELIVERY_CHALLAN) BillTransport(form, draft)
         if (type.tracksPayment) BillPaid(form, draft, currency)
     }
@@ -826,8 +831,7 @@ private val PROFIT_TYPES = setOf(EntryType.SALE, EntryType.QUOTATION, EntryType.
 @Composable
 private fun FirstSaleHint(step: Int, message: String, onSkip: (() -> Unit)? = null) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
-            .background(BrandSoft, RoundedCornerShape(12.dp)).padding(10.dp),
+        Modifier.padding(horizontal = 12.dp, vertical = 4.dp).banner(BrandSoft).padding(start = 14.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

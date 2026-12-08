@@ -54,7 +54,7 @@ fun CopyItemsScreen(nav: NavController) {
     val list = vm.itemsIn(src)
     val existing = vm.namesHere()
     Scaffold(
-        topBar = { BackBar(t("Copy items"), { nav.back() }, subtitle = "Into ${t(vm.shop.currentStore.name)}") },
+        topBar = { BackBar(t("Copy items"), { nav.back() }, subtitle = t("Into {0}", t(vm.shop.currentStore.name))) },
         bottomBar = {
             Button(
                 onClick = {
@@ -86,32 +86,28 @@ fun CopyItemsScreen(nav: NavController) {
                 "Copied items start with 0 stock; items this store already has are skipped.",
                 modifier = Modifier.padding(16.dp, 8.dp),
             )
-            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                val copyable = list.filter { it.name.lowercase() !in existing }
-                Checkbox(copyable.isNotEmpty() && selected.size == copyable.size, { c ->
+            val copyable = list.filter { it.name.lowercase() !in existing }
+            val all = copyable.isNotEmpty() && selected.size == copyable.size
+            Row(
+                Modifier.fillMaxWidth().checkRow(all, enabled = copyable.isNotEmpty()) { c ->
                     selected.clear()
                     if (c) selected.addAll(copyable.map { it.id })
-                })
+                }.padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(all, null, enabled = copyable.isNotEmpty())
                 Text(t("Select all"))
             }
             LazyColumn {
                 items(list, key = { it.id }) { i ->
                     val exists = i.name.lowercase() in existing
                     Row(
-                        Modifier.fillMaxWidth().clickable(enabled = !exists) {
-                            if (i.id in
-                                selected
-                            ) {
-                                selected.remove(i.id)
-                            } else {
-                                selected.add(i.id)
-                            }
+                        Modifier.fillMaxWidth().checkRow(i.id in selected, enabled = !exists) {
+                            if (it) selected.add(i.id) else selected.remove(i.id)
                         }.padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Checkbox(i.id in selected, {
-                            if (it) selected.add(i.id) else selected.remove(i.id)
-                        }, enabled = !exists)
+                        Checkbox(i.id in selected, null, enabled = !exists)
                         Column {
                             Text(i.name)
                             if (exists) Text(t("Already added"), fontSize = 11.sp, color = TextMuted)

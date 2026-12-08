@@ -155,7 +155,7 @@ private fun rememberBackupPicker(
 @Composable
 private fun BusinessCard(s: Settings, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(12.dp).softCard(20)
+        Modifier.fillMaxWidth().padding(12.dp).softCard(Corners.Panel)
             .clickable(onClick = onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -91,13 +91,15 @@ fun ActivityScreen(nav: NavController) {
                             "restore" -> InGreen
                             else -> TextMuted
                         }
-                        ListItem(
-                            headlineContent = { Text(activityText(a.summary), maxLines = 3) },
-                            supportingContent = { Text("${a.at.dateTimeStr()} · ${t(a.by)}") },
-                            leadingContent = { TagBadge(t(ACTION_LABELS[a.action] ?: a.action), color) },
-                            modifier = Modifier.clickable(enabled = vm.billExists(a.entryId)) {
-                                nav.navigate(Routes.entryView(a.entryId))
+                        ListRow(
+                            activityText(a.summary),
+                            supporting = "${a.at.dateTimeStr()} · ${t(a.by)}",
+                            onClick = if (vm.billExists(a.entryId)) {
+                                { nav.navigate(Routes.entryView(a.entryId)) }
+                            } else {
+                                null
                             },
+                            leading = { TagBadge(t(ACTION_LABELS[a.action] ?: a.action), color) },
                         )
                     }
                 }
@@ -113,24 +115,20 @@ fun ActivityScreen(nav: NavController) {
                     }
                     if (bin.isEmpty()) item { EmptyState(Icons.Default.DeleteOutline, t("Recycle bin is empty")) }
                     items(bin, key = { it.id }) { a ->
-                        ListItem(
-                            headlineContent = { Text(activityText(a.summary)) },
-                            supportingContent = { Text("${a.at.dateTimeStr()} · ${a.by}") },
-                            trailingContent = {
-                                if (ui.canRestore) {
-                                    TextButton(onClick = {
-                                        toast(
-                                            ctx,
-                                            if (vm.restore(a)) {
-                                                t("Restored")
-                                            } else {
-                                                t("Can't restore: its party or items were deleted")
-                                            },
-                                        )
-                                    }) { Text(t("Restore")) }
-                                }
-                            },
-                        )
+                        ListRow(activityText(a.summary), supporting = "${a.at.dateTimeStr()} · ${a.by}") {
+                            if (ui.canRestore) {
+                                TextButton(onClick = {
+                                    toast(
+                                        ctx,
+                                        if (vm.restore(a)) {
+                                            t("Restored")
+                                        } else {
+                                            t("Can't restore: its party or items were deleted")
+                                        },
+                                    )
+                                }) { Text(t("Restore")) }
+                            }
+                        }
                     }
                 }
             }

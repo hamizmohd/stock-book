@@ -104,7 +104,7 @@ internal fun TodayCard(nav: NavController) {
     val moneyOut = f.moneyOut
     val cash = f.cashInHand
     Column(
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().clip(Corners.Panel)
             .background(Brush.linearGradient(listOf(HeroBlue, HeroBlueDeep)))
             .drawBehind {
                 val rule = 26.dp.toPx()
@@ -156,11 +156,11 @@ internal fun TodayCard(nav: NavController) {
             Row(
                 Modifier.fillMaxWidth().background(
                     Color.White.copy(alpha = .10f),
-                    RoundedCornerShape(16.dp),
+                    Corners.Card,
                 ).padding(12.dp),
             ) {
-                TodayFigure(t("Money in"), money(moneyIn), Color(0xFF8BF0C7), Modifier.weight(1f))
-                TodayFigure(t("Money out"), money(moneyOut), Color(0xFFFFB4B4), Modifier.weight(1f))
+                TodayFigure(t("Money in"), money(moneyIn), OnHeroIn, Modifier.weight(1f))
+                TodayFigure(t("Money out"), money(moneyOut), OnHeroOut, Modifier.weight(1f))
                 TodayFigure(t("Cash in hand"), money(cash), Color.White, Modifier.weight(1f))
             }
         }
@@ -228,11 +228,11 @@ internal fun QuickActions(nav: NavController, openSheet: (String) -> Unit, showI
                     Column(
                         Modifier.weight(
                             1f,
-                        ).clip(RoundedCornerShape(16.dp)).clickable(onClick = a.onClick).padding(vertical = 8.dp),
+                        ).clip(Corners.Card).clickable(onClick = a.onClick).padding(vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Box(
-                            Modifier.size(52.dp).background(a.soft, RoundedCornerShape(18.dp)),
+                            Modifier.size(52.dp).background(a.soft, Corners.Card),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(a.icon, null, tint = a.color, modifier = Modifier.size(26.dp))
@@ -273,7 +273,8 @@ internal fun ActivitySummary(
 ) {
     var more by rememberSaveable { mutableStateOf(false) }
     Column(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().softCard().padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().softCard(Corners.Panel)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
         SummaryLine(Icons.Default.ShoppingCart, t("Total sales"), money(sales), Ink)
         SummaryLine(Icons.Default.LocalShipping, t("Total purchase"), money(purchase), Ink)
@@ -335,11 +336,7 @@ internal fun AttentionCard(nav: NavController, lowCount: Int) {
                         overdue.size,
                         "{0} bill overdue · {1} to collect",
                         "{0} bills overdue · {1} to collect",
-                        money(
-                            overdue.sumOf {
-                                it.second
-                            },
-                        ),
+                        money(overdue.sumOf { it.second }),
                     ),
                     Marigold,
                     Icons.Default.Schedule,
@@ -357,7 +354,8 @@ internal fun AttentionCard(nav: NavController, lowCount: Int) {
         }
     }
     Column(
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().softCard().padding(vertical = 6.dp),
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().softCard(Corners.Panel)
+            .padding(vertical = 6.dp),
     ) {
         Text(
             t("Needs attention"),

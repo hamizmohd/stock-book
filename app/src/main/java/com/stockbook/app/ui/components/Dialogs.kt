@@ -67,9 +67,7 @@ fun ConfirmDialog(
                 onDismiss()
             }) { Text(t(confirm), color = OutRed, fontWeight = FontWeight.Bold) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel"), color = Ink) } },
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(20.dp),
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
     )
 }
 
@@ -110,8 +108,6 @@ fun <T> PickerDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, fontWeight = FontWeight.Bold) },
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(20.dp),
         text = {
             Column {
                 if (options.size > 6) SearchBox(q, { q = it }, t("Search"))
@@ -131,7 +127,7 @@ fun <T> PickerDialog(
                 LazyColumn(Modifier.heightIn(max = 380.dp)) {
                     items(filtered) { o ->
                         Column(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable {
+                            Modifier.fillMaxWidth().clip(Corners.Small).clickable {
                                 onPick(o)
                                 onDismiss()
                             }
@@ -158,7 +154,7 @@ fun MenuButton(content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
         IconButton(onClick = { open = true }) { Icon(Icons.Default.MoreVert, t("More")) }
         DropdownMenu(expanded = open, onDismissRequest = {
             open = false
-        }, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(12.dp)) {
+        }, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh, shape = Corners.Small) {
             content { open = false }
         }
     }

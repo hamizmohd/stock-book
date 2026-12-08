@@ -55,9 +55,7 @@ fun CategoriesScreen(nav: NavController) {
     Scaffold(
         topBar = { BackBar(t("Manage categories"), { nav.back() }) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = {
-                add = true
-            }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(t("Add category")) })
+            AddFab(t("Add category"), Icons.Default.Add) { add = true }
         },
     ) { pad ->
         LazyColumn(Modifier.padding(pad)) {
@@ -81,20 +79,14 @@ fun CategoriesScreen(nav: NavController) {
                 }
             }
             items(vm.categories, key = { it.id }) { c ->
-                ListItem(
-                    headlineContent = { Text(c.name, fontWeight = FontWeight.Medium) },
-                    supportingContent = {
-                        Text(items.count { it.categoryId == c.id }.let { n -> tn(n, "{0} item", "{0} items") })
-                    },
-                    trailingContent = {
-                        Row {
-                            IconButton(onClick = { rename = c }) { Icon(Icons.Default.Edit, t("Rename")) }
-                            IconButton(onClick = { del = c }) { Icon(Icons.Default.Delete, t("Delete")) }
-                        }
-                    },
-                    modifier = Modifier.clickable { assign = c },
-                )
-                HorizontalDivider()
+                ListRow(
+                    c.name,
+                    supporting = items.count { it.categoryId == c.id }.let { n -> tn(n, "{0} item", "{0} items") },
+                    onClick = { assign = c },
+                ) {
+                    IconButton(onClick = { rename = c }) { Icon(Icons.Default.Edit, t("Rename")) }
+                    IconButton(onClick = { del = c }) { Icon(Icons.Default.Delete, t("Delete")) }
+                }
             }
         }
     }
@@ -130,18 +122,12 @@ private fun CategoryItemsDialog(c: Category, items: List<Item>, vm: CategoriesVi
             LazyColumn(Modifier.heightIn(max = 420.dp)) {
                 items(items.sortedBy { it.name.lowercase() }, key = { it.id }) { i ->
                     Row(
-                        Modifier.fillMaxWidth().clickable {
-                            if (i.id in
-                                selected
-                            ) {
-                                selected.remove(i.id)
-                            } else {
-                                selected.add(i.id)
-                            }
+                        Modifier.fillMaxWidth().checkRow(i.id in selected) {
+                            if (it) selected.add(i.id) else selected.remove(i.id)
                         },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Checkbox(i.id in selected, { if (it) selected.add(i.id) else selected.remove(i.id) })
+                        Checkbox(i.id in selected, null)
                         Column {
                             Text(i.name)
                             vm.shop.category(i.categoryId)?.takeIf {

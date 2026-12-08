@@ -57,7 +57,7 @@ internal fun PhotoPicker(itemId: String) {
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.size(96.dp).clip(RoundedCornerShape(16.dp)).background(CardGray),
+            Modifier.size(96.dp).clip(Corners.Card).background(CardGray),
             contentAlignment = Alignment.Center,
         ) {
             if (bmp != null) {

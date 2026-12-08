@@ -250,7 +250,7 @@ fun EntryTypeSheet(mode: String, onDismiss: () -> Unit, onPick: (String) -> Unit
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = Corners.Sheet,
         dragHandle = {
             Box(Modifier.padding(top = 10.dp, bottom = 6.dp).size(40.dp, 4.dp).background(HandleGray, CircleShape))
         },
@@ -335,7 +335,7 @@ private fun MostUsed(quick: List<EntryType>, onPick: (EntryType) -> Unit) {
         ) {
             pair.forEach { t ->
                 Row(
-                    Modifier.weight(1f).heightIn(min = 64.dp).clip(RoundedCornerShape(16.dp))
+                    Modifier.weight(1f).heightIn(min = 64.dp).clip(Corners.Card)
                         .background(CardGray).clickable { onPick(t) }.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -562,8 +562,7 @@ private fun DemoShopBanner() {
     val activity = LocalActivity.current
     var confirm by remember { mutableStateOf(false) }
     Row(
-        Modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
-            .background(MarigoldSoft).padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        Modifier.padding(horizontal = 12.dp, vertical = 4.dp).banner(MarigoldSoft).padding(start = 14.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

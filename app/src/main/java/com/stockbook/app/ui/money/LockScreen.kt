@@ -249,8 +249,6 @@ private fun ForgotPinDialog(confirm: OwnerConfirm, onDismiss: () -> Unit, onOk: 
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(20.dp),
         title = { Text(t("Forgot PIN?"), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -274,6 +272,7 @@ private fun ForgotPinDialog(confirm: OwnerConfirm, onDismiss: () -> Unit, onOk: 
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
+                    colors = fieldColors(),
                 )
             }
         },
@@ -296,8 +295,6 @@ private fun NewPinDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(20.dp),
         title = { Text(t("Set a new PIN"), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -310,6 +307,7 @@ private fun NewPinDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
+                        colors = fieldColors(),
                     )
                 }
             }

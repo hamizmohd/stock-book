@@ -88,7 +88,8 @@ fun ReportsScreen(nav: NavController) {
                         modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 2.dp),
                     )
                 }
-                items(REPORT_KINDS.filter { it.group == group }, key = { it.key }) { k -> ReportCard(k, nav) }
+                val shown = REPORT_KINDS.filter { it.group == group && it.shownFor(ctx.container.shop) }
+                items(shown, key = { it.key }) { k -> ReportCard(k, nav) }
             }
         }
     }
@@ -130,6 +131,7 @@ private val REPORT_ICONS = mapOf(
     "overdue" to Icons.Default.Schedule,
     "expenses" to Icons.Default.MoneyOff,
     "cashbook" to Icons.Default.Payments,
+    "tdstcs" to Icons.Default.Percent,
 )
 
 @Composable

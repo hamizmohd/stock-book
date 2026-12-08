@@ -311,6 +311,16 @@ internal fun LazyListScope.appSection(vm: SettingsViewModel, ctx: Context, a: Se
     }
     item {
         SettingRow(
+            Icons.Default.Percent,
+            t("TDS / TCS on bills"),
+            t("For traders with turnover over ₹10 crore, or selling scrap or liquor"),
+            { vm.update { it.copy(taxAtSource = !it.taxAtSource) } },
+        ) {
+            Switch(s.taxAtSource, { v -> vm.update { it.copy(taxAtSource = v) } })
+        }
+    }
+    item {
+        SettingRow(
             Icons.Default.Block,
             t("Block negative stock"),
             t("Don't allow stock out more than available"),
@@ -319,6 +329,23 @@ internal fun LazyListScope.appSection(vm: SettingsViewModel, ctx: Context, a: Se
             Switch(s.blockNegativeStock, { v -> vm.update { it.copy(blockNegativeStock = v) } })
         }
     }
+    lowStockAlertRow(vm, ctx, a)
+    item {
+        SettingRow(
+            Icons.Default.QrCode2,
+            t("UPI QR code on bills"),
+            if (s.upi.isBlank()) t("Add your UPI ID in Bill Settings first") else t("Customers scan to pay {0}", s.upi),
+            { vm.update { it.copy(showQrOnBill = !it.showQrOnBill) } },
+        ) {
+            Switch(s.showQrOnBill, { v -> vm.update { it.copy(showQrOnBill = v) } })
+        }
+    }
+    securitySection(vm, ctx, a)
+}
+
+/** Low stock alerts, asking for the notification permission first where Android has one. */
+private fun LazyListScope.lowStockAlertRow(vm: SettingsViewModel, ctx: Context, a: SettingsActions) {
+    val s = vm.settings
     item {
         SettingRow(
             Icons.Default.NotificationsActive,
@@ -342,17 +369,6 @@ internal fun LazyListScope.appSection(vm: SettingsViewModel, ctx: Context, a: Se
             })
         }
     }
-    item {
-        SettingRow(
-            Icons.Default.QrCode2,
-            t("UPI QR code on bills"),
-            if (s.upi.isBlank()) t("Add your UPI ID in Bill Settings first") else t("Customers scan to pay {0}", s.upi),
-            { vm.update { it.copy(showQrOnBill = !it.showQrOnBill) } },
-        ) {
-            Switch(s.showQrOnBill, { v -> vm.update { it.copy(showQrOnBill = v) } })
-        }
-    }
-    securitySection(vm, ctx, a)
 }
 
 /** The app lock, fingerprint and switching user; then language, currency and the receipt printer. */

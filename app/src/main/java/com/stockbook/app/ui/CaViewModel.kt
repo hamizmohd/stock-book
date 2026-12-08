@@ -15,6 +15,7 @@ import com.stockbook.app.util.Period
 import com.stockbook.app.util.Report
 import com.stockbook.app.util.TallyExport
 import com.stockbook.app.util.buildReport
+import com.stockbook.app.util.t
 
 /** What the "Send to CA / Tally" screen shows. */
 data class CaUiState(
@@ -93,11 +94,15 @@ class CaViewModel(private val shop: ShopQueries) : ViewModel() {
         missing = m
     }
 
+    /** F13: every report for the period in one web page the accountant opens on a laptop, made at [madeAt]. */
+    fun computerReports(madeAt: Long): String =
+        com.stockbook.app.util.ReportsHtml.build(shop, range, period.describe(from, to), madeAt)
+
     /** The Excel (CSV) reports for the accountant. */
     fun excelReports(): List<Report> = listOf("daybook", "gstr1", "gstpurchase", "hsn", "pnl", "balances").map { k ->
         buildReport(shop, k, range, period.describe(from, to))
     }
 
     private fun describe(bad: List<Pair<Entry, List<String>>>) =
-        bad.map { (e, p) -> "${e.numberStr}: add ${p.joinToString(", ")}" }
+        bad.map { (e, p) -> t("{0}: add {1}", e.numberStr, p.joinToString(", ")) }
 }

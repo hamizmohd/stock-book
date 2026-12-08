@@ -41,7 +41,7 @@ fun HowItWorks(key: String, vararg lines: String, modifier: Modifier = Modifier)
         return
     }
     Column(
-        modifier.fillMaxWidth().background(BrandSoft, RoundedCornerShape(12.dp)).padding(14.dp),
+        modifier.banner(BrandSoft).bannerPadding(),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

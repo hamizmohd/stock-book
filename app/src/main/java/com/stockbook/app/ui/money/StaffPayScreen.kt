@@ -263,7 +263,7 @@ private fun MonthCalendar(
 @Composable
 private fun DayCell(d: Int, mark: Presence?, today: Boolean, canMark: Boolean, onMark: (Presence?) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(10.dp)
+    val shape = Corners.Small
     val label = mark?.let { m -> t(PRESENCE_LABELS.first { it.first == m }.second) } ?: t("Not marked")
     Box(
         Modifier.fillMaxSize().clip(shape)
@@ -328,7 +328,7 @@ private fun MarkCounts(m: Payroll.Month) {
     Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf(m.present, m.half, m.absent, m.leave).zip(PRESENCE_LABELS).forEach { (n, pl) ->
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(presenceSoft(pl.first))
+                Modifier.weight(1f).clip(Corners.Small).background(presenceSoft(pl.first))
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
