@@ -2,6 +2,9 @@ package com.stockbook.app.data.rules
 
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.Party
+import com.stockbook.app.data.PartyType
+import com.stockbook.app.data.PriceKind
 import com.stockbook.app.data.Role
 
 /**
@@ -34,6 +37,15 @@ class AccessPolicy(val role: Role, val userName: String = "", val userId: String
     /** Purchase prices, stock value and profit. */
     val canSeeCost: Boolean get() = role == Role.OWNER || role == Role.ADMIN || role == Role.SALES_PURCHASE
     val canSeeMoney: Boolean get() = role == Role.OWNER || role == Role.ADMIN
+
+    /**
+     * A purchase-side bill's amounts are its cost prices, so a role that can't see cost is shown "hidden" in their
+     * place: never the real amounts, and never the 0.00 a linked staff phone receives instead of them.
+     */
+    fun hidesAmounts(e: Entry): Boolean = !canSeeCost && e.type.priceKind == PriceKind.PURCHASE
+
+    /** A supplier's balance is made of purchase bills, so it is hidden with them. */
+    fun hidesBalance(p: Party): Boolean = !canSeeCost && p.type == PartyType.SUPPLIER
     val canSettings: Boolean get() = role == Role.OWNER
 
     /** Correct an item's main unit (F8): it changes how every saved bill of the item reads, so owner and admin only. */

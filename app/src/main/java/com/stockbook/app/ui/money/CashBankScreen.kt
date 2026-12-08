@@ -411,8 +411,10 @@ private fun MoneyMoveRow(e: Entry, d: Double, shop: com.stockbook.app.data.ledge
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                shop.party(e.partyId)?.name ?: e.category.ifBlank { null }
-                    ?: if (e.type == EntryType.CONTRA) {
+                shop.party(e.partyId)?.name ?: e.category.ifBlank { null }?.let(::t)
+                    ?: if (e.type == EntryType.SALE) {
+                        t("Walk-in sale")
+                    } else if (e.type == EntryType.CONTRA) {
                         "${shop.account(e.accountId)?.name?.let(::t)} → ${shop.account(e.toAccountId)?.name?.let(::t)}"
                     } else {
                         e.type.label

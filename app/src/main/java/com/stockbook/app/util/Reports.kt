@@ -8,6 +8,7 @@ import com.stockbook.app.data.PartyType
 import com.stockbook.app.data.TaxAtSource
 import com.stockbook.app.data.ledger.ShopQueries
 import java.io.File
+import kotlin.math.abs
 
 data class Report(
     val title: String,
@@ -486,11 +487,12 @@ private fun ReportScope.pnlReport(): Report {
     val f = PnlFigures.of(inRange, avg)
     val rows = mutableListOf<List<String>>()
     rows += listOf("Sales (excl. GST)", f2(f.sales))
-    rows += listOf("Less: Sales Returns", f2(-f.salesReturns))
-    rows += listOf("Less: Cost of Goods Sold (avg. cost)", f2(-f.costOfGoods))
+    // "Less:" already says the amount is taken away, so it is shown without a minus as well (as on Accounts).
+    rows += listOf("Less: Sales Returns", f2(f.salesReturns))
+    rows += listOf("Less: Cost of Goods Sold (avg. cost)", f2(f.costOfGoods))
     rows += listOf("GROSS PROFIT", f2(f.gross))
     f.income.forEach { (c, v) -> rows += listOf(t("Add: {0}", t(c)), f2(v)) }
-    f.expenses.forEach { (c, v) -> rows += listOf(t("Less: {0}", t(c)), f2(-v)) }
+    f.expenses.forEach { (c, v) -> rows += listOf(t("Less: {0}", t(c)), f2(v)) }
     return Report(
         "Profit & Loss",
         sub,
@@ -498,7 +500,7 @@ private fun ReportScope.pnlReport(): Report {
         listOf(4f, 1.6f),
         1,
         rows,
-        listOf(if (f.net >= 0) "NET PROFIT" else "NET LOSS", f2(f.net)),
+        listOf(if (f.net >= 0) "NET PROFIT" else "NET LOSS", f2(abs(f.net))),
         strong = setOf(3),
     )
 }
@@ -536,7 +538,13 @@ private fun ReportScope.cashbookReport(): Report {
                     e.date.dateStr(),
                     e.numberStr,
                     e.type.label +
-                        ((shop.party(e.partyId)?.name ?: e.category.ifBlank { null })?.let { " – $it" } ?: ""),
+                        (
+                            (
+                                shop.party(e.partyId)?.name ?: e.category.ifBlank {
+                                    null
+                                }?.let(::t)
+                                )?.let { " – $it" } ?: ""
+                            ),
                     shop.account(aid)?.name ?: "",
                     if (d > 0) f2(d) else "",
                     if (d < 0) f2(-d) else "",

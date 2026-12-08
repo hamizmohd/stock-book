@@ -117,6 +117,12 @@ fun SettingRow(
     // While the Settings search has text, rows that don't match it stay out of the way.
     val q = LocalSettingsSearch.current
     if (q.isNotBlank() && !title.contains(q, true) && !sub.contains(q, true)) return
+    LocalSettingsMatches.current?.let { shown ->
+        DisposableEffect(title) {
+            shown += title
+            onDispose { shown -= title }
+        }
+    }
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -185,3 +191,6 @@ fun StoreSwitcher(onManage: () -> Unit) {
 
 /** What is typed in the Settings search; empty everywhere else. */
 val LocalSettingsSearch = compositionLocalOf { "" }
+
+/** The titles of the Settings rows now shown, so the Settings tab can say when a search matches none. */
+val LocalSettingsMatches = compositionLocalOf<MutableSet<String>?> { null }

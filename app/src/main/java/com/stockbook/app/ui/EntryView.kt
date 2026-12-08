@@ -115,6 +115,8 @@ private fun BillCard(ui: EntryUiState, vm: EntryViewModel, repeat: RepeatBill?, 
         BillHeader(ui, billTitle(vm.shop, e)) { onRoute(Routes.partyDetail(it)) }
         HorizontalDivider(Modifier.padding(vertical = 10.dp))
         when {
+            ui.amountsHidden -> HiddenAmounts(e, vm::accountName) { onRoute(Routes.itemDetail(it)) }
+
             e.type.isOldDue -> OldDueTotals(e, ui.stillDue)
 
             e.type.noItems -> MoneyEntryDetails(e, vm::accountName)
@@ -218,7 +220,7 @@ private fun EntryViewBottomBar(ui: EntryUiState, vm: EntryViewModel, nav: NavCon
             }
         }
         SettleRow(ui, vm, nav)
-        BillShareRow(e, vm.shop, ui.printerSet)
+        if (!ui.amountsHidden) BillShareRow(e, vm.shop, ui.printerSet)
     }
 }
 
@@ -346,7 +348,7 @@ private fun OldDueTotals(e: Entry, stillDue: Double) {
 /** A payment, expense, income or transfer: category, amount and the account(s). */
 @Composable
 private fun MoneyEntryDetails(e: Entry, accountName: (String?) -> String?) {
-    if (e.category.isNotBlank()) BillRow(t("Category"), e.category)
+    if (e.category.isNotBlank()) BillRow(t("Category"), t(e.category))
     Row {
         Text(
             when (e.type) {
@@ -368,6 +370,29 @@ private fun MoneyEntryDetails(e: Entry, accountName: (String?) -> String?) {
     } else {
         BillRow(t("Account"), (accountName(e.accountId) ?: "") + if (e.mode != "Cash") " · ${e.mode}" else "")
     }
+}
+
+/**
+ * A purchase-side entry seen by a role that can't see cost: what it was (items and quantities, or the category and
+ * account) without any amount, and why.
+ */
+@Composable
+private fun HiddenAmounts(e: Entry, accountName: (String?) -> String?, onItem: (String) -> Unit) {
+    when {
+        e.type == EntryType.CONTRA -> {
+            BillRow(t("From"), accountName(e.accountId) ?: "")
+            BillRow(t("To"), accountName(e.toAccountId) ?: "")
+        }
+
+        e.type.noItems -> {
+            if (e.category.isNotBlank()) BillRow(t("Category"), t(e.category))
+            BillRow(t("Account"), accountName(e.accountId) ?: "")
+        }
+
+        else -> e.lines.forEach { l -> BillLineRow(l, hidePrice = true) { onItem(l.itemId) } }
+    }
+    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+    Text(t("Amounts on this entry are hidden for your role."), fontSize = 13.sp, color = TextMuted)
 }
 
 /** Quantity, taxable amount, each tax, discount, charges, round off and the grand total. */
@@ -447,10 +472,10 @@ private fun BillNotes(ui: EntryUiState, repeat: RepeatBill?) {
         Spacer(Modifier.height(8.dp))
         Thumbnails(e.attachments)
     }
-    ui.party?.let {
+    ui.partyBalance?.let { balance ->
         Spacer(Modifier.height(8.dp))
         Text(
-            t("Party balance now: ") + balanceLabel(ui.partyBalance ?: 0.0),
+            t("Party balance now: ") + balanceLabel(balance),
             fontSize = 12.sp,
             color = TextMuted,
         )
@@ -526,9 +551,9 @@ private fun DeleteEntryDialog(transfer: Boolean, onDismiss: () -> Unit, onDelete
 
 /** One item on the bill screen: name and line total, then quantity × rate, tax, discount, batch and serials. */
 @Composable
-private fun BillLineRow(l: EntryLine, onClick: () -> Unit) {
+private fun BillLineRow(l: EntryLine, hidePrice: Boolean = false, onClick: () -> Unit) {
     val details = buildList {
-        add("${l.qty.q()} ${l.unit} × ${money(l.price)}")
+        add(if (hidePrice) "${l.qty.q()} ${l.unit}" else "${l.qty.q()} ${l.unit} × ${money(l.price)}")
         if (l.free > 0) add(t("{0} free", "${l.free.q()} ${l.unit}"))
         if (l.discPct > 0) add(t("Discount") + " ${l.discPct.q()}%")
         if (l.gst > 0) add("GST ${l.gst.q()}% ${money(l.tax.rupees())}")
@@ -542,11 +567,13 @@ private fun BillLineRow(l: EntryLine, onClick: () -> Unit) {
         Row(verticalAlignment = Alignment.Top) {
             Text(l.name, Modifier.weight(1f), fontWeight = FontWeight.Medium, color = Ink)
             Spacer(Modifier.width(12.dp))
-            Text(
-                money(l.amount.rupees() + l.tax.rupees() + l.cessAmt.rupees()),
-                fontWeight = FontWeight.SemiBold,
-                color = Ink,
-            )
+            if (!hidePrice) {
+                Text(
+                    money(l.amount.rupees() + l.tax.rupees() + l.cessAmt.rupees()),
+                    fontWeight = FontWeight.SemiBold,
+                    color = Ink,
+                )
+            }
         }
         Text(details.joinToString("  ·  "), fontSize = 12.sp, color = TextMuted, lineHeight = 17.sp)
     }

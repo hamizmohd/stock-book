@@ -2,6 +2,7 @@
 
 package com.stockbook.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -83,6 +84,8 @@ fun HomeScreen(nav: NavController) {
         if (made.isNotEmpty()) toast(ctx, tn(made.size, "{0} repeat bill made", "{0} repeat bills made"))
     }
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    // Back on another tab returns to Home, as in other apps; only Back on Home leaves the app.
+    BackHandler(enabled = tab != 0) { tab = 0 }
     var sheet by remember { mutableStateOf<String?>(null) }
     Scaffold(
         // The Entries tab's Sale / Purchase bar sits in the middle; the other tabs' single button at the end.
@@ -157,6 +160,8 @@ private fun HomeTitle(vm: HomeViewModel, tab: Int, onStores: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        // The whole width of the bar: sized to the word alone, a heavy, tightly set Indian-script word ("सेटिंग")
+        // measured narrower than it draws and was cut to "से…".
         Text(
             if (tab == 0) business else t(HOME_TABS[tab].first),
             fontWeight = FontWeight.ExtraBold,
@@ -164,6 +169,7 @@ private fun HomeTitle(vm: HomeViewModel, tab: Int, onStores: () -> Unit) {
             letterSpacing = (-0.6).sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
@@ -255,6 +261,7 @@ fun EntryTypeSheet(mode: String, onDismiss: () -> Unit, onPick: (String) -> Unit
             Box(Modifier.padding(top = 10.dp, bottom = 6.dp).size(40.dp, 4.dp).background(HandleGray, CircleShape))
         },
     ) {
+        SheetBarsFollowLook()
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             Text(
                 t("What would you like to add?"),
@@ -389,7 +396,8 @@ fun EntryRow(
         else -> e.kindLabel + " " + e.numberStr
     }
     val showItemCount = !e.type.noItems && !e.type.isOldDue
-    val dueAmount = rowDueAmount(shop, e, remainingDue)
+    val hidden = LocalContext.current.container.policy().hidesAmounts(e)
+    val dueAmount = if (hidden) 0.0 else rowDueAmount(shop, e, remainingDue)
     Row(Modifier.listCard(onClick), verticalAlignment = Alignment.CenterVertically) {
         IconChip(typeIcon(e.type), typeColor(e.type), size = 44)
         Spacer(Modifier.width(14.dp))
@@ -415,24 +423,34 @@ fun EntryRow(
             )
         }
         Spacer(Modifier.width(8.dp))
-        Column(Modifier.widthIn(max = 140.dp), horizontalAlignment = Alignment.End) {
+        EntryRowAmounts(e, hidden, showItemCount, dueAmount)
+    }
+}
+
+/** An entry row's right side: the amount (or that it is hidden for this role), the quantity and what is still due. */
+@Composable
+private fun EntryRowAmounts(e: Entry, hidden: Boolean, showItemCount: Boolean, dueAmount: Double) {
+    Column(Modifier.widthIn(max = 140.dp), horizontalAlignment = Alignment.End) {
+        if (hidden) {
+            Text(t("Amount hidden"), fontSize = 13.sp, color = TextMuted, textAlign = TextAlign.End)
+        } else {
             AmountText(money(e.amount.rupees()), fontSize = 16.sp, textAlign = TextAlign.End)
-            if (showItemCount) {
-                Text(
-                    t("Qty {0}", e.totalQty.q()),
-                    fontSize = 12.sp,
-                    color = typeColor(e.type),
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-            if (dueAmount > 0.004) {
-                Text(
-                    t("Due {0}", money(dueAmount)),
-                    fontSize = 12.sp,
-                    color = Amber,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
+        }
+        if (showItemCount) {
+            Text(
+                t("Qty {0}", e.totalQty.q()),
+                fontSize = 12.sp,
+                color = typeColor(e.type),
+                fontWeight = FontWeight.Medium,
+            )
+        }
+        if (dueAmount > 0.004) {
+            Text(
+                t("Due {0}", money(dueAmount)),
+                fontSize = 12.sp,
+                color = Amber,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }

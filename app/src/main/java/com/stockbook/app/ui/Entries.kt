@@ -80,14 +80,17 @@ fun EntriesTab(nav: NavController) {
                     }
                 }
             }
-            IconButton(onClick = {
-                openFile(ctx, "application/pdf") { reportPdf(ctx.container.shop, ctx, vm.report()) }
-            }) { Icon(Icons.Default.PictureAsPdf, t("PDF"), tint = TextMuted) }
+            if (ctx.container.policy().canSeeCost) {
+                IconButton(onClick = {
+                    openFile(ctx, "application/pdf") { reportPdf(ctx.container.shop, ctx, vm.report()) }
+                }) { Icon(Icons.Default.PictureAsPdf, t("PDF"), tint = TextMuted) }
+            }
         }
         HeldBillsRow(nav)
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatBox(t("Sales"), money(ui.sales), Modifier.weight(1f), typeColor(EntryType.SALE))
-            StatBox(t("Purchases"), money(ui.purchases), Modifier.weight(1f), typeColor(EntryType.PURCHASE))
+            val purchases = if (ctx.container.policy().canSeeCost) money(ui.purchases) else t("Hidden")
+            StatBox(t("Purchases"), purchases, Modifier.weight(1f), typeColor(EntryType.PURCHASE))
         }
         ui.filterLabel?.let { label ->
             Text(

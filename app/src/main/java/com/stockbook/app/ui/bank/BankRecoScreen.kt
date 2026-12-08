@@ -116,7 +116,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
     if (confirmClear) {
         ConfirmDialog(
             t("Remove imported statement?"),
-            "All imported lines and matches for ${account.name} are removed. Your entries are not touched.",
+            t("All imported lines and matches for {0} are removed. Your entries are not touched.", t(account.name)),
             "Remove",
             onDismiss = { confirmClear = false },
         ) { vm.clear() }

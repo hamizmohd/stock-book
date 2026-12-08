@@ -3,6 +3,7 @@
 package com.stockbook.app.ui
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -47,6 +48,8 @@ import com.stockbook.app.Routes
 import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import java.io.File
 
 @Composable
@@ -57,7 +60,6 @@ fun SettingsTab(nav: NavController) {
         return
     }
     val ctx = LocalContext.current
-    val s = vm.settings
     val notifyPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         vm.update { it.copy(lowStockAlert = ok) }
         if (!ok) toast(ctx, t("Allow notifications in phone settings to get low stock alerts"))
@@ -93,22 +95,7 @@ fun SettingsTab(nav: NavController) {
             gate = gate,
         )
 
-    var search by rememberSaveable { mutableStateOf("") }
-    CompositionLocalProvider(LocalSettingsSearch provides search.trim()) {
-        Column(Modifier.fillMaxSize().background(Surface2)) {
-            SearchBox(search, { search = it }, t("Search settings"), Modifier.padding(12.dp))
-            LazyColumn(Modifier.weight(1f)) {
-                if (search.isBlank()) {
-                    item { BusinessCard(s) { nav.navigate(Routes.BUSINESS) } }
-                }
-                featuresSection(vm)
-                businessSection(vm, nav, gate)
-                appSection(vm, ctx, actions)
-                backupSection(vm, ctx, actions)
-                helpSection(ctx)
-            }
-        }
-    }
+    SettingsList(vm, nav, actions)
 
     if (currencyDlg) CurrencyPicker(onDismiss = { currencyDlg = false }) { c -> vm.update { it.copy(currency = c) } }
     if (pinDlg) PinSetupDialog(onDismiss = { pinDlg = false })
@@ -126,6 +113,48 @@ fun SettingsTab(nav: NavController) {
     }
     if (backupPwDlg) BackupPasswordDialog { backupPwDlg = false }
     restoreFrom?.let { open -> RestoreBackupDialog(open) { restoreFrom = null } }
+}
+
+/** The search box and every section, filtered by the search; says so when nothing matches. */
+@Composable
+private fun SettingsList(vm: SettingsViewModel, nav: NavController, actions: SettingsActions) {
+    val ctx = LocalContext.current
+    var search by rememberSaveable { mutableStateOf("") }
+    // Back first clears a search, then (HomeScreen) goes to the Home tab.
+    BackHandler(enabled = search.isNotBlank()) { search = "" }
+    val shown = remember { mutableStateSetOf<String>() }
+    // A short wait, so the rows of a new search can show before "nothing matches" is said.
+    var noMatch by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        snapshotFlow { search.isNotBlank() && shown.isEmpty() }.collectLatest { none ->
+            if (none) delay(NO_MATCH_WAIT_MS)
+            noMatch = none
+        }
+    }
+    CompositionLocalProvider(LocalSettingsSearch provides search.trim(), LocalSettingsMatches provides shown) {
+        Column(Modifier.fillMaxSize().background(Surface2)) {
+            SearchBox(search, { search = it }, t("Search settings"), Modifier.padding(12.dp))
+            LazyColumn(Modifier.weight(1f)) {
+                if (search.isBlank()) {
+                    item { BusinessCard(vm.settings) { nav.navigate(Routes.BUSINESS) } }
+                }
+                if (noMatch) {
+                    item {
+                        EmptyState(
+                            Icons.Default.Search,
+                            t("No setting matches “{0}”", search.trim()),
+                            t("Try another word, such as backup, bill or language"),
+                        )
+                    }
+                }
+                featuresSection(vm)
+                businessSection(vm, nav, actions.gate)
+                appSection(vm, ctx, actions)
+                backupSection(vm, ctx, actions)
+                helpSection(ctx)
+            }
+        }
+    }
 }
 
 /** The currency symbol shown on amounts (or none). */
@@ -320,3 +349,6 @@ private fun StaffSettingsTab() {
         Text(t("Ask the owner for settings, reports or backup."), fontSize = 13.sp, color = TextMuted)
     }
 }
+
+/** How long a search must match nothing before the tab says so (the rows of a new search show first). */
+private const val NO_MATCH_WAIT_MS = 300L

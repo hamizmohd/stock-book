@@ -86,7 +86,9 @@ class ChartsTest {
         assertEquals(40.0, profit[3].value, 0.001)
         assertEquals("a month with a loss", -80.0, profit.last().value, 0.001)
         val dec = buildReport(q, "pnl", profit.last().range, "Dec")
-        assertEquals("the bar is the report's net profit", "-80.00", dec.footer!![1].replace("₹", ""))
+        // The report names a loss and prints the amount lost (P6: no "NET LOSS -80"); the bar is the same 80 below 0.
+        assertEquals("NET LOSS", dec.footer!![0])
+        assertEquals("the bar is the report's net loss", "80.00", dec.footer!![1].replace("₹", ""))
     }
 
     @Test fun dayByDay() {

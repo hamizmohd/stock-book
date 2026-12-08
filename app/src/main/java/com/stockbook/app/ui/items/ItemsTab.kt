@@ -103,22 +103,31 @@ fun ItemsTab(nav: NavController) {
             shareCatalog(ctx, app.shop, options)
         }
     }
-    importText?.let { text ->
-        ConfirmDialog(
-            t("Import items?"),
-            "Items will be added to ${ui.storeName}. Items with the same name get their prices and details " +
-                "updated; their stock is not changed. " +
-                "In Excel, use File → Save As → CSV. Columns: " + ITEM_CSV_HEADERS.joinToString(", "),
-            "Import",
-            onDismiss = { importText = null },
-        ) {
-            val r = vm.importCsv(text)
-            toast(
-                ctx,
-                t("{0} added, {1} updated", r.added, r.updated) +
-                    if (r.skipped.isNotEmpty()) ", " + t("{0} skipped", r.skipped.size) else "",
-            )
-        }
+    importText?.let { text -> ImportItemsDialog(text, ui.storeName, vm) { importText = null } }
+}
+
+/** Asks before importing an items file, saying what an import changes and what it leaves alone. */
+@Composable
+private fun ImportItemsDialog(text: String, storeName: String, vm: ItemsViewModel, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    ConfirmDialog(
+        t("Import items?"),
+        t(
+            "Items will be added to {0}. Items with the same name get their prices and details updated; " +
+                "their stock is not changed. In Excel, use File → Save As → CSV. Columns: {1}",
+            storeName,
+            ITEM_CSV_HEADERS.joinToString(", "),
+        ),
+        "Import",
+        onDismiss = onDismiss,
+        danger = false,
+    ) {
+        val r = vm.importCsv(text)
+        toast(
+            ctx,
+            t("{0} added, {1} updated", r.added, r.updated) +
+                if (r.skipped.isNotEmpty()) ", " + t("{0} skipped", r.skipped.size) else "",
+        )
     }
 }
 

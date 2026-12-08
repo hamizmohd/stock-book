@@ -154,6 +154,12 @@ object Books {
         )
     }
 
+    /** The balance sheet line for a loss: it lowers the total, but is shown as the amount lost. */
+    const val NET_LOSS = "Less: Net Loss"
+
+    /** [line]'s amount as printed: "Less: Net Loss 500.00", not "-500.00". */
+    fun shown(line: Pair<String, Double>): Double = if (line.first == NET_LOSS) -line.second else line.second
+
     data class Sheet(val liabilities: List<Pair<String, Double>>, val assets: List<Pair<String, Double>>) {
         val totalLiabilities get() = liabilities.sumPaise { it.second }
         val totalAssets get() = assets.sumPaise { it.second }
@@ -171,20 +177,20 @@ object Books {
 
         val liab = mutableListOf(
             "Capital (opening)" to capital,
-            (if (pnl.netProfit >= 0) "Add: Net Profit" else "Less: Net Loss") to pnl.netProfit,
+            (if (pnl.netProfit >= 0) "Add: Net Profit" else NET_LOSS) to pnl.netProfit,
         )
         liab.addIfAny("Sundry Creditors (to pay)", groupSum("Sundry Creditors", debit = false))
         liab.addIfAny("Advances from customers", groupSum("Sundry Debtors", debit = false))
         liab.addIfAny("GST payable", -taxNet)
         // Loans still to repay; one repaid more than was taken shows as an asset (money to get back).
-        liab += ledgers(LOANS, debit = false).map { "Loan: ${it.ledger}" to -it.amount }
-        liab += ledgers("Bank Accounts", debit = false).map { "${it.ledger} (overdraft)" to -it.amount }
+        liab += ledgers(LOANS, debit = false).map { t("Loan: {0}", t(it.ledger)) to -it.amount }
+        liab += ledgers("Bank Accounts", debit = false).map { t("{0} (overdraft)", t(it.ledger)) to -it.amount }
 
         // Cash and money in the bank, in the trial balance's order (by group, then name).
         val assets = real.filter { it.group == "Cash-in-Hand" || (it.group == "Bank Accounts" && it.amount > 0) }
             .map { it.ledger to it.amount }.toMutableList()
         assets += ledgers(FIXED_ASSETS, debit = true).map { it.ledger to it.amount }
-        assets += ledgers(LOANS, debit = true).map { "Loan given: ${it.ledger}" to it.amount }
+        assets += ledgers(LOANS, debit = true).map { t("Loan given: {0}", t(it.ledger)) to it.amount }
         assets.addIfAny("Sundry Debtors (to receive)", groupSum("Sundry Debtors", debit = true))
         assets.addIfAny("Advances to suppliers", groupSum("Sundry Creditors", debit = true))
         assets.addIfAny("GST input credit", taxNet)
@@ -209,5 +215,9 @@ object Books {
         return opening / 100.0 to rows
     }
 
-    fun drCr(v: Double): String = if (abs(v) < 0.005) "0.00" else inr(abs(v)) + if (v > 0) " Dr" else " Cr"
+    fun drCr(v: Double): String = when {
+        abs(v) < 0.005 -> "0.00"
+        v > 0 -> t("{0} Dr", inr(v))
+        else -> t("{0} Cr", inr(-v))
+    }
 }

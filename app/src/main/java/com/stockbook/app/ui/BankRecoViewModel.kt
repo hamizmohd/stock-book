@@ -16,6 +16,7 @@ import com.stockbook.app.util.dateStr
 import com.stockbook.app.util.endOfDay
 import com.stockbook.app.util.inr
 import com.stockbook.app.util.startOfDay
+import com.stockbook.app.util.t
 import kotlin.math.abs
 
 /** One bank account's reconciliation: its statement lines against the books. */
@@ -80,7 +81,7 @@ class BankRecoViewModel(
     fun partyName(e: Entry): String? = shop.party(e.partyId)?.name
 
     /** "Ravi" for a bill with a party, else its category. */
-    fun partyOrCategory(e: Entry): String = partyName(e) ?: e.category
+    fun partyOrCategory(e: Entry): String = partyName(e) ?: t(e.category)
 
     /** Book entries that could be this statement line (same amount, close date), best first. */
     fun candidates(l: BankLine): List<Entry> = BankImport.candidates(shop, l).take(3)

@@ -58,6 +58,12 @@ internal fun LazyListScope.featuresSection(vm: SettingsViewModel) {
     item { SectionTitle(t("Features")) }
     item {
         var showOptional by rememberSaveable { mutableStateOf(false) }
+        // While searching, the tools are listed too, so a hidden tool is found by its own name; a search for the
+        // "Optional tools" row itself lists every tool under it.
+        val q = LocalSettingsSearch.current
+        val searching = q.isNotBlank()
+        val parentMatches = searching &&
+            (t("Optional tools").contains(q, true) || t("Choose which extra tools appear").contains(q, true))
         SettingRow(
             Icons.Default.Tune,
             t("Simple mode"),
@@ -77,47 +83,55 @@ internal fun LazyListScope.featuresSection(vm: SettingsViewModel) {
                 t("Choose which extra tools appear"),
                 { showOptional = !showOptional },
             ) {
-                Icon(if (showOptional) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
+                if (!searching) Icon(if (showOptional) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
             }
         }
-        if (vm.settings.simpleMode && showOptional) {
-            listOf(
-                Triple(
-                    ShopFeature.ORDERS,
-                    "Orders and quotes",
-                    "Create orders, quotations and delivery notes",
-                ),
-                Triple(ShopFeature.TRANSFERS, "Transfer to store", "Move stock to another store / godown"),
-                Triple(
-                    ShopFeature.BANK_TRANSFERS,
-                    "Cash / Bank Transfer",
-                    "Deposit cash in bank, withdraw cash, move between accounts",
-                ),
-                Triple(
-                    ShopFeature.ACCOUNTING,
-                    "Accounts",
-                    "Ledgers, trial balance, balance sheet",
-                ),
-                Triple(ShopFeature.PRICE_LISTS, "Price lists", "Special rates for some customers"),
-                Triple(ShopFeature.STAFF, "Staff & roles", "Give each staff member their own PIN and role"),
-                Triple(
-                    ShopFeature.CUSTOM_FIELDS,
-                    "Custom fields",
-                    "Your own fields for items, parties and bills",
-                ),
-                Triple(ShopFeature.STORES, "Manage stores / godowns", "Move stock to another store / godown"),
-            ).forEach { (key, label, hint) ->
-                val enabled = vm.settings.showsFeature(key)
-                SettingRow(Icons.Default.AddCircleOutline, t(label), t(hint), {
-                    vm.update { it.copy(enabledFeatures = it.enabledFeatures.toggle(key)) }
-                }) {
-                    Switch(
-                        enabled,
-                        { value -> vm.update { it.copy(enabledFeatures = it.enabledFeatures.change(key, value)) } },
-                        Modifier.semantics { contentDescription = t(label) },
-                    )
-                }
+        if (vm.settings.simpleMode && (showOptional || searching)) {
+            CompositionLocalProvider(LocalSettingsSearch provides if (parentMatches) "" else q) {
+                OptionalTools(vm)
             }
+        }
+    }
+}
+
+/** The switches for the tools simple mode hides: each shows or hides one tool. */
+@Composable
+private fun OptionalTools(vm: SettingsViewModel) {
+    listOf(
+        Triple(
+            ShopFeature.ORDERS,
+            "Orders and quotes",
+            "Create orders, quotations and delivery notes",
+        ),
+        Triple(ShopFeature.TRANSFERS, "Transfer to store", "Move stock to another store / godown"),
+        Triple(
+            ShopFeature.BANK_TRANSFERS,
+            "Cash / Bank Transfer",
+            "Deposit cash in bank, withdraw cash, move between accounts",
+        ),
+        Triple(
+            ShopFeature.ACCOUNTING,
+            "Accounts",
+            "Ledgers, trial balance, balance sheet",
+        ),
+        Triple(ShopFeature.PRICE_LISTS, "Price lists", "Special rates for some customers"),
+        Triple(ShopFeature.STAFF, "Staff & roles", "Give each staff member their own PIN and role"),
+        Triple(
+            ShopFeature.CUSTOM_FIELDS,
+            "Custom fields",
+            "Your own fields for items, parties and bills",
+        ),
+        Triple(ShopFeature.STORES, "Manage stores / godowns", "Move stock to another store / godown"),
+    ).forEach { (key, label, hint) ->
+        val enabled = vm.settings.showsFeature(key)
+        SettingRow(Icons.Default.AddCircleOutline, t(label), t(hint), {
+            vm.update { it.copy(enabledFeatures = it.enabledFeatures.toggle(key)) }
+        }) {
+            Switch(
+                enabled,
+                { value -> vm.update { it.copy(enabledFeatures = it.enabledFeatures.change(key, value)) } },
+                Modifier.semantics { contentDescription = t(label) },
+            )
         }
     }
 }

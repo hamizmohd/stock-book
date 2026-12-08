@@ -11,6 +11,7 @@ import com.stockbook.app.util.Books
 import com.stockbook.app.util.Report
 import com.stockbook.app.util.dateStr
 import com.stockbook.app.util.f2
+import com.stockbook.app.util.t
 
 /** Everything the Accounts screen shows, already worked out. */
 data class AccountsUiState(
@@ -72,14 +73,14 @@ class AccountsViewModel(private val shop: ShopQueries, private val now: () -> Lo
         val n = maxOf(bs.liabilities.size, bs.assets.size)
         return Report(
             "Balance Sheet",
-            "As on " + now().dateStr(),
+            t("As on {0}", now().dateStr()),
             listOf("Liabilities", "Amount", "Assets", "Amount"),
             listOf(2.4f, 1.3f, 2.4f, 1.3f),
             1,
             (0 until n).map { i ->
                 listOf(
                     bs.liabilities.getOrNull(i)?.first ?: "",
-                    bs.liabilities.getOrNull(i)?.second?.let(::f2) ?: "",
+                    bs.liabilities.getOrNull(i)?.let { f2(Books.shown(it)) } ?: "",
                     bs.assets.getOrNull(i)?.first ?: "",
                     bs.assets.getOrNull(i)?.second?.let(::f2) ?: "",
                 )
@@ -97,11 +98,12 @@ class AccountsViewModel(private val shop: ShopQueries, private val now: () -> Lo
             listOf("Less: Purchases", f2(p.purchases)),
             listOf("Gross Profit", f2(p.grossProfit)),
         )
-        p.incomes.forEach { rows += listOf("Add: ${it.first}", f2(it.second)) }
-        p.expenses.forEach { rows += listOf("Less: ${it.first}", f2(it.second)) }
+        // Whole phrases with the ledger inside, so each language orders them its own way ("घटाएं: किराया").
+        p.incomes.forEach { rows += listOf(t("Add: {0}", t(it.first)), f2(it.second)) }
+        p.expenses.forEach { rows += listOf(t("Less: {0}", t(it.first)), f2(it.second)) }
         return Report(
             "Profit & Loss",
-            "From the start till " + now().dateStr(),
+            t("From the start till {0}", now().dateStr()),
             listOf("Particulars", "Amount"),
             listOf(3f, 1.4f),
             1,
@@ -114,9 +116,9 @@ class AccountsViewModel(private val shop: ShopQueries, private val now: () -> Lo
         val tb = trialBalance
         return Report(
             "Trial Balance",
-            "As on " + now().dateStr(),
-            listOf("Ledger", "Group", "Debit", "Credit"),
-            listOf(2.4f, 1.8f, 1.3f, 1.3f),
+            t("As on {0}", now().dateStr()),
+            listOf("Ledger", "Group", "Debit (Dr)", "Credit (Cr)"),
+            listOf(2.0f, 1.4f, 1.7f, 1.7f),
             2,
             tb.map {
                 listOf(
@@ -139,8 +141,8 @@ class AccountsViewModel(private val shop: ShopQueries, private val now: () -> Lo
     fun ledgerReport(): Report? = ledger?.let { name ->
         Report(
             "Ledger: $name",
-            "As on " + now().dateStr(),
-            listOf("Date", "Voucher", "Narration", "Debit", "Credit", "Balance"),
+            t("As on {0}", now().dateStr()),
+            listOf("Date", "Voucher", "Narration", "Debit (Dr)", "Credit (Cr)", "Balance"),
             listOf(1.3f, 1.4f, 2.6f, 1.2f, 1.2f, 1.5f),
             3,
             ledgerRows.map { (p, run) ->

@@ -55,6 +55,7 @@ fun ConfirmDialog(
     text: String,
     confirm: String = "Delete",
     onDismiss: () -> Unit,
+    danger: Boolean = true,
     onConfirm: () -> Unit,
 ) {
     AlertDialog(
@@ -65,7 +66,7 @@ fun ConfirmDialog(
             TextButton(onClick = {
                 onConfirm()
                 onDismiss()
-            }) { Text(t(confirm), color = OutRed, fontWeight = FontWeight.Bold) }
+            }) { Text(t(confirm), color = if (danger) OutRed else Color.Unspecified, fontWeight = FontWeight.Bold) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
     )

@@ -101,7 +101,9 @@ fun ItemDetailScreen(nav: NavController, id: String) {
             }
             if (history.isEmpty()) item { EmptyState(Icons.Default.Receipt, t("No entries for this item yet")) }
             items(history, key = { it.id }) { e ->
-                ItemEntryRow(e, i, entryWho(vm.shop, e)) { nav.navigate(Routes.entryView(e.id)) }
+                ItemEntryRow(e, i, entryWho(vm.shop, e), vm.access.hidesAmounts(e)) {
+                    nav.navigate(Routes.entryView(e.id))
+                }
             }
         }
     }
@@ -292,7 +294,7 @@ private fun itemFacts(i: Item, shop: com.stockbook.app.data.ledger.ShopQueries):
 
 /** One entry that moved this item: its kind, number, who, date and price, and the quantity in or out. */
 @Composable
-private fun ItemEntryRow(e: Entry, i: Item, who: String, onClick: () -> Unit) {
+private fun ItemEntryRow(e: Entry, i: Item, who: String, hidePrice: Boolean, onClick: () -> Unit) {
     val l = e.lines.filter { it.itemId == i.id }
     val q = l.sumOf { it.moved }
     Row(
@@ -307,7 +309,7 @@ private fun ItemEntryRow(e: Entry, i: Item, who: String, onClick: () -> Unit) {
             }
             Text(who, fontWeight = FontWeight.Medium)
             Text(
-                e.date.dateStr() + (l.firstOrNull()?.let { " • @ ${money(it.price)}" } ?: ""),
+                e.date.dateStr() + (l.firstOrNull()?.takeIf { !hidePrice }?.let { " • @ ${money(it.price)}" } ?: ""),
                 fontSize = 12.sp,
                 color = TextMuted,
             )
@@ -317,7 +319,12 @@ private fun ItemEntryRow(e: Entry, i: Item, who: String, onClick: () -> Unit) {
             e.type.stockSign < 0 -> "-"
             else -> ""
         }
-        Text("$sign${q.q()} ${i.unit}", color = typeColor(e.type), fontWeight = FontWeight.SemiBold)
+        val moved = when {
+            e.type.stockSign > 0 -> InGreen
+            e.type.stockSign < 0 -> OutRed
+            else -> TextMuted
+        }
+        Text("$sign${q.q()} ${i.unit}", color = moved, fontWeight = FontWeight.SemiBold)
     }
 }
 

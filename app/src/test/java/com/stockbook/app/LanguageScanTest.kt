@@ -57,6 +57,8 @@ class LanguageScanTest(private val code: String) {
             "IMEI|IRN|" +
             "CMP-08|GSTR-1|B2B|Wi-Fi|Bluetooth|Stock|Book|Store|mm|am|pm|[A-Z]{2,5}-[^A-Za-z]+|" +
             "OK|DDMMYYYY|e-Invoice|e-invoice|e-way|ewaybillgst\\.gov\\.in|v\\d.*|[A-Z]{1,4}-?\\d*|₹.*|" +
+            // A voucher number in Accounts: a bill's number and the voucher's letter (S-1-R, bill S-1's receipt).
+            "[A-Z]{1,4}-\\d+-[A-Z]{1,2}|" +
             // Bill Settings: colour codes (#1A56DB), a bill-number prefix example (GM/), the GST split (CGST+SGST).
             "#[0-9A-F]{6}|[A-Z]{1,5}/|CGST\\+SGST|" +
             // The language row names each language in English too ("हिन्दी (Hindi)"), so anyone can find their own.
@@ -97,6 +99,13 @@ class LanguageScanTest(private val code: String) {
                     paid = Paise.of(2.0),
                     dueDate = 1,
                 ),
+            )
+            // An expense and an income, so Accounts' P&L shows its "Less: Rent" and "Add: Interest" lines too.
+            testShop.saveEntry(
+                Entry(type = EntryType.EXPENSE, storeId = testShop.storeId, category = "Rent", paid = Paise.of(5.0)),
+            )
+            testShop.saveEntry(
+                Entry(type = EntryType.INCOME, storeId = testShop.storeId, category = "Interest", paid = Paise.of(1.0)),
             )
             testShop.saveStaff(Staff(name = "Asha", pin = "1111", role = Role.SALES))
             testShop.saveStore(Store(name = "Godown 2"))
@@ -234,6 +243,18 @@ class LanguageScanTest(private val code: String) {
             "Custom fields", "Businesses", "Attendance & salary",
         )) {
             settingsScreen(s)
+        }
+        // P6: every Accounts tab and one ledger (before, only the first tab was scanned).
+        click("Settings")
+        if (reach("Accounts")) {
+            for (tab in listOf("Profit & Loss", "Trial Balance", "Ledgers")) {
+                if (reach(tab)) scrollAll("Accounts: $tab")
+            }
+            if (reach("Cash")) {
+                collect("Accounts: Cash ledger")
+                back()
+            }
+            back()
         }
         // The Items tab's menu: labels, stock count and copying items between stores.
         for (tool in listOf("Labels & price tags", "Stock count", "Copy items from another store")) {

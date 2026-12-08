@@ -101,7 +101,7 @@ fun CategoriesScreen(nav: NavController) {
         }) { vm.rename(c, it) }
     }
     del?.let { c ->
-        ConfirmDialog("Delete ${c.name}?", "Items in this category will not be deleted.", onDismiss = {
+        ConfirmDialog(t("Delete {0}?", c.name), "Items in this category will not be deleted.", onDismiss = {
             del = null
         }) { vm.delete(c) }
     }

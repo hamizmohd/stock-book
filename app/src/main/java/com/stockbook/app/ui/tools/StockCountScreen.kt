@@ -141,7 +141,7 @@ private fun CountSummary(ui: StockCountUiState, onApply: () -> Unit) {
                 fontSize = 13.sp,
                 color = InGreen,
             )
-            Text(t("Less: {0}", ui.less) + " · " + money(ui.lessValue), fontSize = 13.sp, color = OutRed)
+            Text(t("Less than in app: {0}", ui.less) + " · " + money(ui.lessValue), fontSize = 13.sp, color = OutRed)
         }
         Button(
             onClick = onApply,

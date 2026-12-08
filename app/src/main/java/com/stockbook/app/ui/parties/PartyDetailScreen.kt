@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -65,7 +66,9 @@ fun PartyDetailScreen(nav: NavController, id: String) {
         topBar = {
             val sub = listOf(p.phone.ifBlank { p.type.label }, p.group).filter { it.isNotBlank() }.joinToString(" · ")
             BackBar(p.name, { nav.back() }, subtitle = sub) {
-                IconButton(onClick = { statement() }) { Icon(Icons.Default.PictureAsPdf, t("Statement PDF")) }
+                if (!ctx.container.policy().hidesBalance(p)) {
+                    IconButton(onClick = { statement() }) { Icon(Icons.Default.PictureAsPdf, t("Statement PDF")) }
+                }
                 if (ui.canManage) {
                     IconButton(onClick = {
                         nav.navigate(Routes.partyEdit(p.id))
@@ -75,27 +78,24 @@ fun PartyDetailScreen(nav: NavController, id: String) {
         },
         containerColor = Surface2,
     ) { pad ->
-        LazyColumn(
-            Modifier.padding(pad),
-            contentPadding = PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            item { PartyBalanceCard(p, balance) { vm.reminderText() } }
-            item { PartyActions(ui.actions) { t -> nav.navigate(Routes.entryEdit(type = t.name, party = p.id)) } }
+        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(vertical = 8.dp)) {
+            // The bill rows below bring their own 16 dp edge (listCard); the cards above them line up with it.
+            fun LazyListScope.edge(content: @Composable () -> Unit) =
+                item { Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { content() } }
+            edge { PartyBalanceCard(p, balance) { vm.reminderText() } }
+            edge { PartyActions(ui.actions) { t -> nav.navigate(Routes.entryEdit(type = t.name, party = p.id)) } }
             if (ctx.container.policy().canCreate(oldBillType)) {
-                item {
+                edge {
                     OutlinedButton(onClick = { addOldBill = true }, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Default.History, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(t("Add old unpaid bill"))
                     }
                 }
-                item { OldBillImportWorkflow(p) }
+                edge { OldBillImportWorkflow(p) }
             }
-            if (ui.overdue.isNotEmpty()) item { OverdueCard(ui.overdue) { nav.navigate(Routes.entryView(it.id)) } }
-            item {
-                Text(t("Entries ({0})", list.size), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(4.dp))
-            }
+            if (ui.overdue.isNotEmpty()) edge { OverdueCard(ui.overdue) { nav.navigate(Routes.entryView(it.id)) } }
+            edge { Text(t("Entries ({0})", list.size), fontWeight = FontWeight.SemiBold) }
             if (list.isEmpty()) {
                 item {
                     EmptyState(Icons.Default.Receipt, t("No entries yet"), t("Bills and payments with them show here"))
@@ -127,6 +127,13 @@ fun PartyDetailScreen(nav: NavController, id: String) {
 @Composable
 private fun PartyBalanceCard(p: Party, balance: Double, reminder: () -> String) {
     val ctx = LocalContext.current
+    if (ctx.container.policy().hidesBalance(p)) {
+        InfoCard(Modifier.fillMaxWidth()) {
+            Text(t("Balance"), color = TextMuted, fontSize = 12.sp)
+            Text(t("Purchase amounts are hidden for your role."), fontSize = 15.sp, color = TextMuted)
+        }
+        return
+    }
     InfoCard(Modifier.fillMaxWidth()) {
         Text(
             t(

@@ -96,8 +96,8 @@ internal fun UnmatchedCard(
                     Column(Modifier.weight(1f)) {
                         Text(
                             "${e.type.label} ${e.numberStr} · ${partyName(e) ?: e.category.ifBlank {
-                                e.remark
-                            }}",
+                                null
+                            }?.let(::t) ?: e.remark}",
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -139,8 +139,8 @@ internal fun MatchedCard(
                 if (e == null) {
                     t("Entry deleted")
                 } else {
-                    "${e.type.label} ${e.numberStr} · ${partyName(e) ?: e.category}" +
-                        if (l.auto) " (auto)" else ""
+                    "${e.type.label} ${e.numberStr} · ${partyName(e) ?: t(e.category)}" +
+                        if (l.auto) " " + t("(auto)") else ""
                 },
                 fontSize = 13.sp,
                 modifier = Modifier.weight(1f).clickable(enabled = e != null) {

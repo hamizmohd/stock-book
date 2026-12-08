@@ -709,15 +709,15 @@ footer: 3 batches |  |  |  |  | 6,514.69
 === report pnl @ Main Store: Profit & Loss / Main Store  •  FY 2025-26
 Particulars | Amount
 Sales (excl. GST) | 5,96,151.54
-Less: Sales Returns | -3,71,445.49
-Less: Cost of Goods Sold (avg. cost) | -1,74,943.71
+Less: Sales Returns | 3,71,445.49
+Less: Cost of Goods Sold (avg. cost) | 1,74,943.71
 GROSS PROFIT | 49,762.34
 Add: Commission | 14,757.66
 Add: Tea & Food | 15,645.78
 Add: Rent | 5,471.83
-Less: Commission | -5,190.68
-Less: Rent | -17,727.65
-Less: Tea & Food | -16,561.69
+Less: Commission | 5,190.68
+Less: Rent | 17,727.65
+Less: Tea & Food | 16,561.69
 footer: NET PROFIT | 46,157.59
 === report expenses @ Main Store: Expense Report / Main Store  •  FY 2025-26
 Category | Entries | Share | Amount
@@ -1444,14 +1444,14 @@ footer: 10 batches |  |  |  |  | 53,375.67
 === report pnl @ Godown: Profit & Loss / Godown  •  FY 2025-26
 Particulars | Amount
 Sales (excl. GST) | 87,226.67
-Less: Sales Returns | -1,11,323.74
-Less: Cost of Goods Sold (avg. cost) | 27,072.83
+Less: Sales Returns | 1,11,323.74
+Less: Cost of Goods Sold (avg. cost) | -27,072.83
 GROSS PROFIT | 2,975.76
 Add: Tea & Food | 5,549.03
 Add: Rent | 1,567.71
 Add: Commission | 1,867.14
-Less: Rent | -8,327.24
-Less: Tea & Food | -1,597.18
+Less: Rent | 8,327.24
+Less: Tea & Food | 1,597.18
 footer: NET PROFIT | 2,035.22
 === report expenses @ Godown: Expense Report / Godown  •  FY 2025-26
 Category | Entries | Share | Amount

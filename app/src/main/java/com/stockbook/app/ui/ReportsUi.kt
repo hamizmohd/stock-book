@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -203,6 +204,8 @@ fun ReportScreen(nav: NavController, key: String) {
     if (showReminders) OverdueRemindersDialog { showReminders = false }
 }
 
+private val NUMBER_FIT = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 13.sp, stepSize = 0.5.sp)
+
 @Composable
 fun ReportRow(
     cells: List<String>,
@@ -233,6 +236,9 @@ fun ReportRow(
                 maxLines = if (number) 1 else 2,
                 softWrap = !number,
                 overflow = TextOverflow.Ellipsis,
+                // An amount wider than its column (a big shop's total, a narrow phone) is set smaller, never cut
+                // to "2,43,874…".
+                autoSize = if (number) NUMBER_FIT else null,
             )
         }
     }

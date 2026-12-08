@@ -59,8 +59,9 @@ fun AccountsScreen(nav: NavController) {
             } else if (tab < 3) {
                 val r = remember(ui.trialBalance, ui.pnl, tab) { vm.report()!! }
                 ReportRow(r.headers.map { t(it) }, r.weights, r.rightFrom, header = true)
-                LazyColumn(Modifier.weight(1f)) { items(r.rows) { ReportRow(it, r.weights, r.rightFrom) } }
-                r.footer?.let { ReportRow(it, r.weights, r.rightFrom, header = true) }
+                // Labels in the shown language, as on the Reports screens (numbers pass through unchanged).
+                LazyColumn(Modifier.weight(1f)) { items(r.rows) { ReportRow(it.map(::tLine), r.weights, r.rightFrom) } }
+                r.footer?.let { ReportRow(it.map(::tLine), r.weights, r.rightFrom, header = true) }
             }
             if (tab < 3) {
                 if (tab == 0) BalanceTally(ui.sheet)
@@ -89,7 +90,7 @@ private fun BalanceSheetList(bs: Books.Sheet, modifier: Modifier) {
     val w = listOf(2.6f, 1.6f)
     LazyColumn(modifier) {
         item { ReportRow(listOf(t("Liabilities"), t("Amount")), w, 1, header = true) }
-        items(bs.liabilities) { (k, v) -> ReportRow(listOf(t(k), f2(v)), w, 1) }
+        items(bs.liabilities) { l -> ReportRow(listOf(t(l.first), f2(Books.shown(l))), w, 1) }
         item { ReportRow(listOf(t("Total"), f2(bs.totalLiabilities)), w, 1, header = true) }
         item { Spacer(Modifier.height(12.dp)) }
         item { ReportRow(listOf(t("Assets"), t("Amount")), w, 1, header = true) }
@@ -119,7 +120,7 @@ private fun BalanceTally(sheet: Books.Sheet) {
 private fun LedgerList(balances: List<Books.Bal>, onOpen: (String) -> Unit) {
     LazyColumn {
         items(balances, key = { it.ledger }) { b ->
-            ListRow(b.ledger, supporting = t(b.group), onClick = { onOpen(b.ledger) }) {
+            ListRow(t(b.ledger), supporting = t(b.group), onClick = { onOpen(b.ledger) }) {
                 Text(Books.drCr(b.amount), fontWeight = FontWeight.SemiBold, color = Ink)
             }
         }
@@ -136,7 +137,7 @@ private fun LedgerDialog(
 ) {
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(name) },
+        title = { Text(t(name)) },
         text = {
             LazyColumn(Modifier.heightIn(max = 460.dp)) {
                 items(rows) { (p, run) ->
@@ -152,7 +153,7 @@ private fun LedgerDialog(
                         }
                         Row {
                             Text(
-                                listOf(p.type, p.no).filter {
+                                listOf(t(p.type), p.no).filter {
                                     it.isNotBlank()
                                 }.joinToString(" "),
                                 Modifier.weight(1f),

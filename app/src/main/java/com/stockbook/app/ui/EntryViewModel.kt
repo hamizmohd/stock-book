@@ -48,6 +48,8 @@ data class EntryUiState(
     val settleWith: EntryType? = null,
     /** The return this bill's items can be taken back with (B7), if this user may make it and anything is left. */
     val returnAs: EntryType? = null,
+    /** A purchase-side bill seen by a role that can't see cost: quantities only ([AccessPolicy.hidesAmounts]). */
+    val amountsHidden: Boolean = false,
 ) {
     val printerSet: Boolean get() = settings.printerAddress.isNotBlank()
 }
@@ -68,6 +70,8 @@ class EntryViewModel(
             val p = policy()
             val target = if (e.type == EntryType.PURCHASE_ORDER) EntryType.PURCHASE else EntryType.SALE
             val bank = shop.bankLines.firstOrNull { it.entryId == e.id }
+            // A staff phone gets these entries with their amounts at 0, so anything worked out from them is left out.
+            val hidden = p.hidesAmounts(e)
             return EntryUiState(
                 entry = e,
                 party = party,
@@ -75,17 +79,18 @@ class EntryViewModel(
                 storeName = shop.store(e.storeId)?.name?.let(::t) ?: "",
                 otherStoreName = e.otherStoreId?.let { shop.store(it)?.name?.let(::t) ?: "" },
                 linked = e.linkId?.let { shop.entry(it) }?.takeIf { !e.type.isTransfer },
-                partyBalance = party?.let { shop.partyBalance(it) },
-                billBalance = shop.billBalance(e),
+                partyBalance = party?.takeUnless { p.hidesBalance(it) }?.let { shop.partyBalance(it) },
+                billBalance = if (hidden) null else shop.billBalance(e),
                 bankLine = bank,
                 bankAccountName = bank?.let { shop.account(it.accountId)?.name?.let(::t) },
                 canEdit = !e.type.isTransfer && !e.type.isOldDue && p.canEdit(e),
                 canDelete = p.canDelete,
+                amountsHidden = hidden,
                 canCopy = !e.type.isTransfer && !e.type.isOldDue &&
                     e.type != EntryType.CHALLAN_BILLED && p.canCreate(e.type),
                 convertTo = target.takeIf { e.type.isOrder && p.canCreate(it) },
-                stillDue = stillDue(e, party),
-                settleWith = settleWith(e).takeIf { it != null && p.canCreate(it) },
+                stillDue = if (hidden) 0.0 else stillDue(e, party),
+                settleWith = settleWith(e).takeIf { !hidden && it != null && p.canCreate(it) },
                 returnAs = Returns.kindFor(e.type)?.takeIf { p.canCreate(it) && Returns.anythingLeft(shop.entries, e) },
             )
         }

@@ -58,7 +58,8 @@ fun PartiesTab(nav: NavController) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatBox(t("Total to receive"), money(ui.toReceive), Modifier.weight(1f), InGreen)
-            StatBox(t("Total to pay"), money(ui.toPay), Modifier.weight(1f), OutRed)
+            val toPay = if (LocalContext.current.container.policy().canSeeCost) money(ui.toPay) else t("Hidden")
+            StatBox(t("Total to pay"), toPay, Modifier.weight(1f), OutRed)
         }
         Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             SearchBox(ui.query, {
@@ -311,6 +312,10 @@ fun PartyRow(p: Party, balance: Double, onClick: () -> Unit) {
             )
         }
         Spacer(Modifier.width(8.dp))
+        if (LocalContext.current.container.policy().hidesBalance(p)) {
+            Text(t("Hidden"), fontSize = 13.sp, color = TextMuted)
+            return@Row
+        }
         Column(horizontalAlignment = Alignment.End) {
             Text(moneyAbs(balance), fontWeight = FontWeight.Bold, color = balColor)
             TagBadge(
