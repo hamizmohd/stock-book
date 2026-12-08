@@ -5,6 +5,13 @@ import com.stockbook.app.data.ledger.ShopQueries
 import kotlin.math.abs
 
 /**
+ * The stock that has a value: below zero (sold before its purchase was entered) counts as none. The item still shows
+ * its real count, so the owner sees it went below zero, but every stock value (Home, Items, the item page, the stock
+ * report and the closing stock in the books) adds up only what is in hand.
+ */
+fun stockInHand(qty: Double): Double = qty.coerceAtLeast(0.0)
+
+/**
  * Double-entry books built from the same vouchers as the Tally export, plus opening balances.
  * Every voucher balances, and openings are balanced by the Capital account, so the trial balance
  * always agrees and the balance sheet always tallies.
@@ -107,7 +114,7 @@ object Books {
         val st = shop.stockMap()
         val avg = shop.avgCostMap()
         return toNearestPaise(
-            shop.items.sumOf { (st[it.id] ?: 0.0).coerceAtLeast(0.0) * (avg[it.id] ?: it.purchasePrice) },
+            shop.items.sumOf { stockInHand(st[it.id] ?: 0.0) * (avg[it.id] ?: it.purchasePrice) },
         )
     }
 

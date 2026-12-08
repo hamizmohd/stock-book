@@ -5,6 +5,7 @@ import com.stockbook.app.util.dateStr
 import com.stockbook.app.util.inEnglish
 import com.stockbook.app.util.t
 import com.stockbook.app.util.tLine
+import com.stockbook.app.util.tn
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,6 +38,16 @@ class LanguageModesTest {
         assertEquals("Main Store", inEnglish { t("Main Store") })
         assertEquals("24 Nov 2026", inEnglish { day.dateStr() })
         assertEquals("back in Hindi after a bill", "मुख्य स्टोर", t("Main Store"))
+    }
+
+    /** Found on the phone: a party with 1 credit day showed "(1 days credit)" on the bill. */
+    @Test fun creditDaysOnABillAreCountedRight() {
+        fun due(n: Int) = tn(n, "Payment due by {1} ({0} day credit)", "Payment due by {1} ({0} days credit)", "8 Dec")
+        assertEquals("Payment due by 8 Dec (1 day credit)", due(1))
+        assertEquals("Payment due by 8 Dec (7 days credit)", due(7))
+        testShop.updateSettings { it.copy(language = "hi") }
+        assertEquals("8 Dec तक भुगतान (1 दिन उधार)", due(1))
+        assertEquals("8 Dec तक भुगतान (7 दिन उधार)", due(7))
     }
 
     @Test fun reportLinesAndTheActivityLogAreShownInTheLanguage() {

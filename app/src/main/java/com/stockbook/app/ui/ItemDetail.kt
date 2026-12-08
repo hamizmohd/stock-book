@@ -266,7 +266,7 @@ private fun PricesCard(i: Item, vm: ItemDetailViewModel, stock: Double, onEditPr
             Spacer(Modifier.height(8.dp))
             Row {
                 Kv(t("Avg. purchase price"), money(avg), Modifier.weight(1f))
-                Kv(t("Stock value"), money(stock * avg), Modifier.weight(1f))
+                Kv(t("Stock value"), money(stockInHand(stock) * avg), Modifier.weight(1f))
             }
         }
         val extra = itemFacts(i, vm.shop)

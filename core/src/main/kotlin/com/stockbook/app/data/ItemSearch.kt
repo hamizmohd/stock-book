@@ -77,14 +77,17 @@ object ItemSearch {
 
     /**
      * A typo: one letter wrong, missing, extra or two swapped (two for words of 8 or more letters), against the whole
-     * word or its start. Short words, and words in the list of the same things in other languages ("cheeni" is not a
-     * typo of "chilli"), must be typed exactly.
+     * word or its start. The start is tried a letter shorter or longer than what was typed, so a missing letter is
+     * caught too ("biscit" is the start of "biscuits" with the u left out). Short words, and words in the list of the
+     * same things in other languages ("cheeni" is not a typo of "chilli"), must be typed exactly.
      */
     private fun nearlySame(name: String, typed: String): Boolean {
         if (typed.length < 5 || typed in synonyms) return false
         val allowed = if (typed.length >= 8) 2 else 1
         if (distance(name, typed) <= allowed) return true
-        return name.length > typed.length && distance(name.take(typed.length), typed) <= allowed
+        return (typed.length - 1..typed.length + allowed).any { n ->
+            name.length > n && distance(name.take(n), typed) <= allowed
+        }
     }
 
     /** Edits (change, add, remove, swap two neighbours) that turn [a] into [b]. */

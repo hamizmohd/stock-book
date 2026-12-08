@@ -173,7 +173,16 @@ internal fun PartyNotes(
     )
     if (igst) Note(t("Party in another state ({0}): GST is charged as IGST instead of CGST + SGST", p.state))
     if (p.wholesale && sale) Note(t("Wholesale party: wholesale prices are used"))
-    if (dueDate > 0) Note(t("Payment due by {0} ({1} days credit)", dueDate.dateStr(), p.creditDays))
+    if (dueDate > 0) {
+        Note(
+            tn(
+                p.creditDays,
+                "Payment due by {1} ({0} day credit)",
+                "Payment due by {1} ({0} days credit)",
+                dueDate.dateStr(),
+            ),
+        )
+    }
     if (p.creditLimit.v > 0 && type == EntryType.SALE) {
         val over = shop.overCreditLimit(p, extraDue)
         Text(

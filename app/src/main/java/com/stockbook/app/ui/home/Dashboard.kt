@@ -59,8 +59,8 @@ internal class Dashboard(shop: ShopQueries, range: LongRange) {
 
     /** This store's bills in the period. */
     val entries: List<Entry> = all.filter { it.date in range }
-    val stockValue = items.sumOf { (stock[it.id] ?: 0.0) * (avg[it.id] ?: 0.0) }
-    val saleValue = items.sumOf { (stock[it.id] ?: 0.0) * it.salePrice }
+    val stockValue = items.sumOf { stockInHand(stock[it.id] ?: 0.0) * (avg[it.id] ?: 0.0) }
+    val saleValue = items.sumOf { stockInHand(stock[it.id] ?: 0.0) * it.salePrice }
     val inQty = entries.filter { it.type.stockSign > 0 }.sumOf { it.totalQty }
     val outQty = entries.filter { it.type.stockSign < 0 }.sumOf { it.totalQty }
     val sales = net(EntryType.SALE, EntryType.SALES_RETURN)

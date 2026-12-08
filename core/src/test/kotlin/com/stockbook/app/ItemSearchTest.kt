@@ -16,9 +16,10 @@ class ItemSearchTest {
     )
     private val items = names.mapIndexed { i, n -> Item(id = "i$i", name = n, barcode = "89010000$i") }
 
-    private fun find(q: String) = ItemSearch.filter(items, q).map { it.name }
+    private fun find(q: String, list: List<Item> = items) = ItemSearch.filter(list, q).map { it.name }
 
-    private fun finds(q: String, name: String) = assertTrue("'$q' should find $name: ${find(q)}", name in find(q))
+    private fun finds(q: String, name: String, list: List<Item> = items) =
+        assertTrue("'$q' should find $name: ${find(q, list)}", name in find(q, list))
 
     @Test fun partsOfTheNameAndTheStartOfEachWord() {
         finds("basm", "Basmati Rice")
@@ -35,6 +36,13 @@ class ItemSearchTest {
         finds("detergnt", "Detergent Powder 1 kg")
         finds("noodels", "Instant Noodles")
         assertFalse("three letters must be typed right", "Tea 250 g" in find("tae"))
+    }
+
+    /** Found on the phone: "cream biscit" found nothing, because a missing letter was only checked against "biscui". */
+    @Test fun aMissingLetterStillFindsALongerName() {
+        finds("biscit", "Biscuits")
+        finds("cream biscit", "Cream Biscuits", items + Item(id = "cb", name = "Cream Biscuits"))
+        assertEquals("only the biscuits", listOf("Biscuits"), find("biscit"))
     }
 
     @Test fun hindiAndRegionalWordsInEnglishLettersOrTheirOwnScript() {

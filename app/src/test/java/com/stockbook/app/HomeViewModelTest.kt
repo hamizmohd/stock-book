@@ -16,7 +16,9 @@ import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.data.rules.AccessPolicy
 import com.stockbook.app.ui.HomeViewModel
+import com.stockbook.app.util.Books
 import com.stockbook.app.util.Period
+import com.stockbook.app.util.buildReport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -83,6 +85,34 @@ class HomeViewModelTest {
         assertEquals(listOf("Soap"), d.low.map { it.name })
         assertEquals(listOf("s1", "s2"), d.recent.map { it.id })
         assertEquals(90.0, d.sales, 1e-9)
+    }
+
+    /** The owner's rule (7 Dec 2026): stock below zero, sold before its purchase was entered, is worth nothing. */
+    @Test fun stockBelowZeroCountsAsNoneInEveryStockValue() {
+        w.items += Item(id = "b", storeId = "s1", name = "Biscuits", purchasePrice = 10.0, salePrice = 15.0)
+        w.entries += Entry(
+            id = "s3",
+            type = EntryType.SALE,
+            number = 3,
+            date = now,
+            storeId = "s1",
+            accountId = CASH_ACCOUNT,
+            paid = Paise.of(30.0),
+            lines = listOf(EntryLine("b", "Biscuits", 2.0, 15.0, 0.0, "PCS")),
+        )
+        rev++
+        val queries = ShopQueries(shop, revision = { rev })
+        assertEquals("the biscuits really are at -2", -2.0, queries.stockMap()["b"] ?: 0.0, 1e-9)
+        val d = vm.dashboard(Period.ALL.range())
+        assertEquals("only the 7 soaps at cost 20", 140.0, d.stockValue, 1e-9)
+        assertEquals("only the 7 soaps at 30", 210.0, d.saleValue, 1e-9)
+
+        val r = buildReport(queries, "stock", Period.ALL.range(), "")
+        val biscuits = r.rows.single { it[0] == "Biscuits" }
+        assertEquals("the report still shows the real count", "-2 PCS", biscuits[biscuits.size - 4])
+        assertEquals(listOf("0.00", "0.00"), biscuits.takeLast(2))
+        assertEquals(listOf("140.00", "210.00"), r.footer.orEmpty().takeLast(2))
+        assertEquals(140.0, Books.closingStock(queries), 1e-9)
     }
 
     @Test fun overdueBillsOnlyForPeopleWhoMaySeeMoney() {

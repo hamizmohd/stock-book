@@ -114,8 +114,8 @@ private fun ReportScope.stockReport(): Report {
     val defs = shop.settings.fieldsOf(com.stockbook.app.data.FieldKind.ITEM)
     val rows = items.map { i ->
         val s = stock[i.id] ?: 0.0
-        val v = s * (avg[i.id] ?: 0.0)
-        val sv = s * i.salePrice
+        val v = stockInHand(s) * (avg[i.id] ?: 0.0)
+        val sv = stockInHand(s) * i.salePrice
         tq += s
         tv += v
         ts += sv
