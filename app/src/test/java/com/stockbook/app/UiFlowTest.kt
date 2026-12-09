@@ -124,6 +124,13 @@ class UiFlowTest {
         if (!exists(text, substring)) runCatching { scrollTo(text, substring) }
         assertTrue("expected to see '$text'", exists(text, substring))
     }
+
+    /** Types [pin] on the lock screen: it is checked off the screen's thread, so this waits (up to 10 s) to get in. */
+    private fun unlockWith(pin: String) {
+        pin.forEach { click(it.toString()) }
+        rule.waitUntil(10_000) { !exists("enter your PIN", substring = true) }
+    }
+
     private fun type(label: String, value: String) {
         rule.onAllNodes(hasSetTextAction() and hasText(label, substring = true)).onFirst().performTextInput(value)
         rule.waitForIdle()
@@ -398,7 +405,7 @@ class UiFlowTest {
         }
         rule.waitForIdle()
         see("Owner or staff: enter your PIN")
-        listOf("1", "1", "1", "1").forEach { click(it) }
+        unlockWith("1111")
         see("Sale")
         assertTrue("no money figures", !exists("Cash in hand") && !exists("Money in"))
         assertTrue("no purchase shortcut", !exists("Purchase"))
@@ -409,7 +416,7 @@ class UiFlowTest {
         see("Logged in as")
         see("Ramesh")
         click("Lock app / switch user")
-        listOf("1", "2", "3", "4").forEach { click(it) }
+        unlockWith("1234")
         see("Cash in hand")
     }
 }

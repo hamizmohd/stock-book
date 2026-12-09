@@ -79,7 +79,7 @@ android {
                 }
                 // Timing tests that use every core run alone afterwards (see testDebugTimingTests below).
                 if (it.name == "testDebugUnitTest") {
-                    it.filter.excludeTestsMatching(timingTestClasses)
+                    timingTestClasses.forEach(it.filter::excludeTestsMatching)
                     it.filter.excludeTestsMatching(bigShopTestClasses)
                     it.finalizedBy("testDebugTimingTests", "testDebugBigShopTests")
                 }
@@ -239,7 +239,8 @@ tasks.register<JavaExec>("detektBaseline") {
 // StorageTest times opening a year of data, which spreads over every CPU core: next to other test JVMs it takes
 // twice as long. It runs on its own once the other tests are done (testDebugUnitTest starts it), with the same
 // classes, classpath and memory, so its time limits keep their meaning.
-val timingTestClasses = "com.stockbook.app.StorageTest"
+// PinSpeedTest checks that PINs are checked at once on every core, which other test JVMs would slow down too.
+val timingTestClasses = listOf("com.stockbook.app.StorageTest", "com.stockbook.app.PinSpeedTest")
 
 tasks.register<Test>("testDebugTimingTests") {
     group = "verification"
@@ -247,7 +248,7 @@ tasks.register<Test>("testDebugTimingTests") {
     val unit = tasks.named<Test>("testDebugUnitTest")
     testClassesDirs = files(unit.map { it.testClassesDirs })
     classpath = files(unit.map { it.classpath })
-    filter.includeTestsMatching(timingTestClasses)
+    timingTestClasses.forEach(filter::includeTestsMatching)
     maxHeapSize = "2g"
     maxParallelForks = 1
     mustRunAfter(unit)

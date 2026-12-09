@@ -65,6 +65,10 @@ class OwnerConfirmScreenTest {
         idle()
     }
 
+    /** PINs and passwords are checked off the screen's thread: waits (up to 10 s) until [text] shows, or is gone. */
+    private fun waitFor(text: String, shown: Boolean = true) =
+        rule.waitUntil(10_000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() == shown }
+
     private fun typeInDialog(text: String) {
         rule.onAllNodes(hasSetTextAction() and hasAnyAncestor(isDialog())).onFirst().performTextInput(text)
         idle()
@@ -93,10 +97,11 @@ class OwnerConfirmScreenTest {
         rule.onNodeWithText("Confirm it's you").assertIsDisplayed()
         rule.onNodeWithText("Ran 0").assertExists()
         typeInDialog("1111")
+        waitFor("Wrong PIN")
         rule.onNodeWithText("Wrong PIN").assertIsDisplayed()
         rule.onNodeWithText("Ran 0").assertExists()
         typeInDialog("4821")
-        rule.onAllNodesWithText("Confirm it's you").assertCountEquals(0)
+        waitFor("Confirm it's you", shown = false)
         rule.onNodeWithText("Ran 1").assertExists()
         tap("Change lock")
         rule.onAllNodesWithText("Confirm it's you").assertCountEquals(0)
@@ -130,10 +135,12 @@ class OwnerConfirmScreenTest {
         idle()
         typeInDialog("wrong-one")
         tap("Next")
+        waitFor("Wrong backup password")
         rule.onNodeWithText("Wrong backup password").assertIsDisplayed()
         rule.onAllNodes(hasSetTextAction() and hasAnyAncestor(isDialog())).onFirst().performTextClearance()
         typeInDialog("shop-secret")
         tap("Next")
+        waitFor("Set a new PIN")
         rule.onNodeWithText("Set a new PIN").assertIsDisplayed()
         val fields = rule.onAllNodes(hasSetTextAction() and hasAnyAncestor(isDialog()))
         fields[0].performTextInput("2468")

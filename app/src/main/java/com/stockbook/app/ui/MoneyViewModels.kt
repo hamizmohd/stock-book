@@ -105,9 +105,9 @@ class StaffViewModel(private val shop: ShopQueries, private val staff: StaffRepo
     /** Staff who use the app (workers without app access are in Attendance & salary). */
     val list: List<Staff> get() = shop.staff.filter { it.usesApp }
 
-    /** Is this 4-digit PIN already the owner's or another staff member's? */
-    fun pinTaken(pin: String, staffId: String): Boolean = pin.length == 4 &&
-        (Pins.matches(pin, shop.settings.pin) || shop.staff.any { it.id != staffId && Pins.matches(pin, it.pin) })
+    /** Is this 4-digit PIN already the owner's or another staff member's? Checked all at once, off the screen's thread. */
+    suspend fun pinTaken(pin: String, staffId: String): Boolean = pin.length == 4 &&
+        Pins.matchAll(pin, listOf(shop.settings.pin) + shop.staff.filter { it.id != staffId }.map { it.pin }).any { it }
 
     /**
      * Saves [s] with [name], [role] and the typed [pin]. A stored PIN is a hash: an empty [pin] keeps the old one;
@@ -141,8 +141,8 @@ class StaffViewModel(private val shop: ShopQueries, private val staff: StaffRepo
 
 // ======================= Lock screen =======================
 
-/** What a typed PIN came to. */
-enum class Unlock { OWNER, STAFF, WRONG }
+/** What a typed PIN did: opened as the owner or a staff member, was wrong, or wasn't checked ([LockViewModel.check]). */
+enum class Unlock { OWNER, STAFF, WRONG, NOT_CHECKED }
 
 /**
  * The lock screen: checking a PIN (the owner's or a staff member's), slowing down guessing, and logging in. [logIn]
@@ -182,29 +182,50 @@ class LockViewModel(
         logIn(null)
     }
 
-    /** Checks a 4-digit PIN and logs in on a match; a wrong PIN counts towards the wait. */
-    fun check(typed: String): Unlock {
-        val match = shop.staff.firstOrNull { Pins.matches(typed, it.pin) }
-        return when {
-            Pins.matches(typed, shop.settings.pin) -> {
-                Pins.recordSuccess(settings)
-                // An older, weaker hash is replaced now that the PIN is known to be right.
-                Pins.strengthened(typed, shop.settings.pin)?.let { h -> settings.update { it.copy(pin = h) } }
-                logIn(null)
-                Unlock.OWNER
-            }
+    /** A PIN is being checked: the keypad waits. */
+    var checking by mutableStateOf(false)
+        private set
 
-            match != null -> {
-                Pins.recordSuccess(settings)
-                Pins.strengthened(typed, match.pin)?.let { h -> staff.save(match.copy(pin = h)) }
-                logIn(shop.staff.firstOrNull { it.id == match.id } ?: match)
-                Unlock.STAFF
-            }
+    /**
+     * Checks a 4-digit PIN against the owner's and every staff member's at once, off the screen's thread, then (back
+     * on the caller's thread, the main one) logs in on a match; a wrong PIN counts towards the wait. The owner's PIN
+     * wins if a staff member somehow has the same one (adding staff refuses that).
+     *
+     * Never checked, and not counted ([Unlock.NOT_CHECKED]): a PIN typed while another is still being checked (two
+     * guesses at once would get round the wait), or while the wait after wrong PINs runs. The keypad is off then too;
+     * this is the lock itself, not only the buttons.
+     */
+    suspend fun check(typed: String): Unlock {
+        if (checking || Pins.waitMs(settings) > 0) return Unlock.NOT_CHECKED
+        checking = true
+        try {
+            val owner = shop.settings.pin
+            val people = shop.staff.toList()
+            val hits = Pins.matchAll(typed, listOf(owner) + people.map { it.pin })
+            val match = people.indices.firstOrNull { hits[it + 1] }?.let { people[it] }
+            return when {
+                hits[0] -> {
+                    Pins.recordSuccess(settings)
+                    // An older, weaker hash is replaced now that the PIN is known to be right.
+                    Pins.strengthened(typed, owner)?.let { h -> settings.update { it.copy(pin = h) } }
+                    logIn(null)
+                    Unlock.OWNER
+                }
 
-            else -> {
-                Pins.recordFailure(settings)
-                Unlock.WRONG
+                match != null -> {
+                    Pins.recordSuccess(settings)
+                    Pins.strengthened(typed, match.pin)?.let { h -> staff.save(match.copy(pin = h)) }
+                    logIn(shop.staff.firstOrNull { it.id == match.id } ?: match)
+                    Unlock.STAFF
+                }
+
+                else -> {
+                    Pins.recordFailure(settings)
+                    Unlock.WRONG
+                }
             }
+        } finally {
+            checking = false
         }
     }
 }

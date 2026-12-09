@@ -27,6 +27,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -41,7 +43,12 @@ import com.stockbook.app.Routes
 import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
+import com.stockbook.app.util.Pins
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // ======================= Lock screen (owner PIN, staff PIN, fingerprint) =======================
 
@@ -76,6 +83,8 @@ fun LockScreen(onUnlock: () -> Unit) {
     val vm = viewModel { LockViewModel(app.shop, app.settings, app.staff, app::logIn) }
     val entry = remember { PinEntry() }
     val waitSec by rememberPinWait(vm)
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { withContext(Dispatchers.Default) { Pins.warmUp() } }
     val bio = vm.fingerprintOn && activity != null && biometricAvailable(ctx)
     fun fingerprint(a: FragmentActivity) = askFingerprint(a, t("Unlock {0}", vm.businessName), t("Owner login")) {
         vm.ownerIn()
@@ -97,14 +106,14 @@ fun LockScreen(onUnlock: () -> Unit) {
                 LockHeader(vm.businessName, askWho = vm.hasStaff && !vm.isStaffPhone)
                 Spacer(Modifier.height(20.dp))
                 PinDots(entry.pin.length)
-                PinMessage(waitSec, entry.wrong)
+                PinMessage(waitSec, entry.wrong, vm.checking)
                 Spacer(Modifier.height(24.dp))
-                PinKeypad(bio, waitSec) { k ->
+                PinKeypad(bio, waitSec, busy = vm.checking) { k ->
                     entry.wrong = false
                     when (k) {
                         "⌫" -> entry.back()
                         "☝" -> activity?.let { fingerprint(it) }
-                        else -> entry.type(k)?.let { if (vm.check(it) == Unlock.WRONG) entry.reject() else onUnlock() }
+                        else -> entry.type(k)?.let { pin -> entry.check(pin, scope, vm, onUnlock) }
                     }
                 }
                 if (vm.canResetPin) {
@@ -142,6 +151,21 @@ private class PinEntry {
     fun reject() {
         wrong = true
         pin = ""
+    }
+
+    fun clear() {
+        pin = ""
+    }
+
+    /** Checks the full [typed] PIN off the screen's thread; [onUnlock] once it opens the app. */
+    fun check(typed: String, scope: CoroutineScope, vm: LockViewModel, onUnlock: () -> Unit) {
+        scope.launch {
+            when (vm.check(typed)) {
+                Unlock.OWNER, Unlock.STAFF -> onUnlock()
+                Unlock.WRONG -> reject()
+                Unlock.NOT_CHECKED -> clear()
+            }
+        }
     }
 }
 
@@ -192,10 +216,16 @@ private fun PinDots(typed: Int) {
     }
 }
 
-/** The wait after too many wrong PINs, or "Wrong PIN" after one. */
+/** A spinner while the PIN is checked, the wait after too many wrong PINs, or "Wrong PIN" after one. */
 @Composable
-private fun PinMessage(waitSec: Int, wrong: Boolean) {
-    if (waitSec > 0) {
+private fun PinMessage(waitSec: Int, wrong: Boolean, checking: Boolean) {
+    if (checking) {
+        CircularProgressIndicator(
+            color = Color.White,
+            strokeWidth = 2.dp,
+            modifier = Modifier.padding(top = 10.dp).size(20.dp).semantics { contentDescription = t("Opening…") },
+        )
+    } else if (waitSec > 0) {
         Text(
             t("Too many wrong PINs. Try again in {0} s", waitSec),
             color = OnBrandError,
@@ -206,9 +236,12 @@ private fun PinMessage(waitSec: Int, wrong: Boolean) {
     }
 }
 
-/** Digits 0-9, backspace and (when [bio]) the fingerprint key; only the fingerprint key works while [waitSec] runs. */
+/**
+ * Digits 0-9, backspace and (when [bio]) the fingerprint key; only the fingerprint key works while [waitSec] runs or
+ * a PIN is being checked ([busy]).
+ */
 @Composable
-private fun PinKeypad(bio: Boolean, waitSec: Int, onKey: (String) -> Unit) {
+private fun PinKeypad(bio: Boolean, waitSec: Int, busy: Boolean, onKey: (String) -> Unit) {
     val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", if (bio) "☝" else "", "0", "⌫")
     keys.chunked(3).forEach { row ->
         Row {
@@ -216,7 +249,7 @@ private fun PinKeypad(bio: Boolean, waitSec: Int, onKey: (String) -> Unit) {
                 Box(
                     Modifier.size(78.dp).padding(6.dp).clip(CircleShape)
                         .background(if (k.isEmpty()) Color.Transparent else Color.White.copy(alpha = .12f))
-                        .clickable(enabled = k.isNotEmpty() && (waitSec <= 0 || k == "☝")) { onKey(k) },
+                        .clickable(enabled = k.isNotEmpty() && ((waitSec <= 0 && !busy) || k == "☝")) { onKey(k) },
                     contentAlignment = Alignment.Center,
                 ) {
                     if (k == "☝") {
@@ -240,6 +273,8 @@ private fun PinKeypad(bio: Boolean, waitSec: Int, onKey: (String) -> Unit) {
 private fun ForgotPinDialog(confirm: OwnerConfirm, onDismiss: () -> Unit, onOk: () -> Unit) {
     var pw by remember { mutableStateOf("") }
     var wrong by remember { mutableStateOf(false) }
+    var checking by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     var waitSec by remember { mutableIntStateOf(0) }
     LaunchedEffect(wrong) {
         while (true) {
@@ -265,10 +300,11 @@ private fun ForgotPinDialog(confirm: OwnerConfirm, onDismiss: () -> Unit, onOk: 
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
-                    enabled = waitSec <= 0,
+                    enabled = waitSec <= 0 && !checking,
                     isError = wrong || waitSec > 0,
                     supportingText = {
                         when {
+                            checking -> LinearProgressIndicator(Modifier.fillMaxWidth())
                             waitSec > 0 -> Text(t("Too many wrong tries. Try again in {0} s", waitSec))
                             wrong -> Text(t("Wrong backup password"))
                         }
@@ -279,8 +315,12 @@ private fun ForgotPinDialog(confirm: OwnerConfirm, onDismiss: () -> Unit, onOk: 
             }
         },
         confirmButton = {
-            TextButton(enabled = pw.isNotEmpty() && waitSec <= 0, onClick = {
-                if (confirm.checkBackupPassword(pw)) onOk() else wrong = true
+            TextButton(enabled = pw.isNotEmpty() && waitSec <= 0 && !checking, onClick = {
+                checking = true
+                scope.launch {
+                    if (confirm.checkBackupPassword(pw)) onOk() else wrong = true
+                    checking = false
+                }
             }) { Text(t("Next")) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },

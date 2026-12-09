@@ -24,6 +24,9 @@ import com.stockbook.app.ui.StaffViewModel
 import com.stockbook.app.ui.Unlock
 import com.stockbook.app.util.Period
 import com.stockbook.app.util.Pins
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -76,7 +79,7 @@ class MoneyViewModelsTest {
         assertTrue(vm.isNew(Account(name = "SBI", type = AccountType.BANK)))
     }
 
-    @Test fun staffPinsMustBeUniqueAndAreStoredHashed() {
+    @Test fun staffPinsMustBeUniqueAndAreStoredHashed(): Unit = runBlocking {
         val vm = StaffViewModel(queries, staffRepo)
         assertTrue(vm.hasOwnerPin)
         assertTrue("the owner's PIN", vm.pinTaken("1234", "new"))
@@ -91,7 +94,7 @@ class MoneyViewModelsTest {
         assertEquals("an empty PIN keeps the old one", ravi.pin, shop.staff.single { it.id == "n" }.pin)
     }
 
-    @Test fun theOwnersPinLogsInAsOwnerAndAStaffPinAsThatPerson() {
+    @Test fun theOwnersPinLogsInAsOwnerAndAStaffPinAsThatPerson(): Unit = runBlocking {
         var who: Staff? = Staff(name = "nobody")
         val vm = LockViewModel(queries, settings, staffRepo) { who = it }
         assertEquals(Unlock.OWNER, vm.check("1234"))
@@ -101,11 +104,44 @@ class MoneyViewModelsTest {
         assertTrue(vm.hasStaff)
     }
 
-    @Test fun wrongPinsMakeTheKeypadWait() {
+    @Test fun wrongPinsMakeTheKeypadWait(): Unit = runBlocking {
         val vm = LockViewModel(queries, settings, staffRepo) { }
         assertEquals(0, vm.waitSeconds())
         repeat(5) { assertEquals(Unlock.WRONG, vm.check("0000")) }
         assertTrue("5 wrong PINs: a wait", vm.waitSeconds() > 0)
         assertTrue(vm.lockedUntil > 0)
+    }
+
+    /** Two guesses at once would get round the wait: a PIN typed while another is checked is neither checked nor counted. */
+    @Test fun aPinTypedWhileAnotherIsCheckedIsNotCheckedOrCounted(): Unit = runBlocking {
+        var who: Staff? = Staff(name = "nobody")
+        val vm = LockViewModel(queries, settings, staffRepo) { who = it }
+        val first = async { vm.check("0000") }
+        yield()
+        assertTrue("the keypad waits while a PIN is checked", vm.checking)
+        assertEquals(Unlock.NOT_CHECKED, vm.check("1234"))
+        assertEquals(Unlock.WRONG, first.await())
+        assertFalse(vm.checking)
+        assertEquals("only the first counted", 1, shop.settings.pinFails)
+        assertEquals("nobody logged in", "nobody", who?.name)
+    }
+
+    /** The wait after wrong PINs is kept by the check itself, not only by the keypad being off. */
+    @Test fun duringTheWaitEvenTheRightPinIsNotChecked(): Unit = runBlocking {
+        var who: Staff? = Staff(name = "nobody")
+        val vm = LockViewModel(queries, settings, staffRepo) { who = it }
+        repeat(5) { vm.check("0000") }
+        val fails = shop.settings.pinFails
+        assertEquals(Unlock.NOT_CHECKED, vm.check("1234"))
+        assertEquals("nobody", who?.name)
+        assertEquals("not counted either", fails, shop.settings.pinFails)
+    }
+
+    @Test fun theOwnerWinsIfAStaffMemberHasTheSamePin(): Unit = runBlocking {
+        staffRepo.save(Staff(id = "dup", name = "Copy", pin = Pins.hash("1234"), role = Role.VIEWER))
+        var who: Staff? = Staff(name = "nobody")
+        val vm = LockViewModel(queries, settings, staffRepo) { who = it }
+        assertEquals(Unlock.OWNER, vm.check("1234"))
+        assertNull(who)
     }
 }

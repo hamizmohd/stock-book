@@ -3,6 +3,9 @@ package com.stockbook.app
 import com.stockbook.app.data.OwnerConfirm
 import com.stockbook.app.util.BackupCrypto
 import com.stockbook.app.util.Pins
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -30,7 +33,7 @@ class OwnerConfirmTest {
         assertFalse(confirm().needed)
     }
 
-    @Test fun theOwnerPinIsAskedAgainAndLastsTwoMinutes() {
+    @Test fun theOwnerPinIsAskedAgainAndLastsTwoMinutes(): Unit = runBlocking {
         testShop.updateSettings { it.copy(pin = Pins.hash("4821")) }
         val c = confirm()
         assertTrue(c.needed)
@@ -49,7 +52,7 @@ class OwnerConfirmTest {
         assertTrue("locking the app forgets the confirmation", c.needed)
     }
 
-    @Test fun wrongPinsMakeYouWaitEvenWithTheRightOne() {
+    @Test fun wrongPinsMakeYouWaitEvenWithTheRightOne(): Unit = runBlocking {
         testShop.updateSettings { it.copy(pin = Pins.hash("4821")) }
         val c = confirm()
         repeat(5) { assertFalse(c.checkPin("0000")) }
@@ -58,7 +61,7 @@ class OwnerConfirmTest {
         assertTrue(c.needed)
     }
 
-    @Test fun theBackupPasswordProvesItIsTheOwner() {
+    @Test fun theBackupPasswordProvesItIsTheOwner(): Unit = runBlocking {
         val key = BackupCrypto.newStoredKey("shop-secret")
         testShop.updateSettings { it.copy(pin = Pins.hash("4821"), backupKey = key) }
         assertTrue(BackupCrypto.matches("shop-secret", testShop.settings.backupKey))
@@ -113,5 +116,17 @@ class OwnerConfirmTest {
         assertEquals(2_000L, back.pinLockStart)
         assertEquals(testShop.settings.pinLockBoot, back.pinLockBoot)
         assertFalse("not written when there is no wait", com.stockbook.app.data.Settings().toJson().has("pinLockMs"))
+    }
+
+    /** Two guesses at once would get round the wait: a PIN typed while another is checked is neither checked nor counted. */
+    @Test fun aPinTypedWhileAnotherIsCheckedIsIgnored(): Unit = runBlocking {
+        testShop.updateSettings { it.copy(pin = Pins.hash("4821")) }
+        val c = confirm()
+        val first = async { c.checkPin("0000") }
+        yield()
+        assertFalse("not checked while the first runs", c.checkPin("4821"))
+        assertFalse(first.await())
+        assertEquals("only the first counted", 1, testShop.settings.pinFails)
+        assertTrue("not confirmed by the ignored right PIN", c.needed)
     }
 }

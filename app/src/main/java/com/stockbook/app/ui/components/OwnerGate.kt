@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -22,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,6 +38,7 @@ import com.stockbook.app.container
 import com.stockbook.app.data.OwnerConfirm
 import com.stockbook.app.util.t
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * Puts "Confirm it's you" in front of an action: `gate.then { … }` runs it straight away when no confirmation is
@@ -86,6 +89,8 @@ fun ConfirmOwnerDialog(
     val settings = ctx.container.settings.current
     var pin by remember { mutableStateOf("") }
     var wrong by remember { mutableStateOf(false) }
+    var checking by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     var waitSec by remember { mutableIntStateOf(0) }
     LaunchedEffect(wrong) {
         while (true) {
@@ -109,11 +114,15 @@ fun ConfirmOwnerDialog(
                             pin = typed
                             wrong = false
                             if (typed.length == 4) {
-                                if (confirm.checkPin(typed)) {
-                                    onConfirmed()
-                                } else {
-                                    wrong = true
-                                    pin = ""
+                                checking = true
+                                scope.launch {
+                                    if (confirm.checkPin(typed)) {
+                                        onConfirmed()
+                                    } else {
+                                        wrong = true
+                                        pin = ""
+                                    }
+                                    checking = false
                                 }
                             }
                         }
@@ -122,14 +131,9 @@ fun ConfirmOwnerDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
-                    enabled = waitSec <= 0,
+                    enabled = waitSec <= 0 && !checking,
                     isError = wrong || waitSec > 0,
-                    supportingText = {
-                        when {
-                            waitSec > 0 -> Text(t("Too many wrong PINs. Try again in {0} s", waitSec))
-                            wrong -> Text(t("Wrong PIN"))
-                        }
-                    },
+                    supportingText = { PinFieldMessage(checking, waitSec, wrong) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = fieldColors(),
                 )
@@ -155,3 +159,13 @@ fun ConfirmOwnerDialog(
 /** Fingerprint unlock is on and the phone can read one. */
 private fun fingerprintOffered(on: Boolean, activity: FragmentActivity?, ctx: android.content.Context) =
     on && activity != null && biometricAvailable(ctx)
+
+/** Under the owner PIN: a progress bar while it is checked, the wait after wrong PINs, or "Wrong PIN". */
+@Composable
+private fun PinFieldMessage(checking: Boolean, waitSec: Int, wrong: Boolean) {
+    when {
+        checking -> LinearProgressIndicator(Modifier.fillMaxWidth())
+        waitSec > 0 -> Text(t("Too many wrong PINs. Try again in {0} s", waitSec))
+        wrong -> Text(t("Wrong PIN"))
+    }
+}

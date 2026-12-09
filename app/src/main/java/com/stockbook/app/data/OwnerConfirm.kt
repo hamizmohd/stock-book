@@ -3,6 +3,8 @@ package com.stockbook.app.data
 import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.util.BackupCrypto
 import com.stockbook.app.util.Pins
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * "Confirm it's you": before the owner changes or removes the App Lock, turns fingerprint unlock on or off, restores or
@@ -32,33 +34,45 @@ class OwnerConfirm(
     /** Milliseconds before another PIN may be tried after too many wrong ones (0 = may try now). */
     fun waitMs(): Long = Pins.waitMs(settings)
 
-    /** Checks the owner PIN; a right one counts as confirmed, a wrong one towards the wait. */
-    fun checkPin(typed: String): Boolean {
-        if (waitMs() > 0) return false
-        val ok = Pins.matches(typed, settings.current.pin)
-        if (ok) {
-            Pins.recordSuccess(settings)
-            confirmed()
-        } else {
-            Pins.recordFailure(settings)
-        }
-        return ok
+    /** A PIN or password is being checked. */
+    private var checking = false
+
+    /**
+     * Checks the owner PIN off the screen's thread (it is deliberately slow); a right one counts as confirmed, a wrong
+     * one towards the wait. Call from the main thread. Nothing is checked or counted (false) while the wait runs or
+     * while another check is still going, so two guesses at once can't get round the wait.
+     */
+    suspend fun checkPin(typed: String): Boolean {
+        val stored = settings.current.pin
+        return check { Pins.matches(typed, stored) }
     }
 
     /**
      * The owner forgot the PIN: the backup password proves it is them (only someone who set it up knows it). A right
      * one counts as confirmed, so the PIN can be changed without the old one; a wrong one counts towards the wait.
+     * Checked as [checkPin] is (a backup password takes longer still: 600,000 rounds).
      */
-    fun checkBackupPassword(typed: String): Boolean {
-        if (waitMs() > 0) return false
-        val ok = BackupCrypto.matches(typed, settings.current.backupKey)
-        if (ok) {
-            Pins.recordSuccess(settings)
-            confirmed()
-        } else {
-            Pins.recordFailure(settings)
+    suspend fun checkBackupPassword(typed: String): Boolean {
+        val stored = settings.current.backupKey
+        return check { BackupCrypto.matches(typed, stored) }
+    }
+
+    /** Runs [matches] (the slow part, which reads nothing that changes) on the phone's cores, then counts the try. */
+    private suspend fun check(matches: () -> Boolean): Boolean {
+        if (checking || waitMs() > 0) return false
+        checking = true
+        try {
+            val ok = withContext(Dispatchers.Default) { matches() }
+            if (ok) {
+                Pins.recordSuccess(settings)
+                confirmed()
+            } else {
+                Pins.recordFailure(settings)
+            }
+            return ok
+        } finally {
+            checking = false
         }
-        return ok
     }
 
     /** The owner proved it is them another way (fingerprint). */

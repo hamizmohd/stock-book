@@ -41,9 +41,7 @@ import java.util.zip.GZIPOutputStream
 import javax.crypto.Cipher
 import javax.crypto.KeyAgreement
 import javax.crypto.Mac
-import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
@@ -194,9 +192,7 @@ object Sync {
 
         /** Proof that this end knows the pairing code, valid for this connection only. */
         fun proof(role: String, code: String): String {
-            val stretched = SecretKeyFactory.getInstance(
-                "PBKDF2WithHmacSHA256",
-            ).generateSecret(PBEKeySpec(code.toCharArray(), salt, 10_000, 256)).encoded
+            val stretched = Pbkdf2.sha256(code, salt, 10_000)
             return Base64.getEncoder().encodeToString(hmac(authKey, role.toByteArray(), stretched))
         }
 

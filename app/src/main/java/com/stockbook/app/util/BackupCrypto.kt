@@ -5,9 +5,7 @@ import java.security.SecureRandom
 import java.util.Base64
 import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
-import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
@@ -292,7 +290,5 @@ object BackupCrypto {
     fun roundsOf(storedKey: String): Int =
         storedKey.split(':').getOrNull(2)?.toIntOrNull()?.takeIf { it in 1..10_000_000 } ?: OLD_ROUNDS
 
-    fun derive(password: String, salt: ByteArray, rounds: Int): ByteArray =
-        SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-            .generateSecret(PBEKeySpec(password.toCharArray(), salt, rounds, 256)).encoded
+    fun derive(password: String, salt: ByteArray, rounds: Int): ByteArray = Pbkdf2.sha256(password, salt, rounds)
 }

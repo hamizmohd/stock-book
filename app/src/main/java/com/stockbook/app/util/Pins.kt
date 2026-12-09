@@ -2,11 +2,13 @@ package com.stockbook.app.util
 
 import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.data.repo.StaffRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
-import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.PBEKeySpec
 
 /**
  * PINs are never stored as typed: only a salted, slow hash ("p2:<rounds>:<salt>:<hash>", PBKDF2-HMAC-SHA256), so a
@@ -22,15 +24,20 @@ import javax.crypto.spec.PBEKeySpec
  * time that PIN is typed correctly ([strengthened]).
  */
 object Pins {
-    /** Rounds for new hashes: about 0.1 s per try on a phone, eight times the first version's 12,000. */
+    /**
+     * Rounds for new hashes, eight times the first version's 12,000: about a seventh of a second per try on a budget
+     * phone ([Pbkdf2], measured on a vivo V2507 in December 2026; a debug build is several times slower), so checks
+     * run off the screen's thread ([matchAll]).
+     */
     const val ROUNDS = 100_000
     private const val ROUNDS_V1 = 12_000
+    private const val SALT_BYTES = 16
     private val rnd = SecureRandom()
 
     fun isHashed(stored: String) = stored.startsWith("p1:") || stored.startsWith("p2:")
 
     fun hash(pin: String): String {
-        val salt = ByteArray(16).also { rnd.nextBytes(it) }
+        val salt = ByteArray(SALT_BYTES).also { rnd.nextBytes(it) }
         return "p2:$ROUNDS:" + b64(salt) + ":" + b64(derive(pin, salt, ROUNDS))
     }
 
@@ -59,6 +66,21 @@ object Pins {
         else -> matchesHash(typed, stored)
     }
 
+    /**
+     * Which of [stored] (the owner's and the staff's PINs) [typed] opens, one answer per hash, checked all at once on
+     * the phone's cores. Each check is deliberately slow; one after another on the screen's thread, a shop with five
+     * staff kept the lock screen frozen for seconds after the last digit (6.4 s in a debug build). Every hash is always checked, so how long it takes
+     * doesn't tell whose PIN was typed. Suspends while the cores work: the screen keeps drawing.
+     */
+    suspend fun matchAll(typed: String, stored: List<String>): List<Boolean> = coroutineScope {
+        stored.map { s -> async(Dispatchers.Default) { matches(typed, s) } }.awaitAll()
+    }
+
+    /** Loads the hashing code before the first PIN is typed (cold, the first check took half as long again). */
+    fun warmUp() {
+        runCatching { derive("0000", ByteArray(SALT_BYTES), 1) }
+    }
+
     /** A typed PIN against a stored hash: p1:<salt>:<hash> or p2:<rounds>:<salt>:<hash>. */
     private fun matchesHash(typed: String, stored: String): Boolean {
         val rounds = roundsOf(stored)
@@ -74,9 +96,7 @@ object Pins {
         }.getOrDefault(false)
     }
 
-    private fun derive(pin: String, salt: ByteArray, rounds: Int): ByteArray = SecretKeyFactory.getInstance(
-        "PBKDF2WithHmacSHA256",
-    ).generateSecret(PBEKeySpec(pin.toCharArray(), salt, rounds, 256)).encoded
+    private fun derive(pin: String, salt: ByteArray, rounds: Int): ByteArray = Pbkdf2.sha256(pin, salt, rounds)
 
     private fun b64(b: ByteArray) = Base64.getEncoder().withoutPadding().encodeToString(b)
     private fun unb64(s: String) = Base64.getDecoder().decode(s)

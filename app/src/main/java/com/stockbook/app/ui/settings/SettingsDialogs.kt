@@ -45,6 +45,9 @@ import com.stockbook.app.Routes
 import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
@@ -130,6 +133,47 @@ private fun CurrentBackupPasswordField(value: String, wrong: Boolean, onChange: 
     )
 }
 
+/** The new backup password, typed twice; says so when the two differ. */
+@Composable
+private fun NewBackupPasswordFields(pw: String, onPw: (String) -> Unit, again: String, onAgain: (String) -> Unit) {
+    val mismatch = again.isNotEmpty() && again != pw
+    OutlinedTextField(
+        pw,
+        onPw,
+        label = { Text(t("Password (at least 6 characters)")) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        visualTransformation = PasswordVisualTransformation(),
+        singleLine = true,
+        colors = fieldColors(),
+    )
+    OutlinedTextField(
+        again,
+        onAgain,
+        label = { Text(t("Type it again")) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        visualTransformation = PasswordVisualTransformation(),
+        singleLine = true,
+        isError = mismatch,
+        colors = fieldColors(),
+    )
+    if (mismatch) Text(t("Passwords don't match"), color = OutRed, fontSize = 12.sp)
+}
+
+/**
+ * Changing or removing a backup password needs the current one: otherwise someone could set their own and the owner's
+ * next backups (and this phone's data file) would be locked with a password the owner doesn't know. Returns null when
+ * [typed] isn't the [stored] one, else the stored key for [newPassword] ("" for none). Checking and making a key are
+ * deliberately slow (600,000 rounds each, nearly a second on a budget phone): both run off the screen's thread.
+ */
+private suspend fun checkedNewKey(stored: String, typed: String, newPassword: String?): String? =
+    withContext(Dispatchers.Default) {
+        if (stored.isNotBlank() && !BackupCrypto.matches(typed, stored)) {
+            null
+        } else {
+            newPassword?.let(BackupCrypto::newStoredKey).orEmpty()
+        }
+    }
+
 /** Sets, changes or removes the password that locks backup files (changing or removing needs the current one). */
 @Composable
 internal fun BackupPasswordDialog(onDismiss: () -> Unit) {
@@ -140,12 +184,20 @@ internal fun BackupPasswordDialog(onDismiss: () -> Unit) {
     var currentWrong by remember { mutableStateOf(false) }
     var pw by remember { mutableStateOf("") }
     var again by remember { mutableStateOf("") }
-    val mismatch = again.isNotEmpty() && again != pw
+    var working by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
-    // Changing or removing a backup password needs the current one: otherwise someone could set their own and the
-    // owner's next backups (and this phone's data file) would be locked with a password the owner doesn't know.
-    fun currentOk(): Boolean = (!hasKey || BackupCrypto.matches(current, vm.settings.backupKey)).also {
-        currentWrong = !it
+    // Changing or removing a backup password needs the current one ([checkedNewKey]); [done] gets the new stored key.
+    fun afterCurrentChecked(newPassword: String?, done: (String) -> Unit) {
+        val stored = vm.settings.backupKey
+        val typed = current
+        working = true
+        scope.launch {
+            val newKey = checkedNewKey(stored, typed, newPassword)
+            working = false
+            currentWrong = newKey == null
+            newKey?.let(done)
+        }
     }
     AlertDialog(
         properties = SecureDialog,
@@ -163,50 +215,35 @@ internal fun BackupPasswordDialog(onDismiss: () -> Unit) {
                         currentWrong = false
                     }
                 }
-                OutlinedTextField(
-                    pw,
-                    { pw = it },
-                    label = { Text(t("Password (at least 6 characters)")) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                    colors = fieldColors(),
-                )
-                OutlinedTextField(
-                    again,
-                    { again = it },
-                    label = { Text(t("Type it again")) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                    isError = mismatch,
-                    colors = fieldColors(),
-                )
-                if (mismatch) Text(t("Passwords don't match"), color = OutRed, fontSize = 12.sp)
+                NewBackupPasswordFields(pw, { pw = it }, again, { again = it })
+                if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },
         confirmButton = {
             TextButton(
-                enabled = pw.length >= BackupCrypto.MIN_PASSWORD && pw == again && (!hasKey || current.isNotEmpty()),
+                enabled = pw.length >= BackupCrypto.MIN_PASSWORD && pw == again && (!hasKey || current.isNotEmpty()) &&
+                    !working,
                 onClick = {
-                    if (!currentOk()) return@TextButton
-                    vm.update { it.copy(backupKey = BackupCrypto.newStoredKey(pw)) }
-                    // The data file on this phone is encrypted too, under the same password, off the main thread.
-                    switchEncryptionInBackground(ctx, true)
-                    toast(ctx, t("Backup password set"))
-                    onDismiss()
+                    afterCurrentChecked(pw) { key ->
+                        vm.update { it.copy(backupKey = key) }
+                        // The data file on this phone is encrypted too, under the same password, off the main thread.
+                        switchEncryptionInBackground(ctx, true)
+                        toast(ctx, t("Backup password set"))
+                        onDismiss()
+                    }
                 },
             ) { Text(t("Save")) }
         },
         dismissButton = {
             Row {
                 if (hasKey) {
-                    TextButton(enabled = current.isNotEmpty(), onClick = {
-                        if (!currentOk()) return@TextButton
-                        vm.update { it.copy(backupKey = "") }
-                        switchEncryptionInBackground(ctx, false)
-                        toast(ctx, t("Backup password removed"))
-                        onDismiss()
+                    TextButton(enabled = current.isNotEmpty() && !working, onClick = {
+                        afterCurrentChecked(null) {
+                            vm.update { it.copy(backupKey = "") }
+                            switchEncryptionInBackground(ctx, false)
+                            toast(ctx, t("Backup password removed"))
+                            onDismiss()
+                        }
                     }) { Text(t("Remove password")) }
                 }
                 TextButton(onClick = onDismiss) { Text(t("Cancel")) }

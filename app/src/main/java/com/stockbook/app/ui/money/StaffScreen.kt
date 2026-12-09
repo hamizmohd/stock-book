@@ -143,7 +143,8 @@ private fun StaffDialog(s: Staff, vm: StaffViewModel, gate: OwnerGate, onDismiss
     var role by remember { mutableStateOf(s.role) }
     var salary by remember { mutableStateOf(if (s.salary > 0) s.salary.field() else "") }
     var daily by remember { mutableStateOf(s.dailyWage) }
-    val pinTaken = remember(pin) { vm.pinTaken(pin, s.id) }
+    val taken = rememberPinTaken(vm, pin, s.id)
+    val pinTaken = taken == true
     AlertDialog(
         properties = SecureDialog,
         onDismissRequest = onDismiss,
@@ -193,7 +194,7 @@ private fun StaffDialog(s: Staff, vm: StaffViewModel, gate: OwnerGate, onDismiss
         confirmButton = {
             TextButton(
                 enabled =
-                name.isNotBlank() && (pin.length == 4 || (pin.isEmpty() && Pins.isHashed(s.pin))) && !pinTaken,
+                name.isNotBlank() && (pin.length == 4 || (pin.isEmpty() && Pins.isHashed(s.pin))) && taken == false,
                 onClick = {
                     onDismiss()
                     gate.then { vm.save(s, name, pin, role, num(salary).coerceAtLeast(0.0), daily) }
@@ -202,4 +203,15 @@ private fun StaffDialog(s: Staff, vm: StaffViewModel, gate: OwnerGate, onDismiss
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
     )
+}
+
+/**
+ * Whether [pin] is already the owner's or another staff member's, checked off the screen's thread: null until the
+ * answer for exactly the PIN now typed is in, so Save (which waits for false) can never take a PIN still being checked.
+ */
+@Composable
+private fun rememberPinTaken(vm: StaffViewModel, pin: String, staffId: String): Boolean? {
+    var answer by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    LaunchedEffect(pin) { if (pin.length == 4) answer = pin to vm.pinTaken(pin, staffId) }
+    return if (pin.length != 4) false else answer?.takeIf { it.first == pin }?.second
 }
