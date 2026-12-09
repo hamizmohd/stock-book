@@ -2,8 +2,9 @@
 # and every Monday: a new vulnerability can be published for a library the app already uses, without any code change.
 #   - OSV-Scanner: fails if a library that ships inside the release app has a known vulnerability. A finding that
 #     truly can't affect Stock Book goes in osv-scanner.toml with the reason, never silently.
-#   - CodeQL: GitHub's code scanner for Kotlin and Java; findings appear under Security → Code scanning, and a pull
-#     request with a high-severity finding fails its "Code scanning results" check.
+#   - CodeQL: GitHub's code scanner for Kotlin and Java. The repository is private, where GitHub keeps code-scanning
+#     results only on a paid plan, so the results stay with the run instead: every finding is listed in the log, the
+#     full report is attached to the run (codeql-results), and a high or critical finding fails the check.
 # Every downloaded build file is also checked against gradle/verification-metadata.xml in every Gradle run.
 # Actions are pinned to a full commit (the version is in the comment); Dependabot moves both together.
 name: Security
@@ -47,7 +48,7 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-      security-events: write
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -65,3 +66,14 @@ jobs:
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:java-kotlin
+          upload: never
+          output: ${{ runner.temp }}/codeql-results
+      - name: Keep the full report with the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codeql-results
+          path: ${{ runner.temp }}/codeql-results
+          if-no-files-found: ignore
+      - name: No high or critical findings
+        run: python3 .github/scripts/codeql_gate.py "${{ runner.temp }}/codeql-results"
