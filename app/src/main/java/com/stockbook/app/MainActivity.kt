@@ -77,6 +77,8 @@ object Routes {
     const val CUSTOM_FIELDS = "customFields"
     const val ATTENDANCE = "attendance"
     const val BUSINESSES = "businesses"
+    const val CLOUD_BACKUP = "cloudBackup"
+    const val CLOUD_RESTORE = "cloudRestore"
     const val PRICE_LISTS = "priceLists"
     const val ACTIVITY = "activity"
     const val ACCOUNTS = "accounts"
@@ -117,10 +119,12 @@ class MainActivity : FragmentActivity() {
         super.onPause()
     }
 
-    // Leaving the app: make sure the last bill is on the disk before Android may stop the app.
+    // Leaving the app: make sure the last bill is on the disk before Android may stop the app, and plan a Drive copy
+    // of the day's work (not when the screen only turns).
     override fun onStop() {
         super.onStop()
         container.finishSaving()
+        if (!isChangingConfigurations) container.cloud.afterClose()
     }
 }
 
@@ -253,6 +257,8 @@ private fun androidx.navigation.NavGraphBuilder.toolScreens(nav: androidx.naviga
         )
     }
     composable(Routes.BUSINESSES) { BusinessesScreen(nav) }
+    composable(Routes.CLOUD_BACKUP) { CloudBackupScreen(nav) }
+    composable(Routes.CLOUD_RESTORE) { CloudRestoreScreen(nav) }
     composable(Routes.PRICE_LISTS) { PriceListsScreen(nav) }
     composable(Routes.ACTIVITY) { ActivityScreen(nav) }
 }

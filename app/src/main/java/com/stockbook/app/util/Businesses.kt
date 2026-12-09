@@ -3,6 +3,7 @@ package com.stockbook.app.util
 import android.content.Context
 import com.stockbook.app.data.DemoShop
 import com.stockbook.app.data.newId
+import com.stockbook.app.data.storage.DiskWrite
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -23,29 +24,42 @@ object Businesses {
 
     private fun file(ctx: Context) = File(ctx.filesDir, "businesses.json")
 
-    private fun read(ctx: Context): JSONObject =
-        runCatching { JSONObject(file(ctx).readText()) }.getOrElse { JSONObject() }
+    /** The list as it was before the last change: read when a power cut left no list, or a broken one. */
+    private fun kept(ctx: Context) = File(ctx.filesDir, "businesses.json.old")
 
+    private fun read(ctx: Context): JSONObject = parse(file(ctx)) ?: parse(kept(ctx)) ?: JSONObject()
+
+    private fun parse(f: File): JSONObject? = runCatching { JSONObject(f.readText()) }.getOrNull()
+
+    /**
+     * Saved so a power cut leaves the old list or the new one, never half of one ([DiskWrite]). Should even that fail,
+     * nothing is lost: [list] still finds every business by its folder.
+     */
     private fun write(ctx: Context, o: JSONObject) {
-        val f = file(ctx)
-        val tmp = File(f.parentFile, f.name + ".tmp")
-        tmp.writeText(o.toString())
-        if (!tmp.renameTo(f)) {
-            f.delete()
-            tmp.renameTo(f)
-        }
+        runCatching { DiskWrite.replace(file(ctx), o.toString(), keep = kept(ctx)) }
     }
 
-    /** Every business, the first one first. */
+    /**
+     * Every business, the first one first. A business whose folder holds data but which the list doesn't name (the
+     * list was lost or damaged) is still there, by its folder, without a name until it is opened.
+     */
     fun list(ctx: Context): List<Business> {
         val a = read(ctx).optJSONArray("list") ?: JSONArray()
         val others = (0 until a.length()).mapNotNull { a.optJSONObject(it) }
             .map { Business(it.optString("id"), it.optString("name")) }
             .filter { it.id.isNotBlank() && it.id != MAIN }
+            .distinctBy { it.id }
         val mainName = (0 until a.length()).mapNotNull { a.optJSONObject(it) }
             .firstOrNull { it.optString("id") == MAIN }?.optString("name").orEmpty()
-        return listOf(Business(MAIN, mainName)) + others
+        val unlisted = folders(ctx).filter { id -> others.none { it.id == id } }.map { Business(it, "") }
+        return listOf(Business(MAIN, mainName)) + others + unlisted
     }
+
+    /** The ids of the businesses with a data folder that isn't empty, in name order. */
+    private fun folders(ctx: Context): List<String> = File(ctx.filesDir, "businesses").listFiles().orEmpty()
+        .filter { it.isDirectory && it.name != MAIN && !it.list().isNullOrEmpty() }
+        .map { it.name }
+        .sorted()
 
     /** The business that is open (the first one unless another was chosen). */
     fun current(ctx: Context): String = read(ctx).optString("current").takeIf { id -> list(ctx).any { it.id == id } }

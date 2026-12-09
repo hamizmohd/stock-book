@@ -9,8 +9,9 @@ import java.util.Calendar
  * only marks absences. A daily wage is paid for the days marked present or on paid leave (half days count half).
  * What was paid is every expense paid to the staff member ([Entry.paidTo]) dated in the month: salary, or an advance
  * ([ADVANCE]). What is left over from earlier months (salary not yet paid, or an advance not yet earned) is carried
- * into the month, from the first month the staff member has a mark or a payment. Nothing is earned before the day
- * they joined ([Staff.joinedOn], when known): the month they joined is paid from that day.
+ * into the month, from the month the app started keeping their pay ([Staff.payFrom]) or an earlier month the owner
+ * marked or paid. Nothing is earned before the day they joined ([Staff.joinedOn], when known): the month they joined
+ * is paid from that day.
  */
 object Payroll {
     /** The expense category of a salary payment. */
@@ -133,16 +134,16 @@ object Payroll {
     }
 
     /**
-     * What is left from the months before [year]/[month]: earned minus paid in each, from the first month with a
-     * mark or a payment for [staff] (at most [MAX_MONTHS_BACK] months back). A staff member with no salary set
-     * earns nothing, so only payments count (as advances).
+     * What is left from the months before [year]/[month]: earned minus paid in each, from the month the app started
+     * keeping [staff]'s pay ([keptFrom]), or an earlier month with a mark or a payment for them (at most
+     * [MAX_MONTHS_BACK] months back). A staff member with no salary set earns nothing, so only payments count (as
+     * advances).
      */
     fun carriedInto(staff: Staff, marks: List<Attendance>, entries: List<Entry>, year: Int, month: Int): Double {
         val firstMark = marks.filter { it.staffId == staff.id }.minOfOrNull { it.day / 100 }
         val firstPay = entries.filter { it.type == EntryType.EXPENSE && it.paidTo == staff.id }
             .minOfOrNull { dayOf(it.date) / 100 }
-        val joined = staff.joinedOn.takeIf { it > 0 }?.let { it / 100 }
-        val first = listOfNotNull(firstMark, firstPay, joined).minOrNull() ?: return 0.0
+        val first = listOfNotNull(firstMark, firstPay, keptFrom(staff) / 100).min()
         var y = year
         var mo = month
         var total = 0L
@@ -158,4 +159,17 @@ object Payroll {
         }
         return total / 100.0
     }
+
+    /**
+     * The first day (yyyyMMdd) whose pay the app has kept for [staff]: the day it started ([Staff.payFrom]), or the
+     * day they joined if that is later. The joining day alone is not enough: a worker of two years added today would
+     * otherwise be shown two years of salary as owed.
+     */
+    fun keptFrom(staff: Staff): Int = maxOf(staff.joinedOn, staff.payFrom.takeIf { it > 0 } ?: KEPT_SINCE)
+
+    /**
+     * Salaries could first be kept in the app in November 2026 (version 3.1). For staff saved before
+     * [Staff.payFrom] was recorded, no month before it was ever kept, so none before it is owed.
+     */
+    private const val KEPT_SINCE = 20261101
 }

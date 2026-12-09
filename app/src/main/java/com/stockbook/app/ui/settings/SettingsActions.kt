@@ -64,6 +64,7 @@ internal class AppRows(
 
 /** The Backup section's rows: automatic backups, their folder, a backup now, its password, and restoring one. */
 internal class BackupRows(
+    val drive: () -> Unit,
     val auto: () -> Unit,
     val chooseFolder: () -> Unit,
     val saveNow: () -> Unit,

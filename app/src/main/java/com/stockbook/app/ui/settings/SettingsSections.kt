@@ -505,20 +505,7 @@ internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a:
         HorizontalDivider()
         SectionTitle(t("Data backup"))
     }
-    item {
-        SettingRow(
-            Icons.Default.Cloud,
-            t("Google Drive backup (automatic)"),
-            t(
-                "Android copies Stock Book's data and photos to your Google account every day when phone backup is on (Settings → Google → Backup). On a new phone, sign in with the same Google account and install Stock Book to get it back.",
-            ),
-            {
-                runCatching {
-                    ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS))
-                }
-            },
-        )
-    }
+    item { DriveBackupRow(a.backup.drive) }
     item {
         SettingRow(
             Icons.Default.CloudSync,
@@ -557,6 +544,35 @@ internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a:
         )
     }
     backupFileItems(ctx, s, a)
+    item {
+        SettingRow(
+            Icons.Default.PhoneAndroid,
+            t("Android's phone backup"),
+            t(
+                "If it is on in the phone's settings, Android also copies the shop's data (not the photos) to your Google account. It can't be checked from here: use Google Drive backup above.",
+            ),
+            {
+                runCatching {
+                    ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS))
+                }
+            },
+        )
+    }
+}
+
+/** Settings' first backup row: Google Drive backup, on or off, and how the last copy went. */
+@Composable
+private fun DriveBackupRow(open: () -> Unit) {
+    val cloud = LocalContext.current.container.cloud
+    val problem = cloud.state?.problem.orEmpty()
+    val last = cloud.state?.lastCopy ?: 0L
+    val sub = when {
+        cloud.account.isBlank() -> t("Off: keep a copy in your Google Drive, ready for a new phone")
+        problem.isNotEmpty() -> problemText(problem)
+        last > 0 -> t("On · last safe copy {0}", last.dateTimeStr())
+        else -> t("On · {0}", cloud.account)
+    }
+    SettingRow(Icons.Default.Cloud, t("Google Drive backup"), sub, open)
 }
 
 /** Backing up now, sharing a backup, the backup password and restoring from a file. */
@@ -564,8 +580,8 @@ private fun LazyListScope.backupFileItems(ctx: Context, s: Settings, a: Settings
     item {
         SettingRow(
             Icons.Default.Backup,
-            t("Back up to Google Drive now"),
-            t("Full backup with photos. Choose Drive (or any folder) in the save screen"),
+            t("Save a backup file now"),
+            t("Full backup with photos, to Drive or any folder you choose in the save screen"),
             a.backup.saveNow,
         )
     }

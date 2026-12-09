@@ -2,6 +2,186 @@ package com.stockbook.app.util
 
 /** English → Tamil for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val TAMIL: Map<String, String> = mapOf(
+    "A copy couldn't be checked in Google Drive. It tries again by itself." to
+        "Google Drive-இல் நகலைச் சரிபார்க்க முடியவில்லை. அது தானாகவே மீண்டும் முயலும்.",
+    "A copy goes to your Google Drive by itself, with the photos, ready for a new phone." to
+        "படங்களுடன் ஒரு நகல் தானாகவே உங்கள் Google Drive-க்குச் செல்லும், புதிய போனுக்குத் தயாராக.",
+    "Already use Stock Book?" to
+        "ஏற்கனவே Stock Book பயன்படுத்துகிறீர்களா?",
+    "Android's phone backup" to
+        "Android போன் காப்புப்பிரதி",
+    "Another business" to
+        "வேறு வணிகம்",
+    "Back up now" to
+        "இப்போது காப்புப்பிரதி எடு",
+    "Back up to Google Drive" to
+        "Google Drive-இல் காப்புப்பிரதி எடு",
+    "Choose Google account" to
+        "Google கணக்கைத் தேர்ந்தெடு",
+    "Choose a backup folder" to
+        "காப்புப்பிரதி கோப்புறையைத் தேர்ந்தெடு",
+    "Copy of {0}" to
+        "{0} நகல்",
+    "Copy saved in Google Drive" to
+        "நகல் Google Drive-இல் சேமிக்கப்பட்டது",
+    "Downloading the copy…" to
+        "நகல் பதிவிறக்கப்படுகிறது…",
+    "First you'll set a backup password." to
+        "முதலில் ஒரு காப்புப்பிரதி கடவுச்சொல்லை அமைப்பீர்கள்.",
+    "Forgot the password? Use the recovery code" to
+        "கடவுச்சொல் மறந்துவிட்டதா? மீட்புக் குறியீட்டைப் பயன்படுத்து",
+    "Found in {0}:" to
+        "{0}-இல் கிடைத்தது:",
+    "From a backup file" to
+        "காப்புப்பிரதி கோப்பிலிருந்து",
+    "Full backup with photos, to Drive or any folder you choose in the save screen" to
+        "படங்களுடன் முழு காப்புப்பிரதி, சேமிக்கும் திரையில் தேர்ந்தெடுக்கும் Drive அல்லது எந்தக் கோப்புறைக்கும்",
+    "Get back the shop as it was on an earlier day" to
+        "கடையை முந்தைய ஒரு நாளில் இருந்தபடியே மீட்டெடு",
+    "Get my shop back" to
+        "என் கடையை மீட்டெடு",
+    "Get my shop back from Google Drive" to
+        "Google Drive-இலிருந்து என் கடையை மீட்டெடு",
+    "Get your shop back on this phone: bills, stock, parties and photos." to
+        "உங்கள் கடையை இந்த போனில் மீட்டெடுங்கள்: பில்கள், சரக்கு, தரப்பினர் மற்றும் படங்கள்.",
+    "Getting photos: {0} of {1}" to
+        "படங்கள் பெறப்படுகின்றன: {1}-இல் {0}",
+    "Getting the copy back" to
+        "நகல் மீட்டெடுக்கப்படுகிறது",
+    "Google Drive backup" to
+        "Google Drive காப்புப்பிரதி",
+    "Google Drive backup goes on from this phone." to
+        "Google Drive காப்புப்பிரதி இனி இந்த போனிலிருந்து தொடரும்.",
+    "Google Drive backup is off and its copies are deleted" to
+        "Google Drive காப்புப்பிரதி நிறுத்தப்பட்டது, அதன் நகல்கள் நீக்கப்பட்டன",
+    "Google Drive backup is off. Your copies stay in Drive." to
+        "Google Drive காப்புப்பிரதி நிறுத்தப்பட்டது. உங்கள் நகல்கள் Drive-இல் இருக்கும்.",
+    "Google Drive had a problem. It tries again by itself." to
+        "Google Drive-இல் சிக்கல் ஏற்பட்டது. அது தானாகவே மீண்டும் முயலும்.",
+    "Google Drive has the latest copy" to
+        "Google Drive-இல் சமீபத்திய நகல் உள்ளது",
+    "Google sign-in didn't work ({0})" to
+        "Google உள்நுழைவு நடக்கவில்லை ({0})",
+    "Google sign-in has ended: sign in again to keep backing up" to
+        "Google உள்நுழைவு முடிந்தது: காப்புப்பிரதி தொடர மீண்டும் உள்நுழையவும்",
+    "Google sign-in was cancelled" to
+        "Google உள்நுழைவு ரத்து செய்யப்பட்டது",
+    "I wrote it down" to
+        "நான் எழுதி வைத்துவிட்டேன்",
+    "Last safe copy: {0}" to
+        "கடைசி பாதுகாப்பான நகல்: {0}",
+    "Looking for changes…" to
+        "மாற்றங்கள் தேடப்படுகின்றன…",
+    "Looking in your Google Drive…" to
+        "உங்கள் Google Drive-இல் தேடுகிறோம்…",
+    "Making the copy…" to
+        "நகல் உருவாக்கப்படுகிறது…",
+    "No Google Drive copy since {0}" to
+        "{0} முதல் Google Drive நகல் இல்லை",
+    "No Stock Book copies in the Google Drive of {0}." to
+        "{0}-இன் Google Drive-இல் Stock Book நகல்கள் இல்லை.",
+    "No copies in Google Drive yet." to
+        "Google Drive-இல் இன்னும் நகல்கள் இல்லை.",
+    "No copy yet" to
+        "இன்னும் நகல் இல்லை",
+    "No internet for Google Drive backup. It tries again by itself." to
+        "Google Drive காப்புப்பிரதிக்கு இணையம் இல்லை. அது தானாகவே மீண்டும் முயலும்.",
+    "No more copies from this phone" to
+        "இந்த போனிலிருந்து இனி நகல்கள் இல்லை",
+    "Off: keep a copy in your Google Drive, ready for a new phone" to
+        "முடக்கம்: புதிய போனுக்காக உங்கள் Google Drive-இல் ஒரு நகலை வைத்திருங்கள்",
+    "Older copies" to
+        "பழைய நகல்கள்",
+    "On · last safe copy {0}" to
+        "இயக்கத்தில் · கடைசி பாதுகாப்பான நகல் {0}",
+    "On · {0}" to
+        "இயக்கத்தில் · {0}",
+    "Open my shop" to
+        "என் கடையைத் திற",
+    "Opens your copies if the backup password is forgotten. Make a new one if it was lost." to
+        "காப்புப்பிரதி கடவுச்சொல் மறந்தால் இது உங்கள் நகல்களைத் திறக்கும். தொலைந்தால் புதியதை உருவாக்குங்கள்.",
+    "Reading and checking the copy…" to
+        "நகல் படிக்கப்பட்டுச் சரிபார்க்கப்படுகிறது…",
+    "Recovery code" to
+        "மீட்புக் குறியீடு",
+    "Restore the copy of {0}?" to
+        "{0} நகலை மீட்டெடுக்கவா?",
+    "Save a backup file now" to
+        "இப்போது காப்புப்பிரதி கோப்பைச் சேமி",
+    "Sending photos: {0} of {1}" to
+        "படங்கள் அனுப்பப்படுகின்றன: {1}-இல் {0}",
+    "Sending the shop: {0} of {1} MB" to
+        "கடை அனுப்பப்படுகிறது: {1} MB-இல் {0}",
+    "Set a backup password so Google Drive backup can run" to
+        "Google Drive காப்புப்பிரதி இயங்க ஒரு காப்புப்பிரதி கடவுச்சொல்லை அமைக்கவும்",
+    "Share to myself" to
+        "எனக்கே அனுப்பு",
+    "Shop restored from the copy of {0}" to
+        "கடை {0} நகலிலிருந்து மீட்டெடுக்கப்பட்டது",
+    "Sign in again" to
+        "மீண்டும் உள்நுழை",
+    "Sign in with the Google account your old phone backed up to." to
+        "பழைய போன் காப்புப்பிரதி எடுத்த Google கணக்கில் உள்நுழையவும்.",
+    "Stock Book recovery code: {0}" to
+        "Stock Book மீட்புக் குறியீடு: {0}",
+    "That recovery code doesn't open this copy" to
+        "அந்த மீட்புக் குறியீடு இந்த நகலைத் திறக்கவில்லை",
+    "The copy couldn't be made on this phone. Is the phone's storage full?" to
+        "இந்த போனில் நகலை உருவாக்க முடியவில்லை. போனின் சேமிப்பிடம் நிரம்பிவிட்டதா?",
+    "The old code stops working after the next copy." to
+        "அடுத்த நகலுக்குப் பிறகு பழைய குறியீடு வேலை செய்யாது.",
+    "This copy can't be opened with a recovery code. Type the backup password." to
+        "இந்த நகலை மீட்புக் குறியீட்டால் திறக்க முடியாது. காப்புப்பிரதி கடவுச்சொல்லை உள்ளிடவும்.",
+    "This copy couldn't be read. Nothing was changed." to
+        "இந்த நகலைப் படிக்க முடியவில்லை. எதுவும் மாற்றப்படவில்லை.",
+    "This copy was made with another backup password. Type that password." to
+        "இந்த நகல் வேறு காப்புப்பிரதி கடவுச்சொல்லுடன் உருவாக்கப்பட்டது. அந்தக் கடவுச்சொல்லை உள்ளிடவும்.",
+    "Tidying older copies…" to
+        "பழைய நகல்கள் ஒழுங்குபடுத்தப்படுகின்றன…",
+    "Try another Google account" to
+        "வேறு Google கணக்கை முயற்சி செய்",
+    "Try the Google account the old phone used (Settings → Google Drive backup showed it), or start a new shop." to
+        "பழைய போன் பயன்படுத்திய Google கணக்கை முயற்சிக்கவும் (அமைப்புகள் → Google Drive காப்புப்பிரதியில் தெரிந்தது), அல்லது புதிய கடையைத் தொடங்கவும்.",
+    "Turn off" to
+        "நிறுத்து",
+    "Turn off Google Drive backup?" to
+        "Google Drive காப்புப்பிரதியை நிறுத்தவா?",
+    "Turn off and delete the copies" to
+        "நிறுத்தி நகல்களை நீக்கு",
+    "Turn off, keep the copies" to
+        "நிறுத்து, நகல்களை வைத்திரு",
+    "Use the backup password" to
+        "காப்புப்பிரதி கடவுச்சொல்லைப் பயன்படுத்து",
+    "Your Google Drive is full: free some space so the shop can be copied" to
+        "உங்கள் Google Drive நிரம்பிவிட்டது: கடையை நகலெடுக்க இடத்தைக் காலி செய்யுங்கள்",
+    "Your recovery code" to
+        "உங்கள் மீட்புக் குறியீடு",
+    "Your shop" to
+        "உங்கள் கடை",
+    "Your shop is back" to
+        "உங்கள் கடை மீண்டும் வந்துவிட்டது",
+    "{0} more business is in Google Drive: add a business in Settings → Businesses, open it, then get it back from Google Drive backup → Older copies." to
+        "Google Drive-இல் மேலும் {0} வணிகம் உள்ளது: அமைப்புகள் → வணிகங்கள் இல் ஒரு வணிகத்தைச் சேர்த்துத் திறந்து, பின் Google Drive காப்புப்பிரதி → பழைய நகல்கள் இலிருந்து மீட்டெடுக்கவும்.",
+    "{0} more businesses are in Google Drive: add a business in Settings → Businesses, open it, then get it back from Google Drive backup → Older copies." to
+        "Google Drive-இல் மேலும் {0} வணிகங்கள் உள்ளன: அமைப்புகள் → வணிகங்கள் இல் ஒரு வணிகத்தைச் சேர்த்துத் திறந்து, பின் Google Drive காப்புப்பிரதி → பழைய நகல்கள் இலிருந்து மீட்டெடுக்கவும்.",
+    "{0} photo was missing" to
+        "{0} படம் கிடைக்கவில்லை",
+    "{0} photos were missing" to
+        "{0} படங்கள் கிடைக்கவில்லை",
+    "A locked copy of your shop goes to your own Google Drive by itself, with the item photos." to
+        "உங்கள் கடையின் பூட்டப்பட்ட நகல், பொருள் படங்களுடன், தானாகவே உங்கள் சொந்த Google Drive-க்குச் செல்லும்.",
+    "On a new phone, install Stock Book and choose “Get my shop back”: sign in with the same Google account." to
+        "புதிய போனில் Stock Book-ஐ நிறுவி “என் கடையை மீட்டெடு” என்பதைத் தேர்ந்தெடுங்கள்: அதே Google கணக்கில் உள்நுழையுங்கள்.",
+    "Keep a copy in your Google Drive, ready for a new phone. Only Stock Book can see it, and it is locked with your backup password." to
+        "புதிய போனுக்காக உங்கள் Google Drive-இல் ஒரு நகலை வைத்திருங்கள். அதை Stock Book மட்டுமே பார்க்க முடியும், அது உங்கள் காப்புப்பிரதி கடவுச்சொல்லால் பூட்டப்பட்டிருக்கும்.",
+    "If the backup password is ever forgotten, this code gets your shop back. Write it down and keep it safe: it is shown only now." to
+        "காப்புப்பிரதி கடவுச்சொல் எப்போதாவது மறந்தால், இந்தக் குறியீடு உங்கள் கடையை மீட்டுத் தரும். இதை எழுதிப் பாதுகாப்பாக வையுங்கள்: இது இப்போது மட்டுமே காட்டப்படும்.",
+    "All current data on this phone will be replaced by this copy. The shop as it is now is saved on the phone first." to
+        "இந்த போனில் உள்ள தற்போதைய எல்லாத் தரவும் இந்த நகலால் மாற்றப்படும். கடை இப்போது உள்ளபடி முதலில் போனில் சேமிக்கப்படும்.",
+    "Stock Book looks only in its own folder in that Google Drive. You'll need the backup password (or the recovery code)." to
+        "Stock Book அந்த Google Drive-இல் தனது சொந்தக் கோப்புறையை மட்டுமே பார்க்கும். உங்களுக்குக் காப்புப்பிரதி கடவுச்சொல் (அல்லது மீட்புக் குறியீடு) தேவைப்படும்.",
+    "If it is on in the phone's settings, Android also copies the shop's data (not the photos) to your Google account. It can't be checked from here: use Google Drive backup above." to
+        "போன் அமைப்புகளில் இது இயக்கத்தில் இருந்தால், Android-உம் கடையின் தரவை (படங்கள் அல்ல) உங்கள் Google கணக்கிற்கு நகலெடுக்கும். இதை இங்கிருந்து சரிபார்க்க முடியாது: மேலே உள்ள Google Drive காப்புப்பிரதியைப் பயன்படுத்துங்கள்.",
     "Orders and quotes" to
         "ஆர்டர்களும் விலை மதிப்பீடுகளும்",
     "Create orders, quotations and delivery notes" to
@@ -136,7 +316,6 @@ val TAMIL: Map<String, String> = mapOf(
     "Ask the owner for settings, reports or backup." to "அமைப்புகள், அறிக்கை அல்லது காப்புப்பிரதிக்கு உரிமையாளரிடம் கேளுங்கள்.",
     "Automatic daily backup" to "தினசரி தானியங்கி காப்புப்பிரதி",
     "Avg Cost" to "சராசரி விலை",
-    "Back up to Google Drive now" to "இப்போது Google Drive-இல் காப்புப்பிரதி எடு",
     "Back-date entry" to "பழைய தேதிப் பதிவு",
     "Balance" to "இருப்பு",
     "Balance Now" to "தற்போதைய இருப்பு",
@@ -202,7 +381,6 @@ val TAMIL: Map<String, String> = mapOf(
     "GST Sales Register (GSTR-1)" to "GST விற்பனை பதிவேடு (GSTR-1)",
     "GSTIN" to "GSTIN",
     "GSTR-3B Summary" to "GSTR-3B சுருக்கம்",
-    "Google Drive backup (automatic)" to "Google Drive காப்புப்பிரதி (தானியங்கி)",
     "HSN" to "HSN",
     "HSN Summary" to "HSN சுருக்கம்",
     "HSN Summary (Sales)" to "HSN சுருக்கம் (விற்பனை)",
@@ -365,7 +543,6 @@ val TAMIL: Map<String, String> = mapOf(
     "Off" to "அணை",
     "On" to "இயக்கு",
     "Bluetooth 58 mm / 80 mm receipt printer" to "Bluetooth 58 mm / 80 mm ரசீது பிரிண்டர்",
-    "Android copies Stock Book's data and photos to your Google account every day when phone backup is on (Settings → Google → Backup). On a new phone, sign in with the same Google account and install Stock Book to get it back." to "போன் காப்புப்பிரதி இயக்கத்தில் இருந்தால் Android தினமும் Stock Book தரவையும் புகைப்படங்களையும் உங்கள் Google கணக்கில் நகலெடுக்கும் (அமைப்புகள் → Google → காப்புப்பிரதி). புதிய போனில் அதே Google கணக்கில் உள்நுழைந்து Stock Book நிறுவினால் தரவு திரும்ப வரும்.",
     "Set credit days on a party to get due dates" to "செலுத்த வேண்டிய தேதிக்கு பார்ட்டியில் கடன் நாட்களை அமையுங்கள்",
     "Stock Summary" to "ஸ்டாக் சுருக்கம்",
     "Stock bought from a supplier" to "சப்ளையரிடமிருந்து வாங்கிய ஸ்டாக்",
@@ -821,7 +998,6 @@ val TAMIL: Map<String, String> = mapOf(
     "Deposit cash in bank, withdraw cash, move between accounts" to "வங்கியில் ரொக்கம் செலுத்து, ரொக்கம் எடு, கணக்குகளுக்கு இடையே மாற்று",
     "Enter these on the other phones. Keep Stock Book open on this phone while others sync." to "இவற்றை மற்ற போன்களில் உள்ளிடுங்கள். மற்றவை ஒத்திசையும்போது இந்த போனில் Stock Book திறந்தே இருக்கட்டும்.",
     "Entries in your books for this account that are not on the statement (e.g. cheques not yet cleared, or wrong account chosen)." to "இந்தக் கணக்கின் உங்கள் புத்தகத்தில் இருந்து ஸ்டேட்மென்ட்டில் இல்லாத பதிவுகள் (எ.கா. இன்னும் கிளியர் ஆகாத காசோலைகள், அல்லது தவறான கணக்கு தேர்வு).",
-    "Full backup with photos. Choose Drive (or any folder) in the save screen" to "புகைப்படங்களுடன் முழு காப்புப்பிரதி. சேமிக்கும் திரையில் Drive (அல்லது ஏதேனும் கோப்புறை) தேர்ந்தெடுங்கள்",
     "Give some customers special rates (e.g. Retailers, Hotels). Set a price list on the party; their bills use these prices." to "சில வாடிக்கையாளர்களுக்குச் சிறப்பு விலை கொடுங்கள் (எ.கா. சில்லறை வியாபாரிகள், ஹோட்டல்கள்). பார்ட்டியில் விலைப் பட்டியலை அமையுங்கள்; அவர்களின் பில்களில் இந்த விலைகள் வரும்.",
     "Grand total to the nearest rupee, shown as Round Off on the bill" to "மொத்தத் தொகை அருகிலுள்ள ரூபாய்க்கு, பில்லில் ரவுண்ட் ஆஃப் என்று காட்டப்படும்",
     "Import your bank statement (PDF, Excel or CSV) and tick off entries automatically" to "வங்கி ஸ்டேட்மென்ட்டை (PDF, Excel அல்லது CSV) இறக்குமதி செய்து பதிவுகளைத் தானாகப் பொருத்துங்கள்",
@@ -888,8 +1064,6 @@ val TAMIL: Map<String, String> = mapOf(
     "Set a new PIN" to "புதிய PIN அமை",
     "Keep your shop safe" to "உங்கள் கடைத் தரவைப் பாதுகாப்பாக வையுங்கள்",
     "Your bills and stock are kept on this phone. If it is lost or broken they go with it, so keep a copy somewhere else." to "உங்கள் பில்களும் ஸ்டாக்கும் இந்த போனில் மட்டுமே உள்ளன. போன் தொலைந்தாலோ உடைந்தாலோ அவையும் போய்விடும், எனவே ஒரு நகலை வேறு இடத்தில் வையுங்கள்.",
-    "Choose a backup folder (e.g. Google Drive)" to "காப்புப்பிரதி கோப்புறையைத் தேர்ந்தெடுங்கள் (எ.கா. Google Drive)",
-    "Then a backup goes there every day by itself." to "பிறகு ஒவ்வொரு நாளும் தானாக அங்கே காப்புப்பிரதி போகும்.",
     "Save a full backup now" to "இப்போது முழு காப்புப்பிரதியைச் சேமி",
     "Later" to "பிறகு",
     "No copy of your shop off this phone yet" to "இந்த போனுக்கு வெளியே இன்னும் கடையின் நகல் இல்லை",

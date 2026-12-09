@@ -255,6 +255,22 @@ object BackupCrypto {
         java.security.MessageDigest.isEqual(derive(password, salt, ROUNDS), key)
     }.getOrDefault(false)
 
+    /**
+     * The stored key ([newStoredKey]'s form) that [password] gives for a locked backup starting with [head] (its first
+     * 24 bytes or more: magic, salt, rounds). Worked out once, it opens that backup and every other file locked with
+     * the same key ([unlockingWithKey]) without repeating the slow key derivation for each. Whether the password is
+     * right shows when a file is opened with it.
+     */
+    fun storedKeyFor(head: ByteArray, password: String): String {
+        require(isLocked(head) && head.size >= MAGIC.size + 16 + 4) { "Not a locked backup" }
+        val buf = ByteBuffer.wrap(head, MAGIC.size, 20)
+        val salt = ByteArray(16).also { buf.get(it) }
+        val rounds = buf.int
+        if (rounds !in 1..10_000_000) throw WrongPassword()
+        val b64 = Base64.getEncoder()
+        return b64.encodeToString(salt) + ":" + b64.encodeToString(derive(password, salt, rounds))
+    }
+
     /** The salt and the derived key in a key made by [newStoredKey]. */
     fun keyParts(storedKey: String): Pair<ByteArray, ByteArray> {
         val (saltB64, keyB64) = storedKey.split(':', limit = 2)

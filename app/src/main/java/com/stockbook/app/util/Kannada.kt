@@ -2,6 +2,186 @@ package com.stockbook.app.util
 
 /** English → Kannada for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val KANNADA: Map<String, String> = mapOf(
+    "A copy couldn't be checked in Google Drive. It tries again by itself." to
+        "Google Drive ನಲ್ಲಿ ಪ್ರತಿಯನ್ನು ಪರಿಶೀಲಿಸಲು ಆಗಲಿಲ್ಲ. ಅದು ತಾನಾಗಿಯೇ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತದೆ.",
+    "A copy goes to your Google Drive by itself, with the photos, ready for a new phone." to
+        "ಫೋಟೋಗಳ ಸಹಿತ ಒಂದು ಪ್ರತಿ ತಾನಾಗಿಯೇ ನಿಮ್ಮ Google Drive ಗೆ ಹೋಗುತ್ತದೆ, ಹೊಸ ಫೋನ್‌ಗೆ ಸಿದ್ಧವಾಗಿ.",
+    "Already use Stock Book?" to
+        "ಈಗಾಗಲೇ Stock Book ಬಳಸುತ್ತೀರಾ?",
+    "Android's phone backup" to
+        "Android ಫೋನ್ ಬ್ಯಾಕಪ್",
+    "Another business" to
+        "ಇನ್ನೊಂದು ವ್ಯವಹಾರ",
+    "Back up now" to
+        "ಈಗಲೇ ಬ್ಯಾಕಪ್ ಮಾಡಿ",
+    "Back up to Google Drive" to
+        "Google Drive ಗೆ ಬ್ಯಾಕಪ್ ಮಾಡಿ",
+    "Choose Google account" to
+        "Google ಖಾತೆ ಆಯ್ಕೆಮಾಡಿ",
+    "Choose a backup folder" to
+        "ಬ್ಯಾಕಪ್ ಫೋಲ್ಡರ್ ಆಯ್ಕೆಮಾಡಿ",
+    "Copy of {0}" to
+        "{0} ರ ಪ್ರತಿ",
+    "Copy saved in Google Drive" to
+        "ಪ್ರತಿ Google Drive ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ",
+    "Downloading the copy…" to
+        "ಪ್ರತಿ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
+    "First you'll set a backup password." to
+        "ಮೊದಲು ನೀವು ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸುತ್ತೀರಿ.",
+    "Forgot the password? Use the recovery code" to
+        "ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ? ರಿಕವರಿ ಕೋಡ್ ಬಳಸಿ",
+    "Found in {0}:" to
+        "{0} ನಲ್ಲಿ ಸಿಕ್ಕಿತು:",
+    "From a backup file" to
+        "ಬ್ಯಾಕಪ್ ಫೈಲ್‌ನಿಂದ",
+    "Full backup with photos, to Drive or any folder you choose in the save screen" to
+        "ಫೋಟೋಗಳ ಸಹಿತ ಪೂರ್ಣ ಬ್ಯಾಕಪ್, ಉಳಿಸುವ ಪರದೆಯಲ್ಲಿ ಆಯ್ಕೆಮಾಡುವ Drive ಅಥವಾ ಯಾವುದೇ ಫೋಲ್ಡರ್‌ಗೆ",
+    "Get back the shop as it was on an earlier day" to
+        "ಅಂಗಡಿಯನ್ನು ಹಿಂದಿನ ಒಂದು ದಿನ ಇದ್ದಂತೆ ಮರಳಿ ತನ್ನಿ",
+    "Get my shop back" to
+        "ನನ್ನ ಅಂಗಡಿಯನ್ನು ಮರಳಿ ತನ್ನಿ",
+    "Get my shop back from Google Drive" to
+        "Google Drive ನಿಂದ ನನ್ನ ಅಂಗಡಿಯನ್ನು ಮರಳಿ ತನ್ನಿ",
+    "Get your shop back on this phone: bills, stock, parties and photos." to
+        "ನಿಮ್ಮ ಅಂಗಡಿಯನ್ನು ಈ ಫೋನ್‌ನಲ್ಲಿ ಮರಳಿ ಪಡೆಯಿರಿ: ಬಿಲ್‌ಗಳು, ಸ್ಟಾಕ್, ಪಕ್ಷಗಳು ಮತ್ತು ಫೋಟೋಗಳು.",
+    "Getting photos: {0} of {1}" to
+        "ಫೋಟೋಗಳು ಬರುತ್ತಿವೆ: {1} ರಲ್ಲಿ {0}",
+    "Getting the copy back" to
+        "ಪ್ರತಿಯನ್ನು ಮರಳಿ ತರಲಾಗುತ್ತಿದೆ",
+    "Google Drive backup" to
+        "Google Drive ಬ್ಯಾಕಪ್",
+    "Google Drive backup goes on from this phone." to
+        "Google Drive ಬ್ಯಾಕಪ್ ಇನ್ನು ಈ ಫೋನ್‌ನಿಂದ ಮುಂದುವರಿಯುತ್ತದೆ.",
+    "Google Drive backup is off and its copies are deleted" to
+        "Google Drive ಬ್ಯಾಕಪ್ ಆಫ್ ಆಗಿದೆ ಮತ್ತು ಅದರ ಪ್ರತಿಗಳನ್ನು ಅಳಿಸಲಾಗಿದೆ",
+    "Google Drive backup is off. Your copies stay in Drive." to
+        "Google Drive ಬ್ಯಾಕಪ್ ಆಫ್ ಆಗಿದೆ. ನಿಮ್ಮ ಪ್ರತಿಗಳು Drive ನಲ್ಲೇ ಇರುತ್ತವೆ.",
+    "Google Drive had a problem. It tries again by itself." to
+        "Google Drive ನಲ್ಲಿ ತೊಂದರೆ ಆಯಿತು. ಅದು ತಾನಾಗಿಯೇ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತದೆ.",
+    "Google Drive has the latest copy" to
+        "Google Drive ನಲ್ಲಿ ಇತ್ತೀಚಿನ ಪ್ರತಿ ಇದೆ",
+    "Google sign-in didn't work ({0})" to
+        "Google ಸೈನ್ ಇನ್ ಆಗಲಿಲ್ಲ ({0})",
+    "Google sign-in has ended: sign in again to keep backing up" to
+        "Google ಸೈನ್ ಇನ್ ಮುಗಿದಿದೆ: ಬ್ಯಾಕಪ್ ಮುಂದುವರಿಸಲು ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ",
+    "Google sign-in was cancelled" to
+        "Google ಸೈನ್ ಇನ್ ರದ್ದಾಯಿತು",
+    "I wrote it down" to
+        "ನಾನು ಬರೆದಿಟ್ಟುಕೊಂಡೆ",
+    "Last safe copy: {0}" to
+        "ಕೊನೆಯ ಸುರಕ್ಷಿತ ಪ್ರತಿ: {0}",
+    "Looking for changes…" to
+        "ಬದಲಾವಣೆಗಳನ್ನು ನೋಡಲಾಗುತ್ತಿದೆ…",
+    "Looking in your Google Drive…" to
+        "ನಿಮ್ಮ Google Drive ನಲ್ಲಿ ನೋಡಲಾಗುತ್ತಿದೆ…",
+    "Making the copy…" to
+        "ಪ್ರತಿ ತಯಾರಾಗುತ್ತಿದೆ…",
+    "No Google Drive copy since {0}" to
+        "{0} ರಿಂದ Google Drive ಪ್ರತಿ ಇಲ್ಲ",
+    "No Stock Book copies in the Google Drive of {0}." to
+        "{0} ಅವರ Google Drive ನಲ್ಲಿ Stock Book ಪ್ರತಿಗಳಿಲ್ಲ.",
+    "No copies in Google Drive yet." to
+        "Google Drive ನಲ್ಲಿ ಇನ್ನೂ ಪ್ರತಿಗಳಿಲ್ಲ.",
+    "No copy yet" to
+        "ಇನ್ನೂ ಪ್ರತಿ ಇಲ್ಲ",
+    "No internet for Google Drive backup. It tries again by itself." to
+        "Google Drive ಬ್ಯಾಕಪ್‌ಗೆ ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ. ಅದು ತಾನಾಗಿಯೇ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತದೆ.",
+    "No more copies from this phone" to
+        "ಈ ಫೋನ್‌ನಿಂದ ಇನ್ನು ಪ್ರತಿಗಳಿಲ್ಲ",
+    "Off: keep a copy in your Google Drive, ready for a new phone" to
+        "ಆಫ್: ಹೊಸ ಫೋನ್‌ಗಾಗಿ ನಿಮ್ಮ Google Drive ನಲ್ಲಿ ಒಂದು ಪ್ರತಿ ಇಡಿ",
+    "Older copies" to
+        "ಹಳೆಯ ಪ್ರತಿಗಳು",
+    "On · last safe copy {0}" to
+        "ಆನ್ · ಕೊನೆಯ ಸುರಕ್ಷಿತ ಪ್ರತಿ {0}",
+    "On · {0}" to
+        "ಆನ್ · {0}",
+    "Open my shop" to
+        "ನನ್ನ ಅಂಗಡಿ ತೆರೆಯಿರಿ",
+    "Opens your copies if the backup password is forgotten. Make a new one if it was lost." to
+        "ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್ ಮರೆತರೆ ಇದು ನಿಮ್ಮ ಪ್ರತಿಗಳನ್ನು ತೆರೆಯುತ್ತದೆ. ಕಳೆದುಹೋದರೆ ಹೊಸದನ್ನು ಮಾಡಿ.",
+    "Reading and checking the copy…" to
+        "ಪ್ರತಿಯನ್ನು ಓದಿ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…",
+    "Recovery code" to
+        "ರಿಕವರಿ ಕೋಡ್",
+    "Restore the copy of {0}?" to
+        "{0} ರ ಪ್ರತಿಯನ್ನು ಮರಳಿ ತರಬೇಕೇ?",
+    "Save a backup file now" to
+        "ಈಗಲೇ ಬ್ಯಾಕಪ್ ಫೈಲ್ ಉಳಿಸಿ",
+    "Sending photos: {0} of {1}" to
+        "ಫೋಟೋಗಳನ್ನು ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ: {1} ರಲ್ಲಿ {0}",
+    "Sending the shop: {0} of {1} MB" to
+        "ಅಂಗಡಿಯನ್ನು ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ: {1} MB ರಲ್ಲಿ {0}",
+    "Set a backup password so Google Drive backup can run" to
+        "Google Drive ಬ್ಯಾಕಪ್ ನಡೆಯಲು ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಿ",
+    "Share to myself" to
+        "ನನಗೇ ಕಳುಹಿಸಿ",
+    "Shop restored from the copy of {0}" to
+        "ಅಂಗಡಿ {0} ರ ಪ್ರತಿಯಿಂದ ಮರಳಿ ಬಂತು",
+    "Sign in again" to
+        "ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ",
+    "Sign in with the Google account your old phone backed up to." to
+        "ಹಳೆಯ ಫೋನ್ ಬ್ಯಾಕಪ್ ಮಾಡಿದ Google ಖಾತೆಯಿಂದ ಸೈನ್ ಇನ್ ಮಾಡಿ.",
+    "Stock Book recovery code: {0}" to
+        "Stock Book ರಿಕವರಿ ಕೋಡ್: {0}",
+    "That recovery code doesn't open this copy" to
+        "ಆ ರಿಕವರಿ ಕೋಡ್ ಈ ಪ್ರತಿಯನ್ನು ತೆರೆಯುವುದಿಲ್ಲ",
+    "The copy couldn't be made on this phone. Is the phone's storage full?" to
+        "ಈ ಫೋನ್‌ನಲ್ಲಿ ಪ್ರತಿ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಫೋನ್ ಸ್ಟೋರೇಜ್ ತುಂಬಿದೆಯೇ?",
+    "The old code stops working after the next copy." to
+        "ಮುಂದಿನ ಪ್ರತಿಯ ನಂತರ ಹಳೆಯ ಕೋಡ್ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ.",
+    "This copy can't be opened with a recovery code. Type the backup password." to
+        "ಈ ಪ್ರತಿಯನ್ನು ರಿಕವರಿ ಕೋಡ್‌ನಿಂದ ತೆರೆಯಲು ಆಗದು. ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್ ಟೈಪ್ ಮಾಡಿ.",
+    "This copy couldn't be read. Nothing was changed." to
+        "ಈ ಪ್ರತಿಯನ್ನು ಓದಲು ಆಗಲಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
+    "This copy was made with another backup password. Type that password." to
+        "ಈ ಪ್ರತಿಯನ್ನು ಬೇರೆ ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ಮಾಡಲಾಗಿದೆ. ಆ ಪಾಸ್‌ವರ್ಡ್ ಟೈಪ್ ಮಾಡಿ.",
+    "Tidying older copies…" to
+        "ಹಳೆಯ ಪ್ರತಿಗಳನ್ನು ಒಪ್ಪಗೊಳಿಸಲಾಗುತ್ತಿದೆ…",
+    "Try another Google account" to
+        "ಇನ್ನೊಂದು Google ಖಾತೆ ಪ್ರಯತ್ನಿಸಿ",
+    "Try the Google account the old phone used (Settings → Google Drive backup showed it), or start a new shop." to
+        "ಹಳೆಯ ಫೋನ್ ಬಳಸಿದ Google ಖಾತೆ ಪ್ರಯತ್ನಿಸಿ (ಸೆಟ್ಟಿಂಗ್‌ಗಳು → Google Drive ಬ್ಯಾಕಪ್‌ನಲ್ಲಿ ಕಾಣುತ್ತಿತ್ತು), ಅಥವಾ ಹೊಸ ಅಂಗಡಿ ಆರಂಭಿಸಿ.",
+    "Turn off" to
+        "ಆಫ್ ಮಾಡಿ",
+    "Turn off Google Drive backup?" to
+        "Google Drive ಬ್ಯಾಕಪ್ ಆಫ್ ಮಾಡಬೇಕೇ?",
+    "Turn off and delete the copies" to
+        "ಆಫ್ ಮಾಡಿ ಪ್ರತಿಗಳನ್ನು ಅಳಿಸಿ",
+    "Turn off, keep the copies" to
+        "ಆಫ್ ಮಾಡಿ, ಪ್ರತಿಗಳನ್ನು ಇರಿಸಿ",
+    "Use the backup password" to
+        "ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್ ಬಳಸಿ",
+    "Your Google Drive is full: free some space so the shop can be copied" to
+        "ನಿಮ್ಮ Google Drive ತುಂಬಿದೆ: ಅಂಗಡಿಯ ಪ್ರತಿ ಮಾಡಲು ಸ್ವಲ್ಪ ಜಾಗ ಖಾಲಿ ಮಾಡಿ",
+    "Your recovery code" to
+        "ನಿಮ್ಮ ರಿಕವರಿ ಕೋಡ್",
+    "Your shop" to
+        "ನಿಮ್ಮ ಅಂಗಡಿ",
+    "Your shop is back" to
+        "ನಿಮ್ಮ ಅಂಗಡಿ ಮರಳಿ ಬಂತು",
+    "{0} more business is in Google Drive: add a business in Settings → Businesses, open it, then get it back from Google Drive backup → Older copies." to
+        "Google Drive ನಲ್ಲಿ ಇನ್ನೂ {0} ವ್ಯವಹಾರ ಇದೆ: ಸೆಟ್ಟಿಂಗ್‌ಗಳು → ವ್ಯವಹಾರಗಳು ನಲ್ಲಿ ವ್ಯವಹಾರ ಸೇರಿಸಿ, ತೆರೆಯಿರಿ, ನಂತರ Google Drive ಬ್ಯಾಕಪ್ → ಹಳೆಯ ಪ್ರತಿಗಳು ನಿಂದ ಮರಳಿ ತನ್ನಿ.",
+    "{0} more businesses are in Google Drive: add a business in Settings → Businesses, open it, then get it back from Google Drive backup → Older copies." to
+        "Google Drive ನಲ್ಲಿ ಇನ್ನೂ {0} ವ್ಯವಹಾರಗಳಿವೆ: ಸೆಟ್ಟಿಂಗ್‌ಗಳು → ವ್ಯವಹಾರಗಳು ನಲ್ಲಿ ವ್ಯವಹಾರ ಸೇರಿಸಿ, ತೆರೆಯಿರಿ, ನಂತರ Google Drive ಬ್ಯಾಕಪ್ → ಹಳೆಯ ಪ್ರತಿಗಳು ನಿಂದ ಮರಳಿ ತನ್ನಿ.",
+    "{0} photo was missing" to
+        "{0} ಫೋಟೋ ಸಿಗಲಿಲ್ಲ",
+    "{0} photos were missing" to
+        "{0} ಫೋಟೋಗಳು ಸಿಗಲಿಲ್ಲ",
+    "A locked copy of your shop goes to your own Google Drive by itself, with the item photos." to
+        "ನಿಮ್ಮ ಅಂಗಡಿಯ ಲಾಕ್ ಮಾಡಿದ ಪ್ರತಿ, ಐಟಂ ಫೋಟೋಗಳ ಸಹಿತ, ತಾನಾಗಿಯೇ ನಿಮ್ಮ ಸ್ವಂತ Google Drive ಗೆ ಹೋಗುತ್ತದೆ.",
+    "On a new phone, install Stock Book and choose “Get my shop back”: sign in with the same Google account." to
+        "ಹೊಸ ಫೋನ್‌ನಲ್ಲಿ Stock Book ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ “ನನ್ನ ಅಂಗಡಿಯನ್ನು ಮರಳಿ ತನ್ನಿ” ಆಯ್ಕೆಮಾಡಿ: ಅದೇ Google ಖಾತೆಯಿಂದ ಸೈನ್ ಇನ್ ಮಾಡಿ.",
+    "Keep a copy in your Google Drive, ready for a new phone. Only Stock Book can see it, and it is locked with your backup password." to
+        "ಹೊಸ ಫೋನ್‌ಗಾಗಿ ನಿಮ್ಮ Google Drive ನಲ್ಲಿ ಒಂದು ಪ್ರತಿ ಇಡಿ. ಅದನ್ನು Stock Book ಮಾತ್ರ ನೋಡಬಹುದು, ಮತ್ತು ಅದು ನಿಮ್ಮ ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ಲಾಕ್ ಆಗಿರುತ್ತದೆ.",
+    "If the backup password is ever forgotten, this code gets your shop back. Write it down and keep it safe: it is shown only now." to
+        "ಎಂದಾದರೂ ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್ ಮರೆತರೆ, ಈ ಕೋಡ್ ನಿಮ್ಮ ಅಂಗಡಿಯನ್ನು ಮರಳಿ ತರುತ್ತದೆ. ಇದನ್ನು ಬರೆದು ಸುರಕ್ಷಿತವಾಗಿಡಿ: ಇದು ಈಗ ಮಾತ್ರ ಕಾಣಿಸುತ್ತದೆ.",
+    "All current data on this phone will be replaced by this copy. The shop as it is now is saved on the phone first." to
+        "ಈ ಫೋನ್‌ನ ಈಗಿನ ಎಲ್ಲಾ ಡೇಟಾ ಈ ಪ್ರತಿಯಿಂದ ಬದಲಾಗುತ್ತದೆ. ಅಂಗಡಿ ಈಗ ಇರುವಂತೆ ಮೊದಲು ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ.",
+    "Stock Book looks only in its own folder in that Google Drive. You'll need the backup password (or the recovery code)." to
+        "Stock Book ಆ Google Drive ನಲ್ಲಿ ತನ್ನದೇ ಫೋಲ್ಡರ್ ಮಾತ್ರ ನೋಡುತ್ತದೆ. ನಿಮಗೆ ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್ (ಅಥವಾ ರಿಕವರಿ ಕೋಡ್) ಬೇಕಾಗುತ್ತದೆ.",
+    "If it is on in the phone's settings, Android also copies the shop's data (not the photos) to your Google account. It can't be checked from here: use Google Drive backup above." to
+        "ಫೋನ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಇದು ಆನ್ ಆಗಿದ್ದರೆ, Android ಕೂಡ ಅಂಗಡಿಯ ಡೇಟಾವನ್ನು (ಫೋಟೋಗಳಲ್ಲ) ನಿಮ್ಮ Google ಖಾತೆಗೆ ನಕಲಿಸುತ್ತದೆ. ಇದನ್ನು ಇಲ್ಲಿಂದ ಪರಿಶೀಲಿಸಲು ಆಗದು: ಮೇಲಿನ Google Drive ಬ್ಯಾಕಪ್ ಬಳಸಿ.",
     "Orders and quotes" to
         "ಆರ್ಡರ್‌ಗಳು ಮತ್ತು ಬೆಲೆ ಪ್ರಸ್ತಾವನೆಗಳು",
     "Create orders, quotations and delivery notes" to
@@ -136,7 +316,6 @@ val KANNADA: Map<String, String> = mapOf(
     "Ask the owner for settings, reports or backup." to "ಸೆಟ್ಟಿಂಗ್‌ಗಳು, ವರದಿ ಅಥವಾ ಬ್ಯಾಕಪ್‌ಗಾಗಿ ಮಾಲೀಕರನ್ನು ಕೇಳಿ.",
     "Automatic daily backup" to "ದಿನನಿತ್ಯದ ಸ್ವಯಂ ಬ್ಯಾಕಪ್",
     "Avg Cost" to "ಸರಾಸರಿ ವೆಚ್ಚ",
-    "Back up to Google Drive now" to "ಈಗ Google Drive ಗೆ ಬ್ಯಾಕಪ್ ಮಾಡಿ",
     "Back-date entry" to "ಹಿಂದಿನ ದಿನಾಂಕದ ನಮೂದು",
     "Balance" to "ಬಾಕಿ",
     "Balance Now" to "ಈಗಿನ ಬಾಕಿ",
@@ -202,7 +381,6 @@ val KANNADA: Map<String, String> = mapOf(
     "GST Sales Register (GSTR-1)" to "GST ಮಾರಾಟ ರಿಜಿಸ್ಟರ್ (GSTR-1)",
     "GSTIN" to "GSTIN",
     "GSTR-3B Summary" to "GSTR-3B ಸಾರಾಂಶ",
-    "Google Drive backup (automatic)" to "Google Drive ಬ್ಯಾಕಪ್ (ಸ್ವಯಂ)",
     "HSN" to "HSN",
     "HSN Summary" to "HSN ಸಾರಾಂಶ",
     "HSN Summary (Sales)" to "HSN ಸಾರಾಂಶ (ಮಾರಾಟ)",
@@ -365,7 +543,6 @@ val KANNADA: Map<String, String> = mapOf(
     "Off" to "ಆಫ್",
     "On" to "ಆನ್",
     "Bluetooth 58 mm / 80 mm receipt printer" to "Bluetooth 58 mm / 80 mm ರಸೀದಿ ಪ್ರಿಂಟರ್",
-    "Android copies Stock Book's data and photos to your Google account every day when phone backup is on (Settings → Google → Backup). On a new phone, sign in with the same Google account and install Stock Book to get it back." to "ಫೋನ್ ಬ್ಯಾಕಪ್ ಆನ್ ಇದ್ದರೆ Android ಪ್ರತಿದಿನ Stock Book ಡೇಟಾ ಮತ್ತು ಫೋಟೋಗಳನ್ನು ನಿಮ್ಮ Google ಖಾತೆಗೆ ನಕಲಿಸುತ್ತದೆ (ಸೆಟ್ಟಿಂಗ್‌ಗಳು → Google → ಬ್ಯಾಕಪ್). ಹೊಸ ಫೋನ್‌ನಲ್ಲಿ ಅದೇ Google ಖಾತೆಯಿಂದ ಸೈನ್ ಇನ್ ಮಾಡಿ Stock Book ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿದರೆ ಡೇಟಾ ಮರಳಿ ಬರುತ್ತದೆ.",
     "Set credit days on a party to get due dates" to "ಪಾವತಿ ದಿನಾಂಕಕ್ಕಾಗಿ ಪಾರ್ಟಿಯಲ್ಲಿ ಸಾಲದ ದಿನಗಳನ್ನು ಹಾಕಿ",
     "Stock Summary" to "ಸ್ಟಾಕ್ ಸಾರಾಂಶ",
     "Stock bought from a supplier" to "ಪೂರೈಕೆದಾರರಿಂದ ಖರೀದಿಸಿದ ಸ್ಟಾಕ್",
@@ -817,7 +994,6 @@ val KANNADA: Map<String, String> = mapOf(
     "Deposit cash in bank, withdraw cash, move between accounts" to "ಬ್ಯಾಂಕ್‌ಗೆ ನಗದು ಜಮಾ ಮಾಡಿ, ನಗದು ತೆಗೆಯಿರಿ, ಖಾತೆಗಳ ನಡುವೆ ವರ್ಗಾಯಿಸಿ",
     "Enter these on the other phones. Keep Stock Book open on this phone while others sync." to "ಇವನ್ನು ಇತರ ಫೋನ್‌ಗಳಲ್ಲಿ ನಮೂದಿಸಿ. ಇತರವು ಸಿಂಕ್ ಆಗುವಾಗ ಈ ಫೋನ್‌ನಲ್ಲಿ Stock Book ತೆರೆದಿಡಿ.",
     "Entries in your books for this account that are not on the statement (e.g. cheques not yet cleared, or wrong account chosen)." to "ಈ ಖಾತೆಯ ನಿಮ್ಮ ಪುಸ್ತಕದಲ್ಲಿರುವ ಆದರೆ ಸ್ಟೇಟ್‌ಮೆಂಟ್‌ನಲ್ಲಿ ಇಲ್ಲದ ನಮೂದುಗಳು (ಉದಾ. ಇನ್ನೂ ಕ್ಲಿಯರ್ ಆಗದ ಚೆಕ್‌ಗಳು ಅಥವಾ ತಪ್ಪು ಖಾತೆ ಆಯ್ಕೆ).",
-    "Full backup with photos. Choose Drive (or any folder) in the save screen" to "ಫೋಟೋಗಳೊಂದಿಗೆ ಪೂರ್ಣ ಬ್ಯಾಕಪ್. ಉಳಿಸುವ ಪರದೆಯಲ್ಲಿ Drive (ಅಥವಾ ಯಾವುದೇ ಫೋಲ್ಡರ್) ಆಯ್ಕೆಮಾಡಿ",
     "Give some customers special rates (e.g. Retailers, Hotels). Set a price list on the party; their bills use these prices." to "ಕೆಲವು ಗ್ರಾಹಕರಿಗೆ ವಿಶೇಷ ದರ ನೀಡಿ (ಉದಾ. ಚಿಲ್ಲರೆ ವ್ಯಾಪಾರಿಗಳು, ಹೋಟೆಲ್‌ಗಳು). ಪಾರ್ಟಿಗೆ ಬೆಲೆ ಪಟ್ಟಿ ಹೊಂದಿಸಿ; ಅವರ ಬಿಲ್‌ಗಳಲ್ಲಿ ಈ ಬೆಲೆಗಳೇ ಬರುತ್ತವೆ.",
     "Grand total to the nearest rupee, shown as Round Off on the bill" to "ಒಟ್ಟು ಮೊತ್ತ ಹತ್ತಿರದ ರೂಪಾಯಿಗೆ, ಬಿಲ್‌ನಲ್ಲಿ ರೌಂಡ್ ಆಫ್ ಎಂದು ಕಾಣುತ್ತದೆ",
     "Import your bank statement (PDF, Excel or CSV) and tick off entries automatically" to "ಬ್ಯಾಂಕ್ ಸ್ಟೇಟ್‌ಮೆಂಟ್ (PDF, Excel ಅಥವಾ CSV) ಆಮದು ಮಾಡಿ ನಮೂದುಗಳನ್ನು ಸ್ವಯಂ ಹೊಂದಿಸಿ",
@@ -884,8 +1060,6 @@ val KANNADA: Map<String, String> = mapOf(
     "Set a new PIN" to "ಹೊಸ PIN ಇಡಿ",
     "Keep your shop safe" to "ನಿಮ್ಮ ಅಂಗಡಿಯ ಡೇಟಾ ಸುರಕ್ಷಿತವಾಗಿಡಿ",
     "Your bills and stock are kept on this phone. If it is lost or broken they go with it, so keep a copy somewhere else." to "ನಿಮ್ಮ ಬಿಲ್‌ಗಳು ಮತ್ತು ಸ್ಟಾಕ್ ಈ ಫೋನ್‌ನಲ್ಲೇ ಇವೆ. ಫೋನ್ ಕಳೆದುಹೋದರೆ ಅಥವಾ ಒಡೆದರೆ ಅವೂ ಹೋಗುತ್ತವೆ, ಆದ್ದರಿಂದ ಒಂದು ನಕಲನ್ನು ಬೇರೆಡೆ ಇಡಿ.",
-    "Choose a backup folder (e.g. Google Drive)" to "ಬ್ಯಾಕಪ್ ಫೋಲ್ಡರ್ ಆಯ್ಕೆಮಾಡಿ (ಉದಾ. Google Drive)",
-    "Then a backup goes there every day by itself." to "ನಂತರ ಪ್ರತಿದಿನ ತಾನಾಗಿ ಅಲ್ಲಿಗೆ ಬ್ಯಾಕಪ್ ಹೋಗುತ್ತದೆ.",
     "Save a full backup now" to "ಈಗ ಪೂರ್ಣ ಬ್ಯಾಕಪ್ ಉಳಿಸಿ",
     "Later" to "ನಂತರ",
     "No copy of your shop off this phone yet" to "ಈ ಫೋನ್‌ನ ಹೊರಗೆ ಇನ್ನೂ ಅಂಗಡಿಯ ಯಾವುದೇ ನಕಲು ಇಲ್ಲ",

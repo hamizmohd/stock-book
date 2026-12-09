@@ -202,6 +202,48 @@ class PayrollTest {
         assertTrue("staff who use the app are removed in Staff & roles", vm().removeWorker(ravi) is SaveResult.Denied)
     }
 
+    /**
+     * A worker of nearly two years added today with their real joining day: nothing is owed for the months before
+     * the app kept their pay, only from this month on.
+     */
+    @Test fun aLongTimeWorkerAddedTodayIsNotShownYearsOfSalaryOwed() {
+        val today = Payroll.dayOf(System.currentTimeMillis())
+        val (y, m) = today / 10_000 to today / 100 % 100
+        val ramesh = Staff(name = "Ramesh", pin = "", role = Role.VIEWER, salary = 10_000.0, joinedOn = 20250115)
+        rule.runOnUiThread { assertEquals(SaveResult.Ok, vm().saveStaff(ramesh)) }
+        val saved = testShop.staffRepo.all.single { it.id == ramesh.id }
+        assertEquals("pay is kept from the day the salary was saved", today, saved.payFrom)
+        assertEquals(saved, Staff.from(saved.toJson()))
+        assertEquals(0.0, vm().month(saved, y, m).carried, 0.0)
+        val (ny, nm) = if (m == 12) y + 1 to 1 else y to m + 1
+        assertEquals("this month's salary is owed next month", 10_000.0, vm().month(saved, ny, nm).carried, 0.0)
+
+        // Editing them keeps the day; so does the owner fixing the joining day.
+        rule.runOnUiThread { vm().saveStaff(saved.copy(payFrom = 0, joinedOn = 20250101, salary = 12_000.0)) }
+        assertEquals(today, testShop.staffRepo.all.single { it.id == ramesh.id }.payFrom)
+    }
+
+    /** Someone who used the app without a salary: their pay is kept from the day a salary is first set. */
+    @Test fun payIsKeptFromWhenASalaryIsFirstSet() {
+        val today = Payroll.dayOf(System.currentTimeMillis())
+        val clerk = Staff(name = "Clerk", pin = "3333", role = Role.SALES)
+        rule.runOnUiThread { testShop.staffRepo.save(clerk) }
+        assertEquals("no salary, nothing kept yet", 0, testShop.staffRepo.all.single { it.id == clerk.id }.payFrom)
+        rule.runOnUiThread { testShop.staffRepo.save(clerk.copy(salary = 20_000.0)) }
+        assertEquals(today, testShop.staffRepo.all.single { it.id == clerk.id }.payFrom)
+    }
+
+    /** Staff saved before the day was kept: no month before salaries could be kept in the app is owed. */
+    @Test fun olderStaffAreOwedNothingFromBeforeSalariesWereKept() {
+        val old = Staff(name = "Old", pin = "", role = Role.VIEWER, salary = 10_000.0, joinedOn = 20250115)
+        assertEquals(20261101, Payroll.keptFrom(old))
+        assertEquals("November only, not 22 months", 10_000.0, vm().month(old, 2026, 12).carried, 0.0)
+        assertEquals("a later joining day still wins", 20261120, Payroll.keptFrom(old.copy(joinedOn = 20261120)))
+        // A month the owner marked or paid before that still counts.
+        mark(old, 20261015, Presence.ABSENT)
+        assertEquals(10_000.0 * 30 / 31 + 10_000.0, vm().month(old, 2026, 12).carried, 0.01)
+    }
+
     @Test fun nothingIsCarriedFromBeforeTheFirstMarkOrPayment() {
         mark(ravi, 20261115, Presence.ABSENT)
         assertEquals(0.0, vm().month(ravi, 2026, 11).carried, 0.0)

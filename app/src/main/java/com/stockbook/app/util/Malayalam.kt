@@ -2,6 +2,186 @@ package com.stockbook.app.util
 
 /** English → Malayalam for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val MALAYALAM: Map<String, String> = mapOf(
+    "A copy couldn't be checked in Google Drive. It tries again by itself." to
+        "Google Drive-ൽ പകർപ്പ് പരിശോധിക്കാനായില്ല. ഇത് സ്വയം വീണ്ടും ശ്രമിക്കും.",
+    "A copy goes to your Google Drive by itself, with the photos, ready for a new phone." to
+        "ഫോട്ടോകൾ ഉൾപ്പെടെ ഒരു പകർപ്പ് സ്വയം നിങ്ങളുടെ Google Drive-ലേക്ക് പോകും, പുതിയ ഫോണിനായി തയ്യാറായി.",
+    "Already use Stock Book?" to
+        "ഇതിനകം Stock Book ഉപയോഗിക്കുന്നുണ്ടോ?",
+    "Android's phone backup" to
+        "Android ഫോൺ ബാക്കപ്പ്",
+    "Another business" to
+        "മറ്റൊരു ബിസിനസ്",
+    "Back up now" to
+        "ഇപ്പോൾ ബാക്കപ്പ് എടുക്കുക",
+    "Back up to Google Drive" to
+        "Google Drive-ലേക്ക് ബാക്കപ്പ് എടുക്കുക",
+    "Choose Google account" to
+        "Google അക്കൗണ്ട് തിരഞ്ഞെടുക്കുക",
+    "Choose a backup folder" to
+        "ബാക്കപ്പ് ഫോൾഡർ തിരഞ്ഞെടുക്കുക",
+    "Copy of {0}" to
+        "{0}-ലെ പകർപ്പ്",
+    "Copy saved in Google Drive" to
+        "പകർപ്പ് Google Drive-ൽ സേവ് ചെയ്തു",
+    "Downloading the copy…" to
+        "പകർപ്പ് ഡൗൺലോഡ് ചെയ്യുന്നു…",
+    "First you'll set a backup password." to
+        "ആദ്യം നിങ്ങൾ ഒരു ബാക്കപ്പ് പാസ്‌വേഡ് സജ്ജമാക്കും.",
+    "Forgot the password? Use the recovery code" to
+        "പാസ്‌വേഡ് മറന്നോ? റിക്കവറി കോഡ് ഉപയോഗിക്കുക",
+    "Found in {0}:" to
+        "{0}-ൽ കണ്ടെത്തി:",
+    "From a backup file" to
+        "ബാക്കപ്പ് ഫയലിൽ നിന്ന്",
+    "Full backup with photos, to Drive or any folder you choose in the save screen" to
+        "ഫോട്ടോകൾ ഉൾപ്പെടെ മുഴുവൻ ബാക്കപ്പ്, സേവ് സ്ക്രീനിൽ തിരഞ്ഞെടുക്കുന്ന Drive-ലേക്കോ ഏത് ഫോൾഡറിലേക്കോ",
+    "Get back the shop as it was on an earlier day" to
+        "കട മുമ്പൊരു ദിവസം ഉണ്ടായിരുന്നതുപോലെ തിരികെ കൊണ്ടുവരിക",
+    "Get my shop back" to
+        "എന്റെ കട തിരികെ കൊണ്ടുവരിക",
+    "Get my shop back from Google Drive" to
+        "Google Drive-ൽ നിന്ന് എന്റെ കട തിരികെ കൊണ്ടുവരിക",
+    "Get your shop back on this phone: bills, stock, parties and photos." to
+        "നിങ്ങളുടെ കട ഈ ഫോണിൽ തിരികെ നേടുക: ബില്ലുകൾ, സ്റ്റോക്ക്, പാർട്ടികൾ, ഫോട്ടോകൾ.",
+    "Getting photos: {0} of {1}" to
+        "ഫോട്ടോകൾ ലഭിക്കുന്നു: {1}-ൽ {0}",
+    "Getting the copy back" to
+        "പകർപ്പ് തിരികെ കൊണ്ടുവരുന്നു",
+    "Google Drive backup" to
+        "Google Drive ബാക്കപ്പ്",
+    "Google Drive backup goes on from this phone." to
+        "Google Drive ബാക്കപ്പ് ഇനി ഈ ഫോണിൽ നിന്ന് തുടരും.",
+    "Google Drive backup is off and its copies are deleted" to
+        "Google Drive ബാക്കപ്പ് ഓഫാണ്, അതിന്റെ പകർപ്പുകൾ ഇല്ലാതാക്കി",
+    "Google Drive backup is off. Your copies stay in Drive." to
+        "Google Drive ബാക്കപ്പ് ഓഫാണ്. നിങ്ങളുടെ പകർപ്പുകൾ Drive-ൽ തന്നെ ഉണ്ടാകും.",
+    "Google Drive had a problem. It tries again by itself." to
+        "Google Drive-ൽ ഒരു പ്രശ്നമുണ്ടായി. ഇത് സ്വയം വീണ്ടും ശ്രമിക്കും.",
+    "Google Drive has the latest copy" to
+        "Google Drive-ൽ ഏറ്റവും പുതിയ പകർപ്പുണ്ട്",
+    "Google sign-in didn't work ({0})" to
+        "Google സൈൻ ഇൻ നടന്നില്ല ({0})",
+    "Google sign-in has ended: sign in again to keep backing up" to
+        "Google സൈൻ ഇൻ അവസാനിച്ചു: ബാക്കപ്പ് തുടരാൻ വീണ്ടും സൈൻ ഇൻ ചെയ്യുക",
+    "Google sign-in was cancelled" to
+        "Google സൈൻ ഇൻ റദ്ദാക്കി",
+    "I wrote it down" to
+        "ഞാൻ എഴുതിവച്ചു",
+    "Last safe copy: {0}" to
+        "അവസാന സുരക്ഷിത പകർപ്പ്: {0}",
+    "Looking for changes…" to
+        "മാറ്റങ്ങൾ നോക്കുന്നു…",
+    "Looking in your Google Drive…" to
+        "നിങ്ങളുടെ Google Drive-ൽ നോക്കുന്നു…",
+    "Making the copy…" to
+        "പകർപ്പ് ഉണ്ടാക്കുന്നു…",
+    "No Google Drive copy since {0}" to
+        "{0} മുതൽ Google Drive പകർപ്പില്ല",
+    "No Stock Book copies in the Google Drive of {0}." to
+        "{0}-ന്റെ Google Drive-ൽ Stock Book പകർപ്പുകളില്ല.",
+    "No copies in Google Drive yet." to
+        "Google Drive-ൽ ഇതുവരെ പകർപ്പുകളില്ല.",
+    "No copy yet" to
+        "ഇതുവരെ പകർപ്പില്ല",
+    "No internet for Google Drive backup. It tries again by itself." to
+        "Google Drive ബാക്കപ്പിന് ഇന്റർനെറ്റില്ല. ഇത് സ്വയം വീണ്ടും ശ്രമിക്കും.",
+    "No more copies from this phone" to
+        "ഈ ഫോണിൽ നിന്ന് ഇനി പകർപ്പുകളില്ല",
+    "Off: keep a copy in your Google Drive, ready for a new phone" to
+        "ഓഫ്: പുതിയ ഫോണിനായി നിങ്ങളുടെ Google Drive-ൽ ഒരു പകർപ്പ് സൂക്ഷിക്കുക",
+    "Older copies" to
+        "പഴയ പകർപ്പുകൾ",
+    "On · last safe copy {0}" to
+        "ഓൺ · അവസാന സുരക്ഷിത പകർപ്പ് {0}",
+    "On · {0}" to
+        "ഓൺ · {0}",
+    "Open my shop" to
+        "എന്റെ കട തുറക്കുക",
+    "Opens your copies if the backup password is forgotten. Make a new one if it was lost." to
+        "ബാക്കപ്പ് പാസ്‌വേഡ് മറന്നാൽ ഇത് നിങ്ങളുടെ പകർപ്പുകൾ തുറക്കും. നഷ്ടപ്പെട്ടാൽ പുതിയത് ഉണ്ടാക്കുക.",
+    "Reading and checking the copy…" to
+        "പകർപ്പ് വായിച്ച് പരിശോധിക്കുന്നു…",
+    "Recovery code" to
+        "റിക്കവറി കോഡ്",
+    "Restore the copy of {0}?" to
+        "{0}-ലെ പകർപ്പ് തിരികെ കൊണ്ടുവരണോ?",
+    "Save a backup file now" to
+        "ഇപ്പോൾ ബാക്കപ്പ് ഫയൽ സേവ് ചെയ്യുക",
+    "Sending photos: {0} of {1}" to
+        "ഫോട്ടോകൾ അയയ്ക്കുന്നു: {1}-ൽ {0}",
+    "Sending the shop: {0} of {1} MB" to
+        "കട അയയ്ക്കുന്നു: {1} MB-ൽ {0}",
+    "Set a backup password so Google Drive backup can run" to
+        "Google Drive ബാക്കപ്പ് പ്രവർത്തിക്കാൻ ഒരു ബാക്കപ്പ് പാസ്‌വേഡ് സജ്ജമാക്കുക",
+    "Share to myself" to
+        "എനിക്കുതന്നെ അയയ്ക്കുക",
+    "Shop restored from the copy of {0}" to
+        "കട {0}-ലെ പകർപ്പിൽ നിന്ന് തിരികെ ലഭിച്ചു",
+    "Sign in again" to
+        "വീണ്ടും സൈൻ ഇൻ ചെയ്യുക",
+    "Sign in with the Google account your old phone backed up to." to
+        "പഴയ ഫോൺ ബാക്കപ്പ് ചെയ്ത Google അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക.",
+    "Stock Book recovery code: {0}" to
+        "Stock Book റിക്കവറി കോഡ്: {0}",
+    "That recovery code doesn't open this copy" to
+        "ആ റിക്കവറി കോഡ് ഈ പകർപ്പ് തുറക്കുന്നില്ല",
+    "The copy couldn't be made on this phone. Is the phone's storage full?" to
+        "ഈ ഫോണിൽ പകർപ്പ് ഉണ്ടാക്കാനായില്ല. ഫോണിന്റെ സ്റ്റോറേജ് നിറഞ്ഞോ?",
+    "The old code stops working after the next copy." to
+        "അടുത്ത പകർപ്പിന് ശേഷം പഴയ കോഡ് പ്രവർത്തിക്കില്ല.",
+    "This copy can't be opened with a recovery code. Type the backup password." to
+        "ഈ പകർപ്പ് റിക്കവറി കോഡ് കൊണ്ട് തുറക്കാനാവില്ല. ബാക്കപ്പ് പാസ്‌വേഡ് ടൈപ്പ് ചെയ്യുക.",
+    "This copy couldn't be read. Nothing was changed." to
+        "ഈ പകർപ്പ് വായിക്കാനായില്ല. ഒന്നും മാറിയിട്ടില്ല.",
+    "This copy was made with another backup password. Type that password." to
+        "ഈ പകർപ്പ് മറ്റൊരു ബാക്കപ്പ് പാസ്‌വേഡ് കൊണ്ടാണ് ഉണ്ടാക്കിയത്. ആ പാസ്‌വേഡ് ടൈപ്പ് ചെയ്യുക.",
+    "Tidying older copies…" to
+        "പഴയ പകർപ്പുകൾ ഒതുക്കുന്നു…",
+    "Try another Google account" to
+        "മറ്റൊരു Google അക്കൗണ്ട് ശ്രമിക്കുക",
+    "Try the Google account the old phone used (Settings → Google Drive backup showed it), or start a new shop." to
+        "പഴയ ഫോൺ ഉപയോഗിച്ച Google അക്കൗണ്ട് ശ്രമിക്കുക (ക്രമീകരണങ്ങൾ → Google Drive ബാക്കപ്പിൽ കാണിച്ചിരുന്നു), അല്ലെങ്കിൽ പുതിയ കട തുടങ്ങുക.",
+    "Turn off" to
+        "ഓഫാക്കുക",
+    "Turn off Google Drive backup?" to
+        "Google Drive ബാക്കപ്പ് ഓഫാക്കണോ?",
+    "Turn off and delete the copies" to
+        "ഓഫാക്കി പകർപ്പുകൾ ഇല്ലാതാക്കുക",
+    "Turn off, keep the copies" to
+        "ഓഫാക്കുക, പകർപ്പുകൾ സൂക്ഷിക്കുക",
+    "Use the backup password" to
+        "ബാക്കപ്പ് പാസ്‌വേഡ് ഉപയോഗിക്കുക",
+    "Your Google Drive is full: free some space so the shop can be copied" to
+        "നിങ്ങളുടെ Google Drive നിറഞ്ഞു: കട പകർത്താൻ കുറച്ച് സ്ഥലം ഒഴിവാക്കുക",
+    "Your recovery code" to
+        "നിങ്ങളുടെ റിക്കവറി കോഡ്",
+    "Your shop" to
+        "നിങ്ങളുടെ കട",
+    "Your shop is back" to
+        "നിങ്ങളുടെ കട തിരികെ എത്തി",
+    "{0} more business is in Google Drive: add a business in Settings → Businesses, open it, then get it back from Google Drive backup → Older copies." to
+        "Google Drive-ൽ {0} ബിസിനസ് കൂടിയുണ്ട്: ക്രമീകരണങ്ങൾ → ബിസിനസുകൾ എന്നതിൽ ഒരു ബിസിനസ് ചേർത്ത് തുറന്ന്, തുടർന്ന് Google Drive ബാക്കപ്പ് → പഴയ പകർപ്പുകൾ എന്നതിൽ നിന്ന് തിരികെ കൊണ്ടുവരിക.",
+    "{0} more businesses are in Google Drive: add a business in Settings → Businesses, open it, then get it back from Google Drive backup → Older copies." to
+        "Google Drive-ൽ {0} ബിസിനസുകൾ കൂടിയുണ്ട്: ക്രമീകരണങ്ങൾ → ബിസിനസുകൾ എന്നതിൽ ഒരു ബിസിനസ് ചേർത്ത് തുറന്ന്, തുടർന്ന് Google Drive ബാക്കപ്പ് → പഴയ പകർപ്പുകൾ എന്നതിൽ നിന്ന് തിരികെ കൊണ്ടുവരിക.",
+    "{0} photo was missing" to
+        "{0} ഫോട്ടോ കാണാനില്ലായിരുന്നു",
+    "{0} photos were missing" to
+        "{0} ഫോട്ടോകൾ കാണാനില്ലായിരുന്നു",
+    "A locked copy of your shop goes to your own Google Drive by itself, with the item photos." to
+        "നിങ്ങളുടെ കടയുടെ ലോക്ക് ചെയ്ത പകർപ്പ്, ഇനങ്ങളുടെ ഫോട്ടോകൾ സഹിതം, സ്വയം നിങ്ങളുടെ സ്വന്തം Google Drive-ലേക്ക് പോകും.",
+    "On a new phone, install Stock Book and choose “Get my shop back”: sign in with the same Google account." to
+        "പുതിയ ഫോണിൽ Stock Book ഇൻസ്റ്റാൾ ചെയ്ത് “എന്റെ കട തിരികെ കൊണ്ടുവരിക” തിരഞ്ഞെടുക്കുക: അതേ Google അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക.",
+    "Keep a copy in your Google Drive, ready for a new phone. Only Stock Book can see it, and it is locked with your backup password." to
+        "പുതിയ ഫോണിനായി നിങ്ങളുടെ Google Drive-ൽ ഒരു പകർപ്പ് സൂക്ഷിക്കുക. അത് Stock Book-ന് മാത്രമേ കാണാനാകൂ, നിങ്ങളുടെ ബാക്കപ്പ് പാസ്‌വേഡ് കൊണ്ട് അത് ലോക്ക് ചെയ്തിരിക്കും.",
+    "If the backup password is ever forgotten, this code gets your shop back. Write it down and keep it safe: it is shown only now." to
+        "എപ്പോഴെങ്കിലും ബാക്കപ്പ് പാസ്‌വേഡ് മറന്നാൽ, ഈ കോഡ് നിങ്ങളുടെ കട തിരികെ നൽകും. ഇത് എഴുതി സുരക്ഷിതമായി സൂക്ഷിക്കുക: ഇത് ഇപ്പോൾ മാത്രമേ കാണിക്കൂ.",
+    "All current data on this phone will be replaced by this copy. The shop as it is now is saved on the phone first." to
+        "ഈ ഫോണിലെ ഇപ്പോഴത്തെ എല്ലാ ഡാറ്റയും ഈ പകർപ്പ് കൊണ്ട് മാറ്റിസ്ഥാപിക്കും. കട ഇപ്പോൾ ഉള്ളതുപോലെ ആദ്യം ഫോണിൽ സേവ് ചെയ്യും.",
+    "Stock Book looks only in its own folder in that Google Drive. You'll need the backup password (or the recovery code)." to
+        "Stock Book ആ Google Drive-ൽ സ്വന്തം ഫോൾഡർ മാത്രമേ നോക്കൂ. നിങ്ങൾക്ക് ബാക്കപ്പ് പാസ്‌വേഡ് (അല്ലെങ്കിൽ റിക്കവറി കോഡ്) വേണ്ടിവരും.",
+    "If it is on in the phone's settings, Android also copies the shop's data (not the photos) to your Google account. It can't be checked from here: use Google Drive backup above." to
+        "ഫോൺ ക്രമീകരണങ്ങളിൽ ഇത് ഓണാണെങ്കിൽ, Android-ഉം കടയുടെ ഡാറ്റ (ഫോട്ടോകളല്ല) നിങ്ങളുടെ Google അക്കൗണ്ടിലേക്ക് പകർത്തും. ഇത് ഇവിടെ നിന്ന് പരിശോധിക്കാനാവില്ല: മുകളിലെ Google Drive ബാക്കപ്പ് ഉപയോഗിക്കുക.",
     "Orders and quotes" to
         "ഓർഡറുകളും വിലക്കുറിപ്പുകളും",
     "Create orders, quotations and delivery notes" to
@@ -136,7 +316,6 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Ask the owner for settings, reports or backup." to "ക്രമീകരണങ്ങൾ, റിപ്പോർട്ട് അല്ലെങ്കിൽ ബാക്കപ്പിന് ഉടമയോട് ചോദിക്കുക.",
     "Automatic daily backup" to "ദിവസേനയുള്ള ഓട്ടോമാറ്റിക് ബാക്കപ്പ്",
     "Avg Cost" to "ശരാശരി ചെലവ്",
-    "Back up to Google Drive now" to "ഇപ്പോൾ Google Drive-ലേക്ക് ബാക്കപ്പ് ചെയ്യുക",
     "Back-date entry" to "പഴയ തീയതിയിലെ എൻട്രി",
     "Balance" to "ബാക്കി",
     "Balance Now" to "ഇപ്പോഴത്തെ ബാക്കി",
@@ -202,7 +381,6 @@ val MALAYALAM: Map<String, String> = mapOf(
     "GST Sales Register (GSTR-1)" to "GST വിൽപ്പന രജിസ്റ്റർ (GSTR-1)",
     "GSTIN" to "GSTIN",
     "GSTR-3B Summary" to "GSTR-3B സംഗ്രഹം",
-    "Google Drive backup (automatic)" to "Google Drive ബാക്കപ്പ് (ഓട്ടോമാറ്റിക്)",
     "HSN" to "HSN",
     "HSN Summary" to "HSN സംഗ്രഹം",
     "HSN Summary (Sales)" to "HSN സംഗ്രഹം (വിൽപ്പന)",
@@ -365,7 +543,6 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Off" to "ഓഫ്",
     "On" to "ഓൺ",
     "Bluetooth 58 mm / 80 mm receipt printer" to "Bluetooth 58 mm / 80 mm രസീത് പ്രിന്റർ",
-    "Android copies Stock Book's data and photos to your Google account every day when phone backup is on (Settings → Google → Backup). On a new phone, sign in with the same Google account and install Stock Book to get it back." to "ഫോൺ ബാക്കപ്പ് ഓണാണെങ്കിൽ Android എല്ലാ ദിവസവും Stock Book-ന്റെ ഡാറ്റയും ഫോട്ടോകളും നിങ്ങളുടെ Google അക്കൗണ്ടിലേക്ക് പകർത്തും (ക്രമീകരണങ്ങൾ → Google → ബാക്കപ്പ്). പുതിയ ഫോണിൽ അതേ Google അക്കൗണ്ടിൽ സൈൻ ഇൻ ചെയ്ത് Stock Book ഇൻസ്റ്റാൾ ചെയ്താൽ ഡാറ്റ തിരികെ ലഭിക്കും.",
     "Set credit days on a party to get due dates" to "അടയ്ക്കേണ്ട തീയതിക്കായി പാർട്ടിയിൽ കടം ദിവസങ്ങൾ നൽകുക",
     "Stock Summary" to "സ്റ്റോക്ക് സംഗ്രഹം",
     "Stock bought from a supplier" to "വിതരണക്കാരനിൽ നിന്ന് വാങ്ങിയ സ്റ്റോക്ക്",
@@ -816,7 +993,6 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Deposit cash in bank, withdraw cash, move between accounts" to "ബാങ്കിൽ പണം നിക്ഷേപിക്കുക, പണം പിൻവലിക്കുക, അക്കൗണ്ടുകൾക്കിടയിൽ മാറ്റുക",
     "Enter these on the other phones. Keep Stock Book open on this phone while others sync." to "ഇവ മറ്റ് ഫോണുകളിൽ നൽകുക. മറ്റുള്ളവ സിങ്ക് ആകുമ്പോൾ ഈ ഫോണിൽ Stock Book തുറന്നുവയ്ക്കുക.",
     "Entries in your books for this account that are not on the statement (e.g. cheques not yet cleared, or wrong account chosen)." to "ഈ അക്കൗണ്ടിന്റെ കണക്കിലുള്ളതും സ്റ്റേറ്റ്മെന്റിൽ ഇല്ലാത്തതുമായ എൻട്രികൾ (ഉദാ. ഇതുവരെ മാറാത്ത ചെക്കുകൾ, അല്ലെങ്കിൽ തെറ്റായ അക്കൗണ്ട് തിരഞ്ഞെടുത്തത്).",
-    "Full backup with photos. Choose Drive (or any folder) in the save screen" to "ഫോട്ടോകളോടെ പൂർണ്ണ ബാക്കപ്പ്. സേവ് സ്ക്രീനിൽ Drive (അല്ലെങ്കിൽ ഏതെങ്കിലും ഫോൾഡർ) തിരഞ്ഞെടുക്കുക",
     "Give some customers special rates (e.g. Retailers, Hotels). Set a price list on the party; their bills use these prices." to "ചില ഉപഭോക്താക്കൾക്ക് പ്രത്യേക നിരക്ക് നൽകുക (ഉദാ. ചില്ലറ വ്യാപാരികൾ, ഹോട്ടലുകൾ). പാർട്ടിയിൽ വില പട്ടിക സജ്ജമാക്കുക; അവരുടെ ബില്ലുകളിൽ ഈ വിലകൾ വരും.",
     "Grand total to the nearest rupee, shown as Round Off on the bill" to "ആകെ തുക അടുത്ത രൂപയിലേക്ക്, ബില്ലിൽ റൗണ്ട് ഓഫ് ആയി കാണിക്കും",
     "Import your bank statement (PDF, Excel or CSV) and tick off entries automatically" to "ബാങ്ക് സ്റ്റേറ്റ്മെന്റ് (PDF, Excel അല്ലെങ്കിൽ CSV) ഇമ്പോർട്ട് ചെയ്ത് എൻട്രികൾ സ്വയം ഒത്തുനോക്കുക",
@@ -883,8 +1059,6 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Set a new PIN" to "പുതിയ PIN സജ്ജമാക്കുക",
     "Keep your shop safe" to "നിങ്ങളുടെ കടയുടെ ഡാറ്റ സുരക്ഷിതമാക്കുക",
     "Your bills and stock are kept on this phone. If it is lost or broken they go with it, so keep a copy somewhere else." to "നിങ്ങളുടെ ബില്ലുകളും സ്റ്റോക്കും ഈ ഫോണിൽ മാത്രമാണ്. ഫോൺ നഷ്ടപ്പെടുകയോ കേടാവുകയോ ചെയ്താൽ അവയും പോകും, അതിനാൽ ഒരു പകർപ്പ് മറ്റൊരിടത്ത് സൂക്ഷിക്കുക.",
-    "Choose a backup folder (e.g. Google Drive)" to "ബാക്കപ്പ് ഫോൾഡർ തിരഞ്ഞെടുക്കുക (ഉദാ. Google Drive)",
-    "Then a backup goes there every day by itself." to "പിന്നെ എല്ലാ ദിവസവും സ്വയം അവിടേക്ക് ബാക്കപ്പ് പോകും.",
     "Save a full backup now" to "ഇപ്പോൾ പൂർണ്ണ ബാക്കപ്പ് സേവ് ചെയ്യുക",
     "Later" to "പിന്നീട്",
     "No copy of your shop off this phone yet" to "ഈ ഫോണിന് പുറത്ത് ഇതുവരെ കടയുടെ പകർപ്പില്ല",

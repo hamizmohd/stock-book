@@ -216,7 +216,7 @@ internal fun BackupPasswordDialog(onDismiss: () -> Unit) {
 
 /** Restoring a backup locked with a backup password: asks for it, and says plainly when it is wrong. */
 @Composable
-internal fun LockedRestoreDialog(open: () -> java.io.InputStream, onDismiss: () -> Unit) {
+internal fun LockedRestoreDialog(open: () -> java.io.InputStream, onRestored: () -> Unit, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     var pw by remember { mutableStateOf("") }
     var wrong by remember { mutableStateOf(false) }
@@ -248,6 +248,7 @@ internal fun LockedRestoreDialog(open: () -> java.io.InputStream, onDismiss: () 
                 restoreInBackground(ctx, open, pw) { r ->
                     r.onSuccess {
                         toast(ctx, t("Data restored"))
+                        onRestored()
                         onDismiss()
                     }.onFailure { e ->
                         if (e is BackupCrypto.WrongPassword) {

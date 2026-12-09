@@ -86,6 +86,7 @@ fun SettingsTab(nav: NavController) {
                 askNotify = { notifyPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS) },
             ),
             backup = BackupRows(
+                drive = { gate.then { nav.navigate(Routes.CLOUD_BACKUP) } },
                 auto = { gate.then { autoList = true } },
                 chooseFolder = { gate.then(backup.chooseFolder) },
                 saveNow = { gate.then(backup.saveNow) },
@@ -168,7 +169,7 @@ private fun CurrencyPicker(onDismiss: () -> Unit, onPick: (String) -> Unit) {
 
 /** A file picker for a backup to restore; [onPicked] gets a way to open it, once it is known to be readable. */
 @Composable
-private fun rememberBackupPicker(
+internal fun rememberBackupPicker(
     onPicked: (() -> java.io.InputStream) -> Unit,
 ): ManagedActivityResultLauncher<Array<String>, Uri?> {
     val ctx = LocalContext.current
@@ -257,13 +258,13 @@ private fun AutoBackupPicker(onDismiss: () -> Unit, onPick: (File) -> Unit) {
     )
 }
 
-/** Asks before a backup replaces the shop (or asks for its password first), then restores it. */
+/** Asks before a backup replaces the shop (or asks for its password first), then restores it ([onRestored]). */
 @Composable
-private fun RestoreBackupDialog(open: () -> java.io.InputStream, onDismiss: () -> Unit) {
+internal fun RestoreBackupDialog(open: () -> java.io.InputStream, onRestored: () -> Unit = {}, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val locked = remember(open) { runCatching { AutoBackup.isLocked(open) }.getOrDefault(false) }
     if (locked) {
-        LockedRestoreDialog(open, onDismiss)
+        LockedRestoreDialog(open, onRestored, onDismiss)
     } else {
         ConfirmDialog(
             t("Restore backup?"),
@@ -285,6 +286,7 @@ private fun RestoreBackupDialog(open: () -> java.io.InputStream, onDismiss: () -
                             t("Data restored")
                         },
                     )
+                    onRestored()
                 }
                     .onFailure { toast(ctx, t("This is not a Stock Book backup file")) }
             }

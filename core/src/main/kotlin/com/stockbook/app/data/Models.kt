@@ -225,6 +225,11 @@ data class Staff(
     val dailyWage: Boolean = false,
     /** The day they joined (yyyyMMdd): no pay is worked out before it. 0 = not known (every month counts). */
     val joinedOn: Int = 0,
+    /**
+     * The day the owner started keeping this person's pay in the app (yyyyMMdd): set when a salary is first saved.
+     * Months before it are not counted as owed, however long ago they joined. 0 = saved before this was kept.
+     */
+    val payFrom: Int = 0,
 ) {
     /**
      * Uses the app (has a PIN to log in with). A worker added in Attendance & salary has no PIN: they are paid and
@@ -237,6 +242,7 @@ data class Staff(
             if (salary != 0.0) put("salary", salary)
             if (dailyWage) put("dailyWage", true)
             if (joinedOn != 0) put("joinedOn", joinedOn)
+            if (payFrom != 0) put("payFrom", payFrom)
         }
 
     companion object {
@@ -248,6 +254,7 @@ data class Staff(
             o.optDouble("salary", 0.0),
             o.optBoolean("dailyWage", false),
             o.optInt("joinedOn", 0),
+            o.optInt("payFrom", 0),
         )
     }
 }

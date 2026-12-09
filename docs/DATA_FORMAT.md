@@ -22,7 +22,9 @@ instead of the whole shop failing to open.
 
 The app's files hold the first business as they always did. Other businesses (Settings → Businesses) are the same
 files in `businesses/<id>/`, with photos in `business_images/<id>/` and automatic backups in `backups/<id>/`.
-`businesses.json` lists them (`id`, `name` as last seen) and which one is open (`current`).
+`businesses.json` lists them (`id`, `name` as last seen) and which one is open (`current`); it is saved like the
+data file (forced to disk, swapped in whole), the list before it kept as `businesses.json.old`. A business folder
+with data that neither names is still listed, without a name until it is opened.
 
 ## Tables
 
@@ -38,8 +40,9 @@ set.
 Bills may have `attachments`: names of photos in the `images` folder (without `.jpg`), kept with the bill (a supplier's
 invoice, a receipt). Written only when there are some.
 
-Staff may have `salary` (a month's pay, or a day's with `dailyWage: true`); an expense paid to a staff member has
-`paidTo` (their id). Written only when set.
+Staff may have `salary` (a month's pay, or a day's with `dailyWage: true`), `joinedOn` (yyyyMMdd: no pay before
+it) and `payFrom` (yyyyMMdd: the day a salary was first saved; months before it are never counted as owed); an
+expense paid to a staff member has `paidTo` (their id). Written only when set.
 
 A bill line may have `free`: pieces given or got free (a scheme), in the primary unit; they move stock but not money.
 Written only when not zero.

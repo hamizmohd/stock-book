@@ -316,7 +316,7 @@ internal fun AttentionCard(nav: NavController, lowCount: Int) {
     val vm = homeViewModel()
     val overdue by remember { derivedStateOf { vm.overdue() } }
     val expiring by remember { derivedStateOf { vm.expiring(30) } }
-    val rows = backupReminders() + daySummaryReminder() + buildList {
+    val rows = backupReminders(nav) + daySummaryReminder() + buildList {
         billNumberAttention(vm.isOwner, vm.shop.settings, nav)?.let(::add)
         if (lowCount > 0) {
             add(
@@ -411,7 +411,7 @@ private fun daySummaryReminder(): List<Attention> {
  * days) and set a backup password (which also encrypts the data on the phone). Both ask "Confirm it's you" first.
  */
 @Composable
-private fun backupReminders(): List<Attention> {
+private fun backupReminders(nav: NavController): List<Attention> {
     val app = LocalContext.current.container
     if (!app.policy().canSettings) return emptyList()
     val s = app.settings.current
@@ -420,9 +420,16 @@ private fun backupReminders(): List<Attention> {
     val backup = rememberBackupActions()
     var safeDialog by remember { mutableStateOf(false) }
     var passwordDialog by remember { mutableStateOf(false) }
-    if (safeDialog) KeepShopSafeDialog(backup, gate) { safeDialog = false }
+    if (safeDialog) KeepShopSafeDialog(backup, gate, { nav.navigate(Routes.CLOUD_BACKUP) }) { safeDialog = false }
     if (passwordDialog) BackupPasswordDialog { passwordDialog = false }
+    val drive = app.cloud
     return buildList {
+        // Google Drive backup stopped (sign in again, Drive full) or hasn't worked for days.
+        if (drive.account.isNotBlank()) {
+            cloudAttention(drive.state)?.let { text ->
+                add(Attention(text, OutRed, Icons.Default.CloudOff) { gate.then { nav.navigate(Routes.CLOUD_BACKUP) } })
+            }
+        }
         if (BackupAdvice.failed(s)) {
             add(
                 Attention(t("Daily backup to your folder failed"), OutRed, Icons.Default.CloudOff) {

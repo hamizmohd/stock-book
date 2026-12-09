@@ -130,6 +130,15 @@ fun SetupScreen(nav: NavController) {
 
     val scan = rememberScanner { code -> finish(Routes.itemEdit(barcode = code)) }
     val importLauncher = rememberCsvPicker { importText = it }
+    // "I already have a shop": a backup file restored here replaces the empty shop and setup is over.
+    var restoreFrom by remember { mutableStateOf<(() -> java.io.InputStream)?>(null) }
+    val backupPicker = rememberBackupPicker { restoreFrom = it }
+    restoreFrom?.let { open ->
+        RestoreBackupDialog(open, onRestored = {
+            app.settings.update { it.copy(setupComplete = true) }
+            nav.navigate("home") { popUpTo(Routes.SETUP) { inclusive = true } }
+        }) { restoreFrom = null }
+    }
 
     Scaffold(
         topBar = {
@@ -168,7 +177,15 @@ fun SetupScreen(nav: NavController) {
             item {
                 SetupStepBody(step, a, current.language) { code -> app.settings.update { it.copy(language = code) } }
             }
-            if (step == 0) item { DemoShopOffer { app.openDemo(app.settings.current.language) } }
+            if (step == 0) {
+                item {
+                    RestoreOffer(
+                        fromDrive = { nav.navigate(Routes.CLOUD_RESTORE) },
+                        fromFile = { backupPicker.launch(arrayOf("*/*")) },
+                    )
+                }
+                item { DemoShopOffer { app.openDemo(app.settings.current.language) } }
+            }
         }
     }
     importText?.let { text ->
@@ -296,6 +313,23 @@ private fun GstStep(hasGst: Boolean, onHasGst: (Boolean) -> Unit, gstin: String,
             if (gstin.isBlank()) Text(t("Enter your 15-character GSTIN."))
         }
         Text(t("You can change these details later in Bill Settings."))
+    }
+}
+
+/** A new phone for a shop that already uses Stock Book: get it back instead of setting up an empty one. */
+@Composable
+private fun RestoreOffer(fromDrive: () -> Unit, fromFile: () -> Unit) {
+    InfoCard(Modifier.fillMaxWidth()) {
+        Text(t("Already use Stock Book?"), fontWeight = FontWeight.Bold)
+        Text(
+            t("Get your shop back on this phone: bills, stock, parties and photos."),
+            fontSize = 13.sp,
+            color = TextMuted,
+        )
+        Button(onClick = fromDrive, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Text(t("Get my shop back from Google Drive"))
+        }
+        TextButton(onClick = fromFile, modifier = Modifier.fillMaxWidth()) { Text(t("From a backup file")) }
     }
 }
 

@@ -84,9 +84,9 @@ fun rememberBackupActions(): BackupActions {
     )
 }
 
-/** From the reminder on Home: why a copy off the phone matters, and the two ways to make one. */
+/** From the reminder on Home: why a copy off the phone matters, and the ways to make one ([drive] first). */
 @Composable
-fun KeepShopSafeDialog(backup: BackupActions, gate: OwnerGate, onDismiss: () -> Unit) {
+fun KeepShopSafeDialog(backup: BackupActions, gate: OwnerGate, drive: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(t("Keep your shop safe"), fontWeight = FontWeight.Bold) },
@@ -100,9 +100,17 @@ fun KeepShopSafeDialog(backup: BackupActions, gate: OwnerGate, onDismiss: () -> 
                 )
                 Button(onClick = {
                     onDismiss()
+                    gate.then(drive)
+                }, Modifier.fillMaxWidth()) { Text(t("Back up to Google Drive")) }
+                Text(
+                    t("A copy goes to your Google Drive by itself, with the photos, ready for a new phone."),
+                    fontSize = 12.sp,
+                    color = TextMuted,
+                )
+                OutlinedButton(onClick = {
+                    onDismiss()
                     gate.then(backup.chooseFolder)
-                }, Modifier.fillMaxWidth()) { Text(t("Choose a backup folder (e.g. Google Drive)")) }
-                Text(t("Then a backup goes there every day by itself."), fontSize = 12.sp, color = TextMuted)
+                }, Modifier.fillMaxWidth()) { Text(t("Choose a backup folder")) }
                 OutlinedButton(onClick = {
                     onDismiss()
                     gate.then(backup.saveNow)

@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.stockbook.app.data.cloud.CloudService
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.repo.AccountRepository
 import com.stockbook.app.data.repo.AuditRepository
@@ -34,8 +35,10 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 /**
@@ -156,6 +159,9 @@ class AppContainer(
     val syncService: SyncService by lazy { SyncService(data) }
     val backup: BackupHost get() = data
 
+    /** Google Drive backup: copies of the open business, in the background and on demand. */
+    val cloud: CloudService by lazy { CloudService(app, this) }
+
     /** Why the last write to storage failed, or null while saving works (the app-wide warning shows it). */
     val saveError: String? get() = data.saveError
 
@@ -267,6 +273,18 @@ class AppContainer(
         }
     }
 
+    /**
+     * For background work started without the app (a Drive copy): opens the shop if it isn't open, and waits until it
+     * is in memory. False if it can't be opened without the owner (data locked to another phone, not enough memory).
+     */
+    suspend fun awaitLoaded(): Boolean = withContext(Dispatchers.Main) {
+        startLoading()
+        withTimeoutOrNull(LOAD_WAIT_MS) {
+            while (!data.ready && lockedDir == null && !notEnoughMemory) delay(LOAD_POLL_MS)
+            data.ready
+        } ?: false
+    }
+
     /** Reads the shop's data and shows it (any thread may call this; the work runs in [appScope]). */
     fun load(storage: ShopStorage) {
         appScope.launch { loadNow(storage) }
@@ -323,7 +341,11 @@ class AppContainer(
         if (data.settings.businessName.isBlank() && listed.isNotBlank()) {
             data.updateSettings { it.copy(businessName = listed) }
         }
+        // A business the list had lost (found again by its folder) gets its name back as soon as it opens.
+        if (listed.isBlank()) Businesses.rename(app, Businesses.current(app), data.settings.businessName)
         AutoBackup.runIfDue(backup, app, appScope)
+        cloud.schedule()
+        appScope.launch(Dispatchers.IO) { cloud.refresh() }
         // Older paired phones had no local series ID. Give each installation one before it makes another bill.
         if (settings.current.syncPeer.isNotBlank() && settings.current.deviceId.isBlank()) {
             data.updateSettings { it.copy(deviceId = java.util.UUID.randomUUID().toString()) }
@@ -338,5 +360,11 @@ class AppContainer(
         }
         // If the port can't be opened now, linking a phone (Staff phones) tries again and says why it can't.
         if (st.linkedDevices.any { it.linked }) appScope.launch(Dispatchers.IO) { runCatching { staffLinks.start() } }
+    }
+
+    private companion object {
+        /** A year of a busy shop opens in a few seconds; background work gives up after this. */
+        const val LOAD_WAIT_MS = 120_000L
+        const val LOAD_POLL_MS = 200L
     }
 }

@@ -6,6 +6,186 @@ package com.stockbook.app.util
  * Please have a native speaker review: shop owners may prefer some English words (Stock, Bill, GST) as they are.
  */
 val HINDI: Map<String, String> = mapOf(
+    "A copy couldn't be checked in Google Drive. It tries again by itself." to
+        "Google Drive में कॉपी जाँची नहीं जा सकी। यह अपने-आप फिर कोशिश करेगा।",
+    "A copy goes to your Google Drive by itself, with the photos, ready for a new phone." to
+        "फ़ोटो के साथ एक कॉपी अपने-आप आपकी Google Drive में जाती है, नए फ़ोन के लिए तैयार।",
+    "Already use Stock Book?" to
+        "पहले से Stock Book इस्तेमाल करते हैं?",
+    "Android's phone backup" to
+        "Android का फ़ोन बैकअप",
+    "Another business" to
+        "दूसरा व्यवसाय",
+    "Back up now" to
+        "अभी बैकअप लें",
+    "Back up to Google Drive" to
+        "Google Drive में बैकअप लें",
+    "Choose Google account" to
+        "Google खाता चुनें",
+    "Choose a backup folder" to
+        "बैकअप फ़ोल्डर चुनें",
+    "Copy of {0}" to
+        "{0} की कॉपी",
+    "Copy saved in Google Drive" to
+        "कॉपी Google Drive में सेव हो गई",
+    "Downloading the copy…" to
+        "कॉपी डाउनलोड हो रही है…",
+    "First you'll set a backup password." to
+        "पहले आप एक बैकअप पासवर्ड बनाएँगे।",
+    "Forgot the password? Use the recovery code" to
+        "पासवर्ड भूल गए? रिकवरी कोड इस्तेमाल करें",
+    "Found in {0}:" to
+        "{0} में मिला:",
+    "From a backup file" to
+        "बैकअप फ़ाइल से",
+    "Full backup with photos, to Drive or any folder you choose in the save screen" to
+        "फ़ोटो के साथ पूरा बैकअप, सेव स्क्रीन में चुनी Drive या किसी भी फ़ोल्डर में",
+    "Get back the shop as it was on an earlier day" to
+        "दुकान को पहले के किसी दिन जैसी वापस लाएँ",
+    "Get my shop back" to
+        "मेरी दुकान वापस लाएँ",
+    "Get my shop back from Google Drive" to
+        "Google Drive से मेरी दुकान वापस लाएँ",
+    "Get your shop back on this phone: bills, stock, parties and photos." to
+        "अपनी दुकान इस फ़ोन पर वापस लाएँ: बिल, स्टॉक, पार्टियाँ और फ़ोटो।",
+    "Getting photos: {0} of {1}" to
+        "फ़ोटो आ रही हैं: {1} में से {0}",
+    "Getting the copy back" to
+        "कॉपी वापस लाई जा रही है",
+    "Google Drive backup" to
+        "Google Drive बैकअप",
+    "Google Drive backup goes on from this phone." to
+        "Google Drive बैकअप अब इस फ़ोन से चलता रहेगा।",
+    "Google Drive backup is off and its copies are deleted" to
+        "Google Drive बैकअप बंद है और उसकी कॉपियाँ मिटा दी गईं",
+    "Google Drive backup is off. Your copies stay in Drive." to
+        "Google Drive बैकअप बंद है। आपकी कॉपियाँ Drive में रहेंगी।",
+    "Google Drive had a problem. It tries again by itself." to
+        "Google Drive में दिक्कत आई। यह अपने-आप फिर कोशिश करेगा।",
+    "Google Drive has the latest copy" to
+        "Google Drive में सबसे नई कॉपी है",
+    "Google sign-in didn't work ({0})" to
+        "Google साइन इन नहीं हुआ ({0})",
+    "Google sign-in has ended: sign in again to keep backing up" to
+        "Google साइन इन खत्म हो गया: बैकअप जारी रखने के लिए फिर से साइन इन करें",
+    "Google sign-in was cancelled" to
+        "Google साइन इन रद्द किया गया",
+    "I wrote it down" to
+        "मैंने लिख लिया",
+    "Last safe copy: {0}" to
+        "आखिरी सुरक्षित कॉपी: {0}",
+    "Looking for changes…" to
+        "बदलाव देखे जा रहे हैं…",
+    "Looking in your Google Drive…" to
+        "आपकी Google Drive में देखा जा रहा है…",
+    "Making the copy…" to
+        "कॉपी बन रही है…",
+    "No Google Drive copy since {0}" to
+        "{0} से कोई Google Drive कॉपी नहीं",
+    "No Stock Book copies in the Google Drive of {0}." to
+        "{0} की Google Drive में Stock Book की कोई कॉपी नहीं है।",
+    "No copies in Google Drive yet." to
+        "Google Drive में अभी कोई कॉपी नहीं है।",
+    "No copy yet" to
+        "अभी कोई कॉपी नहीं",
+    "No internet for Google Drive backup. It tries again by itself." to
+        "Google Drive बैकअप के लिए इंटरनेट नहीं है। यह अपने-आप फिर कोशिश करेगा।",
+    "No more copies from this phone" to
+        "इस फ़ोन से आगे कोई कॉपी नहीं",
+    "Off: keep a copy in your Google Drive, ready for a new phone" to
+        "बंद: नए फ़ोन के लिए अपनी Google Drive में एक कॉपी रखें",
+    "Older copies" to
+        "पुरानी कॉपियाँ",
+    "On · last safe copy {0}" to
+        "चालू · आखिरी सुरक्षित कॉपी {0}",
+    "On · {0}" to
+        "चालू · {0}",
+    "Open my shop" to
+        "मेरी दुकान खोलें",
+    "Opens your copies if the backup password is forgotten. Make a new one if it was lost." to
+        "बैकअप पासवर्ड भूलने पर यह आपकी कॉपियाँ खोलता है। खो जाए तो नया बनाएँ।",
+    "Reading and checking the copy…" to
+        "कॉपी पढ़ी और जाँची जा रही है…",
+    "Recovery code" to
+        "रिकवरी कोड",
+    "Restore the copy of {0}?" to
+        "{0} की कॉपी वापस लाएँ?",
+    "Save a backup file now" to
+        "अभी बैकअप फ़ाइल सेव करें",
+    "Sending photos: {0} of {1}" to
+        "फ़ोटो भेजी जा रही हैं: {1} में से {0}",
+    "Sending the shop: {0} of {1} MB" to
+        "दुकान भेजी जा रही है: {1} MB में से {0}",
+    "Set a backup password so Google Drive backup can run" to
+        "Google Drive बैकअप चलाने के लिए बैकअप पासवर्ड बनाएँ",
+    "Share to myself" to
+        "खुद को भेजें",
+    "Shop restored from the copy of {0}" to
+        "दुकान {0} की कॉपी से वापस आ गई",
+    "Sign in again" to
+        "फिर से साइन इन करें",
+    "Sign in with the Google account your old phone backed up to." to
+        "उसी Google खाते से साइन इन करें जिसमें पुराने फ़ोन ने बैकअप लिया था।",
+    "Stock Book recovery code: {0}" to
+        "Stock Book रिकवरी कोड: {0}",
+    "That recovery code doesn't open this copy" to
+        "यह रिकवरी कोड इस कॉपी को नहीं खोलता",
+    "The copy couldn't be made on this phone. Is the phone's storage full?" to
+        "इस फ़ोन पर कॉपी नहीं बन सकी। क्या फ़ोन की स्टोरेज भर गई है?",
+    "The old code stops working after the next copy." to
+        "अगली कॉपी के बाद पुराना कोड काम नहीं करेगा।",
+    "This copy can't be opened with a recovery code. Type the backup password." to
+        "यह कॉपी रिकवरी कोड से नहीं खुलती। बैकअप पासवर्ड लिखें।",
+    "This copy couldn't be read. Nothing was changed." to
+        "यह कॉपी पढ़ी नहीं जा सकी। कुछ नहीं बदला।",
+    "This copy was made with another backup password. Type that password." to
+        "यह कॉपी किसी दूसरे बैकअप पासवर्ड से बनी थी। वह पासवर्ड लिखें।",
+    "Tidying older copies…" to
+        "पुरानी कॉपियाँ व्यवस्थित की जा रही हैं…",
+    "Try another Google account" to
+        "दूसरा Google खाता आज़माएँ",
+    "Try the Google account the old phone used (Settings → Google Drive backup showed it), or start a new shop." to
+        "पुराने फ़ोन वाला Google खाता आज़माएँ (सेटिंग → Google Drive बैकअप में दिखता था), या नई दुकान शुरू करें।",
+    "Turn off" to
+        "बंद करें",
+    "Turn off Google Drive backup?" to
+        "Google Drive बैकअप बंद करें?",
+    "Turn off and delete the copies" to
+        "बंद करें और कॉपियाँ मिटाएँ",
+    "Turn off, keep the copies" to
+        "बंद करें, कॉपियाँ रखें",
+    "Use the backup password" to
+        "बैकअप पासवर्ड इस्तेमाल करें",
+    "Your Google Drive is full: free some space so the shop can be copied" to
+        "आपकी Google Drive भर गई है: जगह खाली करें ताकि दुकान की कॉपी बन सके",
+    "Your recovery code" to
+        "आपका रिकवरी कोड",
+    "Your shop" to
+        "आपकी दुकान",
+    "Your shop is back" to
+        "आपकी दुकान वापस आ गई",
+    "{0} more business is in Google Drive: add a business in Settings → Businesses, open it, then get it back from Google Drive backup → Older copies." to
+        "Google Drive में {0} और व्यवसाय है: सेटिंग → व्यवसाय में एक व्यवसाय जोड़ें, उसे खोलें, फिर Google Drive बैकअप → पुरानी कॉपियाँ से वापस लाएँ।",
+    "{0} more businesses are in Google Drive: add a business in Settings → Businesses, open it, then get it back from Google Drive backup → Older copies." to
+        "Google Drive में {0} और व्यवसाय हैं: सेटिंग → व्यवसाय में एक व्यवसाय जोड़ें, उसे खोलें, फिर Google Drive बैकअप → पुरानी कॉपियाँ से वापस लाएँ।",
+    "{0} photo was missing" to
+        "{0} फ़ोटो नहीं मिली",
+    "{0} photos were missing" to
+        "{0} फ़ोटो नहीं मिलीं",
+    "A locked copy of your shop goes to your own Google Drive by itself, with the item photos." to
+        "आपकी दुकान की एक लॉक की हुई कॉपी, आइटम की फ़ोटो के साथ, अपने-आप आपकी अपनी Google Drive में जाती है।",
+    "On a new phone, install Stock Book and choose “Get my shop back”: sign in with the same Google account." to
+        "नए फ़ोन पर Stock Book इंस्टॉल करें और “मेरी दुकान वापस लाएँ” चुनें: उसी Google खाते से साइन इन करें।",
+    "Keep a copy in your Google Drive, ready for a new phone. Only Stock Book can see it, and it is locked with your backup password." to
+        "नए फ़ोन के लिए अपनी Google Drive में एक कॉपी रखें। इसे सिर्फ़ Stock Book देख सकता है, और यह आपके बैकअप पासवर्ड से लॉक रहती है।",
+    "If the backup password is ever forgotten, this code gets your shop back. Write it down and keep it safe: it is shown only now." to
+        "अगर कभी बैकअप पासवर्ड भूल जाएँ, तो यह कोड आपकी दुकान वापस लाता है। इसे लिखकर सुरक्षित रखें: यह सिर्फ़ अभी दिखेगा।",
+    "All current data on this phone will be replaced by this copy. The shop as it is now is saved on the phone first." to
+        "इस फ़ोन का अभी का सारा डेटा इस कॉपी से बदल जाएगा। दुकान जैसी अभी है, पहले फ़ोन पर सेव हो जाएगी।",
+    "Stock Book looks only in its own folder in that Google Drive. You'll need the backup password (or the recovery code)." to
+        "Stock Book उस Google Drive में सिर्फ़ अपना फ़ोल्डर देखता है। आपको बैकअप पासवर्ड (या रिकवरी कोड) चाहिए होगा।",
+    "If it is on in the phone's settings, Android also copies the shop's data (not the photos) to your Google account. It can't be checked from here: use Google Drive backup above." to
+        "अगर फ़ोन की सेटिंग में यह चालू है, तो Android भी दुकान का डेटा (फ़ोटो नहीं) आपके Google खाते में कॉपी करता है। इसे यहाँ से जाँचा नहीं जा सकता: ऊपर वाला Google Drive बैकअप इस्तेमाल करें।",
     "Orders and quotes" to
         "ऑर्डर और कोटेशन",
     "Create orders, quotations and delivery notes" to
@@ -112,7 +292,6 @@ val HINDI: Map<String, String> = mapOf(
     "Automatic daily backup" to "रोज़ अपने-आप बैकअप",
     "Avg Cost" to "औसत लागत",
     "Avg. purchase price" to "औसत खरीद मूल्य",
-    "Back up to Google Drive now" to "अभी Google Drive पर बैकअप लें",
     "Back-date entry" to "पिछली तारीख की एंट्री",
     "Balance" to "बैलेंस",
     "Balance Now" to "अभी का बैलेंस",
@@ -232,8 +411,6 @@ val HINDI: Map<String, String> = mapOf(
     "Full" to "पूरा",
     "Full access" to "पूरी अनुमति",
     "Full backup saved" to "पूरा बैकअप सेव हुआ",
-    "Full backup with photos. Choose Drive (or any folder) in the save screen" to
-        "फ़ोटो सहित पूरा बैकअप। सेव स्क्रीन में Drive (या कोई फ़ोल्डर) चुनें",
     "GST Purchase Register" to "GST खरीद रजिस्टर",
     "GST Sales Register (GSTR-1)" to "GST बिक्री रजिस्टर (GSTR-1)",
     "GST rate" to "GST दर",
@@ -242,7 +419,6 @@ val HINDI: Map<String, String> = mapOf(
     "GSTR-3B Summary" to "GSTR-3B सारांश",
     "Gallery" to "गैलरी",
     "Get import template" to "इम्पोर्ट टेम्पलेट लें",
-    "Google Drive backup (automatic)" to "Google Drive बैकअप (अपने-आप)",
     "Grand Total" to "कुल योग",
     "Group your items, e.g. Grocery, Electronics" to "अपने आइटम समूह में रखें, जैसे किराना, इलेक्ट्रॉनिक्स",
     "HSN" to "HSN",
@@ -558,7 +734,6 @@ val HINDI: Map<String, String> = mapOf(
     "Off" to "बंद",
     "On" to "चालू",
     "Bluetooth 58 mm / 80 mm receipt printer" to "Bluetooth 58 mm / 80 mm रसीद प्रिंटर",
-    "Android copies Stock Book's data and photos to your Google account every day when phone backup is on (Settings → Google → Backup). On a new phone, sign in with the same Google account and install Stock Book to get it back." to "फ़ोन बैकअप चालू हो तो Android हर दिन Stock Book का डेटा और फ़ोटो आपके Google खाते में रखता है (सेटिंग → Google → बैकअप)। नए फ़ोन पर उसी Google खाते से साइन इन करके Stock Book इंस्टॉल करें, डेटा वापस आ जाएगा।",
     "Set credit days on a party to get due dates" to "देय तारीख़ के लिए पार्टी पर उधार के दिन डालें",
     "Add bank account" to "बैंक खाता जोड़ें",
     "Add from contacts" to "संपर्कों से जोड़ें",
@@ -595,8 +770,6 @@ val HINDI: Map<String, String> = mapOf(
     "Set a new PIN" to "नया PIN रखें",
     "Keep your shop safe" to "अपनी दुकान का डेटा सुरक्षित रखें",
     "Your bills and stock are kept on this phone. If it is lost or broken they go with it, so keep a copy somewhere else." to "आपके बिल और स्टॉक इसी फ़ोन में रखे हैं। फ़ोन खो जाए या टूट जाए तो वे भी चले जाते हैं, इसलिए एक कॉपी कहीं और रखें।",
-    "Choose a backup folder (e.g. Google Drive)" to "बैकअप फ़ोल्डर चुनें (जैसे Google Drive)",
-    "Then a backup goes there every day by itself." to "फिर हर दिन अपने-आप वहाँ बैकअप जाएगा।",
     "Save a full backup now" to "अभी पूरा बैकअप सेव करें",
     "Later" to "बाद में",
     "No copy of your shop off this phone yet" to "इस फ़ोन के बाहर अभी दुकान की कोई कॉपी नहीं",

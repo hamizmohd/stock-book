@@ -2,6 +2,186 @@ package com.stockbook.app.util
 
 /** English → Telugu for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val TELUGU: Map<String, String> = mapOf(
+    "A copy couldn't be checked in Google Drive. It tries again by itself." to
+        "Google Drive‌లో కాపీని తనిఖీ చేయలేకపోయాం. ఇది తనంతట తానే మళ్లీ ప్రయత్నిస్తుంది.",
+    "A copy goes to your Google Drive by itself, with the photos, ready for a new phone." to
+        "ఫోటోలతో సహా ఒక కాపీ తనంతట తానే మీ Google Drive‌కు వెళ్తుంది, కొత్త ఫోన్‌కు సిద్ధంగా.",
+    "Already use Stock Book?" to
+        "ఇప్పటికే Stock Book వాడుతున్నారా?",
+    "Android's phone backup" to
+        "Android ఫోన్ బ్యాకప్",
+    "Another business" to
+        "మరో వ్యాపారం",
+    "Back up now" to
+        "ఇప్పుడే బ్యాకప్ చేయండి",
+    "Back up to Google Drive" to
+        "Google Drive‌లో బ్యాకప్ చేయండి",
+    "Choose Google account" to
+        "Google ఖాతాను ఎంచుకోండి",
+    "Choose a backup folder" to
+        "బ్యాకప్ ఫోల్డర్ ఎంచుకోండి",
+    "Copy of {0}" to
+        "{0} నాటి కాపీ",
+    "Copy saved in Google Drive" to
+        "కాపీ Google Drive‌లో సేవ్ అయింది",
+    "Downloading the copy…" to
+        "కాపీ డౌన్‌లోడ్ అవుతోంది…",
+    "First you'll set a backup password." to
+        "ముందుగా మీరు బ్యాకప్ పాస్‌వర్డ్ పెడతారు.",
+    "Forgot the password? Use the recovery code" to
+        "పాస్‌వర్డ్ మర్చిపోయారా? రికవరీ కోడ్ వాడండి",
+    "Found in {0}:" to
+        "{0}‌లో దొరికింది:",
+    "From a backup file" to
+        "బ్యాకప్ ఫైల్ నుండి",
+    "Full backup with photos, to Drive or any folder you choose in the save screen" to
+        "ఫోటోలతో పూర్తి బ్యాకప్, సేవ్ స్క్రీన్‌లో ఎంచుకునే Drive లేదా ఏ ఫోల్డర్‌కైనా",
+    "Get back the shop as it was on an earlier day" to
+        "షాప్‌ను ముందటి ఒక రోజు ఉన్నట్లుగా తిరిగి తెండి",
+    "Get my shop back" to
+        "నా షాప్‌ను తిరిగి తెండి",
+    "Get my shop back from Google Drive" to
+        "Google Drive నుండి నా షాప్‌ను తిరిగి తెండి",
+    "Get your shop back on this phone: bills, stock, parties and photos." to
+        "మీ షాప్‌ను ఈ ఫోన్‌లో తిరిగి తెచ్చుకోండి: బిల్లులు, స్టాక్, పార్టీలు, ఫోటోలు.",
+    "Getting photos: {0} of {1}" to
+        "ఫోటోలు వస్తున్నాయి: {1}లో {0}",
+    "Getting the copy back" to
+        "కాపీని తిరిగి తెస్తున్నాం",
+    "Google Drive backup" to
+        "Google Drive బ్యాకప్",
+    "Google Drive backup goes on from this phone." to
+        "Google Drive బ్యాకప్ ఇకపై ఈ ఫోన్ నుండి కొనసాగుతుంది.",
+    "Google Drive backup is off and its copies are deleted" to
+        "Google Drive బ్యాకప్ ఆపివేయబడింది, దాని కాపీలు తొలగించబడ్డాయి",
+    "Google Drive backup is off. Your copies stay in Drive." to
+        "Google Drive బ్యాకప్ ఆపివేయబడింది. మీ కాపీలు Drive‌లోనే ఉంటాయి.",
+    "Google Drive had a problem. It tries again by itself." to
+        "Google Drive‌లో సమస్య వచ్చింది. ఇది తనంతట తానే మళ్లీ ప్రయత్నిస్తుంది.",
+    "Google Drive has the latest copy" to
+        "Google Drive‌లో తాజా కాపీ ఉంది",
+    "Google sign-in didn't work ({0})" to
+        "Google సైన్ ఇన్ కాలేదు ({0})",
+    "Google sign-in has ended: sign in again to keep backing up" to
+        "Google సైన్ ఇన్ ముగిసింది: బ్యాకప్ కొనసాగడానికి మళ్లీ సైన్ ఇన్ చేయండి",
+    "Google sign-in was cancelled" to
+        "Google సైన్ ఇన్ రద్దు చేయబడింది",
+    "I wrote it down" to
+        "నేను రాసుకున్నాను",
+    "Last safe copy: {0}" to
+        "చివరి సురక్షిత కాపీ: {0}",
+    "Looking for changes…" to
+        "మార్పుల కోసం చూస్తున్నాం…",
+    "Looking in your Google Drive…" to
+        "మీ Google Drive‌లో చూస్తున్నాం…",
+    "Making the copy…" to
+        "కాపీ తయారవుతోంది…",
+    "No Google Drive copy since {0}" to
+        "{0} నుండి Google Drive కాపీ లేదు",
+    "No Stock Book copies in the Google Drive of {0}." to
+        "{0} Google Drive‌లో Stock Book కాపీలు లేవు.",
+    "No copies in Google Drive yet." to
+        "Google Drive‌లో ఇంకా కాపీలు లేవు.",
+    "No copy yet" to
+        "ఇంకా కాపీ లేదు",
+    "No internet for Google Drive backup. It tries again by itself." to
+        "Google Drive బ్యాకప్‌కు ఇంటర్నెట్ లేదు. ఇది తనంతట తానే మళ్లీ ప్రయత్నిస్తుంది.",
+    "No more copies from this phone" to
+        "ఈ ఫోన్ నుండి ఇకపై కాపీలు ఉండవు",
+    "Off: keep a copy in your Google Drive, ready for a new phone" to
+        "ఆఫ్: కొత్త ఫోన్ కోసం మీ Google Drive‌లో ఒక కాపీ ఉంచండి",
+    "Older copies" to
+        "పాత కాపీలు",
+    "On · last safe copy {0}" to
+        "ఆన్ · చివరి సురక్షిత కాపీ {0}",
+    "On · {0}" to
+        "ఆన్ · {0}",
+    "Open my shop" to
+        "నా షాప్ తెరవండి",
+    "Opens your copies if the backup password is forgotten. Make a new one if it was lost." to
+        "బ్యాకప్ పాస్‌వర్డ్ మర్చిపోతే ఇది మీ కాపీలను తెరుస్తుంది. పోతే కొత్తది తయారు చేయండి.",
+    "Reading and checking the copy…" to
+        "కాపీని చదివి తనిఖీ చేస్తున్నాం…",
+    "Recovery code" to
+        "రికవరీ కోడ్",
+    "Restore the copy of {0}?" to
+        "{0} నాటి కాపీని తిరిగి తేవాలా?",
+    "Save a backup file now" to
+        "ఇప్పుడే బ్యాకప్ ఫైల్ సేవ్ చేయండి",
+    "Sending photos: {0} of {1}" to
+        "ఫోటోలు పంపుతున్నాం: {1}లో {0}",
+    "Sending the shop: {0} of {1} MB" to
+        "షాప్ పంపుతున్నాం: {1} MBలో {0}",
+    "Set a backup password so Google Drive backup can run" to
+        "Google Drive బ్యాకప్ నడవడానికి బ్యాకప్ పాస్‌వర్డ్ పెట్టండి",
+    "Share to myself" to
+        "నాకే పంపండి",
+    "Shop restored from the copy of {0}" to
+        "షాప్ {0} నాటి కాపీ నుండి తిరిగి వచ్చింది",
+    "Sign in again" to
+        "మళ్లీ సైన్ ఇన్ చేయండి",
+    "Sign in with the Google account your old phone backed up to." to
+        "పాత ఫోన్ బ్యాకప్ చేసిన Google ఖాతాతో సైన్ ఇన్ చేయండి.",
+    "Stock Book recovery code: {0}" to
+        "Stock Book రికవరీ కోడ్: {0}",
+    "That recovery code doesn't open this copy" to
+        "ఆ రికవరీ కోడ్ ఈ కాపీని తెరవదు",
+    "The copy couldn't be made on this phone. Is the phone's storage full?" to
+        "ఈ ఫోన్‌లో కాపీ తయారు కాలేదు. ఫోన్ స్టోరేజ్ నిండిపోయిందా?",
+    "The old code stops working after the next copy." to
+        "తర్వాతి కాపీ తర్వాత పాత కోడ్ పనిచేయదు.",
+    "This copy can't be opened with a recovery code. Type the backup password." to
+        "ఈ కాపీ రికవరీ కోడ్‌తో తెరుచుకోదు. బ్యాకప్ పాస్‌వర్డ్ టైప్ చేయండి.",
+    "This copy couldn't be read. Nothing was changed." to
+        "ఈ కాపీని చదవలేకపోయాం. ఏదీ మారలేదు.",
+    "This copy was made with another backup password. Type that password." to
+        "ఈ కాపీ వేరే బ్యాకప్ పాస్‌వర్డ్‌తో తయారైంది. ఆ పాస్‌వర్డ్ టైప్ చేయండి.",
+    "Tidying older copies…" to
+        "పాత కాపీలను సర్దుతున్నాం…",
+    "Try another Google account" to
+        "మరో Google ఖాతాతో ప్రయత్నించండి",
+    "Try the Google account the old phone used (Settings → Google Drive backup showed it), or start a new shop." to
+        "పాత ఫోన్ వాడిన Google ఖాతాతో ప్రయత్నించండి (సెట్టింగ్‌లు → Google Drive బ్యాకప్‌లో కనిపించేది), లేదా కొత్త షాప్ మొదలుపెట్టండి.",
+    "Turn off" to
+        "ఆఫ్ చేయండి",
+    "Turn off Google Drive backup?" to
+        "Google Drive బ్యాకప్ ఆపాలా?",
+    "Turn off and delete the copies" to
+        "ఆఫ్ చేసి కాపీలను తొలగించండి",
+    "Turn off, keep the copies" to
+        "ఆఫ్ చేయండి, కాపీలు ఉంచండి",
+    "Use the backup password" to
+        "బ్యాకప్ పాస్‌వర్డ్ వాడండి",
+    "Your Google Drive is full: free some space so the shop can be copied" to
+        "మీ Google Drive నిండిపోయింది: షాప్ కాపీ కావడానికి కొంత స్థలం ఖాళీ చేయండి",
+    "Your recovery code" to
+        "మీ రికవరీ కోడ్",
+    "Your shop" to
+        "మీ షాప్",
+    "Your shop is back" to
+        "మీ షాప్ తిరిగి వచ్చింది",
+    "{0} more business is in Google Drive: add a business in Settings → Businesses, open it, then get it back from Google Drive backup → Older copies." to
+        "Google Drive‌లో మరో {0} వ్యాపారం ఉంది: సెట్టింగ్‌లు → వ్యాపారాలు లో ఒక వ్యాపారం చేర్చి, తెరిచి, తర్వాత Google Drive బ్యాకప్ → పాత కాపీలు నుండి తిరిగి తెండి.",
+    "{0} more businesses are in Google Drive: add a business in Settings → Businesses, open it, then get it back from Google Drive backup → Older copies." to
+        "Google Drive‌లో మరో {0} వ్యాపారాలు ఉన్నాయి: సెట్టింగ్‌లు → వ్యాపారాలు లో ఒక వ్యాపారం చేర్చి, తెరిచి, తర్వాత Google Drive బ్యాకప్ → పాత కాపీలు నుండి తిరిగి తెండి.",
+    "{0} photo was missing" to
+        "{0} ఫోటో దొరకలేదు",
+    "{0} photos were missing" to
+        "{0} ఫోటోలు దొరకలేదు",
+    "A locked copy of your shop goes to your own Google Drive by itself, with the item photos." to
+        "మీ షాప్ యొక్క లాక్ చేసిన కాపీ, ఐటమ్ ఫోటోలతో సహా, తనంతట తానే మీ సొంత Google Drive‌కు వెళ్తుంది.",
+    "On a new phone, install Stock Book and choose “Get my shop back”: sign in with the same Google account." to
+        "కొత్త ఫోన్‌లో Stock Book ఇన్‌స్టాల్ చేసి “నా షాప్‌ను తిరిగి తెండి” ఎంచుకోండి: అదే Google ఖాతాతో సైన్ ఇన్ చేయండి.",
+    "Keep a copy in your Google Drive, ready for a new phone. Only Stock Book can see it, and it is locked with your backup password." to
+        "కొత్త ఫోన్ కోసం మీ Google Drive‌లో ఒక కాపీ ఉంచండి. దాన్ని Stock Book మాత్రమే చూడగలదు, అది మీ బ్యాకప్ పాస్‌వర్డ్‌తో లాక్ అయి ఉంటుంది.",
+    "If the backup password is ever forgotten, this code gets your shop back. Write it down and keep it safe: it is shown only now." to
+        "ఎప్పుడైనా బ్యాకప్ పాస్‌వర్డ్ మర్చిపోతే, ఈ కోడ్ మీ షాప్‌ను తిరిగి తెస్తుంది. దీన్ని రాసి భద్రంగా ఉంచండి: ఇది ఇప్పుడు మాత్రమే కనిపిస్తుంది.",
+    "All current data on this phone will be replaced by this copy. The shop as it is now is saved on the phone first." to
+        "ఈ ఫోన్‌లోని ప్రస్తుత డేటా అంతా ఈ కాపీతో మారిపోతుంది. షాప్ ఇప్పుడు ఉన్నట్లుగా ముందు ఫోన్‌లో సేవ్ అవుతుంది.",
+    "Stock Book looks only in its own folder in that Google Drive. You'll need the backup password (or the recovery code)." to
+        "Stock Book ఆ Google Drive‌లో తన సొంత ఫోల్డర్‌ను మాత్రమే చూస్తుంది. మీకు బ్యాకప్ పాస్‌వర్డ్ (లేదా రికవరీ కోడ్) కావాలి.",
+    "If it is on in the phone's settings, Android also copies the shop's data (not the photos) to your Google account. It can't be checked from here: use Google Drive backup above." to
+        "ఫోన్ సెట్టింగ్‌లలో ఇది ఆన్‌లో ఉంటే, Android కూడా షాప్ డేటాను (ఫోటోలు కాదు) మీ Google ఖాతాకు కాపీ చేస్తుంది. దీన్ని ఇక్కడి నుండి తనిఖీ చేయలేం: పైన ఉన్న Google Drive బ్యాకప్ వాడండి.",
     "Orders and quotes" to
         "ఆర్డర్లు మరియు ధర అంచనాలు",
     "Create orders, quotations and delivery notes" to
@@ -136,7 +316,6 @@ val TELUGU: Map<String, String> = mapOf(
     "Ask the owner for settings, reports or backup." to "సెట్టింగ్‌లు, రిపోర్ట్ లేదా బ్యాకప్ కోసం యజమానిని అడగండి.",
     "Automatic daily backup" to "రోజువారీ ఆటోమేటిక్ బ్యాకప్",
     "Avg Cost" to "సగటు ధర",
-    "Back up to Google Drive now" to "ఇప్పుడే Google Drive కి బ్యాకప్ చేయండి",
     "Back-date entry" to "పాత తేదీ ఎంట్రీ",
     "Balance" to "బ్యాలెన్స్",
     "Balance Now" to "ప్రస్తుత బ్యాలెన్స్",
@@ -202,7 +381,6 @@ val TELUGU: Map<String, String> = mapOf(
     "GST Sales Register (GSTR-1)" to "GST అమ్మకాల రిజిస్టర్ (GSTR-1)",
     "GSTIN" to "GSTIN",
     "GSTR-3B Summary" to "GSTR-3B సారాంశం",
-    "Google Drive backup (automatic)" to "Google Drive బ్యాకప్ (ఆటోమేటిక్)",
     "HSN" to "HSN",
     "HSN Summary" to "HSN సారాంశం",
     "HSN Summary (Sales)" to "HSN సారాంశం (అమ్మకాలు)",
@@ -365,7 +543,6 @@ val TELUGU: Map<String, String> = mapOf(
     "Off" to "ఆఫ్",
     "On" to "ఆన్",
     "Bluetooth 58 mm / 80 mm receipt printer" to "Bluetooth 58 mm / 80 mm రసీదు ప్రింటర్",
-    "Android copies Stock Book's data and photos to your Google account every day when phone backup is on (Settings → Google → Backup). On a new phone, sign in with the same Google account and install Stock Book to get it back." to "ఫోన్ బ్యాకప్ ఆన్‌లో ఉంటే Android ప్రతిరోజూ Stock Book డేటా మరియు ఫోటోలను మీ Google ఖాతాకు కాపీ చేస్తుంది (సెట్టింగ్‌లు → Google → బ్యాకప్). కొత్త ఫోన్‌లో అదే Google ఖాతాతో సైన్ ఇన్ చేసి Stock Book ఇన్‌స్టాల్ చేస్తే డేటా తిరిగి వస్తుంది.",
     "Set credit days on a party to get due dates" to "చెల్లించాల్సిన తేదీల కోసం పార్టీపై అప్పు రోజులు పెట్టండి",
     "Stock Summary" to "స్టాక్ సారాంశం",
     "Stock bought from a supplier" to "సప్లయర్ నుండి కొన్న స్టాక్",
@@ -819,7 +996,6 @@ val TELUGU: Map<String, String> = mapOf(
     "Deposit cash in bank, withdraw cash, move between accounts" to "బ్యాంక్‌లో నగదు జమ చేయండి, నగదు తీయండి, ఖాతాల మధ్య తరలించండి",
     "Enter these on the other phones. Keep Stock Book open on this phone while others sync." to "వీటిని ఇతర ఫోన్‌లలో నమోదు చేయండి. ఇతరవి సింక్ అయ్యే వరకు ఈ ఫోన్‌లో Stock Book తెరిచి ఉంచండి.",
     "Entries in your books for this account that are not on the statement (e.g. cheques not yet cleared, or wrong account chosen)." to "ఈ ఖాతాకు మీ పుస్తకంలో ఉండి స్టేట్‌మెంట్‌లో లేని ఎంట్రీలు (ఉదా. ఇంకా క్లియర్ కాని చెక్కులు, లేదా తప్పు ఖాతా ఎంచుకున్నారు).",
-    "Full backup with photos. Choose Drive (or any folder) in the save screen" to "ఫోటోలతో పూర్తి బ్యాకప్. సేవ్ స్క్రీన్‌లో Drive (లేదా ఏదైనా ఫోల్డర్) ఎంచుకోండి",
     "Give some customers special rates (e.g. Retailers, Hotels). Set a price list on the party; their bills use these prices." to "కొందరు కస్టమర్లకు ప్రత్యేక ధరలు ఇవ్వండి (ఉదా. రిటైలర్లు, హోటళ్లు). పార్టీపై ధరల జాబితా పెట్టండి; వారి బిల్లుల్లో ఈ ధరలే వస్తాయి.",
     "Grand total to the nearest rupee, shown as Round Off on the bill" to "మొత్తం దగ్గరి రూపాయికి, బిల్‌పై రౌండ్ ఆఫ్‌గా చూపిస్తుంది",
     "Import your bank statement (PDF, Excel or CSV) and tick off entries automatically" to "మీ బ్యాంక్ స్టేట్‌మెంట్ (PDF, Excel లేదా CSV) దిగుమతి చేసి ఎంట్రీలను ఆటోమేటిక్‌గా సరిపోల్చండి",
@@ -886,8 +1062,6 @@ val TELUGU: Map<String, String> = mapOf(
     "Set a new PIN" to "కొత్త PIN పెట్టండి",
     "Keep your shop safe" to "మీ షాప్ డేటాను సురక్షితంగా ఉంచండి",
     "Your bills and stock are kept on this phone. If it is lost or broken they go with it, so keep a copy somewhere else." to "మీ బిల్లులు మరియు స్టాక్ ఈ ఫోన్‌లోనే ఉన్నాయి. ఫోన్ పోయినా లేదా పగిలినా అవి కూడా పోతాయి, కాబట్టి ఒక కాపీని వేరే చోట ఉంచండి.",
-    "Choose a backup folder (e.g. Google Drive)" to "బ్యాకప్ ఫోల్డర్ ఎంచుకోండి (ఉదా. Google Drive)",
-    "Then a backup goes there every day by itself." to "తర్వాత ప్రతిరోజూ ఆటోమేటిక్‌గా అక్కడికి బ్యాకప్ వెళ్తుంది.",
     "Save a full backup now" to "ఇప్పుడే పూర్తి బ్యాకప్ సేవ్ చేయండి",
     "Later" to "తర్వాత",
     "No copy of your shop off this phone yet" to "ఈ ఫోన్ బయట ఇంకా షాప్ కాపీ ఏదీ లేదు",

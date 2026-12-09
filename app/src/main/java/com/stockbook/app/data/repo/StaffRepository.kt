@@ -1,6 +1,7 @@
 package com.stockbook.app.data.repo
 
 import com.stockbook.app.data.Attendance
+import com.stockbook.app.data.Payroll
 import com.stockbook.app.data.Presence
 import com.stockbook.app.data.Role
 import com.stockbook.app.data.SaveResult
@@ -22,9 +23,23 @@ class StaffRepository(
 
     fun save(s: Staff): SaveResult {
         refuse(isOwner, "save staff")?.let { return it }
-        state.staff.upsert(s) { it.id }
+        state.staff.upsert(withPayFrom(s)) { it.id }
         save()
         return SaveResult.Ok
+    }
+
+    /**
+     * [s] with the day its pay started being kept ([Staff.payFrom]): kept once set, and set when a salary
+     * is first saved (today), so a worker added with a joining day years back isn't shown years of salary as owed.
+     */
+    private fun withPayFrom(s: Staff): Staff {
+        val old = state.staff.firstOrNull { it.id == s.id }
+        return when {
+            s.payFrom > 0 -> s
+            old != null && old.payFrom > 0 -> s.copy(payFrom = old.payFrom)
+            s.salary > 0 && (old?.salary ?: 0.0) <= 0 -> s.copy(payFrom = Payroll.dayOf(System.currentTimeMillis()))
+            else -> s
+        }
     }
 
     fun delete(id: String): SaveResult {
