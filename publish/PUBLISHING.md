@@ -45,7 +45,7 @@ each time, so reports may not reach you. Every shop sees the address when they s
 ## 4. Fill in the Play Console forms
 | Form | What to use |
 |---|---|
-| Privacy policy URL | Put your email/phone in `privacy-policy.html` (one placeholder left), host it (GitHub Pages, Google Sites or your website) and paste the link |
+| Privacy policy URL | https://hamizmohd.github.io/privacy.html (source: `publish/site/`, published from the public repository hamizmohd/hamizmohd.github.io) |
 | Financial features | Choose "My app doesn't provide any financial features" (it doesn't lend, hold or move money) |
 | Data safety | Answers in `data-safety.md` |
 | Content rating | Questionnaire: utility / business app, no violence, no user chat → rated "Everyone" |
