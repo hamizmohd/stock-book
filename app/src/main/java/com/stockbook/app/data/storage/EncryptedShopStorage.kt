@@ -19,7 +19,9 @@ import java.util.Base64
  * piece) still open.
  */
 class EncryptedShopStorage(override val dir: File, internal val dataKey: ByteArray) : ShopStorage {
-    private val files = FileShopStorage(dir, SNAPSHOT, JOURNAL)
+    private val files = FileShopStorage(dir, SNAPSHOT, JOURNAL) { line ->
+        DataCrypto.open(dataKey, line, "journal")?.let { isRecordLine(String(it)) } == true
+    }
 
     override fun hasData() = files.hasData()
 
@@ -159,7 +161,7 @@ class DataKeyFile(dir: File) {
 
     fun exists() = file.exists()
 
-    /** Writes the key file for [dataKey]; [backupKey] is the settings' "salt:key" from BackupCrypto. */
+    /** Writes the key file for [dataKey]; [backupKey] is the settings' stored key from BackupCrypto. */
     fun write(dataKey: ByteArray, device: DeviceKey, backupKey: String) {
         val (salt, pwKey) = BackupCrypto.keyParts(backupKey)
         val b64 = Base64.getEncoder()
@@ -167,7 +169,7 @@ class DataKeyFile(dir: File) {
             .put("version", 1)
             .put("device", b64.encodeToString(device.wrap(dataKey)))
             .put("salt", b64.encodeToString(salt))
-            .put("rounds", BackupCrypto.ROUNDS)
+            .put("rounds", BackupCrypto.roundsOf(backupKey))
             .put("password", DataCrypto.seal(pwKey, dataKey, "data key"))
         DiskWrite.replace(file, json.toString())
     }

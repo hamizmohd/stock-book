@@ -101,8 +101,11 @@ Every other line is one record, tab-separated:
 
 One record per line lets start-up parse on every CPU core. The snapshot is read and written line by line, never as
 one string: loading parses batches of 4,000 lines and shares repeated text (item ids, names, units, stores, parties)
-between records, so four years of a busy shop (144,000 bills) holds about 155 MB and opens in a few seconds
-(`BigShopTest` checks it inside a 384 MB heap).
+between records, so four years of a busy shop (144,000 bills) holds about 160 MB and opens in a few seconds
+(`BigShopTest` checks it inside a 384 MB heap). Restoring a backup holds the shop on the phone and the checked backup
+at once (nothing changes until all of it is read), so a backup is read without the records' sync stamps, which a
+restore doesn't use, and a bill line keeps only its taxable value worked out (its other amounts are worked out when
+read).
 
 ### Encrypted snapshot (`stockbook.enc`, while a backup password is set)
 
@@ -165,3 +168,8 @@ With a backup password set, backups are locked (see `SECURITY.md`): `SBK2`, the 
 AES-256-GCM of the piece. Each piece's additional data is the file id, its number and whether it is the last, so
 pieces can't be moved, dropped or mixed in, and a file cut short is refused. Backups locked as one block by older
 versions (`SBK1`) still restore. Without a password, backups are plain text.
+
+The round count is the one the password's stored key was made with (settings `backupKey`, `salt:key:rounds`): 600,000
+for a password set from December 2026, 100,000 for one set before (its key has no rounds part, `salt:key`). Because
+each file carries its count, every backup opens whatever count it was made with. `stockbook.key` records the same
+count in its `rounds` field.

@@ -1,0 +1,9 @@
+# OSV-Scanner settings for .github/workflows/security.yml.
+# A known vulnerability in a library that ships inside the app fails CI. If one truly can't affect Stock Book
+# (for example, it is in a part of the library the app never calls), list it here with the reason and a date to
+# look again, instead of switching the check off:
+#
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# ignoreUntil = 2027-03-01
+# reason = "Only affects X, which Stock Book never uses: see app/src/main/java/..."

@@ -26,6 +26,12 @@ object MergeRules {
     fun tieKeepsMine(at: Long, localAt: Long, incoming: () -> String, mine: () -> String): Boolean =
         at == localAt && incoming() <= mine()
 
-    /** Whether a delete stamped [at] applies to a record last edited here at [editedAt]: on an exact tie it does. */
-    fun deleteApplies(at: Long, editedAt: Long?, force: Boolean): Boolean = force || at >= (editedAt ?: -1)
+    /**
+     * Whether a delete stamped [at] applies to a record last edited here at [editedAt] (on an exact tie it does) and
+     * already deleted here at [deletedAt], if it was. An older delete arriving after a newer one changes nothing:
+     * moving the delete's stamp back let an edit made between the two bring the record back on this phone only,
+     * depending on the order the changes came in (found by SyncMergePropertyTest).
+     */
+    fun deleteApplies(at: Long, editedAt: Long?, force: Boolean, deletedAt: Long? = null): Boolean =
+        force || (at >= (editedAt ?: -1) && at > (deletedAt ?: -1))
 }

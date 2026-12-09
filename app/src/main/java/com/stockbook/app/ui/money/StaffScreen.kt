@@ -145,6 +145,7 @@ private fun StaffDialog(s: Staff, vm: StaffViewModel, gate: OwnerGate, onDismiss
     var daily by remember { mutableStateOf(s.dailyWage) }
     val pinTaken = remember(pin) { vm.pinTaken(pin, s.id) }
     AlertDialog(
+        properties = SecureDialog,
         onDismissRequest = onDismiss,
         title = { Text(t(if (s.name.isEmpty()) "Add Staff" else "Edit Staff"), fontWeight = FontWeight.Bold) },
         text = {

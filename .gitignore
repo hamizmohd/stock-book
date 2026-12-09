@@ -12,3 +12,6 @@ keystore.properties
 
 # Item photos made while running the app on a computer
 app/images/
+
+# Made fresh in CI for the vulnerability scan (app/build.gradle.kts, "supply chain")
+app/gradle.lockfile

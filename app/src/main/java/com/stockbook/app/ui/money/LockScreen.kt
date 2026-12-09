@@ -69,6 +69,7 @@ fun askFingerprint(activity: FragmentActivity, title: String, subtitle: String, 
 
 @Composable
 fun LockScreen(onUnlock: () -> Unit) {
+    SecureScreen()
     val ctx = LocalContext.current
     val activity = ctx as? FragmentActivity
     val app = ctx.container
@@ -248,6 +249,7 @@ private fun ForgotPinDialog(confirm: OwnerConfirm, onDismiss: () -> Unit, onOk: 
         }
     }
     AlertDialog(
+        properties = SecureDialog,
         onDismissRequest = onDismiss,
         title = { Text(t("Forgot PIN?"), fontWeight = FontWeight.Bold) },
         text = {
@@ -294,6 +296,7 @@ private fun NewPinDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
         if (v.length <= 4 && v.all(Char::isDigit)) set(v)
     }
     AlertDialog(
+        properties = SecureDialog,
         onDismissRequest = onDismiss,
         title = { Text(t("Set a new PIN"), fontWeight = FontWeight.Bold) },
         text = {

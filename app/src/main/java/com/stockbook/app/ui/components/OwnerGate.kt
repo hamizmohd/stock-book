@@ -96,6 +96,7 @@ fun ConfirmOwnerDialog(
     }
     val bio = !pinOnly && fingerprintOffered(settings.bioUnlock, activity, ctx)
     AlertDialog(
+        properties = SecureDialog,
         onDismissRequest = onDismiss,
         title = { Text(t("Confirm it's you"), fontWeight = FontWeight.Bold) },
         text = {

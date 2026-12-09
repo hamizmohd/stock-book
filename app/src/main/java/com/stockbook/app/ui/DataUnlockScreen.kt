@@ -28,6 +28,7 @@ import java.io.File
  */
 @Composable
 fun DataUnlockScreen(dir: File) {
+    SecureScreen()
     val app = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     var pw by remember { mutableStateOf("") }

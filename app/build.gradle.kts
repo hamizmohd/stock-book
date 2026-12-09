@@ -73,6 +73,10 @@ android {
                 // -Pstockbook.recordMissing=true: TranslationsTest writes its lists of untranslated phrases again.
                 val record = providers.gradleProperty("stockbook.recordMissing").getOrElse("")
                 it.systemProperty("stockbook.recordMissing", record)
+                // -Pstockbook.propertyCases=N: the random-case (property) tests try N cases each instead of 300.
+                providers.gradleProperty("stockbook.propertyCases").orNull?.let { n ->
+                    it.systemProperty("stockbook.propertyCases", n)
+                }
                 // Timing tests that use every core run alone afterwards (see testDebugTimingTests below).
                 if (it.name == "testDebugUnitTest") {
                     it.filter.excludeTestsMatching(timingTestClasses)
@@ -125,6 +129,18 @@ dependencies {
 
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+}
+
+// ---------- supply chain (SEC4) ----------
+// The libraries that ship inside the release app, for CI's vulnerability scan (.github/workflows/security.yml):
+//   gradlew :app:dependencies --configuration releaseRuntimeClasspath --write-locks -Pstockbook.lockRuntime=true
+// writes app/gradle.lockfile, which OSV-Scanner checks against the public vulnerability database. Only with the
+// property: the list is made fresh in CI each time, so a library update never has to edit a lock file by hand.
+// (Every downloaded file, build tools included, is also checked against gradle/verification-metadata.xml.)
+if (providers.gradleProperty("stockbook.lockRuntime").orNull == "true") {
+    configurations.matching { it.name == "releaseRuntimeClasspath" }.configureEach {
+        resolutionStrategy.activateDependencyLocking()
+    }
 }
 
 // ---------- test coverage (Kover) ----------

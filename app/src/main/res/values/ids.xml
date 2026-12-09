@@ -1,0 +1,4 @@
+<resources>
+    <!-- How many open screens ask for screenshot protection (ui/components/SecureScreen.kt). -->
+    <item name="secure_holds" type="id" />
+</resources>

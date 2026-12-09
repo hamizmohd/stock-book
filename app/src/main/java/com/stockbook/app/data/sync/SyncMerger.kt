@@ -295,7 +295,7 @@ internal class SyncMerger(
             val at = c.optLong("at")
             if (tooFarAhead(at)) return
             // on an exact tie the delete wins, on every phone
-            if (!MergeRules.deleteApplies(at, stamps[k]?.get(0), force)) return
+            if (!MergeRules.deleteApplies(at, stamps[k]?.get(0), force, deletedAt = tombs[k]?.get(0))) return
             if (positionsOf(t).remove(id) != null) {
                 gone.getOrPut(t.name) { HashSet() } += id
                 changed += t.name

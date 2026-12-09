@@ -296,6 +296,7 @@ private fun LazyListScope.booksOnlyItems(booksOnly: List<Entry>, onOpen: (Entry)
 private fun PdfPasswordDialog(onDismiss: () -> Unit, onOpen: (String) -> Unit) {
     var pw by remember { mutableStateOf("") }
     AlertDialog(
+        properties = SecureDialog,
         onDismissRequest = onDismiss,
         title = { Text(t("PDF is password protected"), fontWeight = FontWeight.Bold) },
         text = {

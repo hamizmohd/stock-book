@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun StaffDevicesScreen(nav: NavController) {
+    SecureScreen()
     val app = LocalContext.current.container
     val scope = rememberCoroutineScope()
     val gate = rememberOwnerGate()

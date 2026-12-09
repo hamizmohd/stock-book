@@ -51,4 +51,12 @@ class MergeRulesTest {
         assertFalse(MergeRules.deleteApplies(at = 100, editedAt = 150, force = false))
         assertTrue("never edited here", MergeRules.deleteApplies(at = 1, editedAt = null, force = false))
     }
+
+    /** Found by SyncMergePropertyTest: phones that got two deletes in a different order ended up disagreeing. */
+    @Test fun anOlderDeleteNeverMovesANewerDeleteBack() {
+        assertFalse(MergeRules.deleteApplies(at = 11, editedAt = null, force = false, deletedAt = 13))
+        assertFalse("the same delete twice changes nothing", MergeRules.deleteApplies(13, null, false, deletedAt = 13))
+        assertTrue(MergeRules.deleteApplies(at = 15, editedAt = null, force = false, deletedAt = 13))
+        assertTrue("restoring from the main phone", MergeRules.deleteApplies(11, null, force = true, deletedAt = 13))
+    }
 }

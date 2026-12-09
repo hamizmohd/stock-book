@@ -19,14 +19,27 @@ import javax.crypto.spec.SecretKeySpec
  * password and salt, as for PINs (util/Pins.kt). GCM also detects a wrong password or a damaged file.
  *
  * Daily automatic backups run with nobody there to type the password, so the phone keeps the derived key (never
- * the password) in the shop settings as "salt:key". That key only travels inside encrypted backups.
+ * the password) in the shop settings as "salt:key:rounds". That key only travels inside encrypted backups. Keys
+ * made before December 2026 have no rounds part: they were made with [OLD_ROUNDS], and keep being used with them.
+ *
+ * Every locked file records the round count it was made with, so raising [ROUNDS] never stops an older backup
+ * opening.
  */
 object BackupCrypto {
     private val MAGIC = "SBK1".toByteArray()
 
     /** Locked backups written as they go, in sealed pieces ([locking]). */
     private val MAGIC2 = "SBK2".toByteArray()
-    const val ROUNDS = 100_000
+
+    /**
+     * PBKDF2-HMAC-SHA256 rounds for a backup password set from December 2026 on: OWASP's 2023 guidance, so a stolen
+     * backup or data key file costs an attacker 6 times more per guess than before. About half a second on a low-end
+     * phone, paid only when the password is set or typed (daily backups use the stored key).
+     */
+    const val ROUNDS = 600_000
+
+    /** Rounds of a stored key made before December 2026 ("salt:key", no rounds part). */
+    const val OLD_ROUNDS = 100_000
     const val MIN_PASSWORD = 6
 
     /** Bytes per sealed piece of an SBK2 backup. */
@@ -54,7 +67,7 @@ object BackupCrypto {
         val id = ByteArray(16).also { SecureRandom().nextBytes(it) }
         out.write(MAGIC2)
         out.write(salt)
-        out.write(ByteBuffer.allocate(4).putInt(ROUNDS).array())
+        out.write(ByteBuffer.allocate(4).putInt(roundsOf(storedKey)).array())
         out.write(id)
         return object : java.io.OutputStream() {
             private val buf = ByteArray(PIECE)
@@ -195,20 +208,18 @@ object BackupCrypto {
     fun newStoredKey(password: String): String {
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         val b64 = Base64.getEncoder()
-        return b64.encodeToString(salt) + ":" + b64.encodeToString(derive(password, salt, ROUNDS))
+        return b64.encodeToString(salt) + ":" + b64.encodeToString(derive(password, salt, ROUNDS)) + ":" + ROUNDS
     }
 
     /** Encrypts [plain] with a key made by [newStoredKey]. */
     fun lock(plain: ByteArray, storedKey: String): ByteArray {
-        val (saltB64, keyB64) = storedKey.split(':', limit = 2)
-        val salt = Base64.getDecoder().decode(saltB64)
-        val key = Base64.getDecoder().decode(keyB64)
+        val (salt, key) = keyParts(storedKey)
         val nonce = ByteArray(12).also { SecureRandom().nextBytes(it) }
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, nonce))
         val body = c.doFinal(plain)
         return ByteBuffer.allocate(MAGIC.size + salt.size + 4 + nonce.size + body.size)
-            .put(MAGIC).put(salt).putInt(ROUNDS).put(nonce).put(body).array()
+            .put(MAGIC).put(salt).putInt(roundsOf(storedKey)).put(nonce).put(body).array()
     }
 
     /** Decrypts a backup made by [lock]. A cut-short file gives an I/O error; a bad tag gives [WrongPassword]. */
@@ -252,7 +263,7 @@ object BackupCrypto {
     fun matches(password: String, storedKey: String): Boolean = runCatching {
         if (storedKey.isBlank() || password.isEmpty()) return false
         val (salt, key) = keyParts(storedKey)
-        java.security.MessageDigest.isEqual(derive(password, salt, ROUNDS), key)
+        java.security.MessageDigest.isEqual(derive(password, salt, roundsOf(storedKey)), key)
     }.getOrDefault(false)
 
     /**
@@ -268,14 +279,18 @@ object BackupCrypto {
         val rounds = buf.int
         if (rounds !in 1..10_000_000) throw WrongPassword()
         val b64 = Base64.getEncoder()
-        return b64.encodeToString(salt) + ":" + b64.encodeToString(derive(password, salt, rounds))
+        return b64.encodeToString(salt) + ":" + b64.encodeToString(derive(password, salt, rounds)) + ":" + rounds
     }
 
     /** The salt and the derived key in a key made by [newStoredKey]. */
     fun keyParts(storedKey: String): Pair<ByteArray, ByteArray> {
-        val (saltB64, keyB64) = storedKey.split(':', limit = 2)
-        return Base64.getDecoder().decode(saltB64) to Base64.getDecoder().decode(keyB64)
+        val parts = storedKey.split(':')
+        return Base64.getDecoder().decode(parts[0]) to Base64.getDecoder().decode(parts[1])
     }
+
+    /** The PBKDF2 rounds a stored key was made with: written into every file locked with it, so it opens again. */
+    fun roundsOf(storedKey: String): Int =
+        storedKey.split(':').getOrNull(2)?.toIntOrNull()?.takeIf { it in 1..10_000_000 } ?: OLD_ROUNDS
 
     fun derive(password: String, salt: ByteArray, rounds: Int): ByteArray =
         SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")

@@ -2,6 +2,7 @@ package com.stockbook.app.data.storage
 
 import java.io.File
 import java.io.FileOutputStream
+import java.io.RandomAccessFile
 import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -51,9 +52,14 @@ internal object DiskWrite {
         at(Step.NEW_MOVED_IN, target)
     }
 
-    /** Adds [text] to the end of [file] and forces it to disk (a millisecond or a few, on the writer thread). */
-    fun append(file: File, text: String) {
+    /**
+     * Adds [text] (whole lines, each ending in a line break) to the end of [file] and forces it to disk (a millisecond
+     * or a few, on the writer thread). [isWholeLine] tells whether a last line left without its line break (a power
+     * cut) is still a complete line, the way the file's reader decides it.
+     */
+    fun append(file: File, text: String, isWholeLine: (String) -> Boolean = { false }) {
         at(Step.START, file)
+        endLastLine(file, isWholeLine)
         val bytes = text.toByteArray()
         FileOutputStream(file, true).use { out ->
             if (powerCut == null) {
@@ -68,6 +74,54 @@ internal object DiskWrite {
             out.fd.sync()
         }
     }
+
+    /**
+     * Every line is added with its line break, so a file that doesn't end in one was cut by a power cut (or a full
+     * disk) during an append. Without this, the next line added ran on from that last line, making both one
+     * unreadable line: the next save after the cut was lost when the app opened again (found by
+     * JournalCutPropertyTest). Now the last line is ended first: given its line break when it is complete (the
+     * reader already took it in, so the shop stays as the owner saw it), or cut off when it is torn (the reader
+     * skipped it).
+     */
+    private fun endLastLine(file: File, isWholeLine: (String) -> Boolean) {
+        if (!file.exists() || file.length() == 0L) return
+        RandomAccessFile(file, "rw").use { f ->
+            val length = f.length()
+            f.seek(length - 1)
+            if (f.read() == NEWLINE) return
+            val start = lastLineStart(f, length)
+            val last = ByteArray((length - start).toInt()).also {
+                f.seek(start)
+                f.readFully(it)
+            }
+            if (isWholeLine(String(last, Charsets.UTF_8))) {
+                f.seek(length)
+                f.write(NEWLINE)
+            } else {
+                f.setLength(start)
+            }
+            f.fd.sync()
+        }
+    }
+
+    /** Where the last line of [f] ([length] bytes) starts: just after the last line break, or at 0. */
+    private fun lastLineStart(f: RandomAccessFile, length: Long): Long {
+        val buf = ByteArray(TAIL_CHUNK)
+        var end = length
+        while (end > 0) {
+            val from = maxOf(0L, end - buf.size)
+            val n = (end - from).toInt()
+            f.seek(from)
+            f.readFully(buf, 0, n)
+            val at = (n - 1 downTo 0).firstOrNull { buf[it].toInt() == NEWLINE }
+            if (at != null) return from + at + 1
+            end = from
+        }
+        return 0L
+    }
+
+    private const val NEWLINE = '\n'.code
+    private const val TAIL_CHUNK = 8_192
 
     /** Empties [file] (creating it if needed) and forces that to disk. */
     fun empty(file: File) {

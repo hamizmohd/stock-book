@@ -284,6 +284,7 @@ private fun CloudDialogs(vm: CloudBackupViewModel, gate: OwnerGate) {
 private fun RecoveryCodeDialog(code: String, first: Boolean, onDone: () -> Unit) {
     val ctx = LocalContext.current
     AlertDialog(
+        properties = SecureDialog,
         onDismissRequest = {},
         title = { Text(t("Your recovery code"), fontWeight = FontWeight.Bold) },
         text = {
@@ -364,6 +365,7 @@ private fun CopiesDialog(s: CloudBackupViewModel.Step.Copies, onDismiss: () -> U
 private fun CopyPasswordDialog(s: CloudBackupViewModel.Step.Password, onDismiss: () -> Unit, onOpen: (String) -> Unit) {
     var password by remember { mutableStateOf("") }
     AlertDialog(
+        properties = SecureDialog,
         onDismissRequest = onDismiss,
         title = { Text(t("Backup password"), fontWeight = FontWeight.Bold) },
         text = {

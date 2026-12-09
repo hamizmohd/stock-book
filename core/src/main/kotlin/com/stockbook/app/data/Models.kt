@@ -519,30 +519,33 @@ data class EntryLine(
     /** What moves in or out of stock: the billed quantity and the free pieces. */
     val moved: Double get() = qty + free
 
-    // A line never changes after it is made, so its amounts are worked out once. Lists, reports and the dashboard
-    // read them for every bill on every redraw; recalculating each time made a year of bills freeze the phone.
-    // Amounts are whole paise (Paise.of: the bills' one rounding rule); the price is a rate and keeps its decimals.
-    val gross: Paise = Paise.of(qty * price)
+    // A line never changes after it is made. Its taxable value is worked out once: the bill's totals add it up, and
+    // lists, reports and the dashboard read those totals for every bill on every redraw (recalculating each time made
+    // a year of bills freeze the phone). The other amounts are a multiplication and a rounding each, worked out when
+    // read, so a line holds 112 bytes instead of 136: a four-year shop holds half a million lines, twice over while a
+    // backup is restored (BigShopTest). Amounts are whole paise (Paise.of: the bills' one rounding rule); the price
+    // is a rate and keeps its decimals.
+    val gross: Paise get() = Paise.of(qty * price)
 
     /**
      * What the customer pays for a line priced including GST ([incl]), after its discount: quantity × that price,
      * rounded once. Null for a line priced before tax.
      */
-    private val inclTotal: Paise? =
+    private fun inclTotal(): Paise? =
         if (incl > 0 && gst + cess > 0) Paise.of(qty * incl * (1 - discPct / 100.0)) else null
 
     /** Taxable value after line discount (for a line priced including GST: worked back from what is paid). */
-    val amount: Paise = inclTotal?.let { Paise.of(it.rupees() * 100.0 / (100.0 + gst + cess)) }
+    val amount: Paise = inclTotal()?.let { Paise.of(it.rupees() * 100.0 / (100.0 + gst + cess)) }
         ?: Paise.of(qty * price * (1 - discPct / 100.0))
 
-    val cessAmt: Paise = Paise.of(amount.rupees() * cess / 100.0)
+    val cessAmt: Paise get() = Paise.of(amount.rupees() * cess / 100.0)
 
     /**
      * GST on this line (cess is separate: [cessAmt]). Priced including GST, it is what is left of the price after the
      * taxable value and cess, so the three add up exactly; it may then differ from taxable × rate by a paisa, as on
      * any MRP bill.
      */
-    val tax: Paise = inclTotal?.let { it - amount - cessAmt } ?: Paise.of(amount.rupees() * gst / 100.0)
+    val tax: Paise get() = inclTotal()?.let { it - amount - cessAmt } ?: Paise.of(amount.rupees() * gst / 100.0)
     val serialList: List<String> get() = serials.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
 
     fun toJson(): JSONObject = JSONObject().put("itemId", itemId).put("name", name).put("qty", qty)

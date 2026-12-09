@@ -1,5 +1,6 @@
 # Runs on every push and pull request: the code style check, the unit tests, Android lint, and debug and release
 # builds (the release build runs R8, so a broken keep rule fails CI).
+# Actions are pinned to a full commit (the version is in the comment); Dependabot moves both together.
 name: Tests
 
 on:
@@ -7,30 +8,35 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The Gradle wrapper is the real one
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: Code style (ktlint)
         run: ./gradlew ktlintCheck detekt --console=plain
       - name: Unit tests with coverage gate, lint, debug and release builds
         run: ./gradlew koverVerifyAll koverHtmlReportAll lintDebug assembleDebug assembleRelease -Pstockbook.testForks=2 --continue --console=plain
       - name: Keep the coverage report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage
           path: app/build/reports/kover/
       - name: Keep the reports when something fails
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reports
           path: |

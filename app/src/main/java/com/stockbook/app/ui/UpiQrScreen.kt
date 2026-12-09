@@ -1,8 +1,5 @@
 package com.stockbook.app.ui
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -95,10 +92,4 @@ private fun FullBrightness() {
         window.attributes = window.attributes.apply { screenBrightness = 1f }
         onDispose { window.attributes = window.attributes.apply { screenBrightness = before } }
     }
-}
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
 }

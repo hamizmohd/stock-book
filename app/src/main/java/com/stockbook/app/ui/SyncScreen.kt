@@ -18,6 +18,7 @@ import com.stockbook.app.util.*
 /** Set up same-Wi-Fi sync: this phone is the main phone, or it connects to the main phone. */
 @Composable
 fun SyncScreen(nav: NavController) {
+    SecureScreen()
     val ctx = LocalContext.current
     val vm = viewModel { SyncViewModel(ctx.container.sync, SyncNetwork.real(ctx.container.syncService)) }
     val ui = vm.state

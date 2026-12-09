@@ -44,13 +44,42 @@ object ShopFileReader {
         val changedAt: Long,
     )
 
-    /** What reading builds up: the tables, the stamps and deletes, the settings and what was skipped. */
-    private class Result(tableDefs: List<SyncTable>) {
+    /**
+     * What reading builds up: the tables, the stamps and deletes, the settings and what was skipped. Reading a backup
+     * ([keepStamps] false) leaves the stamps and deletes out: a restore never uses them (the phone's own are kept and
+     * it pairs again), and for a four-year shop they are about 25 MB, held while the shop on the phone is still in
+     * memory too (BigShopTest).
+     */
+    private class Result(tableDefs: List<SyncTable>, private val keepStamps: Boolean = true) {
         val tables = LinkedHashMap<String, LinkedHashMap<String, Any>>().apply {
             tableDefs.map { it.name }.forEach { put(it, LinkedHashMap()) }
         }
-        val stamps = HashMap<String, LongArray>()
-        val tombs = HashMap<String, LongArray>()
+        private val stampMap = HashMap<String, LongArray>()
+        private val tombMap = HashMap<String, LongArray>()
+        val stamps: Map<String, LongArray> get() = stampMap
+        val tombs: Map<String, LongArray> get() = tombMap
+
+        /** The record [key] ("table/id") was last edited at [at] and changed on this phone at [changed]. */
+        fun stamp(key: String, at: Long, changed: Long) {
+            if (keepStamps) stampMap[key] = longArrayOf(at, changed)
+        }
+
+        /** The record [key] was deleted at [at] and that delete reached this phone at [changed]. */
+        fun tomb(key: String, at: Long, changed: Long) {
+            if (keepStamps) tombMap[key] = longArrayOf(at, changed)
+        }
+
+        /** A journal line put [key] back: it is no longer deleted. */
+        fun put(key: String, at: Long, changed: Long) {
+            stamp(key, at, changed)
+            tombMap.remove(key)
+        }
+
+        /** A journal line deleted [key]. */
+        fun delete(key: String, at: Long, changed: Long) {
+            tomb(key, at, changed)
+            stampMap.remove(key)
+        }
         var settings: Settings? = null
         var skipped = 0
 
@@ -60,15 +89,15 @@ object ShopFileReader {
 
         fun clear() {
             tables.values.forEach { it.clear() }
-            stamps.clear()
-            tombs.clear()
+            stampMap.clear()
+            tombMap.clear()
             settings = null
             skipped = 0
             epoch = null
         }
 
         fun tombsFrom(j: JSONObject?) = j?.keys()?.forEach { k ->
-            j.optJSONArray(k)?.let { a -> tombs[k] = longArrayOf(a.optLong(0), a.optLong(1)) }
+            j.optJSONArray(k)?.let { a -> tomb(k, a.optLong(0), a.optLong(1)) }
         }
     }
 
@@ -116,7 +145,7 @@ object ShopFileReader {
      */
     internal fun readBackup(source: ((String) -> Unit) -> Boolean, tableDefs: List<SyncTable>): Loaded {
         val byName = tableDefs.associateBy { it.name }
-        val r = Result(tableDefs)
+        val r = Result(tableDefs, keepStamps = false)
         val cores = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
         val pool = if (cores > 1) Executors.newFixedThreadPool(cores) else null
         try {
@@ -222,7 +251,7 @@ object ShopFileReader {
                     bad += batch[i]
                 } else {
                     r.tables.getValue(rec.table)[rec.id] = shared.record(rec.record)
-                    if (rec.editedAt > 0) r.stamps["${rec.table}/${rec.id}"] = longArrayOf(rec.editedAt, rec.changedAt)
+                    if (rec.editedAt > 0) r.stamp("${rec.table}/${rec.id}", rec.editedAt, rec.changedAt)
                 }
             }
             batch.clear()
@@ -240,7 +269,7 @@ object ShopFileReader {
             }
             o.optJSONObject("_stamps")?.let { j ->
                 j.keys().forEach { k ->
-                    j.optJSONArray(k)?.let { a -> r.stamps[k] = longArrayOf(a.optLong(0), a.optLong(1)) }
+                    j.optJSONArray(k)?.let { a -> r.stamp(k, a.optLong(0), a.optLong(1)) }
                 }
             }
             r.tombsFrom(o.optJSONObject("_tombs"))
@@ -298,19 +327,13 @@ object ShopFileReader {
                     val obj = runCatching { def.from(op.getJSONObject("v")) }.getOrNull() ?: return
                     val id = def.id(obj)
                     r.tables.getValue(t)[id] = obj
-                    if (at > 0) {
-                        r.stamps["$t/$id"] = longArrayOf(at, seq)
-                        r.tombs.remove("$t/$id")
-                    }
+                    if (at > 0) r.put("$t/$id", at, seq)
                 }
 
                 "del" -> {
                     val id = op.optString("id")
                     r.tables[t]?.remove(id)
-                    if (at > 0) {
-                        r.tombs["$t/$id"] = longArrayOf(at, seq)
-                        r.stamps.remove("$t/$id")
-                    }
+                    if (at > 0) r.delete("$t/$id", at, seq)
                 }
 
                 "settings" -> op.optJSONObject("v")?.let { r.settings = Settings.from(it) }

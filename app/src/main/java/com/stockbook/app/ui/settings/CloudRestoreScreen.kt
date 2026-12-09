@@ -45,6 +45,7 @@ import com.stockbook.app.util.tn
 
 @Composable
 fun CloudRestoreScreen(nav: NavController) {
+    SecureScreen()
     val ctx = LocalContext.current
     val vm = viewModel { CloudRestoreViewModel(ctx.container, ctx.applicationContext) }
     val signIn = rememberGoogleSignIn(vm::connected, vm::notConnected)

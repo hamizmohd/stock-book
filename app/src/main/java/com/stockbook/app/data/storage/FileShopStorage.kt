@@ -1,5 +1,6 @@
 package com.stockbook.app.data.storage
 
+import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -8,7 +9,13 @@ import java.util.concurrent.Executors
  * as `stockbook.json.bak`. Writes run one after another on a single background thread, so saving never blocks the
  * screen and never reorders lines, and each write is forced onto the disk ([DiskWrite]) before the next.
  */
-class FileShopStorage(override val dir: File, snapName: String = SNAPSHOT, logName: String = JOURNAL) : ShopStorage {
+class FileShopStorage(
+    override val dir: File,
+    snapName: String = SNAPSHOT,
+    logName: String = JOURNAL,
+    /** Whether a journal line is complete, as reading it decides ([ShopFileReader] skips any other). */
+    private val isWholeLine: (String) -> Boolean = ::isRecordLine,
+) : ShopStorage {
     private val snap = File(dir, snapName)
     private val log = File(dir, logName)
     private val bak = File(dir, "$snapName.bak")
@@ -50,7 +57,7 @@ class FileShopStorage(override val dir: File, snapName: String = SNAPSHOT, logNa
     }
 
     override fun append(text: String, onError: (Throwable) -> Unit) {
-        io.execute { runCatching { DiskWrite.append(log, text) }.onFailure(onError) }
+        io.execute { runCatching { DiskWrite.append(log, text, isWholeLine) }.onFailure(onError) }
     }
 
     override fun writeSnapshot(write: (SnapshotWriter) -> Unit, onDone: (error: Throwable?) -> Unit) =
@@ -108,3 +115,6 @@ class FileShopStorage(override val dir: File, snapName: String = SNAPSHOT, logNa
         private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "db-writer").apply { isDaemon = true } }
     }
 }
+
+/** A plain journal line that reading takes in: one JSON record. */
+internal fun isRecordLine(line: String): Boolean = runCatching { JSONObject(line) }.isSuccess

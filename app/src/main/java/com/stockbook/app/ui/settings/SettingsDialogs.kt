@@ -148,6 +148,7 @@ internal fun BackupPasswordDialog(onDismiss: () -> Unit) {
         currentWrong = !it
     }
     AlertDialog(
+        properties = SecureDialog,
         onDismissRequest = onDismiss,
         title = { Text(t("Backup password")) },
         text = {
@@ -221,6 +222,7 @@ internal fun LockedRestoreDialog(open: () -> java.io.InputStream, onRestored: ()
     var pw by remember { mutableStateOf("") }
     var wrong by remember { mutableStateOf(false) }
     AlertDialog(
+        properties = SecureDialog,
         onDismissRequest = onDismiss,
         title = { Text(t("Restore backup?")) },
         text = {
@@ -272,6 +274,7 @@ internal fun PinSetupDialog(onDismiss: () -> Unit) {
     var pin by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
     AlertDialog(
+        properties = SecureDialog,
         onDismissRequest = onDismiss,
         title = { Text(t(if (hasPin) "App Lock" else "Set PIN Lock")) },
         text = {

@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun StaffJoinScreen(onExit: () -> Unit) {
+    SecureScreen()
     val app = LocalContext.current.container
     val shop = app.shop
     val scope = rememberCoroutineScope()
