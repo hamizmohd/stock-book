@@ -788,6 +788,9 @@ data class Entry(
     }
 }
 
+/** [Settings.easyPins]: the owner's PIN (staff are named by their id). */
+const val OWNER_PIN = "owner"
+
 /** [Settings.theme]: always the light look. */
 const val THEME_LIGHT = "light"
 
@@ -895,6 +898,12 @@ data class Settings(
     val counterMode: Boolean = false,
     /** P5: the advanced screens whose "How this works" note was folded away on this phone. */
     val helpSeen: Set<String> = emptySet(),
+    /**
+     * Whose PIN is too easy to guess (EasyGuess): [OWNER_PIN] or a staff member's id. PINs are kept only as hashes, so
+     * this is learnt when one is typed to open the app (PINs set before easy ones were refused), and Home asks the owner
+     * to change them. Changing a PIN takes it off.
+     */
+    val easyPins: Set<String> = emptySet(),
     /** F10: the owner's WhatsApp number for the day-end summary; blank = no summary. */
     val summaryPhone: String = "",
     /** F10: the hour (0-23) the shop closes, from when Home offers to send the day-end summary. */
@@ -967,9 +976,7 @@ data class Settings(
             if (salePrefix.isNotEmpty()) put("salePrefix", salePrefix)
             if (yearlyNumbers) put("yearlyNumbers", true)
             if (!showBalanceOnBill) put("showBalanceOnBill", false)
-            if (pinLockMs != 0L) {
-                put("pinLockMs", pinLockMs).put("pinLockStart", pinLockStart).put("pinLockBoot", pinLockBoot)
-            }
+            putLockState(this)
             if (lastSafeBackup != 0L) put("lastSafeBackup", lastSafeBackup)
             if (backupProblemAt != 0L) put("backupProblemAt", backupProblemAt)
             if (billTerms.isNotEmpty()) put("billTerms", billTerms)
@@ -999,6 +1006,22 @@ data class Settings(
         if (repeats.isNotEmpty()) o.put("repeats", JSONArray(repeats.map { it.toJson() }))
         if (held.isNotEmpty()) o.put("held", JSONArray(held.map { it.toJson() }))
     }
+
+    /** The lock screen's wait after wrong PINs, and whose PIN is easy to guess; written only when set. */
+    private fun putLockState(o: JSONObject) {
+        if (pinLockMs != 0L) {
+            o.put("pinLockMs", pinLockMs).put("pinLockStart", pinLockStart).put("pinLockBoot", pinLockBoot)
+        }
+        if (easyPins.isNotEmpty()) o.put("easyPins", JSONArray(easyPins.sorted()))
+    }
+
+    /** Reads back what [putLockState] wrote. */
+    private fun withLockState(o: JSONObject) = copy(
+        pinLockMs = o.optLong("pinLockMs", 0),
+        pinLockBoot = o.optInt("pinLockBoot", -1),
+        pinLockStart = o.optLong("pinLockStart", 0),
+        easyPins = readStrings(o, "easyPins"),
+    )
 
     /** F10's day-end summary: the owner's number and the closing hour, written only when set. */
     private fun putDaySummary(o: JSONObject) {
@@ -1077,9 +1100,6 @@ data class Settings(
             salePrefix = o.optString("salePrefix"),
             yearlyNumbers = o.optBoolean("yearlyNumbers", false),
             showBalanceOnBill = o.optBoolean("showBalanceOnBill", true),
-            pinLockMs = o.optLong("pinLockMs", 0),
-            pinLockBoot = o.optInt("pinLockBoot", -1),
-            pinLockStart = o.optLong("pinLockStart", 0),
             lastSafeBackup = o.optLong("lastSafeBackup", 0),
             backupProblemAt = o.optLong("backupProblemAt", 0),
             billTerms = o.optString("billTerms"),
@@ -1097,7 +1117,7 @@ data class Settings(
             customFields = readList(o, "customFields", CustomField::from),
             repeats = readList(o, "repeats", RepeatBill::from),
             held = readHeld(o),
-        )
+        ).withLockState(o)
     }
 }
 

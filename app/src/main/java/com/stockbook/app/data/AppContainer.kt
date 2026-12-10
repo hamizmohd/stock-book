@@ -1,6 +1,7 @@
 package com.stockbook.app.data
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -151,6 +152,21 @@ class AppContainer(
     /** Someone entered a right PIN (the lock screen logged them in). */
     fun unlocked() {
         data.session.unlocked = true
+    }
+
+    /** The PIN is asked again over the open screens after the app was away a while ([Session.awayLocked]). */
+    val awayLocked: Boolean get() = data.session.awayLocked
+
+    /** Bumped when the screens must start again from Home (someone else unlocked after the app was away). */
+    var screensKey by mutableIntStateOf(0)
+        private set
+
+    fun wentAway() = data.session.wentAway(SystemClock.elapsedRealtime())
+
+    fun cameBack() = data.session.cameBack(SystemClock.elapsedRealtime(), data.lockEnabled)
+
+    fun unlockedAfterAway() {
+        if (data.session.unlockedAfterAway()) screensKey++
     }
 
     val sync: SyncHost get() = data

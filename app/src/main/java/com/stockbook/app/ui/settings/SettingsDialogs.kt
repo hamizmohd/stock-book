@@ -137,6 +137,7 @@ private fun CurrentBackupPasswordField(value: String, wrong: Boolean, onChange: 
 @Composable
 private fun NewBackupPasswordFields(pw: String, onPw: (String) -> Unit, again: String, onAgain: (String) -> Unit) {
     val mismatch = again.isNotEmpty() && again != pw
+    val easy = EasyGuess.password(pw)
     OutlinedTextField(
         pw,
         onPw,
@@ -144,6 +145,8 @@ private fun NewBackupPasswordFields(pw: String, onPw: (String) -> Unit, again: S
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         visualTransformation = PasswordVisualTransformation(),
         singleLine = true,
+        isError = easy,
+        supportingText = { if (easy) Text(t("This password is too easy to guess. Choose another.")) },
         colors = fieldColors(),
     )
     OutlinedTextField(
@@ -221,8 +224,8 @@ internal fun BackupPasswordDialog(onDismiss: () -> Unit) {
         },
         confirmButton = {
             TextButton(
-                enabled = pw.length >= BackupCrypto.MIN_PASSWORD && pw == again && (!hasKey || current.isNotEmpty()) &&
-                    !working,
+                enabled = pw.length >= BackupCrypto.MIN_PASSWORD && !EasyGuess.password(pw) && pw == again &&
+                    (!hasKey || current.isNotEmpty()) && !working,
                 onClick = {
                     afterCurrentChecked(pw) { key ->
                         vm.update { it.copy(backupKey = key) }
@@ -310,6 +313,7 @@ internal fun PinSetupDialog(onDismiss: () -> Unit) {
     val hasPin = vm.settings.pin.isNotEmpty()
     var pin by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
+    val easy = EasyGuess.pin(pin)
     AlertDialog(
         properties = SecureDialog,
         onDismissRequest = onDismiss,
@@ -336,6 +340,8 @@ internal fun PinSetupDialog(onDismiss: () -> Unit) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
+                    isError = easy,
+                    supportingText = { if (easy) Text(t("This PIN is too easy to guess. Choose another.")) },
                     colors = fieldColors(),
                 )
                 OutlinedTextField(
@@ -355,9 +361,9 @@ internal fun PinSetupDialog(onDismiss: () -> Unit) {
         },
         confirmButton = {
             TextButton(
-                enabled = pin.length == 4 && pin == confirm,
+                enabled = pin.length == 4 && pin == confirm && !easy,
                 onClick = {
-                    vm.update { it.copy(pin = Pins.hash(pin)) }
+                    vm.update { it.copy(pin = Pins.hash(pin), easyPins = it.easyPins - OWNER_PIN) }
                     onDismiss()
                 },
             ) { Text(t("Save PIN")) }
@@ -367,7 +373,7 @@ internal fun PinSetupDialog(onDismiss: () -> Unit) {
                 if (hasPin && vm.shop.staff.none { it.usesApp }) {
                     TextButton(onClick = {
                         vm.update {
-                            it.copy(pin = "", bioUnlock = false)
+                            it.copy(pin = "", bioUnlock = false, easyPins = it.easyPins - OWNER_PIN)
                         }
                         onDismiss()
                     }) { Text(t("Remove lock"), color = OutRed) }

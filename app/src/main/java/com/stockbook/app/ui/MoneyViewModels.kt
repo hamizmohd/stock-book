@@ -10,6 +10,7 @@ import com.stockbook.app.data.Account
 import com.stockbook.app.data.AccountType
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.OWNER_PIN
 import com.stockbook.app.data.Payroll
 import com.stockbook.app.data.Presence
 import com.stockbook.app.data.Role
@@ -98,7 +99,11 @@ class CashBankViewModel(val shop: ShopQueries, private val accounts: AccountRepo
 
 // ======================= Staff & roles =======================
 
-class StaffViewModel(private val shop: ShopQueries, private val staff: StaffRepository) : ViewModel() {
+class StaffViewModel(
+    private val shop: ShopQueries,
+    private val staff: StaffRepository,
+    private val settings: SettingsRepository,
+) : ViewModel() {
     /** Staff can be added only after the owner has a PIN of their own. */
     val hasOwnerPin: Boolean get() = shop.settings.pin.isNotEmpty()
 
@@ -120,21 +125,20 @@ class StaffViewModel(private val shop: ShopQueries, private val staff: StaffRepo
         role: Role,
         salary: Double = s.salary,
         dailyWage: Boolean = s.dailyWage,
-    ): SaveResult = staff.save(
-        s.copy(
-            name = name.trim(),
-            pin = if (pin.isEmpty() ||
-                pin == s.pin
-            ) {
-                s.pin.ifEmpty { pin }
-            } else {
-                Pins.hash(pin)
-            },
-            role = role,
-            salary = salary,
-            dailyWage = dailyWage,
-        ),
-    )
+    ): SaveResult {
+        val newPin = pin.isNotEmpty() && pin != s.pin
+        val r = staff.save(
+            s.copy(
+                name = name.trim(),
+                pin = if (newPin) Pins.hash(pin) else s.pin.ifEmpty { pin },
+                role = role,
+                salary = salary,
+                dailyWage = dailyWage,
+            ),
+        )
+        if (newPin && r.ok) Pins.changed(settings, s.id)
+        return r
+    }
 
     fun delete(s: Staff): SaveResult = staff.delete(s.id)
 }
@@ -178,6 +182,7 @@ class LockViewModel(
     /** Forgot PIN, step 2: after the backup password proved it is the owner, sets the new PIN and logs in. */
     fun setNewPin(pin: String) {
         settings.update { it.copy(pin = Pins.hash(pin)) }
+        Pins.changed(settings, OWNER_PIN)
         Pins.recordSuccess(settings)
         logIn(null)
     }
@@ -206,6 +211,7 @@ class LockViewModel(
             return when {
                 hits[0] -> {
                     Pins.recordSuccess(settings)
+                    Pins.noteEasy(settings, OWNER_PIN, typed)
                     // An older, weaker hash is replaced now that the PIN is known to be right.
                     Pins.strengthened(typed, owner)?.let { h -> settings.update { it.copy(pin = h) } }
                     logIn(null)
@@ -214,6 +220,7 @@ class LockViewModel(
 
                 match != null -> {
                     Pins.recordSuccess(settings)
+                    Pins.noteEasy(settings, match.id, typed)
                     Pins.strengthened(typed, match.pin)?.let { h -> staff.save(match.copy(pin = h)) }
                     logIn(shop.staff.firstOrNull { it.id == match.id } ?: match)
                     Unlock.STAFF

@@ -12,9 +12,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.stockbook.app.Routes
 import com.stockbook.app.container
 import com.stockbook.app.data.Item
 import com.stockbook.app.data.ItemSearch
@@ -89,7 +91,26 @@ fun ReadyListScreen(nav: NavController) {
                 SearchBox(query, { query = it }, t("Search items"), Modifier.fillMaxWidth().padding(12.dp))
             }
             readyGroups(shown, here, picks)
+            if (shown.isEmpty()) {
+                item {
+                    // Back from the new item comes back here, with what was ticked still ticked.
+                    NotOnTheList(query) { nav.navigate(Routes.itemEdit(name = query.trim())) }
+                }
+            }
         }
+    }
+}
+
+/** A search that matches nothing on the ready list: says so, and offers the item as a new one of the shop's own. */
+@Composable
+private fun NotOnTheList(query: String, onAdd: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(t("{0} is not on the ready list", query.trim()), color = TextMuted, textAlign = TextAlign.Center)
+        OutlinedButton(onClick = onAdd) { Text(t("Add {0} as a new item", query.trim())) }
     }
 }
 

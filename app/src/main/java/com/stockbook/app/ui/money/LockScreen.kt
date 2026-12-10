@@ -35,6 +35,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -74,11 +77,31 @@ fun askFingerprint(activity: FragmentActivity, title: String, subtitle: String, 
     )
 }
 
+/**
+ * The PIN asked again after the app was out of sight a while ([com.stockbook.app.data.Session.awayLocked]): over the
+ * open screens, so a half-made bill is still there after it. A window of its own, so it also covers any dialog that
+ * was open. Back sends the app away rather than past the lock.
+ */
+@Composable
+fun AwayLock(onUnlock: () -> Unit) {
+    val activity = LocalContext.current.findActivity()
+    Dialog(
+        onDismissRequest = { activity?.moveTaskToBack(true) },
+        properties = DialogProperties(
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+            securePolicy = SecureFlagPolicy.SecureOn,
+        ),
+    ) { LockScreen(onUnlock) }
+}
+
 @Composable
 fun LockScreen(onUnlock: () -> Unit) {
     SecureScreen()
     val ctx = LocalContext.current
-    val activity = ctx as? FragmentActivity
+    // Inside AwayLock's window the context wraps the activity.
+    val activity = ctx.findActivity() as? FragmentActivity
     val app = ctx.container
     val vm = viewModel { LockViewModel(app.shop, app.settings, app.staff, app::logIn) }
     val entry = remember { PinEntry() }
@@ -335,6 +358,7 @@ private fun NewPinDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
     fun digits(v: String, set: (String) -> Unit) {
         if (v.length <= 4 && v.all(Char::isDigit)) set(v)
     }
+    val easy = EasyGuess.pin(pin)
     AlertDialog(
         properties = SecureDialog,
         onDismissRequest = onDismiss,
@@ -349,6 +373,12 @@ private fun NewPinDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true,
+                        isError = i == 0 && easy,
+                        supportingText = if (i == 0 && easy) {
+                            { Text(t("This PIN is too easy to guess. Choose another.")) }
+                        } else {
+                            null
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         colors = fieldColors(),
                     )
@@ -356,7 +386,9 @@ private fun NewPinDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(enabled = pin.length == 4 && pin == again, onClick = { onSave(pin) }) { Text(t("Save PIN")) }
+            TextButton(enabled = pin.length == 4 && pin == again && !easy, onClick = { onSave(pin) }) {
+                Text(t("Save PIN"))
+            }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
     )

@@ -34,6 +34,8 @@ class SecondAuditTest {
             testShop.session.unlocked = true
             val rice = Item(name = "Rice Bag", unit = "BAG", purchasePrice = 900.0, salePrice = 1000.0)
             testShop.saveItem(rice)
+            val ghee = Item(name = "Ghee Tin", unit = "TIN", purchasePrice = 2_000.0, gst = 12.0)
+            testShop.saveItem(ghee)
             supplier = Party(name = "Gupta Wholesale", type = PartyType.SUPPLIER)
             testShop.saveParty(supplier)
             testShop.saveEntry(
@@ -41,7 +43,10 @@ class SecondAuditTest {
                     type = EntryType.PURCHASE,
                     storeId = testShop.storeId,
                     partyId = supplier.id,
-                    lines = listOf(EntryLine(rice.id, rice.name, 10.0, 900.0, 0.0, "BAG")),
+                    lines = listOf(
+                        EntryLine(rice.id, rice.name, 10.0, 900.0, 0.0, "BAG"),
+                        EntryLine(ghee.id, ghee.name, 2.0, 2_000.0, 12.0, "TIN"),
+                    ),
                 ),
             )
             testShop.saveEntry(
@@ -109,11 +114,13 @@ class SecondAuditTest {
         salesOperator()
         tab("Entries")
         assertTrue("purchase row says hidden", exists("Amount hidden"))
-        assertFalse("no purchase amount on the list", exists("9,000.00", substring = true))
+        assertFalse("no purchase amount on the list", exists("13,480.00", substring = true))
         click("Gupta Wholesale")
         assertTrue(screen(), exists("Amounts on this entry are hidden for your role."))
         assertTrue("quantities stay", exists("10 BAG", substring = true))
         assertFalse("no cost price", exists("900.00", substring = true))
+        assertTrue("the GST rate stays", exists("GST 12%", substring = true))
+        assertFalse("no GST amount, which would give the cost away", exists("480.00", substring = true))
         assertFalse("no supplier balance", exists("Party balance now", substring = true))
         assertFalse("nothing still due", exists("still due", substring = true))
         back()
@@ -131,7 +138,7 @@ class SecondAuditTest {
     @Test fun theOwnerStillSeesEveryAmount() {
         tab("Entries")
         assertFalse(exists("Amount hidden"))
-        assertTrue(exists("9,000.00", substring = true))
+        assertTrue("rice 9,000 + ghee 4,000 + 480 GST", exists("13,480.00", substring = true))
     }
 
     /** Finding 2: "Less:" lines carry the amount without a minus as well, and a loss is the amount lost. */

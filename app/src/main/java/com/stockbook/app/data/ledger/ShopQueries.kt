@@ -251,16 +251,28 @@ class ShopQueries(
     fun balanceBefore(p: Party, bill: Entry): Double = Totals.balanceBefore(p, bill, partyEntries(p.id))
 
     /**
-     * For a sale or purchase bill with a party, when the setting is on and there was something owed before:
-     * (previous balance, total due after this bill), as the bill's reader sees it (what the customer owes for a
-     * sale, what the shop owes for a purchase; below zero is an advance). Null otherwise.
+     * For a sale or purchase bill with a party, when the setting is on and there was something owed before: the
+     * previous balance, the total due with this bill (both as on the bill's date) and the balance today, as the bill's
+     * reader sees them (what the customer owes for a sale, what the shop owes for a purchase; below zero is an
+     * advance). Null otherwise.
      */
-    fun billBalance(e: Entry): Pair<Double, Double>? {
+    fun billBalance(e: Entry): BillBalance? {
         if (!settings.showBalanceOnBill || (e.type != EntryType.SALE && e.type != EntryType.PURCHASE)) return null
         val p = party(e.partyId) ?: return null
         val before = balanceBefore(p, e) * e.type.partySign
         if (kotlin.math.abs(before) < 0.005) return null
-        return before to before + e.due.rupees()
+        return BillBalance(before, before + e.due.rupees(), partyBalance(p) * e.type.partySign)
+    }
+
+    /**
+     * How much of what was left due on bill [e] has been paid (or settled by a return) since: its due less what is
+     * still due on it. 0 for a bill without a party or one that doesn't take payment.
+     */
+    fun paidLater(e: Entry): Double {
+        if (!e.type.tracksPayment) return 0.0
+        val p = party(e.partyId) ?: return 0.0
+        val still = outstandingBills(p).firstOrNull { it.first.id == e.id }?.second ?: 0.0
+        return (e.due.rupees() - still).coerceAtLeast(0.0)
     }
 
     // Added up in whole paise; see Totals.partyBalances.
@@ -378,6 +390,15 @@ class ShopQueries(
         byStoreMemo.get(revision())
         byPartyMemo.get(revision())
     }
+}
+
+/**
+ * A bill's party balance ([ShopQueries.billBalance]): owed before the bill and in all with it, as on the bill's date,
+ * and owed today. They differ once anything was paid, returned or billed after it.
+ */
+data class BillBalance(val before: Double, val total: Double, val now: Double) {
+    /** The bill's total no longer matches today's balance: show its date, and today's balance too. */
+    val changed: Boolean get() = kotlin.math.abs(now - total) > 0.004
 }
 
 /** A price an item was billed at: per primary unit, before tax and line discount, on [date], to or from [partyId]. */

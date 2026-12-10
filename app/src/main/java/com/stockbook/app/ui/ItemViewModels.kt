@@ -84,7 +84,7 @@ class ItemsViewModel(
                     it.fields.values.any { v -> v.contains(query, true) }
             }
             .filter { category.isEmpty() || it.categoryId == category }
-            .filter { !lowOnly || isLow(it, stock[it.id] ?: 0.0) }
+            .filter { !lowOnly || isLow(it, stock[it.id] ?: 0.0, shop) }
             .let { l ->
                 when (sort) {
                     1 -> l.sortedBy { stock[it.id] ?: 0.0 }

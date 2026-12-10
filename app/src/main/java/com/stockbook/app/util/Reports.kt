@@ -661,43 +661,55 @@ private fun ReportScope.hsnReport(): Report {
     )
 }
 
+/** The taxable value of a bill's lines with no GST and no cess: nil-rated or exempt goods (loose grain, dal, flour). */
+private fun Entry.nilRated(): Double = lines.filter { it.gst == 0.0 && it.cess == 0.0 }.sumOf { it.amount.rupees() }
+
+/**
+ * GSTR-3B for checking. Sales split as the return asks: 3.1(a) taxable sales, 3.1(c) nil-rated and exempt sales
+ * (a kirana's loose grain is most of its sales, so mixing them in overstated 3.1(a) many times over). Purchases split
+ * the same way: input tax credit (4) on taxed purchases, nil-rated and exempt purchases (5) on their own.
+ */
 private fun ReportScope.gstr3bReport(): Report {
     fun tot(t: EntryType, f: (Entry) -> Double) = inRange.filter { it.type == t }.sumOf(f)
-    val outTaxable =
-        tot(EntryType.SALE) { it.subtotal.rupees() } - tot(EntryType.SALES_RETURN) { it.subtotal.rupees() }
-    val outTax = tot(EntryType.SALE) { it.tax.rupees() } - tot(EntryType.SALES_RETURN) { it.tax.rupees() }
-    val outIgst =
-        inRange.filter { it.igst && it.type == EntryType.SALE }.sumOf { it.tax.rupees() } -
-            inRange.filter { it.igst && it.type == EntryType.SALES_RETURN }.sumOf { it.tax.rupees() }
-    val inTaxable =
-        tot(EntryType.PURCHASE) { it.subtotal.rupees() } -
-            tot(EntryType.PURCHASE_RETURN) { it.subtotal.rupees() }
-    val inTax = tot(EntryType.PURCHASE) { it.tax.rupees() } - tot(EntryType.PURCHASE_RETURN) { it.tax.rupees() }
-    val inIgst =
-        inRange.filter { it.igst && it.type == EntryType.PURCHASE }.sumOf { it.tax.rupees() } -
-            inRange.filter { it.igst && it.type == EntryType.PURCHASE_RETURN }.sumOf { it.tax.rupees() }
+    fun net(t: EntryType, back: EntryType, f: (Entry) -> Double) = tot(t, f) - tot(back, f)
+    fun igstOf(t: EntryType, back: EntryType) = net(t, back) { if (it.igst) it.tax.rupees() else 0.0 }
+    val outNil = net(EntryType.SALE, EntryType.SALES_RETURN) { it.nilRated() }
+    val outTaxable = net(EntryType.SALE, EntryType.SALES_RETURN) { it.subtotal.rupees() } - outNil
+    val outTax = net(EntryType.SALE, EntryType.SALES_RETURN) { it.tax.rupees() }
+    val inNil = net(EntryType.PURCHASE, EntryType.PURCHASE_RETURN) { it.nilRated() }
+    val inTaxable = net(EntryType.PURCHASE, EntryType.PURCHASE_RETURN) { it.subtotal.rupees() } - inNil
+    val inTax = net(EntryType.PURCHASE, EntryType.PURCHASE_RETURN) { it.tax.rupees() }
     // Reverse-charge purchases: the shop pays their GST itself (3.1(d)) and claims it back as input credit.
     val rcm = inRange.filter { it.type == EntryType.PURCHASE && it.reverseCharge }
     val rcmTax = rcm.sumOf { it.tax.rupees() }
-    fun row(n: String, taxable: Double, tax: Double, ig: Double) =
+    fun row(n: String, taxable: Double, tax: Double = 0.0, ig: Double = 0.0) =
         com.stockbook.app.data.gstHalves(tax - ig).let { (c, s) ->
             listOf(n, f2(taxable), f2(ig), f2(c), f2(s), f2(tax))
         }
-    val rows = listOfNotNull(
-        row("3.1 Outward supplies (sales)", outTaxable, outTax, outIgst),
+
+    // The return takes no minus figures: when more of these goods came back than went out in the period, the row says
+    // 0 and the line under it gives the difference, for the accountant to adjust.
+    fun nilRows(n: String, v: Double, more: String) =
+        if (v < -0.004) listOf(row(n, 0.0), listOf(more, f2(v), "", "", "", "")) else listOf(row(n, v))
+
+    val rows = buildList {
+        add(row("3.1(a) Taxable sales", outTaxable, outTax, igstOf(EntryType.SALE, EntryType.SALES_RETURN)))
+        addAll(nilRows("3.1(c) Nil-rated and exempt sales", outNil, "More returns than sales in this period"))
         // Only shops that buy under reverse charge get the row.
-        if (rcm.isEmpty()) {
-            null
-        } else {
-            row(
-                "3.1(d) Inward supplies on reverse charge",
-                rcm.sumOf { it.subtotal.rupees() },
-                rcmTax,
-                rcm.filter { it.igst }.sumOf { it.tax.rupees() },
+        if (rcm.isNotEmpty()) {
+            add(
+                row(
+                    "3.1(d) Inward supplies on reverse charge",
+                    rcm.sumOf { it.subtotal.rupees() },
+                    rcmTax,
+                    rcm.filter { it.igst }.sumOf { it.tax.rupees() },
+                ),
             )
-        },
-        row("4. Input tax credit (purchases)", inTaxable, inTax, inIgst),
-    )
+        }
+        val inIgst = igstOf(EntryType.PURCHASE, EntryType.PURCHASE_RETURN)
+        add(row("4. Input tax credit (purchases)", inTaxable, inTax, inIgst))
+        addAll(nilRows("5. Nil-rated and exempt purchases", inNil, "More returns than purchases in this period"))
+    }
     val net = outTax + rcmTax - inTax
     return Report(
         "GSTR-3B Summary",

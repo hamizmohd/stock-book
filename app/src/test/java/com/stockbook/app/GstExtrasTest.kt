@@ -88,6 +88,54 @@ class GstExtrasTest {
         assertTrue("no round-off fudge", v.lines.none { it.ledger == TallyExport.ROUND })
     }
 
+    @Test fun gstr3bKeepsNilRatedSalesAndPurchasesOutOfTheTaxableRows() {
+        val dal = Item(storeId = testShop.storeId, name = "Toor Dal (loose)", gst = 0.0, openingStock = 50.0)
+        rule.runOnUiThread { testShop.saveItem(dal) }
+        fun line(i: Item, qty: Double, price: Double) = EntryLine(i.id, i.name, qty, price, i.gst, i.unit)
+        fun save(e: Entry) = rule.runOnUiThread { assertEquals(SaveResult.Ok, testShop.saveEntry(e)) }
+        save(
+            Entry(
+                type = EntryType.PURCHASE, storeId = testShop.storeId, partyId = supplier.id,
+                lines = listOf(line(cement, 10.0, 100.0), line(dal, 25.0, 120.0)),
+            ),
+        )
+        save(
+            Entry(
+                type = EntryType.SALE, storeId = testShop.storeId,
+                lines = listOf(line(cement, 2.0, 150.0), line(dal, 5.0, 140.0)),
+            ),
+        )
+        save(Entry(type = EntryType.SALES_RETURN, storeId = testShop.storeId, lines = listOf(line(dal, 1.0, 140.0))))
+
+        val r = buildReport(testShop.queries, "gstr3b", Period.ALL.range(), "")
+        fun row(prefix: String) = r.rows.single { it[0].startsWith(prefix) }
+        assertEquals(listOf("300.00", "0.00", "27.00", "27.00", "54.00"), row("3.1(a)").drop(1))
+        val nilSales = row("3.1(c)").drop(1)
+        assertEquals("loose dal sold less the dal returned", listOf("560.00", "0.00", "0.00", "0.00", "0.00"), nilSales)
+        assertEquals("1,000.00", row("4.")[1])
+        assertEquals("180.00", row("4.").last())
+        assertEquals("3,000.00", row("5.")[1])
+        assertEquals("54 out less 180 in", "-126.00", r.footer!!.last())
+    }
+
+    /** The return takes no minus figures: more dal returned than sold shows 0, and a line under it gives the rest. */
+    @Test fun moreNilRatedReturnsThanSalesShowZeroAndSaySo() {
+        val dal = Item(storeId = testShop.storeId, name = "Toor Dal (loose)", gst = 0.0, openingStock = 50.0)
+        rule.runOnUiThread { testShop.saveItem(dal) }
+        fun line(qty: Double) = EntryLine(dal.id, dal.name, qty, 100.0, 0.0, dal.unit)
+        rule.runOnUiThread {
+            testShop.saveEntry(Entry(type = EntryType.SALE, storeId = testShop.storeId, lines = listOf(line(2.0))))
+            testShop.saveEntry(
+                Entry(type = EntryType.SALES_RETURN, storeId = testShop.storeId, lines = listOf(line(5.0))),
+            )
+        }
+        val r = buildReport(testShop.queries, "gstr3b", Period.ALL.range(), "")
+        val i = r.rows.indexOfFirst { it[0].startsWith("3.1(c)") }
+        assertEquals("0.00", r.rows[i][1])
+        assertEquals(listOf("More returns than sales in this period", "-300.00"), r.rows[i + 1].take(2))
+        assertTrue("purchases had none", r.rows.none { it[0] == "More returns than purchases in this period" })
+    }
+
     @Test fun shopsWithoutReverseChargeSeeTheReportAsBefore() {
         purchase(reverseCharge = false)
         val r = buildReport(testShop.queries, "gstr3b", Period.ALL.range(), "")

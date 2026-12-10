@@ -640,15 +640,15 @@ internal fun LazyListScope.helpSection(ctx: Context) {
             },
         )
     }
-    item {
-        SettingRow(
-            Icons.Default.Star,
-            t("Rate Stock Book"),
-            t("Tell other shop owners what you think on Play Store"),
-            {
-                rateApp(ctx)
-            },
-        )
+    if (fromPlayStore(ctx)) {
+        item {
+            SettingRow(
+                Icons.Default.Star,
+                t("Rate Stock Book"),
+                t("Tell other shop owners what you think on Play Store"),
+                { rateApp(ctx) },
+            )
+        }
     }
     item {
         HorizontalDivider()

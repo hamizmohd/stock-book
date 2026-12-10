@@ -435,8 +435,9 @@ class RulesAndRolesTest {
         assertEquals("525.50", com.stockbook.app.util.rate(525.5))
         assertEquals("15.00", com.stockbook.app.util.rate(15.0))
         assertEquals("0.00", com.stockbook.app.util.rate(0.0))
-        assertEquals("84.7458", com.stockbook.app.util.rate(100 / 1.18))
-        assertEquals("8.3333", com.stockbook.app.util.rate(100.0 / 12))
+        assertEquals("84.75", com.stockbook.app.util.rate(100 / 1.18))
+        assertEquals("8.33", com.stockbook.app.util.rate(100.0 / 12))
+        assertEquals("43.81", com.stockbook.app.util.rate(46 / 1.05))
     }
 
     @Test fun cgstAndSgstAlwaysAddUpToTheTax() {

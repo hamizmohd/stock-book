@@ -71,6 +71,9 @@ class LanguageScanTest(private val code: String) {
             "[\\d.,:%/ ()+\\-×·•₹*#@]+)$",
     )
     private val languageEnding = Regex("""-?[^\x00-\x7F]+$""")
+
+    /** A GSTR-3B section number, printed as on the return in every language: 3.1(a), 3.1(c). */
+    private val gstr3bSection = Regex("""\d\.\d\([a-e]\)""")
     private val ownNames = setOf("Rice", "Ravi", "Test", "Shop", "Asha", "Godown", "2")
 
     @Before fun seed() {
@@ -125,7 +128,7 @@ class LanguageScanTest(private val code: String) {
                 val s = text.trim()
                 // Material's own labels for the sheet follow the phone's language, not the app's.
                 if (s == "Drag handle" || s == "Close sheet") return@forEach
-                val words = s.split(Regex("""[\s•·|,;:()"'“”‘’!?]+""")).map { w ->
+                val words = s.replace(gstr3bSection, "").split(Regex("""[\s•·|,;:()"'“”‘’!?]+""")).map { w ->
                     // "Drive…", "Drive-இல்", "e-Invoice-ലേക്ക്", "PMന്": a brand name or code with the language's own
                     // ending is still the brand.
                     w.trimEnd('…', '.').replace(languageEnding, "")

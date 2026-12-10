@@ -1097,8 +1097,11 @@ HSN | Rate | Qty | Taxable | Tax | Total
 footer: Total |  |  | 2,24,647.90 | 17,745.66 | 2,42,393.56
 === report gstr3b @ Main Store: GSTR-3B Summary / Main Store  •  FY 2025-26  •  For checking only. File returns on the GST portal.
 Section | Taxable | IGST | CGST | SGST | Total Tax
-3.1 Outward supplies (sales) | 2,24,647.90 | -6,937.36 | 12,341.51 | 12,341.51 | 17,745.66
-4. Input tax credit (purchases) | 27,899.65 | 6,549.59 | -7,518.58 | -7,518.57 | -8,487.56
+3.1(a) Taxable sales | 1,30,388.13 | -6,937.36 | 12,341.51 | 12,341.51 | 17,745.66
+3.1(c) Nil-rated and exempt sales | 94,259.77 | 0.00 | 0.00 | 0.00 | 0.00
+4. Input tax credit (purchases) | 40,038.57 | 6,549.59 | -7,518.58 | -7,518.57 | -8,487.56
+5. Nil-rated and exempt purchases | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+More returns than purchases in this period | -12,138.92 |  |  |  | 
 footer: Net GST payable |  |  |  |  | 26,233.22
 === stock and average cost @ Main Store
 Item 01: stock -15.799999999999976 avg 491.7171492204899
@@ -1734,8 +1737,11 @@ HSN | Rate | Qty | Taxable | Tax | Total
 footer: Total |  |  | -24,029.16 | -6,322.84 | -30,352.00
 === report gstr3b @ Godown: GSTR-3B Summary / Godown  •  FY 2025-26  •  For checking only. File returns on the GST portal.
 Section | Taxable | IGST | CGST | SGST | Total Tax
-3.1 Outward supplies (sales) | -24,029.16 | -639.91 | -2,841.47 | -2,841.46 | -6,322.84
-4. Input tax credit (purchases) | -46,452.14 | 2,669.77 | -7,313.30 | -7,313.29 | -11,956.82
+3.1(a) Taxable sales | -17,253.72 | -639.91 | -2,841.47 | -2,841.46 | -6,322.84
+3.1(c) Nil-rated and exempt sales | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+More returns than sales in this period | -6,775.44 |  |  |  | 
+4. Input tax credit (purchases) | -59,529.92 | 2,669.77 | -7,313.30 | -7,313.29 | -11,956.82
+5. Nil-rated and exempt purchases | 13,077.78 | 0.00 | 0.00 | 0.00 | 0.00
 footer: Net GST payable |  |  |  |  | 5,633.98
 === stock and average cost @ Godown
 Item 02: stock 22.0 avg 141.71

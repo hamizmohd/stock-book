@@ -32,7 +32,18 @@ data class TodayFigures(
 )
 
 /** Which of the getting-started steps are done. */
-data class SetupProgress(val shopDetails: Boolean, val item: Boolean, val party: Boolean, val sale: Boolean)
+data class SetupProgress(
+    val shopDetails: Boolean,
+    val item: Boolean,
+    val party: Boolean,
+    val sale: Boolean,
+    /** The app asks for a PIN when it opens. */
+    val lock: Boolean = false,
+    /** A copy of the shop has left the phone, or one will by itself (Google Drive or a backup folder). */
+    val backup: Boolean = false,
+) {
+    val allDone get() = shopDetails && item && party && sale && lock && backup
+}
 
 /**
  * The home screen and its Stock tab: the dashboard figures, today's card, what needs attention, the getting-started
@@ -89,12 +100,18 @@ class HomeViewModel(
     /** Batches in this store that expire within [days] days (expired ones included). */
     fun expiring(days: Int = 30): List<Pair<Item, Batch>> = shop.expiringBatches(days)
 
-    fun setup(): SetupProgress = SetupProgress(
-        shop.settings.businessName.isNotBlank(),
-        shop.items.isNotEmpty(),
-        shop.parties.isNotEmpty(),
-        shop.entries.any { it.type == EntryType.SALE },
-    )
+    /** The getting-started steps done so far; [driveOn] when Google Drive backup is turned on. */
+    fun setup(driveOn: Boolean = false): SetupProgress {
+        val s = shop.settings
+        return SetupProgress(
+            s.businessName.isNotBlank(),
+            shop.items.isNotEmpty(),
+            shop.parties.isNotEmpty(),
+            shop.entries.any { it.type == EntryType.SALE },
+            lock = s.pin.isNotEmpty(),
+            backup = driveOn || s.backupFolder.isNotBlank() || s.lastSafeBackup > 0,
+        )
+    }
 
     fun hideGettingStarted() = settings.update { it.copy(hideGettingStarted = true) }
 

@@ -41,6 +41,53 @@ class Session {
         user = null
         unlocked = false
         confirmedAt = null
+        awayLocked = false
+        awaySince = 0L
+    }
+
+    /**
+     * The app was out of sight [AWAY_LOCK_MS] or more while unlocked: the PIN is asked again over the open screens, so
+     * a half-made bill is still there after it. Cleared by [unlockedAfterAway].
+     */
+    var awayLocked by mutableStateOf(false)
+        private set
+
+    /** Who was using the app when it locked after being away (staff id, or null for the owner). */
+    private var awayUserId: String? = null
+
+    /** When the app went out of sight, on the phone's clock since it was switched on; 0 while in sight. */
+    private var awaySince = 0L
+
+    /** The app went out of sight (home, another app, the screen off) at [now]. */
+    fun wentAway(now: Long) {
+        awaySince = now
+    }
+
+    /** The app is back in sight at [now]: locks if it was away long enough and a PIN is set ([lockEnabled]). */
+    fun cameBack(now: Long, lockEnabled: Boolean) {
+        val away = awaySince
+        awaySince = 0L
+        val longEnough = away != 0L && now - away >= AWAY_LOCK_MS
+        // Only an open app locks, once: no PIN, already locked (or never opened) means nothing to do.
+        val canLock = lockEnabled && unlocked && !awayLocked
+        if (!canLock || !longEnough) return
+        awayLocked = true
+        awayUserId = user?.id
+        confirmedAt = null
+    }
+
+    /**
+     * A right PIN was entered on the lock over the open screens. True when it was someone else's (the screens must
+     * start again, so nobody carries on another person's half-made bill).
+     */
+    fun unlockedAfterAway(): Boolean {
+        awayLocked = false
+        return user?.id != awayUserId
+    }
+
+    companion object {
+        /** How long the app may be out of sight before the PIN is asked again: long enough to send a bill on WhatsApp. */
+        const val AWAY_LOCK_MS = 60_000L
     }
 
     val role: Role get() = when {

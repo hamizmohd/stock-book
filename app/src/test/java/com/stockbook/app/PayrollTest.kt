@@ -193,7 +193,8 @@ class PayrollTest {
         rule.runOnUiThread { assertEquals(SaveResult.Ok, vm().saveStaff(helper)) }
         assertFalse(helper.usesApp)
         assertEquals(listOf("Raju"), vm().list.map { it.name })
-        assertTrue("not in Staff & roles", StaffViewModel(testShop.queries, testShop.staffRepo).list.isEmpty())
+        val staffScreen = StaffViewModel(testShop.queries, testShop.staffRepo, testShop.settingsRepo)
+        assertTrue("not in Staff & roles", staffScreen.list.isEmpty())
         assertFalse("no app lock for a worker", testShop.lockEnabled)
         mark(helper, 20261102, Presence.PRESENT)
         assertEquals(400.0, vm().month(helper, 2026, 11).earned, 0.0)

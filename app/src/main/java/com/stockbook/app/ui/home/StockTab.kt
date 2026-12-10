@@ -52,6 +52,7 @@ import com.stockbook.app.util.Period
 @Composable
 fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () -> Unit, showItems: () -> Unit) {
     val vm = homeViewModel()
+    val drive = LocalContext.current.container.cloud
     var period by rememberSaveable { mutableStateOf(Period.TODAY) }
     var from by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
     var to by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
@@ -65,8 +66,8 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
     LazyColumn(contentPadding = PaddingValues(bottom = 32.dp)) {
         // ----- first-run checklist (owner only, hides itself when done) -----
         if (vm.isOwner && !vm.hideGettingStarted) {
-            val steps = gettingStartedSteps(vm.setup(), nav, openSheet)
-            if (steps.any { !it.done }) item { GettingStartedCard(steps, onHide = vm::hideGettingStarted) }
+            val progress = vm.setup(driveOn = drive.account.isNotBlank())
+            if (!progress.allDone) item { GettingStarted(progress, nav, openSheet, onHide = vm::hideGettingStarted) }
         }
         // ----- today -----
         item { TodayCard(nav) }
@@ -159,7 +160,9 @@ private fun StockValueCard(stockValue: Double, saleValue: Double, itemCount: Int
 
 @Composable
 fun ItemRow(i: Item, stock: Double, trailingExtra: String? = null, onClick: () -> Unit) {
-    val low = isLow(i, stock)
+    val shop = LocalContext.current.container.shop
+    val fresh = neverStocked(i, shop)
+    val low = !fresh && isLow(i, stock)
     Row(Modifier.listCard(onClick), verticalAlignment = Alignment.CenterVertically) {
         ItemThumb(i)
         Spacer(Modifier.width(14.dp))
@@ -172,10 +175,11 @@ fun ItemRow(i: Item, stock: Double, trailingExtra: String? = null, onClick: () -
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            // The price first: a long category name is the part to cut short.
             val sub = listOfNotNull(
-                LocalContext.current.container.shop.category(i.categoryId)?.name,
-                i.location.ifBlank { null },
                 if (i.salePrice > 0) t("Sale {0}", money(i.salePrice)) else null,
+                shop.category(i.categoryId)?.name,
+                i.location.ifBlank { null },
             ).joinToString(" · ")
             if (sub.isNotEmpty()) {
                 Text(
@@ -198,6 +202,7 @@ fun ItemRow(i: Item, stock: Double, trailingExtra: String? = null, onClick: () -
             when {
                 trailingExtra != null -> Text(trailingExtra, fontSize = 12.sp, color = TextMuted)
                 low -> TagBadge(t("Low stock"), OutRed)
+                fresh -> TagBadge(t("No stock yet"), TextMuted)
                 i.hasSecUnit -> Text("${(stock * i.conversion).q()} ${i.secUnit}", fontSize = 12.sp, color = TextMuted)
             }
         }

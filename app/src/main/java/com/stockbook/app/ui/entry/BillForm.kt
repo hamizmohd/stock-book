@@ -434,9 +434,9 @@ internal class BillSave(
         val saved = if (transfer) null else draft.id
         notifyLowStock(vm.shop, ctx, before)
         start.bankLine?.let { if (saved != null) vm.matchBankLine(it.id, saved) }
-        toast(ctx, t("Saved successfully"))
         nav.back()
-        if (view && saved != null) nav.navigate(Routes.entryView(saved))
+        // The bill opening says it was saved; a message on top of it only covered the shop's name and GSTIN.
+        if (view && saved != null) nav.navigate(Routes.entryView(saved)) else toast(ctx, t("Saved successfully"))
     }
 
     /** Hold (B4): sets this half-made bill aside to serve another customer; it waits in Entries. */

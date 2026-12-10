@@ -84,7 +84,7 @@ private fun StaffRow(s: Staff, onOpen: () -> Unit, onRemove: () -> Unit) {
 @Composable
 fun StaffScreen(nav: NavController) {
     val app = LocalContext.current.container
-    val vm = viewModel { StaffViewModel(app.shop, app.staff) }
+    val vm = viewModel { StaffViewModel(app.shop, app.staff, app.settings) }
     var edit by remember { mutableStateOf<Staff?>(null) }
     var del by remember { mutableStateOf<Staff?>(null) }
     val hasOwnerPin = vm.hasOwnerPin
@@ -135,6 +135,31 @@ fun StaffScreen(nav: NavController) {
     }
 }
 
+/**
+ * A staff member's 4-digit PIN; when [keeps], one is set already and leaving this empty keeps it. Says so when the
+ * PIN is [taken] by someone else or too [easy] to guess.
+ */
+@Composable
+private fun StaffPinField(pin: String, onPin: (String) -> Unit, keeps: Boolean, taken: Boolean, easy: Boolean) {
+    OutlinedTextField(
+        pin,
+        { if (it.length <= 4 && it.all(Char::isDigit)) onPin(it) },
+        label = { Text(if (keeps) t("New 4-digit PIN (empty = keep)") else t("4-digit PIN *")) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+        visualTransformation = PasswordVisualTransformation(),
+        isError = taken || easy,
+        supportingText = {
+            when {
+                taken -> Text(t("This PIN is already used"))
+                easy -> Text(t("This PIN is too easy to guess. Choose another."))
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+        colors = fieldColors(),
+    )
+}
+
 @Composable
 private fun StaffDialog(s: Staff, vm: StaffViewModel, gate: OwnerGate, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(s.name) }
@@ -145,6 +170,7 @@ private fun StaffDialog(s: Staff, vm: StaffViewModel, gate: OwnerGate, onDismiss
     var daily by remember { mutableStateOf(s.dailyWage) }
     val taken = rememberPinTaken(vm, pin, s.id)
     val pinTaken = taken == true
+    val easy = EasyGuess.pin(pin)
     AlertDialog(
         properties = SecureDialog,
         onDismissRequest = onDismiss,
@@ -152,21 +178,7 @@ private fun StaffDialog(s: Staff, vm: StaffViewModel, gate: OwnerGate, onDismiss
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field(name, { name = it }, t("Staff name *"))
-                OutlinedTextField(
-                    pin, {
-                        if (it.length <= 4 && it.all(Char::isDigit)) {
-                            pin = it
-                        }
-                    }, label = {
-                        Text(if (Pins.isHashed(s.pin)) t("New 4-digit PIN (empty = keep)") else t("4-digit PIN *"))
-                    }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    visualTransformation = PasswordVisualTransformation(),
-                    isError = pinTaken, supportingText = {
-                        if (pinTaken) Text(t("This PIN is already used"))
-                    }, modifier = Modifier.fillMaxWidth(),
-                    colors = fieldColors(),
-                )
+                StaffPinField(pin, { pin = it }, keeps = Pins.isHashed(s.pin), taken = pinTaken, easy = easy)
                 Field(
                     salary,
                     { salary = it },
@@ -194,7 +206,8 @@ private fun StaffDialog(s: Staff, vm: StaffViewModel, gate: OwnerGate, onDismiss
         confirmButton = {
             TextButton(
                 enabled =
-                name.isNotBlank() && (pin.length == 4 || (pin.isEmpty() && Pins.isHashed(s.pin))) && taken == false,
+                name.isNotBlank() && (pin.length == 4 || (pin.isEmpty() && Pins.isHashed(s.pin))) && taken == false &&
+                    !easy,
                 onClick = {
                     onDismiss()
                     gate.then { vm.save(s, name, pin, role, num(salary).coerceAtLeast(0.0), daily) }

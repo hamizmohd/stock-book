@@ -71,17 +71,11 @@ fun taxSplit(e: Entry): List<Pair<String, Double>> = (
     (if (e.cess > Paise.of(0.004)) listOf("Cess" to e.cess.rupees()) else emptyList())
 
 /**
- * A rate for the bill: always two decimals like every other amount on it ("525.50", not "525.5"); a rate that needs
- * more (a GST-inclusive price worked back to 84.7458) keeps up to four so the line still adds up.
+ * A rate for the bill: two decimals like every other amount on it ("525.50", not "525.5"). A GST-inclusive price
+ * worked back (84.7458) is rounded too, as bills do: the line's amount is still the exact one.
  */
-fun rate(v: Double): String {
-    val two = Math.rint(v * 100) / 100
-    return if (Math.abs(v - two) < 1e-6) {
-        String.format(java.util.Locale.US, "%.2f", two)
-    } else {
-        java.math.BigDecimal(v).setScale(4, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
-    }
-}
+fun rate(v: Double): String =
+    java.math.BigDecimal.valueOf(v).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
 
 /** Builds the bill / voucher PDF for an entry (in English, whatever language the screens are in). */
 fun billPdf(shop: ShopQueries, ctx: Context, e: Entry): File = inEnglish { billPdfInEnglish(shop, ctx, e) }
@@ -310,10 +304,28 @@ private fun totalsBlock(p: PdfWriter, shop: ShopQueries, e: Entry) {
             money(e.paid.rupees()),
         )
         if (e.tdsAmount > Paise.ZERO) p.pair("TDS deducted", money(e.tdsAmount.rupees()))
-        p.pair("Balance Due", money(e.due.rupees()), 10f, bold = true)
-        shop.billBalance(e)?.let { (before, total) ->
-            p.pair("Previous Balance", dueText(before, english = true))
-            p.pair("Total Due", dueText(total, english = true), 11f, bold = true)
+        dueLines(p, shop, e)
+    }
+}
+
+/**
+ * What is due on the bill as made, then what happened since: a copy shared later must not ask for money already
+ * paid. With a party, its balance before the bill and with it (and today's, once that differs).
+ */
+private fun dueLines(p: PdfWriter, shop: ShopQueries, e: Entry) {
+    val later = shop.paidLater(e)
+    p.pair("Balance Due", money(e.due.rupees()), 10f, bold = later <= 0.004)
+    if (later > 0.004) {
+        p.pair("Paid Later", money(later))
+        p.pair("Still Due", money(e.due.rupees() - later), 10f, bold = true)
+    }
+    shop.billBalance(e)?.let { b ->
+        p.pair("Previous Balance", dueText(b.before, english = true))
+        if (b.changed) {
+            p.pair("Total Due on ${e.date.dateStr()}", dueText(b.total, english = true))
+            p.pair("Balance Now", dueText(b.now, english = true), 11f, bold = true)
+        } else {
+            p.pair("Total Due", dueText(b.total, english = true), 11f, bold = true)
         }
     }
 }

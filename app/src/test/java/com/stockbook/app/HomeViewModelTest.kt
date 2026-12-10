@@ -132,4 +132,30 @@ class HomeViewModelTest {
         role = Role.VIEWER
         assertFalse(vm.canCreateAny)
     }
+
+    /** A new item with no stock isn't "low": nothing has run out. Once it has had stock, 0 left is. */
+    @Test fun aNewItemIsNotLowStock() {
+        val fresh = Item(id = "new", storeId = "s1", name = "Ghee")
+        assertTrue("on its own, 0 is low", com.stockbook.app.ui.isLow(fresh, 0.0))
+        assertFalse(com.stockbook.app.ui.isLow(fresh, 0.0, vm.shop))
+        val soap = vm.shop.items.single { it.id == "a" }
+        assertTrue("sold out after being stocked", com.stockbook.app.ui.isLow(soap.copy(lowStock = 0.0), 0.0, vm.shop))
+    }
+
+    /** Get started also asks for a PIN and a copy off the phone; any kind of copy ticks the second. */
+    @Test fun gettingStartedAsksForALockAndABackup() {
+        settings.update { it.copy(businessName = "Ravi Stores") }
+        val p = vm.setup()
+        assertFalse("no PIN yet", p.lock)
+        assertFalse("no copy off the phone yet", p.backup)
+        assertFalse(p.allDone)
+        settings.update { it.copy(pin = "p2:hash") }
+        assertTrue(vm.setup().lock)
+        assertTrue("Google Drive backup is on", vm.setup(driveOn = true).backup)
+        settings.update { it.copy(backupFolder = "content://folder") }
+        assertTrue("a daily backup folder", vm.setup().backup)
+        settings.update { it.copy(backupFolder = "", lastSafeBackup = 1L) }
+        assertTrue("a backup shared once", vm.setup().backup)
+        assertTrue(vm.setup().allDone)
+    }
 }

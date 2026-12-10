@@ -425,21 +425,43 @@ private fun BillPayment(ui: EntryUiState, accountName: (String?) -> String?) {
         money(e.paid.rupees()),
     )
     if (e.tdsAmount > Paise.ZERO) BillRow(t("TDS deducted"), money(e.tdsAmount.rupees()))
+    // The bill as it was made, then what happened since: a bill paid later reads "Balance due 700, Paid later 700,
+    // Still due 0", never "Balance due 0" under "Received 0".
+    val later = ui.paidLater > 0.004
     BillRow(
         t("Balance due"),
-        money(ui.stillDue),
-        strong = true,
-        valueColor = if (ui.stillDue > 0.004) Amber else Color.Unspecified,
+        money(e.due.rupees()),
+        strong = !later,
+        valueColor = if (!later && ui.stillDue > 0.004) Amber else Color.Unspecified,
     )
-    ui.billBalance?.let { (before, total) ->
-        // What was owed before this bill and in all after it, so nobody has to add it up.
+    if (later) {
+        BillRow(t("Paid later"), money(ui.paidLater))
+        BillRow(
+            t("Still due"),
+            money(ui.stillDue),
+            strong = true,
+            valueColor = if (ui.stillDue > 0.004) Amber else Color.Unspecified,
+        )
+    }
+    ui.billBalance?.let { b ->
+        // What was owed before this bill and in all with it, so nobody has to add it up. Once anything changed
+        // since, the total carries the bill's date (today's balance is under the bill).
         Row(Modifier.padding(top = 6.dp)) {
             Text(t("Previous balance"), Modifier.weight(1f), color = TextMuted)
-            Text(dueText(before), color = TextMuted)
+            Text(dueText(b.before), color = TextMuted)
         }
         Row {
-            Text(t("Total due"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
-            Text(dueText(total), fontWeight = FontWeight.Bold)
+            Text(
+                if (b.changed) t("Total due on {0}", e.date.dateStr()) else t("Total due"),
+                Modifier.weight(1f),
+                fontWeight = if (b.changed) FontWeight.Normal else FontWeight.Bold,
+                color = if (b.changed) TextMuted else Color.Unspecified,
+            )
+            Text(
+                dueText(b.total),
+                fontWeight = if (b.changed) FontWeight.Normal else FontWeight.Bold,
+                color = if (b.changed) TextMuted else Color.Unspecified,
+            )
         }
     }
 }
@@ -556,8 +578,9 @@ private fun BillLineRow(l: EntryLine, hidePrice: Boolean = false, onClick: () ->
         add(if (hidePrice) "${l.qty.q()} ${l.unit}" else "${l.qty.q()} ${l.unit} × ${money(l.price)}")
         if (l.free > 0) add(t("{0} free", "${l.free.q()} ${l.unit}"))
         if (l.discPct > 0) add(t("Discount") + " ${l.discPct.q()}%")
-        if (l.gst > 0) add("GST ${l.gst.q()}% ${money(l.tax.rupees())}")
-        if (l.cess > 0) add(t("{0}% cess", l.cess.q()) + " ${money(l.cessAmt.rupees())}")
+        // A tax amount gives the price away (GST ÷ rate × 100), so a role that can't see prices sees the rate only.
+        if (l.gst > 0) add("GST ${l.gst.q()}%" + if (hidePrice) "" else " ${money(l.tax.rupees())}")
+        if (l.cess > 0) add(t("{0}% cess", l.cess.q()) + if (hidePrice) "" else " ${money(l.cessAmt.rupees())}")
         if (l.batch.isNotBlank()) {
             add(t("Batch {0}", l.batch) + if (l.expiry > 0) " · " + t("Exp {0}", l.expiry.dateStr()) else "")
         }

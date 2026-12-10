@@ -5,6 +5,7 @@ package com.stockbook.app.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -27,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -44,6 +46,7 @@ import com.stockbook.app.Routes
 import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
+import kotlinx.coroutines.launch
 import java.io.File
 
 // Report list, one report on screen, and the table that scrolls sideways when a report is wide.
@@ -254,7 +257,8 @@ fun ReportTable(r: Report, modifier: Modifier = Modifier, empty: @Composable () 
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val wide = (r.weights.sum() * 52).dp
         val width = if (wide > maxWidth) wide else maxWidth
-        Column(Modifier.horizontalScroll(rememberScrollState()).width(width).fillMaxHeight()) {
+        val sideways = rememberScrollState()
+        Column(Modifier.horizontalScroll(sideways).width(width).fillMaxHeight()) {
             ReportRow(r.headers.map { t(it) }, r.weights, r.rightFrom, header = true)
             LazyColumn(Modifier.weight(1f)) {
                 itemsIndexed(r.rows) { i, row ->
@@ -267,6 +271,37 @@ fun ReportTable(r: Report, modifier: Modifier = Modifier, empty: @Composable () 
             Box(Modifier.fillMaxSize().padding(top = 48.dp), contentAlignment = Alignment.TopCenter) {
                 empty()
             }
+        }
+        if (sideways.canScrollForward) MoreColumnsHint(sideways, Modifier.align(Alignment.TopEnd))
+    }
+}
+
+/**
+ * On a table wider than the screen: an arrow on the header's right edge, so the columns past it (a GST table's SGST
+ * and Total) aren't missed. Tapping it scrolls there; it goes once the last column is in view.
+ */
+@Composable
+private fun MoreColumnsHint(state: ScrollState, modifier: Modifier) {
+    val scope = rememberCoroutineScope()
+    Box(
+        modifier.height(44.dp).width(76.dp)
+            .background(Brush.horizontalGradient(listOf(BrandSoft.copy(alpha = 0f), BrandSoft, BrandSoft))),
+        contentAlignment = Alignment.CenterEnd,
+    ) {
+        Box(
+            // Kept off the screen's edge: some phones ignore touches right at it.
+            Modifier.padding(end = 20.dp).size(28.dp).clip(CircleShape).background(Brand)
+                .clickable(onClickLabel = t("Show more columns")) {
+                    scope.launch { state.animateScrollTo(state.maxValue) }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Default.ChevronRight,
+                t("More columns: swipe sideways"),
+                tint = Color.White,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }

@@ -6,6 +6,7 @@ import com.stockbook.app.data.BankLine
 import com.stockbook.app.data.CASH_ACCOUNT
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.OWNER_PIN
 import com.stockbook.app.data.Paise
 import com.stockbook.app.data.Role
 import com.stockbook.app.data.SaveResult
@@ -80,7 +81,7 @@ class MoneyViewModelsTest {
     }
 
     @Test fun staffPinsMustBeUniqueAndAreStoredHashed(): Unit = runBlocking {
-        val vm = StaffViewModel(queries, staffRepo)
+        val vm = StaffViewModel(queries, staffRepo, settings)
         assertTrue(vm.hasOwnerPin)
         assertTrue("the owner's PIN", vm.pinTaken("1234", "new"))
         assertTrue("Asha's PIN", vm.pinTaken("5678", "new"))
@@ -102,6 +103,21 @@ class MoneyViewModelsTest {
         assertEquals(Unlock.STAFF, vm.check("5678"))
         assertEquals("Asha", who?.name)
         assertTrue(vm.hasStaff)
+    }
+
+    /** PINs set before easy ones were refused: learnt when typed, so Home can ask for new ones; a new PIN clears it. */
+    @Test fun easyPinsAreNotedWhenTypedAndClearedWhenChanged(): Unit = runBlocking {
+        val vm = LockViewModel(queries, settings, staffRepo) { }
+        vm.check("1234")
+        vm.check("5678")
+        assertEquals(setOf(OWNER_PIN, "st"), shop.settings.easyPins)
+        val asha = shop.staff.single { it.id == "st" }
+        StaffViewModel(queries, staffRepo, settings).save(asha, "Asha", "7391", Role.SALES)
+        assertEquals("Asha's new PIN", setOf(OWNER_PIN), shop.settings.easyPins)
+        vm.setNewPin("4821")
+        assertTrue(shop.settings.easyPins.isEmpty())
+        vm.check("4821")
+        assertTrue("an ordinary PIN isn't noted", shop.settings.easyPins.isEmpty())
     }
 
     @Test fun wrongPinsMakeTheKeypadWait(): Unit = runBlocking {

@@ -66,6 +66,17 @@ fun sendProblemReport(ctx: Context) {
     sendReport(ctx, problemReportText(ctx), t("Send a problem report"))
 }
 
+/**
+ * This copy came from the Play Store, so its page there exists and can be rated. A copy installed another way (a
+ * shared file, a test build) may have no page yet: rating isn't offered. Android 10 and older only say who installed
+ * an app through a call that is being removed, so they aren't offered it either.
+ */
+fun fromPlayStore(ctx: Context): Boolean = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
+    runCatching { ctx.packageManager.getInstallSourceInfo(ctx.packageName).installingPackageName == PLAY_STORE }
+        .getOrDefault(false)
+
+private const val PLAY_STORE = "com.android.vending"
+
 fun rateApp(ctx: Context) {
     val id = ctx.packageName
     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, "market://details?id=$id".toUri())) }

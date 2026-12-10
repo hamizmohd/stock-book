@@ -43,6 +43,7 @@ import com.stockbook.app.Routes
 import com.stockbook.app.container
 import com.stockbook.app.data.AppContainer
 import com.stockbook.app.data.ReadyItems
+import com.stockbook.app.data.Settings
 import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.util.Gstin
 import com.stockbook.app.util.LANGUAGES
@@ -60,9 +61,12 @@ internal val shopKinds = listOf(
     "other" to "Other",
 )
 
-private fun canContinueSetup(step: Int, name: String, hasGst: Boolean, gstin: String): Boolean = when (step) {
-    1 -> name.isNotBlank()
-    2 -> !hasGst || (gstin.isNotBlank() && Gstin.problem(gstin) == null)
+private fun canContinueSetup(step: Int, a: SetupAnswers): Boolean = when (step) {
+    1 -> a.name.isNotBlank()
+
+    // A tax invoice must show the seller's address, so a GST shop gives it before its first bill.
+    2 -> !a.hasGst || (a.gstin.isNotBlank() && Gstin.problem(a.gstin) == null && a.address.isNotBlank())
+
     else -> true
 }
 
@@ -81,12 +85,15 @@ private fun setupActionLabel(step: Int, itemPath: String): String = when {
     else -> "Add your first item"
 }
 
-/** Saves the owner's answers and marks the shop as set up; [gstin] is null when the shop has no GST. */
-private fun SettingsRepository.saveSetup(name: String, kind: String, gstin: String?) = update {
+/** Saves the owner's answers and marks the shop as set up; the GSTIN only when the shop has GST. */
+private fun SettingsRepository.saveSetup(a: SetupAnswers) = update {
+    val gstin = a.gstin.takeIf { a.hasGst }
     it.copy(
-        businessName = name.trim(),
-        shopKind = kind,
-        simpleMode = kind == "grocery",
+        businessName = a.name.trim(),
+        phone = a.phone.trim().ifEmpty { it.phone },
+        address = a.address.trim().ifEmpty { it.address },
+        shopKind = a.kind,
+        simpleMode = a.kind == "grocery",
         gstin = gstin?.trim()?.uppercase().orEmpty(),
         state = gstin?.let(Gstin::state) ?: it.state,
         setupComplete = true,
@@ -116,14 +123,12 @@ fun SetupScreen(nav: NavController) {
     val app = ctx.container
     val current = app.settings.current
     var step by rememberSaveable { mutableIntStateOf(0) }
-    val a = rememberSaveable(saver = SetupAnswers.Saver) {
-        SetupAnswers(current.businessName, current.shopKind.ifBlank { "grocery" }, current.gstin)
-    }
+    val a = rememberSaveable(saver = SetupAnswers.Saver) { SetupAnswers.from(current) }
     var importText by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(a.kind) { a.fitPathToKind() }
 
     fun finish(next: String? = null) {
-        app.settings.saveSetup(a.name, a.kind, a.gstin.takeIf { a.hasGst })
+        app.settings.saveSetup(a)
         nav.navigate("home") { popUpTo(Routes.SETUP) { inclusive = true } }
         if (next != null) nav.navigate(next)
     }
@@ -160,7 +165,7 @@ fun SetupScreen(nav: NavController) {
                         }
                     }
                 },
-                enabled = canContinueSetup(step, a.name, a.hasGst, a.gstin),
+                enabled = canContinueSetup(step, a),
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(16.dp),
             ) { Text(t(setupActionLabel(step, a.itemPath))) }
         },
@@ -205,8 +210,12 @@ private class SetupAnswers(
     gstin: String,
     hasGst: Boolean = gstin.isNotBlank(),
     itemPath: String = "manual",
+    phone: String = "",
+    address: String = "",
 ) {
     var name by mutableStateOf(name)
+    var phone by mutableStateOf(phone)
+    var address by mutableStateOf(address)
     var kind by mutableStateOf(kind)
     var hasGst by mutableStateOf(hasGst)
     var gstin by mutableStateOf(gstin)
@@ -218,10 +227,19 @@ private class SetupAnswers(
     }
 
     companion object {
+        /** Starts from what is saved already (setup opened again, or after a restore). */
+        fun from(s: Settings) = SetupAnswers(
+            s.businessName, s.shopKind.ifBlank { "grocery" }, s.gstin,
+            phone = s.phone, address = s.address,
+        )
+
         val Saver = listSaver<SetupAnswers, Any>(
-            save = { listOf(it.name, it.kind, it.gstin, it.hasGst, it.itemPath) },
+            save = { listOf(it.name, it.kind, it.gstin, it.hasGst, it.itemPath, it.phone, it.address) },
             restore = {
-                SetupAnswers(it[0] as String, it[1] as String, it[2] as String, it[3] as Boolean, it[4] as String)
+                SetupAnswers(
+                    it[0] as String, it[1] as String, it[2] as String, it[3] as Boolean, it[4] as String,
+                    phone = it[5] as String, address = it[6] as String,
+                )
             },
         )
     }
@@ -232,8 +250,8 @@ private class SetupAnswers(
 private fun SetupStepBody(step: Int, a: SetupAnswers, language: String, onLanguage: (String) -> Unit) {
     when (step) {
         0 -> LanguageStep(language, onLanguage)
-        1 -> ShopStep(a.name, { a.name = it }, a.kind, { a.kind = it })
-        2 -> GstStep(a.hasGst, { a.hasGst = it }, a.gstin, { a.gstin = it.take(15) })
+        1 -> ShopStep(a)
+        2 -> GstStep(a)
         else -> ItemPathStep(a.kind, a.itemPath) { a.itemPath = it }
     }
 }
@@ -290,27 +308,43 @@ private fun LanguageStep(selected: String, onSelect: (String) -> Unit) {
     }
 }
 
+/** Name, phone and address as printed at the top of every bill, and the kind of shop. */
 @Composable
-private fun ShopStep(name: String, onName: (String) -> Unit, kind: String, onKind: (String) -> Unit) {
-    Column {
-        Field(name, onName, t("Business name"))
-        Text(t("Shop type"), modifier = Modifier.padding(top = 16.dp))
+private fun ShopStep(a: SetupAnswers) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Field(a.name, { a.name = it }, t("Business name"))
+        Field(a.phone, { a.phone = it }, t("Phone number (shown on bill)"), phone = true)
+        AddressField(a)
+        Text(t("Shop type"), modifier = Modifier.padding(top = 8.dp))
         shopKinds.forEach { (code, label) ->
-            FilterChip(selected = kind == code, onClick = { onKind(code) }, label = { Text(t(label)) })
+            FilterChip(selected = a.kind == code, onClick = { a.kind = code }, label = { Text(t(label)) })
         }
     }
 }
 
 @Composable
-private fun GstStep(hasGst: Boolean, onHasGst: (Boolean) -> Unit, gstin: String, onGstin: (String) -> Unit) {
-    Column {
+private fun AddressField(a: SetupAnswers) =
+    Field(a.address, { a.address = it }, t("Business address"), singleLine = false, minLines = 2)
+
+@Composable
+private fun GstStep(a: SetupAnswers) {
+    // Decided once, so the field doesn't vanish with the first letter typed into it.
+    val askAddress = remember { a.address.isBlank() }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(t("Do you have a GSTIN?"))
-        FilterChip(selected = !hasGst, onClick = { onHasGst(false) }, label = { Text(t("No")) })
-        FilterChip(selected = hasGst, onClick = { onHasGst(true) }, label = { Text(t("Yes")) })
-        if (hasGst) {
-            Field(gstin, onGstin, t("GSTIN"), capitals = true)
-            Gstin.problem(gstin)?.let { Text(t(it)) }
-            if (gstin.isBlank()) Text(t("Enter your 15-character GSTIN."))
+        FilterChip(selected = !a.hasGst, onClick = { a.hasGst = false }, label = { Text(t("No")) })
+        FilterChip(selected = a.hasGst, onClick = { a.hasGst = true }, label = { Text(t("Yes")) })
+        if (a.hasGst) {
+            Field(
+                a.gstin, { a.gstin = it.take(15) }, t("GSTIN"), capitals = true,
+                error = Gstin.problem(a.gstin)?.let(::t),
+            )
+            if (a.gstin.isBlank()) Text(t("Enter your 15-character GSTIN."))
+            // Skipped on the step before: asked here, where the bill needs it.
+            if (askAddress) {
+                Text(t("A GST bill must show your shop's address."), modifier = Modifier.padding(top = 8.dp))
+                AddressField(a)
+            }
         }
         Text(t("You can change these details later in Bill Settings."))
     }

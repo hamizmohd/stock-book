@@ -53,6 +53,12 @@ import com.stockbook.app.util.Period
 
 fun isLow(i: Item, stock: Double) = if (i.lowStock > 0) stock <= i.lowStock else stock <= 0
 
+/** No opening stock and on no bill yet: nothing has run out, it just hasn't been stocked. */
+fun neverStocked(i: Item, shop: ShopQueries) = i.openingStock == 0.0 && shop.itemEntries(i.id).isEmpty()
+
+/** Low on stock ([isLow]), leaving out items that have never had any ([neverStocked]): a new item isn't a warning. */
+fun isLow(i: Item, stock: Double, shop: ShopQueries) = isLow(i, stock) && !neverStocked(i, shop)
+
 val TYPE_HINTS = mapOf(
     EntryType.PURCHASE to "Stock bought from a supplier",
     EntryType.SALES_RETURN to "Customer returned goods to you",

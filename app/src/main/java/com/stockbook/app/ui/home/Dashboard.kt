@@ -66,7 +66,7 @@ internal class Dashboard(shop: ShopQueries, range: LongRange) {
     val sales = net(EntryType.SALE, EntryType.SALES_RETURN)
     val purchase = net(EntryType.PURCHASE, EntryType.PURCHASE_RETURN)
     val profit = shop.profit(entries, avg)
-    val low: List<Item> = items.filter { isLow(it, stock[it.id] ?: 0.0) }
+    val low: List<Item> = items.filter { isLow(it, stock[it.id] ?: 0.0, shop) }
 
     /** The 5 newest bills, newest first, without sorting every bill ("All entries" opens the rest). */
     val recent: List<Entry> = java.util.PriorityQueue<Entry>(6, compareBy { it.date }).also { q ->
@@ -316,7 +316,7 @@ internal fun AttentionCard(nav: NavController, lowCount: Int) {
     val vm = homeViewModel()
     val overdue by remember { derivedStateOf { vm.overdue() } }
     val expiring by remember { derivedStateOf { vm.expiring(30) } }
-    val rows = backupReminders(nav) + daySummaryReminder() + buildList {
+    val rows = backupReminders(nav) + safetyReminders(nav) + daySummaryReminder() + buildList {
         billNumberAttention(vm.isOwner, vm.shop.settings, nav)?.let(::add)
         if (lowCount > 0) {
             add(
@@ -449,6 +449,46 @@ private fun backupReminders(nav: NavController): List<Attention> {
             add(
                 Attention(t("Set a backup password to lock your data"), Marigold, Icons.Default.Lock) {
                     gate.then { passwordDialog = true }
+                },
+            )
+        }
+    }
+}
+
+/**
+ * For the owner: PINs that are too easy to guess (learnt when they were typed, [Settings.easyPins]), and a GST shop
+ * whose bills have no address (shops set up before setup asked for it).
+ */
+@Composable
+private fun safetyReminders(nav: NavController): List<Attention> {
+    val app = LocalContext.current.container
+    if (!app.policy().canSettings) return emptyList()
+    val s = app.settings.current
+    val gate = rememberOwnerGate()
+    var pinDialog by remember { mutableStateOf(false) }
+    if (pinDialog) PinSetupDialog { pinDialog = false }
+    val easyStaff = app.shop.staff.filter { it.usesApp && it.id in s.easyPins }.map { it.name }
+    return buildList {
+        if (OWNER_PIN in s.easyPins && s.pin.isNotEmpty()) {
+            add(
+                Attention(t("Your PIN is easy to guess: change it"), OutRed, Icons.Default.Lock) {
+                    gate.thenWithPin { pinDialog = true }
+                },
+            )
+        }
+        if (easyStaff.isNotEmpty()) {
+            add(
+                Attention(
+                    t("Easy-to-guess staff PIN: {0}", easyStaff.joinToString(", ")),
+                    Marigold,
+                    Icons.Default.Lock,
+                ) { gate.then { nav.navigate(Routes.STAFF) } },
+            )
+        }
+        if (s.gstin.isNotBlank() && s.address.isBlank()) {
+            add(
+                Attention(t("Add your shop address: GST bills must show it"), Marigold, Icons.Default.Store) {
+                    nav.navigate(Routes.BUSINESS)
                 },
             )
         }

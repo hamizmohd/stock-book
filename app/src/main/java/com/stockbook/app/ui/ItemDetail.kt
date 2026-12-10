@@ -209,13 +209,15 @@ private fun StockInOutBar(canIn: Boolean, onSheet: (String) -> Unit) {
 /** The stock left (also in the second unit), a low-stock warning, and opening / in / out. */
 @Composable
 private fun StockCard(i: Item, stock: Double, moves: ItemMoves) {
+    // Never stocked (no opening stock, nothing in or out): not a warning yet.
+    val low = isLow(i, stock) && (i.openingStock != 0.0 || moves.inQ != 0.0 || moves.outQ != 0.0)
     InfoCard(Modifier.fillMaxWidth()) {
         Text(t("Remaining stock"), color = TextMuted, fontSize = 12.sp)
         Text(
             "${stock.q()} ${i.unit}",
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
-            color = if (isLow(i, stock)) OutRed else Color.Unspecified,
+            color = if (low) OutRed else Color.Unspecified,
         )
         if (i.hasSecUnit) {
             Text(
@@ -224,7 +226,7 @@ private fun StockCard(i: Item, stock: Double, moves: ItemMoves) {
                 fontSize = 13.sp,
             )
         }
-        if (isLow(i, stock)) {
+        if (low) {
             Text(
                 t("Low stock! Alert level: {0}", "${i.lowStock.q()} ${i.unit}"),
                 color = OutRed,

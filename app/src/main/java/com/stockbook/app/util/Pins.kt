@@ -176,6 +176,22 @@ object Pins {
         }
     }
 
+    /**
+     * [who] ([com.stockbook.app.data.OWNER_PIN] or a staff id) just opened the app with [typed]: remembers whether that
+     * PIN is too easy to guess, so Home can ask for a better one ([com.stockbook.app.data.Settings.easyPins]).
+     */
+    fun noteEasy(settings: SettingsRepository, who: String, typed: String) {
+        val easy = EasyGuess.pin(typed)
+        if (easy != who in settings.current.easyPins) {
+            settings.update { it.copy(easyPins = if (easy) it.easyPins + who else it.easyPins - who) }
+        }
+    }
+
+    /** [who]'s PIN was changed (to one that isn't easy: those are refused) or removed. */
+    fun changed(settings: SettingsRepository, who: String) {
+        if (who in settings.current.easyPins) settings.update { it.copy(easyPins = it.easyPins - who) }
+    }
+
     fun recordSuccess(settings: SettingsRepository) {
         if (settings.current.pinFails != 0 || settings.current.pinLockUntil != 0L) {
             settings.update {

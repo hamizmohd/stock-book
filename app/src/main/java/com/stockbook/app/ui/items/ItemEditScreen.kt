@@ -42,13 +42,13 @@ import com.stockbook.app.util.*
 import java.io.File
 
 @Composable
-fun ItemEditScreen(nav: NavController, id: String, scannedBarcode: String = "") {
+fun ItemEditScreen(nav: NavController, id: String, scannedBarcode: String = "", newName: String = "") {
     val ctx = LocalContext.current
     val app = ctx.container
     val vm = viewModel(key = "item-edit-$id") { ItemEditViewModel(app.shop, app.items, app.entries, app.policy, id) }
     val existing = vm.existing
     val isNew = existing == null
-    val base = existing ?: remember { Item(storeId = vm.storeId) }
+    val base = existing ?: remember { Item(storeId = vm.storeId, name = newName) }
     // A new item shows the everyday fields; the rest (wholesale, stock alert, batches, IMEI, sizes, raw materials,
     // barcode) open with "More details". An item being edited shows everything.
     val form = rememberSaveable(saver = ItemForm.saver(base, scannedBarcode, isNew)) {

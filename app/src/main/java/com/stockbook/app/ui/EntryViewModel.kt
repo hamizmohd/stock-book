@@ -31,7 +31,7 @@ data class EntryUiState(
     /** The party's balance after everything, or null without a party. */
     val partyBalance: Double?,
     /** Previous balance and total due shown on the bill ([ShopQueries.billBalance]), or null. */
-    val billBalance: Pair<Double, Double>? = null,
+    val billBalance: com.stockbook.app.data.ledger.BillBalance? = null,
     /** The bank statement line matched to this bill, and its account's name. */
     val bankLine: BankLine?,
     val bankAccountName: String?,
@@ -44,6 +44,8 @@ data class EntryUiState(
     val convertTo: EntryType?,
     /** What is still unpaid on this bill (oldest bills are settled first), 0 when paid or not a credit bill. */
     val stillDue: Double = 0.0,
+    /** Of what this bill left due, how much was paid or settled by a return since ([ShopQueries.paidLater]). */
+    val paidLater: Double = 0.0,
     /** The payment that settles it (Payment In for sales, Payment Out for purchases), if this user may make it. */
     val settleWith: EntryType? = null,
     /** The return this bill's items can be taken back with (B7), if this user may make it and anything is left. */
@@ -90,6 +92,7 @@ class EntryViewModel(
                     e.type != EntryType.CHALLAN_BILLED && p.canCreate(e.type),
                 convertTo = target.takeIf { e.type.isOrder && p.canCreate(it) },
                 stillDue = if (hidden) 0.0 else stillDue(e, party),
+                paidLater = if (hidden) 0.0 else shop.paidLater(e),
                 settleWith = settleWith(e).takeIf { !hidden && it != null && p.canCreate(it) },
                 returnAs = Returns.kindFor(e.type)?.takeIf { p.canCreate(it) && Returns.anythingLeft(shop.entries, e) },
             )

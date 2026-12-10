@@ -46,7 +46,13 @@ import com.stockbook.app.data.*
 import com.stockbook.app.util.*
 import com.stockbook.app.util.Period
 
-internal fun gettingStartedSteps(progress: SetupProgress, nav: NavController, openSheet: (String) -> Unit) = listOf(
+internal fun gettingStartedSteps(
+    progress: SetupProgress,
+    nav: NavController,
+    openSheet: (String) -> Unit,
+    onLock: () -> Unit,
+    onBackup: () -> Unit,
+) = listOf(
     SetupStep(t("Add your shop details"), t("Name, address, GSTIN and UPI for your bills"), progress.shopDetails) {
         nav.navigate(Routes.BUSINESS)
     },
@@ -57,7 +63,34 @@ internal fun gettingStartedSteps(progress: SetupProgress, nav: NavController, op
         nav.navigate(Routes.partyEdit())
     },
     SetupStep(t("Make your first bill"), t("Stock Out → Sale"), progress.sale) { openSheet("out") },
+    SetupStep(t("Lock the app with a PIN"), t("So no one else can open your shop on this phone"), progress.lock) {
+        onLock()
+    },
+    SetupStep(t("Keep a copy off this phone"), t("In case the phone is lost or broken"), progress.backup, onBackup),
 )
+
+/**
+ * The checklist for the owner of a new shop, with what its last two steps open: setting the app's PIN, and the ways
+ * to keep a copy off the phone (Google Drive first).
+ */
+@Composable
+internal fun GettingStarted(
+    progress: SetupProgress,
+    nav: NavController,
+    openSheet: (String) -> Unit,
+    onHide: () -> Unit,
+) {
+    val gate = rememberOwnerGate()
+    val backup = rememberBackupActions()
+    var lockDialog by rememberSaveable { mutableStateOf(false) }
+    var safeDialog by rememberSaveable { mutableStateOf(false) }
+    if (lockDialog) PinSetupDialog { lockDialog = false }
+    if (safeDialog) KeepShopSafeDialog(backup, gate, { nav.navigate(Routes.CLOUD_BACKUP) }) { safeDialog = false }
+    GettingStartedCard(
+        gettingStartedSteps(progress, nav, openSheet, onLock = { lockDialog = true }, onBackup = { safeDialog = true }),
+        onHide,
+    )
+}
 
 /** Short checklist for a new shop. Disappears once every step is done, or when the owner hides it. */
 @Composable
@@ -71,14 +104,11 @@ internal fun GettingStartedCard(steps: List<SetupStep>, onHide: () -> Unit) {
                 .background(BrandSoft).clickable { open = true }.padding(horizontal = 16.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(t("Get started"), fontWeight = FontWeight.Bold, color = Ink)
-            Spacer(Modifier.width(8.dp))
-            Text(
-                t("{0} of {1} done", done, steps.size),
-                fontSize = 13.sp,
-                color = TextMuted,
-                modifier = Modifier.weight(1f),
-            )
+            // The count under the title: side by side they don't fit in Tamil or Malayalam with large text.
+            Column(Modifier.weight(1f)) {
+                Text(t("Get started"), fontWeight = FontWeight.Bold, color = Ink)
+                Text(t("{0} of {1} done", done, steps.size), fontSize = 13.sp, color = TextMuted)
+            }
             Icon(Icons.Default.ExpandMore, null, tint = TextMuted)
             TextButton(onClick = onHide, modifier = Modifier.heightIn(min = 48.dp)) { Text(t("Hide")) }
         }

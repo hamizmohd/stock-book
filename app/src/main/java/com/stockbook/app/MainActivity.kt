@@ -30,7 +30,8 @@ import com.stockbook.app.ui.*
 import com.stockbook.app.util.PdfText
 
 object Routes {
-    fun itemEdit(id: String = "", barcode: String = "") = "itemEdit?id=$id&barcode=${android.net.Uri.encode(barcode)}"
+    fun itemEdit(id: String = "", barcode: String = "", name: String = "") =
+        "itemEdit?id=$id&barcode=${android.net.Uri.encode(barcode)}&name=${android.net.Uri.encode(name)}"
     fun itemDetail(id: String) = "itemDetail/$id"
     fun unitFix(id: String) = "unitFix/$id"
     fun partyEdit(id: String = "") = "partyEdit?id=$id"
@@ -124,7 +125,16 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         super.onStop()
         container.finishSaving()
-        if (!isChangingConfigurations) container.cloud.afterClose()
+        if (!isChangingConfigurations) {
+            container.cloud.afterClose()
+            container.wentAway()
+        }
+    }
+
+    // Back after a while away: the PIN is asked again, over the open screens ([AppContainer.cameBack]).
+    override fun onStart() {
+        super.onStart()
+        container.cameBack()
     }
 }
 
@@ -153,6 +163,14 @@ fun App() {
         LockScreen { app.unlocked() }
         return
     }
+    if (app.awayLocked) AwayLock { app.unlockedAfterAway() }
+    // Someone else unlocked after the app was away: everything starts again from Home.
+    key(app.screensKey) { Screens(app) }
+}
+
+/** Everything behind the lock: the app's notices and dialogs and its screens. */
+@Composable
+private fun Screens(app: AppContainer) {
     CrashReportDialog()
     SaveErrorDialog()
     RefusalNotice()
@@ -173,11 +191,12 @@ fun App() {
         NavHost(nav, startDestination = firstRoute) {
             composable("home") { HomeScreen(nav) }
             composable(Routes.SETUP) { SetupScreen(nav) }
-            composable("itemEdit?id={id}&barcode={barcode}", strArgs("id", "barcode")) {
+            composable("itemEdit?id={id}&barcode={barcode}&name={name}", strArgs("id", "barcode", "name")) {
                 ItemEditScreen(
                     nav,
                     it.arguments?.getString("id").orEmpty(),
                     it.arguments?.getString("barcode").orEmpty(),
+                    it.arguments?.getString("name").orEmpty(),
                 )
             }
             composable("itemDetail/{id}") { ItemDetailScreen(nav, it.arguments?.getString("id").orEmpty()) }
