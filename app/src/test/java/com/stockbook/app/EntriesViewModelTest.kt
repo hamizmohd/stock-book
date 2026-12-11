@@ -10,9 +10,16 @@ import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.ui.EntriesEvent
 import com.stockbook.app.ui.EntriesViewModel
 import com.stockbook.app.util.Period
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.util.concurrent.Executors
 
 /** EntriesViewModel with a plain ShopState: filters, search and totals, without a phone. */
 class EntriesViewModelTest {
@@ -70,5 +77,37 @@ class EntriesViewModelTest {
         val r = vm.report()
         assertEquals("All Entries", r.title)
         assertEquals(1, r.rows.size)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun largeShopSearchPublishesOnlyTheLatestQuery() {
+        val main = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+        Dispatchers.setMain(main)
+        try {
+            val large = ShopState()
+            large.writer().apply {
+                stores += Store(id = "s1", name = "Main")
+                settings = settings.copy(currentStoreId = "s1")
+                repeat(10_000) { n ->
+                    entries += Entry(
+                        id = "e$n", type = EntryType.SALE, number = n + 1, date = now,
+                        storeId = "s1", lines = listOf(EntryLine("i1", "Tea", 1.0, 100.0, 0.0, "PCS")),
+                    )
+                }
+            }
+            val largeVm = EntriesViewModel(ShopQueries(large, revision = { 0 }, wallClock = { now }))
+            largeVm.onEvent(EntriesEvent.ChangePeriod(Period.ALL, 0L, 0L))
+            largeVm.onEvent(EntriesEvent.Search("9999"))
+            largeVm.onEvent(EntriesEvent.Search("1234"))
+            assertEquals("1234", largeVm.state.query)
+            val deadline = System.currentTimeMillis() + 15_000
+            while (largeVm.state.loading && System.currentTimeMillis() < deadline) Thread.sleep(10)
+            assertFalse("large query completed", largeVm.state.loading)
+            assertEquals(listOf(1234), largeVm.state.entries.map { it.number })
+        } finally {
+            Dispatchers.resetMain()
+            main.close()
+        }
     }
 }

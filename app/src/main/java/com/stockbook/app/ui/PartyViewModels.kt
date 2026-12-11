@@ -58,9 +58,22 @@ class PartiesViewModel(private val shop: ShopQueries) : ViewModel() {
     private var query by mutableStateOf("")
     private var filter by mutableIntStateOf(0)
     private var group by mutableStateOf("")
+    private var cachedRevision = Int.MIN_VALUE
+    private var cachedQuery = ""
+    private var cachedFilter = -1
+    private var cachedGroup = ""
+    private var cachedState: PartiesUiState? = null
 
     val state: PartiesUiState
         get() {
+            val revision = shop.dataRevision
+            cachedState?.let { cached ->
+                val sameData = cachedRevision == revision && cachedQuery == query
+                val sameFilter = cachedFilter == filter && cachedGroup == group
+                if (sameData && sameFilter) {
+                    return cached
+                }
+            }
             val bal = shop.partyBalances()
             val rows = shop.parties
                 .filter { group.isEmpty() || it.group == group }
@@ -90,7 +103,13 @@ class PartiesViewModel(private val shop: ShopQueries) : ViewModel() {
                 shop.parties.isEmpty(),
                 group,
                 partyGroups(shop.parties),
-            )
+            ).also {
+                cachedRevision = revision
+                cachedQuery = query
+                cachedFilter = filter
+                cachedGroup = group
+                cachedState = it
+            }
         }
 
     fun onEvent(e: PartiesEvent) {

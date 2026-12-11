@@ -153,6 +153,8 @@ class CloudBackupViewModel(private val app: AppContainer, private val ctx: Conte
         val engine = cloud.engine()
         val current = app.settings.current.backupKey
         step = Step.Restoring(null)
+        // The shop as it is now, kept before it is replaced (lists copied here, on the main thread; none if empty).
+        val now = if (app.backup.hasData) app.backup.backupLines() else null
         app.appScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
@@ -161,8 +163,8 @@ class CloudBackupViewModel(private val app: AppContainer, private val ctx: Conte
                         password != null -> engine.keyFor(copy, password)
                         else -> return@runCatching null
                     }
-                    AutoBackup.runNow(app.backup, ctx)
                     engine.prepare(app.backup, copy, key) { p -> step = Step.Restoring(p) }
+                        .also { now?.let { AutoBackup.saveBeforeRestore(app.backup, ctx, it) } }
                 }
             }
             result.onSuccess { r ->
@@ -183,6 +185,8 @@ class CloudBackupViewModel(private val app: AppContainer, private val ctx: Conte
         step = Step.None
         when {
             e is BackupCrypto.WrongPassword -> step = Step.Password(copy, wrong = true)
+
+            e is AutoBackup.NotKept -> say(restoreProblem(e))
 
             ShopFileReader.outOfMemory(e) ->
                 say(t("This phone doesn't have enough free memory for this backup. Close other apps and try again."))

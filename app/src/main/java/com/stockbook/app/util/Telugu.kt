@@ -176,12 +176,8 @@ val TELUGU: Map<String, String> = mapOf(
         "కొత్త ఫోన్ కోసం మీ Google Drive‌లో ఒక కాపీ ఉంచండి. దాన్ని Stock Book మాత్రమే చూడగలదు, అది మీ బ్యాకప్ పాస్‌వర్డ్‌తో లాక్ అయి ఉంటుంది.",
     "If the backup password is ever forgotten, this code gets your shop back. Write it down and keep it safe: it is shown only now." to
         "ఎప్పుడైనా బ్యాకప్ పాస్‌వర్డ్ మర్చిపోతే, ఈ కోడ్ మీ షాప్‌ను తిరిగి తెస్తుంది. దీన్ని రాసి భద్రంగా ఉంచండి: ఇది ఇప్పుడు మాత్రమే కనిపిస్తుంది.",
-    "All current data on this phone will be replaced by this copy. The shop as it is now is saved on the phone first." to
-        "ఈ ఫోన్‌లోని ప్రస్తుత డేటా అంతా ఈ కాపీతో మారిపోతుంది. షాప్ ఇప్పుడు ఉన్నట్లుగా ముందు ఫోన్‌లో సేవ్ అవుతుంది.",
     "Stock Book looks only in its own folder in that Google Drive. You'll need the backup password (or the recovery code)." to
         "Stock Book ఆ Google Drive‌లో తన సొంత ఫోల్డర్‌ను మాత్రమే చూస్తుంది. మీకు బ్యాకప్ పాస్‌వర్డ్ (లేదా రికవరీ కోడ్) కావాలి.",
-    "If it is on in the phone's settings, Android also copies the shop's data (not the photos) to your Google account. It can't be checked from here: use Google Drive backup above." to
-        "ఫోన్ సెట్టింగ్‌లలో ఇది ఆన్‌లో ఉంటే, Android కూడా షాప్ డేటాను (ఫోటోలు కాదు) మీ Google ఖాతాకు కాపీ చేస్తుంది. దీన్ని ఇక్కడి నుండి తనిఖీ చేయలేం: పైన ఉన్న Google Drive బ్యాకప్ వాడండి.",
     "Orders and quotes" to
         "ఆర్డర్లు మరియు ధర అంచనాలు",
     "Create orders, quotations and delivery notes" to
@@ -461,6 +457,23 @@ val TELUGU: Map<String, String> = mapOf(
     "Remove stock (damage, own use, adjustment)" to "స్టాక్ తగ్గించండి (పాడైనవి, సొంత వాడకం, సర్దుబాటు)",
     "Restore" to "తిరిగి తెండి",
     "Restore automatic backup" to "ఆటోమేటిక్ బ్యాకప్ తిరిగి తెండి",
+    "Your shop just before a restore" to "బ్యాకప్ తెచ్చే ముందు ఉన్న మీ దుకాణం",
+    "Checking…" to "తనిఖీ చేస్తోంది…",
+    "Locked with another password" to "వేరే పాస్‌వర్డ్‌తో లాక్ చేయబడింది",
+    "Can't be read" to "చదవలేము",
+    "In the backup: {0}" to "బ్యాకప్‌లో: {0}",
+    "Your shop now: {0}" to "ఇప్పుడు మీ దుకాణం: {0}",
+    "This backup is empty." to "ఈ బ్యాకప్ ఖాళీగా ఉంది.",
+    "Checking the backup…" to "బ్యాకప్‌ను తనిఖీ చేస్తోంది…",
+    "Your shop is replaced by the backup. It is saved first: to go back, use Restore automatic backup." to "మీ దుకాణం స్థానంలో బ్యాకప్ వస్తుంది. ముందుగా దుకాణం సేవ్ అవుతుంది: తిరిగి వెళ్లడానికి, ఆటోమేటిక్ బ్యాకప్ తిరిగి తెండి వాడండి.",
+    "This backup will be put on this phone." to "ఈ బ్యాకప్ ఈ ఫోన్‌లో పెట్టబడుతుంది.",
+    "Data restored. To undo, use Restore automatic backup." to "డేటా తిరిగి వచ్చింది. మునుపటిలా చేయడానికి, ఆటోమేటిక్ బ్యాకప్ తిరిగి తెండి వాడండి.",
+    "Your shop as it is now couldn't be saved first, so nothing was changed. Is the phone's storage full?" to "మీ దుకాణాన్ని ముందుగా సేవ్ చేయలేకపోయాం, కాబట్టి ఏమీ మారలేదు. ఫోన్ స్టోరేజ్ నిండిపోయిందా?",
+    "Failed {0}: is the phone's storage full?" to "{0} న విఫలమైంది: ఫోన్ స్టోరేజ్ నిండిపోయిందా?",
+    "Android can also copy the shop's data (not the photos) to your Google account. Tap to see if it is on." to "Android కూడా దుకాణం డేటాను (ఫోటోలు కాదు) మీ Google ఖాతాలోకి కాపీ చేయగలదు. ఆన్‌లో ఉందో చూడటానికి నొక్కండి.",
+    "Search for Backup in the phone's settings" to "ఫోన్ సెట్టింగ్‌లలో Backup కోసం వెతకండి",
+    "Today's backup on this phone failed. Is the phone's storage full?" to "ఈ ఫోన్‌లో ఈరోజు బ్యాకప్ విఫలమైంది. ఫోన్ స్టోరేజ్ నిండిపోయిందా?",
+    "Backed up" to "బ్యాకప్ అయింది",
     "Restore backup?" to "బ్యాకప్ తిరిగి తేవాలా?",
     "Restore from backup" to "బ్యాకప్ నుండి తిరిగి తెండి",
     "Return goods to your supplier" to "సప్లయర్‌కి సరుకు తిరిగి ఇవ్వండి",
@@ -996,7 +1009,6 @@ val TELUGU: Map<String, String> = mapOf(
     "Add at least one item to start stock transactions." to "స్టాక్ లావాదేవీలు ప్రారంభించడానికి కనీసం ఒక ఐటెమ్ జోడించండి.",
     "Sales, purchases, payments and expenses appear here" to "అమ్మకాలు, కొనుగోళ్లు, చెల్లింపులు మరియు ఖర్చులు ఇక్కడ కనిపిస్తాయి",
     "{0}: enter {1} serial no. / IMEI (one per piece)" to "{0}: {1} సీరియల్ నం. / IMEI నమోదు చేయండి (ప్రతి పీస్‌కి ఒకటి)",
-    "All current data on this phone will be replaced by the backup. Take a backup first if unsure." to "ఈ ఫోన్‌లోని ప్రస్తుత డేటా అంతా బ్యాకప్‌తో మారిపోతుంది. ఖచ్చితంగా తెలియకపోతే ముందుగా బ్యాకప్ తీసుకోండి.",
     "Allow notifications in phone settings to get low stock alerts" to "తక్కువ స్టాక్ హెచ్చరికల కోసం ఫోన్ సెట్టింగ్‌లలో నోటిఫికేషన్‌లను అనుమతించండి",
     "An error report was saved. Sending it helps fix the problem. It contains no business data." to "లోపం రిపోర్ట్ సేవ్ అయింది. దాన్ని పంపితే సమస్య సరిచేయడానికి సహాయపడుతుంది. అందులో వ్యాపార డేటా ఏదీ లేదు.",
     "Banks usually lock statements with your customer ID, date of birth (DDMMYYYY) or part of your name and mobile number. The bank's email says which." to "బ్యాంకులు సాధారణంగా స్టేట్‌మెంట్‌ను కస్టమర్ ID, పుట్టిన తేదీ (DDMMYYYY) లేదా పేరు మరియు మొబైల్ నంబర్‌లోని భాగంతో లాక్ చేస్తాయి. ఏదో బ్యాంక్ ఇమెయిల్‌లో ఉంటుంది.",

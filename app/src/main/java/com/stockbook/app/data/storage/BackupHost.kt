@@ -13,6 +13,9 @@ interface BackupHost {
 
     fun updateSettings(f: (Settings) -> Settings)
 
+    /** The shop has items, parties or bills: something a backup would keep (a new shop's first backup waits). */
+    val hasData: Boolean
+
     /** The whole shop as one JSON object (older backups' format; small shops and tests only). */
     fun toJson(): JSONObject
 

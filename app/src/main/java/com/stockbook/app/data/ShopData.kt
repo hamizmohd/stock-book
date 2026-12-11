@@ -261,6 +261,8 @@ class ShopData(
                 override fun deleted(e: Entry) = "${e.numberStr} deleted · ${money(e.amount.rupees())}"
             },
             save = ::save,
+            revision = { rev },
+            saveEntry = ::saveEntryChanges,
         )
     }
 
@@ -518,6 +520,8 @@ class ShopData(
         save()
     }
 
+    override val hasData: Boolean get() = items.isNotEmpty() || parties.isNotEmpty() || entries.isNotEmpty()
+
     /** Folder for item photos, next to the data file. */
     override val imagesDir: File get() = com.stockbook.app.util.Businesses.imagesDirFor(storage?.dir ?: File("."))
 
@@ -693,6 +697,13 @@ class ShopData(
         rev++
         linkSecrets?.keep(settings)
         journal.save()
+    }
+
+    /** The bill repository knows exactly which entries it changed; the journal verifies its base before using them. */
+    private fun saveEntryChanges(base: List<Entry>, changed: List<Entry>) {
+        rev++
+        linkSecrets?.keep(settings)
+        journal.save(base, changed)
     }
 
     // ---------- sync between phones ----------

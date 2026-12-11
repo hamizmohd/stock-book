@@ -267,7 +267,7 @@ internal fun LockedRestoreDialog(open: () -> java.io.InputStream, onRestored: ()
         title = { Text(t("Restore backup?")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(t("All current data on this phone will be replaced by the backup. Take a backup first if unsure."))
+                Text(replacedText(ctx.container.backup.hasData))
                 Text(t("This backup is locked. Type its backup password."), fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
                     pw,
@@ -288,17 +288,11 @@ internal fun LockedRestoreDialog(open: () -> java.io.InputStream, onRestored: ()
         confirmButton = {
             TextButton(enabled = pw.isNotEmpty(), onClick = {
                 restoreInBackground(ctx, open, pw) { r ->
-                    r.onSuccess {
-                        toast(ctx, t("Data restored"))
-                        onRestored()
+                    if (r.exceptionOrNull() is BackupCrypto.WrongPassword) {
+                        wrong = true
+                    } else {
+                        afterRestore(ctx, r, onRestored)
                         onDismiss()
-                    }.onFailure { e ->
-                        if (e is BackupCrypto.WrongPassword) {
-                            wrong = true
-                        } else {
-                            toast(ctx, t("This is not a Stock Book backup file"))
-                            onDismiss()
-                        }
                     }
                 }
             }) { Text(t("Restore")) }

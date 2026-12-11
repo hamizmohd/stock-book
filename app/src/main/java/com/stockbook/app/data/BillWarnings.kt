@@ -17,11 +17,14 @@ object BillWarnings {
 
     private fun belowCost(shop: ShopQueries, draft: Entry, editing: Entry?, canSeeCost: Boolean): String? {
         if (draft.type != EntryType.SALE || !canSeeCost) return null
+        // An unchanged line was already accepted on this bill. Most edit-and-save actions have no new prices,
+        // so avoid rebuilding the shop-wide average-cost map until there is a line to check.
+        val changedLines = draft.lines.filterNot { line -> editing?.lines?.any { it == line } == true }
+        if (changedLines.isEmpty()) return null
         val costs = shop.avgCostMap()
-        val line = draft.lines.firstOrNull { line ->
-            val previous = editing?.lines?.any { it == line } == true
+        val line = changedLines.firstOrNull { line ->
             val cost = costs[line.itemId]?.takeIf { it > 0 } ?: shop.item(line.itemId)?.purchasePrice ?: 0.0
-            !previous && cost > 0 && line.price * (1 - line.discPct / 100.0) + 0.005 < cost
+            cost > 0 && line.price * (1 - line.discPct / 100.0) + 0.005 < cost
         } ?: return null
         return t("{0}: sale price is below purchase cost.", line.name)
     }

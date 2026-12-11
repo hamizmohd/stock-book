@@ -464,8 +464,8 @@ class CloudBackup(
 
         /** Settings the app changes by itself (times and counters): not a reason for a new copy. */
         private val VOLATILE = listOf(
-            "lastAutoBackup", "lastSafeBackup", "backupProblemAt", "lastSync", "peerClock", "pinFails", "pinLockUntil",
-            "pinLockMs", "pinLockStart", "pinLockBoot",
+            "lastAutoBackup", "lastSafeBackup", "backupProblemAt", "phoneBackupFailedAt", "lastSync", "peerClock",
+            "pinFails", "pinLockUntil", "pinLockMs", "pinLockStart", "pinLockBoot",
         )
 
         /** A short id of a stored key: which key locked a file, without saying anything about the key. */

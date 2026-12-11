@@ -85,6 +85,23 @@ class ItemViewModelsTest {
         assertNull("other stores' items are not found", vm.findByBarcode("nope"))
     }
 
+    @Test fun listStateIsReusedUntilQueryRoleOrShopChanges() {
+        val vm = ItemsViewModel(queries, items, policy)
+        val initial = vm.state
+        assertSame(initial, vm.state)
+        vm.onEvent(ItemsEvent.Search("soap"))
+        val filtered = vm.state
+        assertFalse(initial === filtered)
+        assertEquals(listOf("Soap"), filtered.rows.map { it.first.name })
+        role = Role.VIEWER
+        val viewer = vm.state
+        assertFalse(filtered === viewer)
+        assertFalse(viewer.canSeeCost)
+        w.items[0] = w.items[0].copy(name = "Soap Bar")
+        rev++
+        assertEquals(listOf("Soap Bar"), vm.state.rows.map { it.first.name })
+    }
+
     @Test fun archivingHidesNewBillChoicesWithoutChangingOldBills() {
         val old = shop.items.single { it.id == "a" }
         val bill = Entry(

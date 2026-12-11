@@ -15,6 +15,7 @@ class EntryRepositoryTest {
     private var role = Role.OWNER
     private var user = ""
     private var saves = 0
+    private var revision = 0
     private val refuse: (
         Boolean,
         String,
@@ -26,7 +27,10 @@ class EntryRepositoryTest {
         audit =
             AuditRepository(state, {
                 AccessPolicy(role, user)
-            }, refuse, { "Asha" }, { repo.nextIn(it) }, { saves++ })
+            }, refuse, { "Asha" }, { repo.nextIn(it) }, {
+                saves++
+                revision++
+            })
         repo = EntryRepository(
             state,
             EntryRepository.Access({ AccessPolicy(role, user) }, refuse, { SaveResult.Denied(it) }),
@@ -39,7 +43,11 @@ class EntryRepositoryTest {
 
                 override fun deleted(e: Entry) = "deleted ${e.numberStr}"
             },
-            save = { saves++ },
+            save = {
+                saves++
+                revision++
+            },
+            revision = { revision },
         )
         state.stores += Store(id = "main", name = "Main")
         state.stores += Store(id = "godown", name = "Godown")
@@ -47,6 +55,16 @@ class EntryRepositoryTest {
     }
 
     private fun line(qty: Double = 1.0) = EntryLine("rice", "Rice", qty, 50.0, 0.0, "KG")
+
+    @Test fun nextNumberIndexUpdatesAfterSavingAndWithinABatch() {
+        assertEquals(1, repo.nextIn("S-"))
+        assertEquals(1, repo.nextIn("S-"))
+        state.entries += Entry(id = "one", type = EntryType.SALE, storeId = "main", number = 1)
+        assertEquals(2, repo.nextIn("S-"))
+        state.entries[0] = state.entries[0].copy(number = 5)
+        revision++
+        assertEquals(6, repo.nextIn("S-"))
+    }
 
     @Test fun oldBillsImportAtomicallyAndOnlyOwnerMayAddThem() {
         state.parties += Party(id = "p", name = "Ravi", openingBalance = Paise.of(1_500.0))

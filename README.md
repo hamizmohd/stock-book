@@ -79,6 +79,8 @@ flowchart TD
 Other documents: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md), and how Stock Book compares with
 other apps plus the features still to build: [docs/COMPETITORS.md](docs/COMPETITORS.md).
 
+Large-shop vivo measurements and remaining performance limits: [docs/ANDROID_PERFORMANCE.md](docs/ANDROID_PERFORMANCE.md).
+
 ## Where things are
 
 | File | What it does |

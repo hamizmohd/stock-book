@@ -22,7 +22,6 @@ import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -46,9 +45,9 @@ import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.container
 import com.stockbook.app.data.*
+import com.stockbook.app.data.ledger.Batch
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.util.*
-import com.stockbook.app.util.Period
 
 /** Everything the Stock tab shows for the current store and the period [range], added up in one go. */
 internal class Dashboard(shop: ShopQueries, range: LongRange) {
@@ -93,11 +92,8 @@ internal fun dashboard(shop: ShopQueries, range: LongRange): Dashboard = Dashboa
  * marigold margin rule, like the bahi-khata books shops have always used).
  */
 @Composable
-internal fun TodayCard(nav: NavController) {
+internal fun TodayCard(nav: NavController, f: TodayFigures) {
     val vm = homeViewModel()
-    val today = Period.TODAY.range()
-    // Added up again only when the data changes (or the day does), not on every redraw.
-    val f by remember(today.first) { derivedStateOf { vm.today() } }
     val sales = f.sales
     val bills = f.bills
     val moneyIn = f.moneyIn
@@ -312,10 +308,13 @@ private fun SummaryLine(icon: ImageVector, label: String, value: String, color: 
 
 /** Low stock, overdue dues and expiring batches in one place; says "All clear" when nothing needs doing. */
 @Composable
-internal fun AttentionCard(nav: NavController, lowCount: Int) {
+internal fun AttentionCard(
+    nav: NavController,
+    lowCount: Int,
+    overdue: List<Pair<Entry, Double>>,
+    expiring: List<Pair<Item, Batch>>,
+) {
     val vm = homeViewModel()
-    val overdue by remember { derivedStateOf { vm.overdue() } }
-    val expiring by remember { derivedStateOf { vm.expiring(30) } }
     val rows = backupReminders(nav) + safetyReminders(nav) + daySummaryReminder() + buildList {
         billNumberAttention(vm.isOwner, vm.shop.settings, nav)?.let(::add)
         if (lowCount > 0) {
@@ -412,7 +411,8 @@ private fun daySummaryReminder(): List<Attention> {
  */
 @Composable
 private fun backupReminders(nav: NavController): List<Attention> {
-    val app = LocalContext.current.container
+    val ctx = LocalContext.current
+    val app = ctx.container
     if (!app.policy().canSettings) return emptyList()
     val s = app.settings.current
     val hasData = app.shop.items.isNotEmpty() || app.shop.entries.isNotEmpty()
@@ -429,6 +429,10 @@ private fun backupReminders(nav: NavController): List<Attention> {
             cloudAttention(drive.state)?.let { text ->
                 add(Attention(text, OutRed, Icons.Default.CloudOff) { gate.then { nav.navigate(Routes.CLOUD_BACKUP) } })
             }
+        }
+        if (BackupAdvice.phoneFailed(s)) {
+            val text = t("Today's backup on this phone failed. Is the phone's storage full?")
+            add(Attention(text, OutRed, Icons.Default.CloudOff) { gate.then { retryDailyBackup(ctx) } })
         }
         if (BackupAdvice.failed(s)) {
             add(
@@ -452,6 +456,13 @@ private fun backupReminders(nav: NavController): List<Attention> {
                 },
             )
         }
+    }
+}
+
+/** Writes the daily backup again now (off the main thread) and says how it went. */
+private fun retryDailyBackup(ctx: android.content.Context) {
+    makeInBackground(ctx, { AutoBackup.runNow(ctx.container.backup, ctx) }) { err ->
+        toast(ctx, if (err == null) t("Backed up") else t("Backup failed: {0}", err))
     }
 }
 

@@ -30,6 +30,8 @@ class SettingsViewModelTest {
     private var locked = 0
     private val backup = object : BackupHost {
         override val settings: Settings get() = shop.settings
+        override val hasData: Boolean
+            get() = shop.items.isNotEmpty() || shop.parties.isNotEmpty() || shop.entries.isNotEmpty()
 
         override fun updateSettings(f: (Settings) -> Settings) = Unit
 

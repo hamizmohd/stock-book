@@ -180,12 +180,8 @@ val HINDI: Map<String, String> = mapOf(
         "नए फ़ोन के लिए अपनी Google Drive में एक कॉपी रखें। इसे सिर्फ़ Stock Book देख सकता है, और यह आपके बैकअप पासवर्ड से लॉक रहती है।",
     "If the backup password is ever forgotten, this code gets your shop back. Write it down and keep it safe: it is shown only now." to
         "अगर कभी बैकअप पासवर्ड भूल जाएँ, तो यह कोड आपकी दुकान वापस लाता है। इसे लिखकर सुरक्षित रखें: यह सिर्फ़ अभी दिखेगा।",
-    "All current data on this phone will be replaced by this copy. The shop as it is now is saved on the phone first." to
-        "इस फ़ोन का अभी का सारा डेटा इस कॉपी से बदल जाएगा। दुकान जैसी अभी है, पहले फ़ोन पर सेव हो जाएगी।",
     "Stock Book looks only in its own folder in that Google Drive. You'll need the backup password (or the recovery code)." to
         "Stock Book उस Google Drive में सिर्फ़ अपना फ़ोल्डर देखता है। आपको बैकअप पासवर्ड (या रिकवरी कोड) चाहिए होगा।",
-    "If it is on in the phone's settings, Android also copies the shop's data (not the photos) to your Google account. It can't be checked from here: use Google Drive backup above." to
-        "अगर फ़ोन की सेटिंग में यह चालू है, तो Android भी दुकान का डेटा (फ़ोटो नहीं) आपके Google खाते में कॉपी करता है। इसे यहाँ से जाँचा नहीं जा सकता: ऊपर वाला Google Drive बैकअप इस्तेमाल करें।",
     "Orders and quotes" to
         "ऑर्डर और कोटेशन",
     "Create orders, quotations and delivery notes" to
@@ -275,8 +271,6 @@ val HINDI: Map<String, String> = mapOf(
     "Add your first item" to "अपना पहला आइटम जोड़ें",
     "All" to "सभी",
     "All Time" to "शुरू से अब तक",
-    "All current data on this phone will be replaced by the backup. Take a backup first if unsure." to
-        "इस फ़ोन का पूरा मौजूदा डेटा बैकअप से बदल जाएगा। पक्का न हों तो पहले बैकअप ले लें।",
     "All entries" to "सभी एंट्री",
     "All entries are in the statement" to "सभी एंट्री स्टेटमेंट में हैं",
     "Allow Bluetooth access" to "ब्लूटूथ की अनुमति दें",
@@ -569,6 +563,23 @@ val HINDI: Map<String, String> = mapOf(
     "Reports" to "रिपोर्ट",
     "Restore" to "वापस लाएँ",
     "Restore automatic backup" to "अपने-आप लिया बैकअप वापस लाएँ",
+    "Your shop just before a restore" to "बैकअप वापस लाने से ठीक पहले की दुकान",
+    "Checking…" to "जाँच हो रही है…",
+    "Locked with another password" to "दूसरे पासवर्ड से लॉक",
+    "Can't be read" to "पढ़ा नहीं जा सकता",
+    "In the backup: {0}" to "बैकअप में: {0}",
+    "Your shop now: {0}" to "अभी आपकी दुकान: {0}",
+    "This backup is empty." to "यह बैकअप खाली है।",
+    "Checking the backup…" to "बैकअप की जाँच हो रही है…",
+    "Your shop is replaced by the backup. It is saved first: to go back, use Restore automatic backup." to "आपकी दुकान की जगह बैकअप आ जाएगा। पहले दुकान सेव की जाती है: वापस जाने के लिए, अपने-आप लिया बैकअप वापस लाएँ इस्तेमाल करें।",
+    "This backup will be put on this phone." to "यह बैकअप इस फ़ोन पर आ जाएगा।",
+    "Data restored. To undo, use Restore automatic backup." to "डेटा वापस आ गया। पहले जैसा करने के लिए, अपने-आप लिया बैकअप वापस लाएँ इस्तेमाल करें।",
+    "Your shop as it is now couldn't be saved first, so nothing was changed. Is the phone's storage full?" to "आपकी दुकान को पहले सेव नहीं किया जा सका, इसलिए कुछ नहीं बदला। क्या फ़ोन की मेमोरी भरी है?",
+    "Failed {0}: is the phone's storage full?" to "{0} को नहीं हुआ: क्या फ़ोन की मेमोरी भरी है?",
+    "Android can also copy the shop's data (not the photos) to your Google account. Tap to see if it is on." to "Android भी दुकान का डेटा (फ़ोटो नहीं) आपके Google खाते में कॉपी कर सकता है। चालू है या नहीं, देखने के लिए टैप करें।",
+    "Search for Backup in the phone's settings" to "फ़ोन की सेटिंग में Backup खोजें",
+    "Today's backup on this phone failed. Is the phone's storage full?" to "इस फ़ोन पर आज का बैकअप नहीं हुआ। क्या फ़ोन की मेमोरी भरी है?",
+    "Backed up" to "बैकअप हो गया",
     "Restore backup?" to "बैकअप वापस लाएँ?",
     "Restore from backup" to "बैकअप से वापस लाएँ",
     "Return goods to your supplier" to "सप्लायर को माल वापस करें",

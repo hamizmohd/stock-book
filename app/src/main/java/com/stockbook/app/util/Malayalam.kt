@@ -176,12 +176,8 @@ val MALAYALAM: Map<String, String> = mapOf(
         "പുതിയ ഫോണിനായി നിങ്ങളുടെ Google Drive-ൽ ഒരു പകർപ്പ് സൂക്ഷിക്കുക. അത് Stock Book-ന് മാത്രമേ കാണാനാകൂ, നിങ്ങളുടെ ബാക്കപ്പ് പാസ്‌വേഡ് കൊണ്ട് അത് ലോക്ക് ചെയ്തിരിക്കും.",
     "If the backup password is ever forgotten, this code gets your shop back. Write it down and keep it safe: it is shown only now." to
         "എപ്പോഴെങ്കിലും ബാക്കപ്പ് പാസ്‌വേഡ് മറന്നാൽ, ഈ കോഡ് നിങ്ങളുടെ കട തിരികെ നൽകും. ഇത് എഴുതി സുരക്ഷിതമായി സൂക്ഷിക്കുക: ഇത് ഇപ്പോൾ മാത്രമേ കാണിക്കൂ.",
-    "All current data on this phone will be replaced by this copy. The shop as it is now is saved on the phone first." to
-        "ഈ ഫോണിലെ ഇപ്പോഴത്തെ എല്ലാ ഡാറ്റയും ഈ പകർപ്പ് കൊണ്ട് മാറ്റിസ്ഥാപിക്കും. കട ഇപ്പോൾ ഉള്ളതുപോലെ ആദ്യം ഫോണിൽ സേവ് ചെയ്യും.",
     "Stock Book looks only in its own folder in that Google Drive. You'll need the backup password (or the recovery code)." to
         "Stock Book ആ Google Drive-ൽ സ്വന്തം ഫോൾഡർ മാത്രമേ നോക്കൂ. നിങ്ങൾക്ക് ബാക്കപ്പ് പാസ്‌വേഡ് (അല്ലെങ്കിൽ റിക്കവറി കോഡ്) വേണ്ടിവരും.",
-    "If it is on in the phone's settings, Android also copies the shop's data (not the photos) to your Google account. It can't be checked from here: use Google Drive backup above." to
-        "ഫോൺ ക്രമീകരണങ്ങളിൽ ഇത് ഓണാണെങ്കിൽ, Android-ഉം കടയുടെ ഡാറ്റ (ഫോട്ടോകളല്ല) നിങ്ങളുടെ Google അക്കൗണ്ടിലേക്ക് പകർത്തും. ഇത് ഇവിടെ നിന്ന് പരിശോധിക്കാനാവില്ല: മുകളിലെ Google Drive ബാക്കപ്പ് ഉപയോഗിക്കുക.",
     "Orders and quotes" to
         "ഓർഡറുകളും വിലക്കുറിപ്പുകളും",
     "Create orders, quotations and delivery notes" to
@@ -461,6 +457,23 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Remove stock (damage, own use, adjustment)" to "സ്റ്റോക്ക് കുറയ്ക്കുക (കേട്, സ്വന്തം ഉപയോഗം, ക്രമീകരണം)",
     "Restore" to "തിരികെ കൊണ്ടുവരിക",
     "Restore automatic backup" to "ഓട്ടോമാറ്റിക് ബാക്കപ്പ് തിരികെ കൊണ്ടുവരിക",
+    "Your shop just before a restore" to "ബാക്കപ്പ് കൊണ്ടുവരുന്നതിന് മുമ്പുള്ള നിങ്ങളുടെ കട",
+    "Checking…" to "പരിശോധിക്കുന്നു…",
+    "Locked with another password" to "മറ്റൊരു പാസ്‌വേഡ് കൊണ്ട് ലോക്ക് ചെയ്തത്",
+    "Can't be read" to "വായിക്കാൻ കഴിയില്ല",
+    "In the backup: {0}" to "ബാക്കപ്പിൽ: {0}",
+    "Your shop now: {0}" to "ഇപ്പോൾ നിങ്ങളുടെ കട: {0}",
+    "This backup is empty." to "ഈ ബാക്കപ്പ് ശൂന്യമാണ്.",
+    "Checking the backup…" to "ബാക്കപ്പ് പരിശോധിക്കുന്നു…",
+    "Your shop is replaced by the backup. It is saved first: to go back, use Restore automatic backup." to "നിങ്ങളുടെ കടയ്ക്ക് പകരം ബാക്കപ്പ് വരും. ആദ്യം കട സേവ് ചെയ്യും: തിരികെ പോകാൻ, ഓട്ടോമാറ്റിക് ബാക്കപ്പ് തിരികെ കൊണ്ടുവരിക ഉപയോഗിക്കുക.",
+    "This backup will be put on this phone." to "ഈ ബാക്കപ്പ് ഈ ഫോണിൽ വെക്കും.",
+    "Data restored. To undo, use Restore automatic backup." to "ഡാറ്റ തിരികെ ലഭിച്ചു. പഴയതുപോലെ ആക്കാൻ, ഓട്ടോമാറ്റിക് ബാക്കപ്പ് തിരികെ കൊണ്ടുവരിക ഉപയോഗിക്കുക.",
+    "Your shop as it is now couldn't be saved first, so nothing was changed. Is the phone's storage full?" to "നിങ്ങളുടെ കട ആദ്യം സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല, അതിനാൽ ഒന്നും മാറിയില്ല. ഫോണിന്റെ സ്റ്റോറേജ് നിറഞ്ഞോ?",
+    "Failed {0}: is the phone's storage full?" to "{0} ന് പരാജയപ്പെട്ടു: ഫോണിന്റെ സ്റ്റോറേജ് നിറഞ്ഞോ?",
+    "Android can also copy the shop's data (not the photos) to your Google account. Tap to see if it is on." to "Android-നും കടയുടെ ഡാറ്റ (ഫോട്ടോകൾ അല്ല) നിങ്ങളുടെ Google അക്കൗണ്ടിലേക്ക് പകർത്താനാകും. ഓണാണോ എന്ന് കാണാൻ ടാപ്പ് ചെയ്യുക.",
+    "Search for Backup in the phone's settings" to "ഫോണിന്റെ സെറ്റിംഗ്‌സിൽ Backup തിരയുക",
+    "Today's backup on this phone failed. Is the phone's storage full?" to "ഈ ഫോണിലെ ഇന്നത്തെ ബാക്കപ്പ് പരാജയപ്പെട്ടു. ഫോണിന്റെ സ്റ്റോറേജ് നിറഞ്ഞോ?",
+    "Backed up" to "ബാക്കപ്പ് ചെയ്തു",
     "Restore backup?" to "ബാക്കപ്പ് തിരികെ കൊണ്ടുവരണോ?",
     "Restore from backup" to "ബാക്കപ്പിൽ നിന്ന് തിരികെ കൊണ്ടുവരിക",
     "Return goods to your supplier" to "വിതരണക്കാരന് സാധനം തിരികെ നൽകുക",
@@ -993,7 +1006,6 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Start empty" to "ശൂന്യമായി തുടങ്ങുക",
     "Serial no. / IMEI of opening stock (comma or new line)" to "പ്രാരംഭ സ്റ്റോക്കിന്റെ സീരിയൽ നമ്പർ / IMEI (കോമ അല്ലെങ്കിൽ പുതിയ വരി)",
     "{0} items will be made, one for each size and colour" to "ഓരോ വലിപ്പത്തിനും നിറത്തിനും ഒന്ന് വീതം {0} ഇനങ്ങൾ ഉണ്ടാക്കും",
-    "All current data on this phone will be replaced by the backup. Take a backup first if unsure." to "ഈ ഫോണിലെ ഇപ്പോഴത്തെ എല്ലാ ഡാറ്റയും ബാക്കപ്പ് കൊണ്ട് മാറ്റപ്പെടും. ഉറപ്പില്ലെങ്കിൽ ആദ്യം ബാക്കപ്പ് എടുക്കുക.",
     "Allow notifications in phone settings to get low stock alerts" to "കുറഞ്ഞ സ്റ്റോക്ക് മുന്നറിയിപ്പിനായി ഫോൺ ക്രമീകരണങ്ങളിൽ അറിയിപ്പുകൾ അനുവദിക്കുക",
     "An error report was saved. Sending it helps fix the problem. It contains no business data." to "പിശക് റിപ്പോർട്ട് സേവ് ചെയ്തു. അത് അയയ്ക്കുന്നത് പ്രശ്നം പരിഹരിക്കാൻ സഹായിക്കും. അതിൽ ബിസിനസ് ഡാറ്റയൊന്നുമില്ല.",
     "Banks usually lock statements with your customer ID, date of birth (DDMMYYYY) or part of your name and mobile number. The bank's email says which." to "ബാങ്കുകൾ സാധാരണയായി സ്റ്റേറ്റ്മെന്റുകൾ ഉപഭോക്തൃ ID, ജനനത്തീയതി (DDMMYYYY) അല്ലെങ്കിൽ പേരിന്റെയും മൊബൈൽ നമ്പറിന്റെയും ഭാഗം കൊണ്ട് ലോക്ക് ചെയ്യും. ഏതാണെന്ന് ബാങ്കിന്റെ ഇമെയിലിൽ ഉണ്ടാകും.",

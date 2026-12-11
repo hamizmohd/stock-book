@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,17 +36,54 @@ import com.stockbook.app.Routes
 import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 // The bill screen: what the customer sees, plus print, PDF, share and convert.
+
+private sealed interface EntryDetailLoad {
+    data object Loading : EntryDetailLoad
+
+    data object Missing : EntryDetailLoad
+
+    data class Ready(val ui: EntryUiState) : EntryDetailLoad
+}
 
 @Composable
 fun EntryViewScreen(nav: NavController, id: String) {
     val ctx = LocalContext.current
     val app = ctx.container
     val vm = viewModel(key = "entry-$id") { EntryViewModel(app.shop, app.entries, app.policy, id) }
-    val ui = vm.state ?: run {
-        LaunchedEffect(Unit) { nav.back() }
-        return
+    val revision = vm.shop.dataRevision
+    val load = if (vm.shop.entries.size >= 10_000) {
+        val async by produceState<EntryDetailLoad>(EntryDetailLoad.Loading, vm, revision) {
+            value = EntryDetailLoad.Loading
+            val snapshot = Snapshot.takeSnapshot()
+            try {
+                val loaded = withContext(Dispatchers.Default) { snapshot.enter { vm.state } }
+                if (revision == vm.shop.dataRevision) {
+                    value = loaded?.let(EntryDetailLoad::Ready) ?: EntryDetailLoad.Missing
+                }
+            } finally {
+                snapshot.dispose()
+            }
+        }
+        async
+    } else {
+        remember(vm, revision) { vm.state?.let(EntryDetailLoad::Ready) ?: EntryDetailLoad.Missing }
+    }
+    val ui = when (load) {
+        EntryDetailLoad.Loading -> {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            return
+        }
+
+        EntryDetailLoad.Missing -> {
+            LaunchedEffect(id) { nav.back() }
+            return
+        }
+
+        is EntryDetailLoad.Ready -> load.ui
     }
     val e = ui.entry
     var confirmDelete by remember { mutableStateOf(false) }

@@ -29,6 +29,9 @@ object BackupAdvice {
      */
     fun failed(s: Settings): Boolean = s.backupProblemAt != 0L && s.backupFolder.isNotBlank()
 
+    /** The daily backup on the phone itself failed (storage full, say) and daily backups are on: say so at once. */
+    fun phoneFailed(s: Settings): Boolean = s.autoBackup && s.phoneBackupFailedAt != 0L
+
     /** Remind to set a backup password: the shop has data and none is set (so backups and the data file are open). */
     fun needsPassword(s: Settings, hasData: Boolean): Boolean = hasData && s.backupKey.isBlank()
 }

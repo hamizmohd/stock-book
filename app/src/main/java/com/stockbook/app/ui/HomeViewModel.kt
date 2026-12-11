@@ -55,6 +55,9 @@ class HomeViewModel(
     private val settings: SettingsRepository,
     private val policy: () -> AccessPolicy,
 ) : ViewModel() {
+    /** Keeps the last completed Home summary across tab changes until shop data or the period changes. */
+    internal var homeCache: HomeCache? = null
+
     /** What the logged-in person may do. */
     val access: AccessPolicy get() = policy()
 

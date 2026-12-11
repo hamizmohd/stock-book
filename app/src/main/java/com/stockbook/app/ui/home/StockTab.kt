@@ -22,9 +22,9 @@ import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,10 +46,23 @@ import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.container
 import com.stockbook.app.data.*
+import com.stockbook.app.data.ledger.Batch
 import com.stockbook.app.util.*
 import com.stockbook.app.util.Period
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+internal data class HomeData(
+    val dashboard: Dashboard,
+    val today: TodayFigures,
+    val overdue: List<Pair<Entry, Double>>,
+    val expiring: List<Pair<Item, Batch>>,
+)
+
+internal data class HomeCache(val revision: Int, val range: LongRange, val todayStart: Long, val data: HomeData)
 
 @Composable
+@Suppress("LongMethod") // The home section order and local period state are kept together for Compose.
 fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () -> Unit, showItems: () -> Unit) {
     val vm = homeViewModel()
     val drive = LocalContext.current.container.cloud
@@ -58,40 +71,79 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
     var to by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
 
     val range = period.range(from, to)
-    // Worked out again only when data, store or period changes: with a year of bills, redoing these sums on
-    // every redraw froze the phone.
-    val d by remember(range.first, range.last) { derivedStateOf { vm.dashboard(range) } }
+    val todayStart = Period.TODAY.range().first
+    val revision = vm.shop.dataRevision
+    val cached = vm.homeCache?.takeIf {
+        it.revision == revision && it.range == range && it.todayStart == todayStart
+    }?.data
+    // Read one consistent shop snapshot while calculating large-shop summaries off the UI thread.
+    val home by produceState(cached, vm, revision, range.first, range.last, todayStart) {
+        if (cached != null) return@produceState
+        val snapshot = Snapshot.takeSnapshot()
+        try {
+            val loaded = withContext(Dispatchers.Default) {
+                snapshot.enter { HomeData(vm.dashboard(range), vm.today(), vm.overdue(), vm.expiring(30)) }
+            }
+            if (revision == vm.shop.dataRevision) {
+                vm.homeCache = HomeCache(revision, range, todayStart, loaded)
+                value = loaded
+            }
+        } finally {
+            snapshot.dispose()
+        }
+    }
+    val data = home
+    if (data == null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        return
+    }
+    val d = data.dashboard
     val recent = d.recent
+    val today = data.today
+    val overdue = data.overdue
+    val expiring = data.expiring
+    val trends = remember(vm.shop) { TrendsState(vm.shop, monthly = false) }
 
     LazyColumn(contentPadding = PaddingValues(bottom = 32.dp)) {
         // ----- first-run checklist (owner only, hides itself when done) -----
         if (vm.isOwner && !vm.hideGettingStarted) {
             val progress = vm.setup(driveOn = drive.account.isNotBlank())
-            if (!progress.allDone) item { GettingStarted(progress, nav, openSheet, onHide = vm::hideGettingStarted) }
+            if (!progress.allDone) {
+                item(key = "setup", contentType = "setup") {
+                    GettingStarted(progress, nav, openSheet, onHide = vm::hideGettingStarted)
+                }
+            }
         }
         // ----- today -----
-        item { TodayCard(nav) }
+        item(key = "today", contentType = "today") { TodayCard(nav, today) }
         // ----- one-tap actions -----
-        if (vm.canCreateAny) item { QuickActions(nav, openSheet, showItems) }
+        if (vm.canCreateAny) {
+            item(key = "actions", contentType = "actions") {
+                QuickActions(nav, openSheet, showItems)
+            }
+        }
         // ----- what needs the owner's attention -----
-        item { AttentionCard(nav, d.low.size) }
+        item(key = "attention", contentType = "attention") { AttentionCard(nav, d.low.size, overdue, expiring) }
         // ----- stock value -----
         if (vm.access.canSeeCost) {
-            item { StockValueCard(d.stockValue, d.saleValue, d.items.size) { nav.navigate(Routes.report("stock")) } }
+            item(key = "stock_value", contentType = "stock_value") {
+                StockValueCard(d.stockValue, d.saleValue, d.items.size) { nav.navigate(Routes.report("stock")) }
+            }
         }
         // ----- the last 7 days at a glance (backlog 14) -----
         if (vm.access.canSeeReports) {
-            item {
+            item(key = "trends", contentType = "trends") {
                 TrendsCard(
                     vm.shop,
                     monthly = false,
                     showProfit = vm.access.canSeeCost,
+                    state = trends,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
                 )
             }
         }
         // ----- period + stats -----
-        item {
+        item(key = "activity_header", contentType = "header") {
             SectionTitle(t("Activity"))
             PeriodBar(period, from, to, { p, f, t ->
                 period = p
@@ -102,9 +154,11 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
         }
         if (vm.access.canSeeCost) {
             // One compact card: sales, purchase and profit; the rest one tap away.
-            item { ActivitySummary(d.sales, d.purchase, d.profit, d.entries.size, d.inQty, d.outQty) }
+            item(key = "activity", contentType = "activity") {
+                ActivitySummary(d.sales, d.purchase, d.profit, d.entries.size, d.inQty, d.outQty)
+            }
         }
-        item {
+        item(key = "recent_header", contentType = "header") {
             SectionTitle(t("Recent entries")) {
                 TextButton(onClick = showEntries) {
                     Text(t("All entries"), color = Brand, fontWeight = FontWeight.SemiBold)
@@ -112,7 +166,7 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
             }
         }
         if (recent.isEmpty()) {
-            item {
+            item(key = "recent_empty", contentType = "empty") {
                 EmptyState(
                     Icons.Default.Receipt,
                     t("No entries yet"),
@@ -120,7 +174,9 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
                 )
             }
         }
-        items(recent, key = { "r" + it.id }) { e -> EntryRow(e) { nav.navigate(Routes.entryView(e.id)) } }
+        items(recent, key = { "r" + it.id }, contentType = { "entry" }) { e ->
+            EntryRow(e) { nav.navigate(Routes.entryView(e.id)) }
+        }
     }
 }
 

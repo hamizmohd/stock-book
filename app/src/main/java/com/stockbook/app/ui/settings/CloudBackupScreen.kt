@@ -322,12 +322,11 @@ private fun RecoveryCodeDialog(code: String, first: Boolean, onDone: () -> Unit)
 private fun CopiesDialog(s: CloudBackupViewModel.Step.Copies, onDismiss: () -> Unit, onPick: (CloudCopy) -> Unit) {
     val list = s.list
     var picked by remember { mutableStateOf<CloudCopy?>(null) }
+    val hasData = LocalContext.current.container.backup.hasData
     picked?.let { c ->
         ConfirmDialog(
             t("Restore the copy of {0}?", c.at.dateTimeStr()),
-            t(
-                "All current data on this phone will be replaced by this copy. The shop as it is now is saved on the phone first.",
-            ),
+            replacedText(hasData),
             t("Restore"),
             onDismiss = { picked = null },
         ) { onPick(c) }

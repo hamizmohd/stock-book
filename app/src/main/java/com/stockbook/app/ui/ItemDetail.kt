@@ -21,8 +21,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,12 +40,17 @@ import com.stockbook.app.Routes
 import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 // Item page: stock, batches, serials, variants and production. Categories and copying items between stores have
 // their own files in items/.
 
+private data class ItemDetailData(val stock: Double, val history: List<Entry>)
+
 @Composable
+@Suppress("LongMethod", "CyclomaticComplexMethod") // Detail loading and its dialogs share screen-local state.
 fun ItemDetailScreen(nav: NavController, id: String) {
     val ctx = LocalContext.current
     val app = ctx.container
@@ -55,8 +60,30 @@ fun ItemDetailScreen(nav: NavController, id: String) {
         LaunchedEffect(Unit) { nav.back() }
         return
     }
-    val stock = vm.stock()
-    val history by remember { derivedStateOf { vm.history() } }
+    val revision = vm.shop.dataRevision
+    val detail = if (vm.shop.entries.size >= 10_000) {
+        val async by produceState<ItemDetailData?>(null, vm, revision) {
+            value = null
+            val snapshot = Snapshot.takeSnapshot()
+            try {
+                val loaded = withContext(Dispatchers.Default) {
+                    snapshot.enter { ItemDetailData(vm.stock(), vm.history()) }
+                }
+                if (revision == vm.shop.dataRevision) value = loaded
+            } finally {
+                snapshot.dispose()
+            }
+        }
+        async
+    } else {
+        remember(vm, revision) { ItemDetailData(vm.stock(), vm.history()) }
+    }
+    if (detail == null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        return
+    }
+    val stock = detail.stock
+    val history = detail.history
     var sheet by remember { mutableStateOf<String?>(null) }
     val moves = ItemMoves(i, history)
 

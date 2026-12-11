@@ -77,6 +77,11 @@ class BigShopTest {
     @Test fun fourYearsOfABusyShopFitInAPhonesMemory() {
         val dir = Files.createTempDirectory("big-shop").toFile()
         val (itemId, storeId) = writeFourYears(dir)
+        if (System.getProperty("stockbook.performanceFixture") == "true") {
+            val fixture = File("build/performance-fixture/stockbook_4y.json")
+            checkNotNull(fixture.parentFile).mkdirs()
+            File(dir, "stockbook.json").copyTo(fixture, overwrite = true)
+        }
         val report = StringBuilder()
         fun step(name: String, f: () -> Unit) {
             val t0 = System.nanoTime()

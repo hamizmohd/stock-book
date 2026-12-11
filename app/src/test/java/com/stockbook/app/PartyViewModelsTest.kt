@@ -71,6 +71,23 @@ class PartyViewModelsTest {
         assertFalse(vm.state.noParties)
     }
 
+    @Test fun listStateIsReusedUntilFiltersOrShopDataChange() {
+        val vm = PartiesViewModel(queries)
+        val initial = vm.state
+        assertTrue(initial === vm.state)
+
+        vm.onEvent(PartiesEvent.Search("rav"))
+        val filtered = vm.state
+        assertFalse(initial === filtered)
+        assertEquals(listOf("Ravi"), filtered.rows.map { it.first.name })
+
+        w.parties[0] = w.parties[0].copy(name = "Ravindra")
+        rev++
+        val updated = vm.state
+        assertFalse(filtered === updated)
+        assertEquals(listOf("Ravindra"), updated.rows.map { it.first.name })
+    }
+
     @Test fun savingChecksTheNameAndDuplicates() {
         val vm = PartyEditViewModel(queries, repo, { AccessPolicy(role) }, "")
         assertNull("a new party", vm.existing)

@@ -872,6 +872,11 @@ data class Settings(
     val lastSafeBackup: Long = 0,
     /** When the daily backup to the chosen folder last failed, or its check found it unreadable. 0 = fine. */
     val backupProblemAt: Long = 0,
+    /**
+     * When the daily backup on the phone itself last failed (the phone's storage full, say). 0 = fine. Home says so
+     * and the app tries again every hour until one works.
+     */
+    val phoneBackupFailedAt: Long = 0,
     /** Terms & conditions printed in their own section on sale bills (one per line). */
     val billTerms: String = "",
     /** A tax summary (by HSN and GST rate) under the items on bills with GST. */
@@ -979,6 +984,7 @@ data class Settings(
             putLockState(this)
             if (lastSafeBackup != 0L) put("lastSafeBackup", lastSafeBackup)
             if (backupProblemAt != 0L) put("backupProblemAt", backupProblemAt)
+            if (phoneBackupFailedAt != 0L) put("phoneBackupFailedAt", phoneBackupFailedAt)
             if (billTerms.isNotEmpty()) put("billTerms", billTerms)
             if (!showTaxSummary) put("showTaxSummary", false)
             if (showMrpOnBill) put("showMrpOnBill", true)
@@ -1102,6 +1108,7 @@ data class Settings(
             showBalanceOnBill = o.optBoolean("showBalanceOnBill", true),
             lastSafeBackup = o.optLong("lastSafeBackup", 0),
             backupProblemAt = o.optLong("backupProblemAt", 0),
+            phoneBackupFailedAt = o.optLong("phoneBackupFailedAt", 0),
             billTerms = o.optString("billTerms"),
             showTaxSummary = o.optBoolean("showTaxSummary", true),
             showMrpOnBill = o.optBoolean("showMrpOnBill", false),

@@ -129,6 +129,7 @@ internal class LineState(item: Item, qty: Double, price: Double, gst: Double, us
 }
 
 @Composable
+@Suppress("LongMethod") // The editor owns one shared draft and its Compose state across the screen.
 fun EntryEditScreen(
     nav: NavController,
     typeName: String,
@@ -147,6 +148,10 @@ fun EntryEditScreen(
     val start = remember { BillStart(vm.shop, typeName, editId, fromId, bankLineId, copyId, heldId) }
     val form = remember { BillForm(vm.shop, start, partyId, itemId, preset) }
     val save = remember { BillSave(ctx, nav, vm, start, heldId) }
+    if (save.saving) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        return
+    }
     val type = start.type
     val guide = vm.shop.settings.showsFirstSaleGuide(
         type, start.editing != null, vm.shop.entries.any { it.type == EntryType.SALE },

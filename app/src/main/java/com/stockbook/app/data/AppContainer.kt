@@ -163,7 +163,11 @@ class AppContainer(
 
     fun wentAway() = data.session.wentAway(SystemClock.elapsedRealtime())
 
-    fun cameBack() = data.session.cameBack(SystemClock.elapsedRealtime(), data.lockEnabled)
+    fun cameBack() {
+        data.session.cameBack(SystemClock.elapsedRealtime(), data.lockEnabled)
+        // A phone can keep the app open for days: the daily backup is checked each time it comes back too.
+        if (data.ready) AutoBackup.runIfDue(backup, app, appScope)
+    }
 
     fun unlockedAfterAway() {
         if (data.session.unlockedAfterAway()) screensKey++

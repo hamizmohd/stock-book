@@ -13,7 +13,6 @@ import com.stockbook.app.data.UnitFix
 import com.stockbook.app.data.mapInPlace
 import com.stockbook.app.data.newId
 import com.stockbook.app.data.rules.AccessPolicy
-import com.stockbook.app.data.upsert
 import com.stockbook.app.util.q
 import com.stockbook.app.util.t
 
@@ -28,6 +27,7 @@ const val PROFORMA_PREFIX = "PI-"
  * refusal, [avgCost] gives each item's average purchase cost (ShopData caches it), [save] writes what changed (ShopData's
  * for now).
  */
+@Suppress("LongParameterList") // Repository dependencies and optional persistence hooks are injected together.
 class EntryRepository(
     private val state: ShopState.Writer,
     access: Access,
@@ -35,6 +35,8 @@ class EntryRepository(
     private val avgCost: () -> Map<String, Double>,
     private val describe: Describe,
     private val save: () -> Unit,
+    private val revision: (() -> Int)? = null,
+    private val saveEntry: ((List<Entry>, List<Entry>) -> Unit)? = null,
 ) {
     /**
      * Who may do what: [policy] is the signed-in role's; [refuse] turns a "not allowed" into the role's refusal
@@ -138,7 +140,26 @@ class EntryRepository(
     }
 
     /** The next free number among bills counted together under [key] ([Entry.seriesKey]). */
-    fun nextIn(key: String): Int = (state.entries.filter { it.seriesKey == key }.maxOfOrNull { it.number } ?: 0) + 1
+    private var numberedAtRevision = Int.MIN_VALUE
+    private var numberedAtCount = -1
+    private var maxNumberBySeries: Map<String, Int> = emptyMap()
+
+    fun nextIn(key: String): Int {
+        val currentRevision = revision?.invoke()
+            ?: return (state.entries.filter { it.seriesKey == key }.maxOfOrNull { it.number } ?: 0) + 1
+        val count = state.entries.size
+        if (numberedAtRevision != currentRevision || numberedAtCount != count) {
+            val max = HashMap<String, Int>()
+            state.entries.forEach { entry ->
+                val series = entry.seriesKey
+                max[series] = maxOf(max[series] ?: 0, entry.number)
+            }
+            maxNumberBySeries = max
+            numberedAtRevision = currentRevision
+            numberedAtCount = count
+        }
+        return (maxNumberBySeries[key] ?: 0) + 1
+    }
 
     /** The next free number for a new bill of this kind (types that share a prefix share the numbers). */
     fun nextNumber(type: EntryType, date: Long = System.currentTimeMillis(), proforma: Boolean = false): Int =
@@ -155,7 +176,9 @@ class EntryRepository(
     }
 
     fun save(e: Entry): SaveResult {
-        val old = state.entries.firstOrNull { it.id == e.id }
+        val entryBase = state.entries.toList()
+        val oldIndex = entryBase.indexOfFirst { it.id == e.id }
+        val old = state.entries.getOrNull(oldIndex)
         // A new bill needs the right to make that kind of bill; changing one needs the right to edit that bill.
         val actor = policy()
         val allowed = maySave(old, e, actor)
@@ -171,19 +194,27 @@ class EntryRepository(
         val isNew = old == null
         val current = caughtUp(e)
         val toSave = if (current.number == 0) numbered(current) else current
-        state.entries.upsert(withHsn(toSave)) { it.id }
+        val saved = withHsn(toSave)
+        if (oldIndex < 0) state.entries.add(saved) else state.entries[oldIndex] = saved
+        val changedEntries = ArrayList<Entry>(2).apply { add(saved) }
         if (isNew) {
             audit.log("add", toSave, describe.added(toSave))
         } else if (old != toSave) {
             audit.log("edit", toSave, describe.changed(old, toSave), old)
         }
         // A sale made from a delivery challan: the challan stops counting stock so it isn't deducted twice.
-        if (isNew && e.type == EntryType.SALE) {
-            val idx = state.entries.indexOfFirst { it.id == e.linkId && it.type == EntryType.DELIVERY_CHALLAN }
-            if (idx >= 0) state.entries[idx] = state.entries[idx].copy(type = EntryType.CHALLAN_BILLED)
-        }
-        save()
+        billLinkedChallan(e, isNew)?.let(changedEntries::add)
+        if (saveEntry == null) save() else saveEntry.invoke(entryBase, changedEntries)
         return SaveResult.Ok
+    }
+
+    private fun billLinkedChallan(e: Entry, isNew: Boolean): Entry? {
+        if (!isNew || e.type != EntryType.SALE || e.linkId == null) return null
+        val idx = state.entries.toList().indexOfFirst {
+            it.id == e.linkId && it.type == EntryType.DELIVERY_CHALLAN
+        }
+        if (idx < 0) return null
+        return state.entries[idx].copy(type = EntryType.CHALLAN_BILLED).also { state.entries[idx] = it }
     }
 
     /** Save a reviewed file in one shop write; a bad row cannot leave a half-imported file. */

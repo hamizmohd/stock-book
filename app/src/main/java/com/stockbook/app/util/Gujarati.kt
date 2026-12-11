@@ -176,12 +176,8 @@ val GUJARATI: Map<String, String> = mapOf(
         "નવા ફોન માટે તમારી Google Drive માં એક કૉપી રાખો. તે ફક્ત Stock Book જોઈ શકે છે, અને તે તમારા બેકઅપ પાસવર્ડથી લૉક રહે છે.",
     "If the backup password is ever forgotten, this code gets your shop back. Write it down and keep it safe: it is shown only now." to
         "જો ક્યારેય બેકઅપ પાસવર્ડ ભૂલી જાઓ, તો આ કોડ તમારી દુકાન પાછી લાવે છે. તેને લખીને સાચવી રાખો: તે ફક્ત હમણાં જ દેખાશે.",
-    "All current data on this phone will be replaced by this copy. The shop as it is now is saved on the phone first." to
-        "આ ફોનનો હાલનો બધો ડેટા આ કૉપીથી બદલાઈ જશે. દુકાન અત્યારે જેવી છે તેવી પહેલાં ફોન પર સેવ થશે.",
     "Stock Book looks only in its own folder in that Google Drive. You'll need the backup password (or the recovery code)." to
         "Stock Book તે Google Drive માં ફક્ત પોતાનું ફોલ્ડર જુએ છે. તમારે બેકઅપ પાસવર્ડ (અથવા રિકવરી કોડ) જોઈશે.",
-    "If it is on in the phone's settings, Android also copies the shop's data (not the photos) to your Google account. It can't be checked from here: use Google Drive backup above." to
-        "જો ફોનના સેટિંગ્સમાં આ ચાલુ હોય, તો Android પણ દુકાનનો ડેટા (ફોટા નહીં) તમારા Google એકાઉન્ટમાં કૉપી કરે છે. તે અહીંથી તપાસી શકાતું નથી: ઉપરનો Google Drive બેકઅપ વાપરો.",
     "Orders and quotes" to
         "ઓર્ડર અને ભાવપત્રક",
     "Create orders, quotations and delivery notes" to
@@ -461,6 +457,23 @@ val GUJARATI: Map<String, String> = mapOf(
     "Remove stock (damage, own use, adjustment)" to "સ્ટોક ઘટાડો (નુકસાન, પોતાનો ઉપયોગ, ગોઠવણ)",
     "Restore" to "પાછું લાવો",
     "Restore automatic backup" to "આપમેળે બેકઅપ પાછો લાવો",
+    "Your shop just before a restore" to "બેકઅપ પાછો લાવ્યા પહેલાંની દુકાન",
+    "Checking…" to "તપાસી રહ્યા છીએ…",
+    "Locked with another password" to "બીજા પાસવર્ડથી લૉક",
+    "Can't be read" to "વાંચી શકાતું નથી",
+    "In the backup: {0}" to "બેકઅપમાં: {0}",
+    "Your shop now: {0}" to "હમણાં તમારી દુકાન: {0}",
+    "This backup is empty." to "આ બેકઅપ ખાલી છે.",
+    "Checking the backup…" to "બેકઅપ તપાસી રહ્યા છીએ…",
+    "Your shop is replaced by the backup. It is saved first: to go back, use Restore automatic backup." to "તમારી દુકાનની જગ્યાએ બેકઅપ આવશે. પહેલાં દુકાન સેવ થાય છે: પાછા જવા માટે, આપમેળે બેકઅપ પાછો લાવો વાપરો.",
+    "This backup will be put on this phone." to "આ બેકઅપ આ ફોન પર આવશે.",
+    "Data restored. To undo, use Restore automatic backup." to "ડેટા પાછો આવ્યો. પહેલાં જેવું કરવા, આપમેળે બેકઅપ પાછો લાવો વાપરો.",
+    "Your shop as it is now couldn't be saved first, so nothing was changed. Is the phone's storage full?" to "તમારી દુકાન પહેલાં સેવ ન થઈ શકી, તેથી કંઈ બદલાયું નથી. શું ફોનની મેમરી ભરાઈ ગઈ છે?",
+    "Failed {0}: is the phone's storage full?" to "{0} એ થયો નહીં: શું ફોનની મેમરી ભરાઈ ગઈ છે?",
+    "Android can also copy the shop's data (not the photos) to your Google account. Tap to see if it is on." to "Android પણ દુકાનનો ડેટા (ફોટા નહીં) તમારા Google ખાતામાં કૉપિ કરી શકે છે. ચાલુ છે કે નહીં, જોવા ટૅપ કરો.",
+    "Search for Backup in the phone's settings" to "ફોનના સેટિંગ્સમાં Backup શોધો",
+    "Today's backup on this phone failed. Is the phone's storage full?" to "આ ફોન પર આજનો બેકઅપ થયો નહીં. શું ફોનની મેમરી ભરાઈ ગઈ છે?",
+    "Backed up" to "બેકઅપ થઈ ગયો",
     "Restore backup?" to "બેકઅપ પાછો લાવવો છે?",
     "Restore from backup" to "બેકઅપમાંથી પાછું લાવો",
     "Return goods to your supplier" to "સપ્લાયરને માલ પાછો આપો",
@@ -991,7 +1004,6 @@ val GUJARATI: Map<String, String> = mapOf(
     "Start without this data?" to "આ ડેટા વગર શરૂ કરવું છે?",
     "The locked data is kept on this phone, not deleted. You can start with an empty shop and restore a Stock Book backup file from Settings." to "લોક થયેલો ડેટા આ ફોન પર રહે છે, કાઢી નખાતો નથી. તમે ખાલી દુકાનથી શરૂ કરી સેટિંગ્સમાંથી Stock Book બેકઅપ ફાઇલ પાછી લાવી શકો.",
     "Start empty" to "ખાલી શરૂ કરો",
-    "All current data on this phone will be replaced by the backup. Take a backup first if unsure." to "આ ફોન પરનો હાલનો બધો ડેટા બેકઅપથી બદલાઈ જશે. ખાતરી ન હોય તો પહેલાં બેકઅપ લો.",
     "Allow notifications in phone settings to get low stock alerts" to "ઓછા સ્ટોકની ચેતવણી માટે ફોન સેટિંગ્સમાં નોટિફિકેશનની મંજૂરી આપો",
     "An error report was saved. Sending it helps fix the problem. It contains no business data." to "ભૂલનો અહેવાલ સચવાયો. તે મોકલવાથી મુશ્કેલી દૂર કરવામાં મદદ મળે છે. તેમાં વ્યવસાયનો કોઈ ડેટા નથી.",
     "Banks usually lock statements with your customer ID, date of birth (DDMMYYYY) or part of your name and mobile number. The bank's email says which." to "બેંકો સામાન્ય રીતે સ્ટેટમેન્ટ ગ્રાહક ID, જન્મતારીખ (DDMMYYYY) કે નામ અને મોબાઇલ નંબરના ભાગથી લોક કરે છે. કયું તે બેંકના ઇમેઇલમાં હોય છે.",

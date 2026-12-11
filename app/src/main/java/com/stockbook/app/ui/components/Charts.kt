@@ -87,13 +87,34 @@ fun BarChart(
  * Sales, profit or money received over the last months ([monthly]) or days, with the chosen bar's figure on top.
  * [showProfit] is false for staff who may not see costs.
  */
-@Composable
-fun TrendsCard(shop: ShopQueries, monthly: Boolean, showProfit: Boolean, modifier: Modifier = Modifier) {
-    var measure by remember { mutableStateOf(Trends.Measure.SALES) }
-    val bars by remember(measure, monthly) {
-        derivedStateOf { if (monthly) Trends.months(shop, measure) else Trends.days(shop, measure) }
+class TrendsState(private val shop: ShopQueries, private val monthly: Boolean) {
+    var measure by mutableStateOf(Trends.Measure.SALES)
+        private set
+    val bars by derivedStateOf { if (monthly) Trends.months(shop, measure) else Trends.days(shop, measure) }
+    var selected by mutableIntStateOf(if (monthly) 5 else 6)
+        private set
+
+    fun selectMeasure(next: Trends.Measure) {
+        measure = next
+        selected = if (monthly) 5 else 6
     }
-    var selected by remember(measure, monthly) { mutableIntStateOf(bars.lastIndex) }
+
+    fun selectBar(index: Int) {
+        selected = index
+    }
+}
+
+@Composable
+fun TrendsCard(
+    shop: ShopQueries,
+    monthly: Boolean,
+    showProfit: Boolean,
+    modifier: Modifier = Modifier,
+    state: TrendsState = remember(shop, monthly) { TrendsState(shop, monthly) },
+) {
+    val measure = state.measure
+    val bars = state.bars
+    val selected = state.selected
     val chosen = bars.getOrNull(selected)
     val measures = Trends.Measure.entries.filter { it != Trends.Measure.PROFIT || showProfit }
     Column(modifier.fillMaxWidth().softCard(Corners.Panel).padding(16.dp)) {
@@ -107,7 +128,7 @@ fun TrendsCard(shop: ShopQueries, monthly: Boolean, showProfit: Boolean, modifie
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             measures.forEach { m ->
-                FilterChip(measure == m, { measure = m }, { Text(t(m.title)) })
+                FilterChip(measure == m, { state.selectMeasure(m) }, { Text(t(m.title)) })
             }
         }
         if (chosen != null) {
@@ -129,6 +150,6 @@ fun TrendsCard(shop: ShopQueries, monthly: Boolean, showProfit: Boolean, modifie
             Trends.Measure.RECEIVED -> InGreen
             Trends.Measure.PURCHASES -> Amber
         }
-        BarChart(bars, color, selected, { selected = it })
+        BarChart(bars, color, selected, state::selectBar)
     }
 }

@@ -12,6 +12,7 @@ import com.stockbook.app.data.EntryLine
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Item
 import com.stockbook.app.data.ItemSearch
+import com.stockbook.app.data.Role
 import com.stockbook.app.data.SaveResult
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.repo.EntryRepository
@@ -73,6 +74,14 @@ class ItemsViewModel(
     private var lowOnly by mutableStateOf(false)
     private var archivedOnly by mutableStateOf(false)
     private var sort by mutableIntStateOf(0)
+    private var cachedRevision = Int.MIN_VALUE
+    private var cachedQuery = ""
+    private var cachedCategory = ""
+    private var cachedLowOnly = false
+    private var cachedArchivedOnly = false
+    private var cachedSort = -1
+    private var cachedRole: Role? = null
+    private var cachedState: ItemsUiState? = null
 
     private val rows by derivedStateOf {
         val stock = shop.stockMap()
@@ -98,8 +107,17 @@ class ItemsViewModel(
 
     val state: ItemsUiState
         get() {
-            val avg = shop.avgCostMap()
+            val revision = shop.dataRevision
             val p = policy()
+            cachedState?.let { cached ->
+                val sameSearch = cachedQuery == query && cachedCategory == category
+                val sameFilters = cachedLowOnly == lowOnly && cachedArchivedOnly == archivedOnly && cachedSort == sort
+                val sameDataAndRole = cachedRevision == revision && cachedRole == p.role
+                if (sameDataAndRole && sameSearch && sameFilters) {
+                    return cached
+                }
+            }
+            val avg = shop.avgCostMap()
             return ItemsUiState(
                 query, category, lowOnly, archivedOnly, sort, rows,
                 rows.sumOf { (i, s) -> stockInHand(s) * (avg[i.id] ?: 0.0) },
@@ -109,7 +127,16 @@ class ItemsViewModel(
                 p.canManageItems,
                 p.canSeeCost,
                 shop.stores.size > 1 && p.canManageItems,
-            )
+            ).also {
+                cachedRevision = revision
+                cachedQuery = query
+                cachedCategory = category
+                cachedLowOnly = lowOnly
+                cachedArchivedOnly = archivedOnly
+                cachedSort = sort
+                cachedRole = p.role
+                cachedState = it
+            }
         }
 
     fun onEvent(e: ItemsEvent) {

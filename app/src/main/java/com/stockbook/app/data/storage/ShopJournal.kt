@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import com.stockbook.app.data.Entry
 import com.stockbook.app.data.Settings
 import com.stockbook.app.data.sync.SyncTable
 import org.json.JSONArray
@@ -32,9 +34,15 @@ internal class ShopJournal(
 
     /** What is already on disk: table -> id -> the exact object written (records are immutable, so a new object = a change). */
     val written = HashMap<String, HashMap<String, Any>>()
+
+    /** A state list's immutable backing value keeps its identity until that table changes. */
+    private val writtenListTokens = HashMap<String, Any>()
     private var writtenSettings: Settings? = null
     private var journalLines = 0
     private var compactNext = false
+
+    @Suppress("UNCHECKED_CAST")
+    private fun tokenOf(list: List<Any>): List<Any>? = (list as? SnapshotStateList<Any>)?.toList()
 
     /**
      * Why the last write to the phone's storage failed (storage full, …), or null while saving works.
@@ -65,28 +73,60 @@ internal class ShopJournal(
 
     fun markAllWritten() {
         written.clear()
+        writtenListTokens.clear()
         tables().forEach { t ->
-            written[t.name] = HashMap<String, Any>().also { m -> t.list().forEach { m[t.id(it)] = it } }
+            val list = t.list()
+            val token = tokenOf(list)
+            val records = HashMap<String, Any>()
+            (token ?: list).forEach { obj -> records[t.id(obj)] = obj }
+            written[t.name] = records
+            if (token != null) writtenListTokens[t.name] = token
         }
         writtenSettings = settings()
         journalLines = storage()?.journalLineCount() ?: 0
     }
 
     /** Records what changed since the last save and writes it in the background. */
-    fun save() {
+    @Suppress("CyclomaticComplexMethod", "NestedBlockDepth", "ComplexCondition")
+    fun save(entryBase: List<Entry>? = null, changedEntries: List<Entry> = emptyList()) {
         if (storage() == null) return
         val settings = settings()
         val now = clock()
+        val fullSnapshot = compactNext || rewriteAll
         val ops = ArrayList<String>()
         tables().forEach { t ->
+            val list = t.list()
+            val token = tokenOf(list)
+            if (token != null && writtenListTokens[t.name] === token) return@forEach
+            if (t.name == "entries" && entryBase != null &&
+                writtenListTokens[t.name] === entryBase && token != null
+            ) {
+                val seen = written.getOrPut(t.name) { HashMap() }
+                changedEntries.forEach { entry ->
+                    val id = entry.id
+                    if (seen[id] !== entry) {
+                        if (!fullSnapshot) {
+                            ops += JSONObject().put("op", "put").put("t", t.name).put("at", now)
+                                .put("v", t.json(entry)).toString()
+                        }
+                        seen[id] = entry
+                        stamps["${t.name}/$id"] = longArrayOf(now, now)
+                        tombs.remove("${t.name}/$id")
+                    }
+                }
+                writtenListTokens[t.name] = token
+                return@forEach
+            }
             val seen = written.getOrPut(t.name) { HashMap() }
             val ids = HashSet<String>()
-            t.list().forEach { obj ->
+            (token ?: list).forEach { obj ->
                 val id = t.id(obj)
                 ids += id
                 if (seen[id] !== obj) {
-                    ops +=
-                        JSONObject().put("op", "put").put("t", t.name).put("at", now).put("v", t.json(obj)).toString()
+                    if (!fullSnapshot) {
+                        ops += JSONObject().put("op", "put").put("t", t.name).put("at", now)
+                            .put("v", t.json(obj)).toString()
+                    }
                     seen[id] = obj
                     stamps["${t.name}/$id"] = longArrayOf(now, now)
                     tombs.remove("${t.name}/$id")
@@ -94,20 +134,24 @@ internal class ShopJournal(
             }
             if (seen.size != ids.size) {
                 seen.keys.filter { it !in ids }.forEach { id ->
-                    ops += JSONObject().put("op", "del").put("t", t.name).put("id", id).put("at", now).toString()
+                    if (!fullSnapshot) {
+                        ops += JSONObject().put("op", "del").put("t", t.name).put("id", id)
+                            .put("at", now).toString()
+                    }
                     seen.remove(id)
                     tombs["${t.name}/$id"] = longArrayOf(now, now)
                     stamps.remove("${t.name}/$id")
                 }
             }
+            if (token == null) writtenListTokens.remove(t.name) else writtenListTokens[t.name] = token
         }
         if (writtenSettings !== settings) {
-            ops += JSONObject().put("op", "settings").put("v", settings.toJson()).toString()
+            if (!fullSnapshot) ops += JSONObject().put("op", "settings").put("v", settings.toJson()).toString()
             writtenSettings = settings
         }
-        if (ops.isEmpty() && !compactNext && !rewriteAll) return
+        if (ops.isEmpty() && !fullSnapshot) return
         journalLines += ops.size
-        if (compactNext || rewriteAll || journalLines > COMPACT_AFTER) {
+        if (fullSnapshot || journalLines > COMPACT_AFTER) {
             compactNext = false
             rewriteAll = false
             journalLines = 0
@@ -188,6 +232,7 @@ internal class ShopJournal(
         saveError = null
         // Let go of the records last written: they belong to the data being closed.
         written.clear()
+        writtenListTokens.clear()
     }
 
     private companion object {

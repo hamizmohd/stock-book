@@ -1,5 +1,6 @@
 package com.stockbook.app.data
 
+import androidx.annotation.Keep
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,9 @@ class ShopState {
     val items: List<Item> get() = _items
     val parties: List<Party> get() = _parties
     val entries: List<Entry> get() = _entries
+
+    /** Immutable backing list for a consistent, constant-time handoff to background readers. */
+    fun entriesSnapshot(): List<Entry> = _entries.toList()
     val accounts: List<Account> get() = _accounts
     val staff: List<Staff> get() = _staff
     val bankLines: List<BankLine> get() = _bankLines
@@ -67,6 +71,7 @@ class ShopState {
     }
 
     /** Changes the records: given only to repositories, the sync merge and restore. */
+    @Keep
     inner class Writer {
         /** The same records, read-only, for code that is given the writer. */
         val state: ShopState get() = this@ShopState

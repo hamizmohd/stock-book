@@ -1,10 +1,13 @@
 package com.stockbook.app
 
+import com.stockbook.app.data.Entry
+import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Item
 import com.stockbook.app.data.ShopState
 import com.stockbook.app.data.storage.MemoryShopStorage
 import com.stockbook.app.data.storage.ShopFileReader
 import com.stockbook.app.data.storage.ShopJournal
+import com.stockbook.app.data.sync.SyncTable
 import com.stockbook.app.data.sync.shopTables
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -53,6 +56,80 @@ class ShopJournalTest {
         state.settings = state.settings.copy(currency = "Rs ")
         journal.save()
         assertEquals("settings", lines().single().getString("op"))
+    }
+
+    @Test fun changingOneItemDoesNotWalkUnchangedBills() {
+        state.items += Item(id = "a", name = "Soap")
+        repeat(3) { state.entries += Entry(id = "e$it", type = EntryType.SALE, storeId = "s1") }
+        var billReads = 0
+        val tracked = listOf(
+            SyncTable("items", { state.items }, { (it as Item).id }, { (it as Item).toJson() }, { Item.from(it) }),
+            SyncTable("entries", { state.entries }, {
+                billReads++
+                (it as Entry).id
+            }, { (it as Entry).toJson() }, { Entry.from(it) }),
+        )
+        val j = ShopJournal(
+            tables = { tracked },
+            settings = { state.settings },
+            storage = { storage },
+            clock = { ++now },
+        )
+        j.markAllWritten()
+        billReads = 0
+        state.items[0] = state.items[0].copy(name = "Soap 2")
+        j.save()
+        assertEquals("unchanged bill table is not scanned", 0, billReads)
+        assertEquals("items", lines().single().getString("t"))
+    }
+
+    @Test fun aKnownBillEditAppendsOnlyThatBill() {
+        state.entries += Entry(id = "e1", type = EntryType.SALE, storeId = "s1")
+        state.entries += Entry(id = "e2", type = EntryType.SALE, storeId = "s1")
+        journal.markAllWritten()
+        val base = state.entries.toList()
+        val changed = state.entries[0].copy(number = 7)
+        state.entries[0] = changed
+        journal.save(base, listOf(changed))
+        assertEquals(listOf("e1"), lines().map { it.getJSONObject("v").getString("id") })
+        assertTrue(journal.written["entries"]?.get("e1") === changed)
+    }
+
+    @Test fun aKnownBillEditDoesNotWalkEveryBill() {
+        repeat(100) { state.entries += Entry(id = "e$it", type = EntryType.SALE, storeId = "s1") }
+        var billReads = 0
+        val tracked = listOf(
+            SyncTable("entries", { state.entries }, {
+                billReads++
+                (it as Entry).id
+            }, { (it as Entry).toJson() }, { Entry.from(it) }),
+        )
+        val j = ShopJournal(
+            tables = { tracked },
+            settings = { state.settings },
+            storage = { storage },
+            clock = { ++now },
+        )
+        j.markAllWritten()
+        billReads = 0
+        val base = state.entries.toList()
+        val changed = state.entries[0].copy(number = 7)
+        state.entries[0] = changed
+        j.save(base, listOf(changed))
+        assertEquals("the journal reads only the changed bill", 0, billReads)
+        assertEquals(listOf("e0"), lines().map { it.getJSONObject("v").getString("id") })
+    }
+
+    @Test fun aStaleBillHintFallsBackAndSavesEveryChange() {
+        state.entries += Entry(id = "e1", type = EntryType.SALE, storeId = "s1")
+        state.entries += Entry(id = "e2", type = EntryType.SALE, storeId = "s1")
+        journal.markAllWritten()
+        state.entries[1] = state.entries[1].copy(number = 8)
+        val staleBase = state.entries.toList()
+        val changed = state.entries[0].copy(number = 7)
+        state.entries[0] = changed
+        journal.save(staleBase, listOf(changed))
+        assertEquals(setOf("e1", "e2"), lines().map { it.getJSONObject("v").getString("id") }.toSet())
     }
 
     @Test fun afterARestoreTheWholeSnapshotIsWrittenAndReadsBack() {

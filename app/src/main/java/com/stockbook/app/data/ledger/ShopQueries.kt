@@ -35,6 +35,7 @@ class ShopQueries(
     val items: List<Item> get() = state.items
     val parties: List<Party> get() = state.parties
     val entries: List<Entry> get() = state.entries
+    fun entriesSnapshot(): List<Entry> = state.entriesSnapshot()
     val accounts: List<Account> get() = state.accounts
     val staff: List<Staff> get() = state.staff
     val bankLines: List<BankLine> get() = state.bankLines

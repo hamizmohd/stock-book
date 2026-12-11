@@ -176,12 +176,8 @@ val TAMIL: Map<String, String> = mapOf(
         "புதிய போனுக்காக உங்கள் Google Drive-இல் ஒரு நகலை வைத்திருங்கள். அதை Stock Book மட்டுமே பார்க்க முடியும், அது உங்கள் காப்புப்பிரதி கடவுச்சொல்லால் பூட்டப்பட்டிருக்கும்.",
     "If the backup password is ever forgotten, this code gets your shop back. Write it down and keep it safe: it is shown only now." to
         "காப்புப்பிரதி கடவுச்சொல் எப்போதாவது மறந்தால், இந்தக் குறியீடு உங்கள் கடையை மீட்டுத் தரும். இதை எழுதிப் பாதுகாப்பாக வையுங்கள்: இது இப்போது மட்டுமே காட்டப்படும்.",
-    "All current data on this phone will be replaced by this copy. The shop as it is now is saved on the phone first." to
-        "இந்த போனில் உள்ள தற்போதைய எல்லாத் தரவும் இந்த நகலால் மாற்றப்படும். கடை இப்போது உள்ளபடி முதலில் போனில் சேமிக்கப்படும்.",
     "Stock Book looks only in its own folder in that Google Drive. You'll need the backup password (or the recovery code)." to
         "Stock Book அந்த Google Drive-இல் தனது சொந்தக் கோப்புறையை மட்டுமே பார்க்கும். உங்களுக்குக் காப்புப்பிரதி கடவுச்சொல் (அல்லது மீட்புக் குறியீடு) தேவைப்படும்.",
-    "If it is on in the phone's settings, Android also copies the shop's data (not the photos) to your Google account. It can't be checked from here: use Google Drive backup above." to
-        "போன் அமைப்புகளில் இது இயக்கத்தில் இருந்தால், Android-உம் கடையின் தரவை (படங்கள் அல்ல) உங்கள் Google கணக்கிற்கு நகலெடுக்கும். இதை இங்கிருந்து சரிபார்க்க முடியாது: மேலே உள்ள Google Drive காப்புப்பிரதியைப் பயன்படுத்துங்கள்.",
     "Orders and quotes" to
         "ஆர்டர்களும் விலை மதிப்பீடுகளும்",
     "Create orders, quotations and delivery notes" to
@@ -461,6 +457,23 @@ val TAMIL: Map<String, String> = mapOf(
     "Remove stock (damage, own use, adjustment)" to "ஸ்டாக்கைக் குறை (சேதம், சொந்த உபயோகம், சரிசெய்தல்)",
     "Restore" to "மீட்டெடு",
     "Restore automatic backup" to "தானியங்கி காப்புப்பிரதியை மீட்டெடு",
+    "Your shop just before a restore" to "மீட்டெடுப்பதற்கு முன் இருந்த உங்கள் கடை",
+    "Checking…" to "சரிபார்க்கிறது…",
+    "Locked with another password" to "வேறு கடவுச்சொல்லால் பூட்டப்பட்டது",
+    "Can't be read" to "படிக்க முடியவில்லை",
+    "In the backup: {0}" to "காப்புப்பிரதியில்: {0}",
+    "Your shop now: {0}" to "இப்போது உங்கள் கடை: {0}",
+    "This backup is empty." to "இந்தக் காப்புப்பிரதி காலியாக உள்ளது.",
+    "Checking the backup…" to "காப்புப்பிரதியைச் சரிபார்க்கிறது…",
+    "Your shop is replaced by the backup. It is saved first: to go back, use Restore automatic backup." to "உங்கள் கடைக்குப் பதிலாகக் காப்புப்பிரதி வரும். முதலில் கடை சேமிக்கப்படும்: திரும்பப் பெற, தானியங்கி காப்புப்பிரதியை மீட்டெடு என்பதைப் பயன்படுத்தவும்.",
+    "This backup will be put on this phone." to "இந்தக் காப்புப்பிரதி இந்தப் போனில் வைக்கப்படும்.",
+    "Data restored. To undo, use Restore automatic backup." to "தரவு மீட்கப்பட்டது. முன்பு போல் ஆக்க, தானியங்கி காப்புப்பிரதியை மீட்டெடு என்பதைப் பயன்படுத்தவும்.",
+    "Your shop as it is now couldn't be saved first, so nothing was changed. Is the phone's storage full?" to "உங்கள் கடையை முதலில் சேமிக்க முடியவில்லை, எனவே எதுவும் மாறவில்லை. போனின் சேமிப்பகம் நிரம்பியுள்ளதா?",
+    "Failed {0}: is the phone's storage full?" to "{0} அன்று தோல்வி: போனின் சேமிப்பகம் நிரம்பியுள்ளதா?",
+    "Android can also copy the shop's data (not the photos) to your Google account. Tap to see if it is on." to "Android உம் கடையின் தரவை (படங்கள் அல்ல) உங்கள் Google கணக்கில் நகலெடுக்கலாம். இயக்கத்தில் உள்ளதா என்று பார்க்கத் தட்டவும்.",
+    "Search for Backup in the phone's settings" to "போனின் அமைப்புகளில் Backup என்று தேடவும்",
+    "Today's backup on this phone failed. Is the phone's storage full?" to "இந்தப் போனில் இன்றைய காப்புப்பிரதி தோல்வியடைந்தது. போனின் சேமிப்பகம் நிரம்பியுள்ளதா?",
+    "Backed up" to "காப்புப்பிரதி எடுக்கப்பட்டது",
     "Restore backup?" to "காப்புப்பிரதியை மீட்டெடுக்கவா?",
     "Restore from backup" to "காப்புப்பிரதியிலிருந்து மீட்டெடு",
     "Return goods to your supplier" to "சப்ளையருக்குப் பொருளைத் திருப்பிக் கொடு",
@@ -998,7 +1011,6 @@ val TAMIL: Map<String, String> = mapOf(
     "Quantity can't be empty, this item will not be saved" to "அளவு காலியாக இருக்கக்கூடாது, இந்தப் பொருள் சேமிக்கப்படாது",
     "Sales, purchases, payments and expenses appear here" to "விற்பனை, கொள்முதல், பணம் செலுத்தல்கள், செலவுகள் இங்கே தெரியும்",
     "{0}: enter {1} serial no. / IMEI (one per piece)" to "{0}: {1} வரிசை எண் / IMEI உள்ளிடுங்கள் (ஒவ்வொன்றுக்கும் ஒன்று)",
-    "All current data on this phone will be replaced by the backup. Take a backup first if unsure." to "இந்த போனில் உள்ள தற்போதைய எல்லா தரவும் காப்புப்பிரதியால் மாற்றப்படும். உறுதியில்லையெனில் முதலில் காப்புப்பிரதி எடுங்கள்.",
     "Allow notifications in phone settings to get low stock alerts" to "குறைந்த ஸ்டாக் எச்சரிக்கைக்கு போன் அமைப்புகளில் அறிவிப்புகளை அனுமதியுங்கள்",
     "An error report was saved. Sending it helps fix the problem. It contains no business data." to "பிழை அறிக்கை சேமிக்கப்பட்டது. அதை அனுப்புவது சிக்கலைச் சரிசெய்ய உதவும். அதில் வணிகத் தரவு எதுவும் இல்லை.",
     "Banks usually lock statements with your customer ID, date of birth (DDMMYYYY) or part of your name and mobile number. The bank's email says which." to "வங்கிகள் வழக்கமாக ஸ்டேட்மென்ட்டை வாடிக்கையாளர் ID, பிறந்த தேதி (DDMMYYYY) அல்லது பெயர் மற்றும் மொபைல் எண்ணின் ஒரு பகுதியால் பூட்டுகின்றன. எது என்று வங்கியின் மின்னஞ்சலில் இருக்கும்.",

@@ -510,14 +510,14 @@ internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a:
         SettingRow(
             Icons.Default.CloudSync,
             t("Automatic daily backup"),
-            (
-                if (s.lastAutoBackup > 0) {
-                    t("Last: {0}", s.lastAutoBackup.dateTimeStr())
-                } else {
-                    t("Runs once a day when you open the app")
-                }
-                ) +
-                if (s.backupFolder.isNotBlank()) " · " + t("also to your folder") else "",
+            when {
+                s.phoneBackupFailedAt > 0 ->
+                    t("Failed {0}: is the phone's storage full?", s.phoneBackupFailedAt.dateTimeStr())
+
+                s.lastAutoBackup > 0 -> t("Last: {0}", s.lastAutoBackup.dateTimeStr())
+
+                else -> t("Runs once a day when you open the app")
+            } + if (s.backupFolder.isNotBlank()) " · " + t("also to your folder") else "",
             { vm.update { it.copy(autoBackup = !it.autoBackup) } },
         ) {
             Switch(s.autoBackup, { v -> vm.update { it.copy(autoBackup = v) } })
@@ -549,15 +549,20 @@ internal fun LazyListScope.backupSection(vm: SettingsViewModel, ctx: Context, a:
             Icons.Default.PhoneAndroid,
             t("Android's phone backup"),
             t(
-                "If it is on in the phone's settings, Android also copies the shop's data (not the photos) to your Google account. It can't be checked from here: use Google Drive backup above.",
+                "Android can also copy the shop's data (not the photos) to your Google account. Tap to see if it is on.",
             ),
-            {
-                runCatching {
-                    ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS))
-                }
-            },
+            { openPhoneBackup(ctx) },
         )
     }
+}
+
+/** Android's own backup page (Google's on most phones), or the phone's settings with a hint if it has none known. */
+private fun openPhoneBackup(ctx: Context) {
+    // The phone's settings app's backup page, then Google's: both open the same page on the Vivo test phone.
+    val pages = listOf("com.android.settings.BACKUP_SETTINGS", "com.google.android.gms.backup.ACTION_BACKUP_SETTINGS")
+    if (pages.any { runCatching { ctx.startActivity(android.content.Intent(it)) }.isSuccess }) return
+    runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)) }
+    toast(ctx, t("Search for Backup in the phone's settings"))
 }
 
 /** Settings' first backup row: Google Drive backup, on or off, and how the last copy went. */

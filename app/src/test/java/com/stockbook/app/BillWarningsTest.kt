@@ -48,6 +48,8 @@ class BillWarningsTest {
         )
         val existing = sale(price = 10.0).copy(id = "saved")
         assertEquals(emptyList<String>(), BillWarnings.find(shop(existing), existing, existing, true))
+        val changedPrice = existing.copy(lines = listOf(line(price = 9.0)))
+        assertTrue(BillWarnings.find(shop(existing), changedPrice, existing, true).single().contains("below"))
     }
 
     @Test fun sameBillWithinMinuteWarnsButOlderBillDoesNot() {

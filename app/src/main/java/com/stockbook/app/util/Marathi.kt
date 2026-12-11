@@ -176,12 +176,8 @@ val MARATHI: Map<String, String> = mapOf(
         "नव्या फोनसाठी तुमच्या Google Drive मध्ये एक कॉपी ठेवा. ती फक्त Stock Book पाहू शकते, आणि ती तुमच्या बॅकअप पासवर्डने लॉक असते.",
     "If the backup password is ever forgotten, this code gets your shop back. Write it down and keep it safe: it is shown only now." to
         "कधी बॅकअप पासवर्ड विसरलात, तर हा कोड तुमचे दुकान परत आणतो. तो लिहून सुरक्षित ठेवा: तो फक्त आताच दिसेल.",
-    "All current data on this phone will be replaced by this copy. The shop as it is now is saved on the phone first." to
-        "या फोनवरचा आत्ताचा सगळा डेटा या कॉपीने बदलला जाईल. दुकान आत्ता आहे तसे आधी फोनवर सेव्ह होईल.",
     "Stock Book looks only in its own folder in that Google Drive. You'll need the backup password (or the recovery code)." to
         "Stock Book त्या Google Drive मध्ये फक्त स्वतःचे फोल्डर पाहते. तुम्हाला बॅकअप पासवर्ड (किंवा रिकव्हरी कोड) लागेल.",
-    "If it is on in the phone's settings, Android also copies the shop's data (not the photos) to your Google account. It can't be checked from here: use Google Drive backup above." to
-        "फोनच्या सेटिंग्जमध्ये हे चालू असेल, तर Android सुद्धा दुकानाचा डेटा (फोटो नाही) तुमच्या Google खात्यात कॉपी करते. हे इथून तपासता येत नाही: वरचा Google Drive बॅकअप वापरा.",
     "Orders and quotes" to
         "ऑर्डर आणि कोटेशन",
     "Create orders, quotations and delivery notes" to
@@ -461,6 +457,23 @@ val MARATHI: Map<String, String> = mapOf(
     "Remove stock (damage, own use, adjustment)" to "स्टॉक कमी करा (खराब, स्वतःसाठी, समायोजन)",
     "Restore" to "परत आणा",
     "Restore automatic backup" to "आपोआप बॅकअप परत आणा",
+    "Your shop just before a restore" to "बॅकअप परत आणण्याच्या आधीचे दुकान",
+    "Checking…" to "तपासत आहे…",
+    "Locked with another password" to "दुसऱ्या पासवर्डने लॉक",
+    "Can't be read" to "वाचता येत नाही",
+    "In the backup: {0}" to "बॅकअपमध्ये: {0}",
+    "Your shop now: {0}" to "आत्ता तुमचे दुकान: {0}",
+    "This backup is empty." to "हा बॅकअप रिकामा आहे.",
+    "Checking the backup…" to "बॅकअप तपासत आहे…",
+    "Your shop is replaced by the backup. It is saved first: to go back, use Restore automatic backup." to "तुमच्या दुकानाच्या जागी बॅकअप येईल. आधी दुकान सेव्ह केले जाते: परत जाण्यासाठी, आपोआप बॅकअप परत आणा वापरा.",
+    "This backup will be put on this phone." to "हा बॅकअप या फोनवर येईल.",
+    "Data restored. To undo, use Restore automatic backup." to "डेटा परत आला. पूर्वीसारखे करण्यासाठी, आपोआप बॅकअप परत आणा वापरा.",
+    "Your shop as it is now couldn't be saved first, so nothing was changed. Is the phone's storage full?" to "तुमचे दुकान आधी सेव्ह करता आले नाही, म्हणून काहीही बदलले नाही. फोनची मेमरी भरली आहे का?",
+    "Failed {0}: is the phone's storage full?" to "{0} ला झाला नाही: फोनची मेमरी भरली आहे का?",
+    "Android can also copy the shop's data (not the photos) to your Google account. Tap to see if it is on." to "Android सुद्धा दुकानाचा डेटा (फोटो नाही) तुमच्या Google खात्यात कॉपी करू शकतो. चालू आहे का, पाहण्यासाठी टॅप करा.",
+    "Search for Backup in the phone's settings" to "फोनच्या सेटिंग्जमध्ये Backup शोधा",
+    "Today's backup on this phone failed. Is the phone's storage full?" to "या फोनवर आजचा बॅकअप झाला नाही. फोनची मेमरी भरली आहे का?",
+    "Backed up" to "बॅकअप झाला",
     "Restore backup?" to "बॅकअप परत आणायचा?",
     "Restore from backup" to "बॅकअपमधून परत आणा",
     "Return goods to your supplier" to "पुरवठादाराला माल परत करा",
@@ -992,7 +1005,6 @@ val MARATHI: Map<String, String> = mapOf(
     "The locked data is kept on this phone, not deleted. You can start with an empty shop and restore a Stock Book backup file from Settings." to "लॉक केलेला डेटा या फोनवर राहतो, हटवला जात नाही. तुम्ही रिकाम्या दुकानाने सुरू करून सेटिंग्जमधून Stock Book बॅकअप फाइल परत आणू शकता.",
     "Start empty" to "रिकामे सुरू करा",
     "Serial no. / IMEI of opening stock (comma or new line)" to "सुरुवातीच्या स्टॉकचे सिरियल नं. / IMEI (स्वल्पविराम किंवा नवी ओळ)",
-    "All current data on this phone will be replaced by the backup. Take a backup first if unsure." to "या फोनवरील सध्याचा सर्व डेटा बॅकअपने बदलला जाईल. खात्री नसल्यास आधी बॅकअप घ्या.",
     "Allow notifications in phone settings to get low stock alerts" to "कमी स्टॉक सूचनांसाठी फोन सेटिंग्जमध्ये नोटिफिकेशनला परवानगी द्या",
     "An error report was saved. Sending it helps fix the problem. It contains no business data." to "त्रुटी अहवाल जतन झाला. तो पाठवल्याने अडचण दूर करायला मदत होते. त्यात व्यवसायाचा कोणताही डेटा नसतो.",
     "Banks usually lock statements with your customer ID, date of birth (DDMMYYYY) or part of your name and mobile number. The bank's email says which." to "बँका स्टेटमेंट सहसा ग्राहक ID, जन्मतारीख (DDMMYYYY) किंवा नाव आणि मोबाइल नंबरच्या भागाने लॉक करतात. कोणता ते बँकेच्या ईमेलमध्ये असते.",

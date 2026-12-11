@@ -52,6 +52,14 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("upload")
         }
+        create("benchmark") {
+            // A locally installable release-like app with isolated data. It must never replace the owner's app.
+            initWith(getByName("release"))
+            isDebuggable = false
+            applicationIdSuffix = ".perf"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -73,6 +81,9 @@ android {
                 // -Pstockbook.recordMissing=true: TranslationsTest writes its lists of untranslated phrases again.
                 val record = providers.gradleProperty("stockbook.recordMissing").getOrElse("")
                 it.systemProperty("stockbook.recordMissing", record)
+                providers.gradleProperty("stockbook.performanceFixture").orNull?.let { enabled ->
+                    it.systemProperty("stockbook.performanceFixture", enabled)
+                }
                 // -Pstockbook.propertyCases=N: the random-case (property) tests try N cases each instead of 300.
                 providers.gradleProperty("stockbook.propertyCases").orNull?.let { n ->
                     it.systemProperty("stockbook.propertyCases", n)
@@ -248,6 +259,7 @@ tasks.register<Test>("testDebugTimingTests") {
     val unit = tasks.named<Test>("testDebugUnitTest")
     testClassesDirs = files(unit.map { it.testClassesDirs })
     classpath = files(unit.map { it.classpath })
+    dependsOn("compileDebugUnitTestKotlin", "bundleDebugClassesToRuntimeJar", "processDebugResources")
     timingTestClasses.forEach(filter::includeTestsMatching)
     maxHeapSize = "2g"
     maxParallelForks = 1
@@ -277,10 +289,14 @@ tasks.register<Test>("testDebugBigShopTests") {
     val unit = tasks.named<Test>("testDebugUnitTest")
     testClassesDirs = files(unit.map { it.testClassesDirs })
     classpath = files(unit.map { it.classpath })
+    dependsOn("compileDebugUnitTestKotlin", "bundleDebugClassesToRuntimeJar", "processDebugResources")
     filter.includeTestsMatching(bigShopTestClasses)
     maxHeapSize = providers.gradleProperty("stockbook.bigShopHeap").getOrElse("384m")
     maxParallelForks = 1
     forkEvery = 1
+    providers.gradleProperty("stockbook.performanceFixture").orNull?.let { enabled ->
+        systemProperty("stockbook.performanceFixture", enabled)
+    }
     mustRunAfter(unit, "testDebugTimingTests")
 }
 

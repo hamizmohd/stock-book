@@ -81,7 +81,7 @@ fun EntriesTab(nav: NavController) {
                 }
             }
             if (ctx.container.policy().canSeeCost) {
-                IconButton(onClick = {
+                IconButton(enabled = !ui.loading, onClick = {
                     openFile(ctx, "application/pdf") { reportPdf(ctx.container.shop, ctx, vm.report()) }
                 }) { Icon(Icons.Default.PictureAsPdf, t("PDF"), tint = TextMuted) }
             }
@@ -102,7 +102,15 @@ fun EntriesTab(nav: NavController) {
         }
         LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
             // Inside the list, so its button can be scrolled to on a small screen or with large text.
-            if (list.isEmpty()) item(key = "empty") { EntriesEmpty(ui) { vm.onEvent(it) } }
+            if (ui.loading) {
+                item(key = "loading") {
+                    Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
+            } else if (list.isEmpty()) {
+                item(key = "empty") { EntriesEmpty(ui) { vm.onEvent(it) } }
+            }
             items(list, key = { it.id }) { e -> EntryRow(e) { nav.navigate(Routes.entryView(e.id)) } }
         }
     }

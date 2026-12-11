@@ -24,9 +24,7 @@ object Trends {
 
     /** The last [count] calendar months up to [now], oldest first. */
     fun months(shop: ShopQueries, measure: Measure, count: Int = 6, now: Long = shop.now()): List<Bar> {
-        val avg = shop.avgCostMap()
-        val entries = shop.storeEntries()
-        return (count - 1 downTo 0).map { back ->
+        val ranges = (count - 1 downTo 0).map { back ->
             val start = Calendar.getInstance().apply {
                 timeInMillis = startOfDay(now)
                 set(Calendar.DAY_OF_MONTH, 1)
@@ -34,28 +32,51 @@ object Trends {
             }
             val end = (start.clone() as Calendar).apply { add(Calendar.MONTH, 1) }.timeInMillis - 1
             val range = start.timeInMillis..end
-            Bar(monthLabel(start.timeInMillis), value(entries.filter { it.date in range }, measure, avg), range)
+            monthLabel(start.timeInMillis) to range
         }
+        return bars(shop, measure, ranges)
     }
 
     /** The last [count] days up to [now], oldest first. */
     fun days(shop: ShopQueries, measure: Measure, count: Int = 7, now: Long = shop.now()): List<Bar> {
-        val avg = shop.avgCostMap()
-        val entries = shop.storeEntries()
-        return (count - 1 downTo 0).map { back ->
+        val ranges = (count - 1 downTo 0).map { back ->
             val start = Calendar.getInstance().apply {
                 timeInMillis = startOfDay(now)
                 add(Calendar.DAY_OF_MONTH, -back)
             }
             val end = (start.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, 1) }.timeInMillis - 1
             val range = start.timeInMillis..end
-            Bar(dayLabel(start.timeInMillis), value(entries.filter { it.date in range }, measure, avg), range)
+            dayLabel(start.timeInMillis) to range
         }
+        return bars(shop, measure, ranges)
+    }
+
+    /** Partition the store's entries once, rather than filtering the complete history for every chart bar. */
+    private fun bars(shop: ShopQueries, measure: Measure, ranges: List<Pair<String, LongRange>>): List<Bar> {
+        val buckets = List(ranges.size) { ArrayList<Entry>() }
+        shop.storeEntries().forEach { entry ->
+            val index = ranges.binarySearch { (_, range) ->
+                when {
+                    entry.date < range.first -> 1
+                    entry.date > range.last -> -1
+                    else -> 0
+                }
+            }
+            if (index >= 0) buckets[index].add(entry)
+        }
+        val avg = if (measure == Measure.PROFIT) shop.avgCostMap() else emptyMap()
+        return ranges.mapIndexed { index, (label, range) -> Bar(label, value(buckets[index], measure, avg), range) }
     }
 
     /** [measure] over [entries]: sales and purchases less returns (without GST), net profit, money received. */
     fun value(entries: List<Entry>, measure: Measure, avg: Map<String, Double>): Double = when (measure) {
-        Measure.SALES -> PnlFigures.of(entries, avg).let { it.sales - it.salesReturns }
+        Measure.SALES -> entries.sumOf {
+            when (it.type) {
+                EntryType.SALE -> (it.subtotal - it.discount + it.charges).rupees()
+                EntryType.SALES_RETURN -> -(it.subtotal - it.discount + it.charges).rupees()
+                else -> 0.0
+            }
+        }
 
         Measure.PROFIT -> PnlFigures.of(entries, avg).net
 

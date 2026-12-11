@@ -307,6 +307,8 @@ class MoreFlowsTest {
     @Test fun autoBackupWritesAFile() {
         val ctx = rule.activity
         rule.runOnUiThread { assertNull(AutoBackup.runNow(testShop, ctx)) }
+        // A second backup on the same day must replace the existing file.
+        rule.runOnUiThread { assertNull(AutoBackup.runNow(testShop, ctx)) }
         assertTrue(AutoBackup.list(ctx).isNotEmpty())
         testShop.restore(AutoBackup.list(ctx).first().readText())
         assertEquals("Rice Bag", testShop.items.first().name)

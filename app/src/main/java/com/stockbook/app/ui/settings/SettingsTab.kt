@@ -87,7 +87,8 @@ fun SettingsTab(nav: NavController) {
             ),
             backup = BackupRows(
                 drive = { gate.then { nav.navigate(Routes.CLOUD_BACKUP) } },
-                auto = { gate.then { autoList = true } },
+                // Restoring replaces the whole shop: the PIN again, as for a backup file.
+                auto = { gate.thenWithPin { autoList = true } },
                 chooseFolder = { gate.then(backup.chooseFolder) },
                 saveNow = { gate.then(backup.saveNow) },
                 password = { gate.then { backupPwDlg = true } },
@@ -239,82 +240,6 @@ private fun FingerprintWarning(vm: SettingsViewModel) {
     ) {
         vm.fingerprintWarning = false
         vm.update { it.copy(bioUnlock = true) }
-    }
-}
-
-/** The daily backups kept on this phone, newest first. */
-@Composable
-private fun AutoBackupPicker(onDismiss: () -> Unit, onPick: (File) -> Unit) {
-    val files = AutoBackup.list(LocalContext.current)
-    PickerDialog(
-        t("Restore automatic backup"),
-        files,
-        {
-            it.name.removePrefix("StockBook_auto_").removeSuffix(".json")
-        },
-        { t("Saved {0}", it.lastModified().dateTimeStr()) },
-        onDismiss = onDismiss,
-        onPick = onPick,
-    )
-}
-
-/** Asks before a backup replaces the shop (or asks for its password first), then restores it ([onRestored]). */
-@Composable
-internal fun RestoreBackupDialog(open: () -> java.io.InputStream, onRestored: () -> Unit = {}, onDismiss: () -> Unit) {
-    val ctx = LocalContext.current
-    val locked = remember(open) { runCatching { AutoBackup.isLocked(open) }.getOrDefault(false) }
-    if (locked) {
-        LockedRestoreDialog(open, onRestored, onDismiss)
-    } else {
-        ConfirmDialog(
-            t("Restore backup?"),
-            t("All current data on this phone will be replaced by the backup. Take a backup first if unsure."),
-            t("Restore"),
-            onDismiss = onDismiss,
-        ) {
-            restoreInBackground(ctx, open, null) { r ->
-                r.onSuccess {
-                    // Backups never carry the staff phones' secrets: on a new phone they are linked again.
-                    val st = ctx.container.shop.settings
-                    val relink = st.linkedDevices.any { it.linked && it.secret.isBlank() } ||
-                        st.staffLink?.secret?.isBlank() == true
-                    toast(
-                        ctx,
-                        if (relink) {
-                            t("Data restored. Link the staff phones again (Staff & roles → Staff phones).")
-                        } else {
-                            t("Data restored")
-                        },
-                    )
-                    onRestored()
-                }
-                    .onFailure { toast(ctx, t("This is not a Stock Book backup file")) }
-            }
-        }
-    }
-}
-
-/**
- * Reads and checks the backup off the main thread (a big shop's backup takes seconds), then replaces the shop on
- * the main thread. [done] gets the outcome; nothing is changed unless the whole backup was read and checked.
- */
-internal fun restoreInBackground(
-    ctx: android.content.Context,
-    open: () -> java.io.InputStream,
-    password: String?,
-    done: (Result<Unit>) -> Unit,
-) {
-    val shop = ctx.container.backup
-    makeInBackground(ctx, { runCatching { AutoBackup.prepareRestore(shop, open, password) } }) { r ->
-        // Too little free memory says nothing about the backup: say so instead of calling it a bad file.
-        val e = r.exceptionOrNull()
-        if (e != null && com.stockbook.app.data.storage.ShopFileReader.outOfMemory(e)) {
-            toast(ctx, t("This phone doesn't have enough free memory for this backup. Close other apps and try again."))
-            return@makeInBackground
-        }
-        done(r.map { AutoBackup.applyRestore(shop, it, switchEncryption = false) })
-        // The restored settings say whether the data file should be encrypted (a backup password came with it).
-        if (r.isSuccess) switchEncryptionInBackground(ctx, shop.settings.backupKey.isNotBlank())
     }
 }
 

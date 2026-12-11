@@ -176,12 +176,8 @@ val KANNADA: Map<String, String> = mapOf(
         "ಹೊಸ ಫೋನ್‌ಗಾಗಿ ನಿಮ್ಮ Google Drive ನಲ್ಲಿ ಒಂದು ಪ್ರತಿ ಇಡಿ. ಅದನ್ನು Stock Book ಮಾತ್ರ ನೋಡಬಹುದು, ಮತ್ತು ಅದು ನಿಮ್ಮ ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ಲಾಕ್ ಆಗಿರುತ್ತದೆ.",
     "If the backup password is ever forgotten, this code gets your shop back. Write it down and keep it safe: it is shown only now." to
         "ಎಂದಾದರೂ ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್ ಮರೆತರೆ, ಈ ಕೋಡ್ ನಿಮ್ಮ ಅಂಗಡಿಯನ್ನು ಮರಳಿ ತರುತ್ತದೆ. ಇದನ್ನು ಬರೆದು ಸುರಕ್ಷಿತವಾಗಿಡಿ: ಇದು ಈಗ ಮಾತ್ರ ಕಾಣಿಸುತ್ತದೆ.",
-    "All current data on this phone will be replaced by this copy. The shop as it is now is saved on the phone first." to
-        "ಈ ಫೋನ್‌ನ ಈಗಿನ ಎಲ್ಲಾ ಡೇಟಾ ಈ ಪ್ರತಿಯಿಂದ ಬದಲಾಗುತ್ತದೆ. ಅಂಗಡಿ ಈಗ ಇರುವಂತೆ ಮೊದಲು ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ.",
     "Stock Book looks only in its own folder in that Google Drive. You'll need the backup password (or the recovery code)." to
         "Stock Book ಆ Google Drive ನಲ್ಲಿ ತನ್ನದೇ ಫೋಲ್ಡರ್ ಮಾತ್ರ ನೋಡುತ್ತದೆ. ನಿಮಗೆ ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್ (ಅಥವಾ ರಿಕವರಿ ಕೋಡ್) ಬೇಕಾಗುತ್ತದೆ.",
-    "If it is on in the phone's settings, Android also copies the shop's data (not the photos) to your Google account. It can't be checked from here: use Google Drive backup above." to
-        "ಫೋನ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಇದು ಆನ್ ಆಗಿದ್ದರೆ, Android ಕೂಡ ಅಂಗಡಿಯ ಡೇಟಾವನ್ನು (ಫೋಟೋಗಳಲ್ಲ) ನಿಮ್ಮ Google ಖಾತೆಗೆ ನಕಲಿಸುತ್ತದೆ. ಇದನ್ನು ಇಲ್ಲಿಂದ ಪರಿಶೀಲಿಸಲು ಆಗದು: ಮೇಲಿನ Google Drive ಬ್ಯಾಕಪ್ ಬಳಸಿ.",
     "Orders and quotes" to
         "ಆರ್ಡರ್‌ಗಳು ಮತ್ತು ಬೆಲೆ ಪ್ರಸ್ತಾವನೆಗಳು",
     "Create orders, quotations and delivery notes" to
@@ -461,6 +457,23 @@ val KANNADA: Map<String, String> = mapOf(
     "Remove stock (damage, own use, adjustment)" to "ಸ್ಟಾಕ್ ಕಡಿಮೆ ಮಾಡಿ (ಹಾನಿ, ಸ್ವಂತ ಬಳಕೆ, ಹೊಂದಾಣಿಕೆ)",
     "Restore" to "ಮರಳಿ ತನ್ನಿ",
     "Restore automatic backup" to "ಸ್ವಯಂ ಬ್ಯಾಕಪ್ ಮರಳಿ ತನ್ನಿ",
+    "Your shop just before a restore" to "ಬ್ಯಾಕಪ್ ಮರಳಿ ತರುವ ಮೊದಲು ಇದ್ದ ನಿಮ್ಮ ಅಂಗಡಿ",
+    "Checking…" to "ಪರಿಶೀಲಿಸುತ್ತಿದೆ…",
+    "Locked with another password" to "ಬೇರೆ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ಲಾಕ್ ಆಗಿದೆ",
+    "Can't be read" to "ಓದಲಾಗುವುದಿಲ್ಲ",
+    "In the backup: {0}" to "ಬ್ಯಾಕಪ್‌ನಲ್ಲಿ: {0}",
+    "Your shop now: {0}" to "ಈಗ ನಿಮ್ಮ ಅಂಗಡಿ: {0}",
+    "This backup is empty." to "ಈ ಬ್ಯಾಕಪ್ ಖಾಲಿಯಾಗಿದೆ.",
+    "Checking the backup…" to "ಬ್ಯಾಕಪ್ ಪರಿಶೀಲಿಸುತ್ತಿದೆ…",
+    "Your shop is replaced by the backup. It is saved first: to go back, use Restore automatic backup." to "ನಿಮ್ಮ ಅಂಗಡಿಯ ಬದಲು ಬ್ಯಾಕಪ್ ಬರುತ್ತದೆ. ಮೊದಲು ಅಂಗಡಿ ಉಳಿಸಲಾಗುತ್ತದೆ: ಹಿಂದಕ್ಕೆ ಹೋಗಲು, ಸ್ವಯಂ ಬ್ಯಾಕಪ್ ಮರಳಿ ತನ್ನಿ ಬಳಸಿ.",
+    "This backup will be put on this phone." to "ಈ ಬ್ಯಾಕಪ್ ಈ ಫೋನ್‌ಗೆ ಬರುತ್ತದೆ.",
+    "Data restored. To undo, use Restore automatic backup." to "ಡೇಟಾ ಮರಳಿ ಬಂತು. ಮೊದಲಿನಂತೆ ಮಾಡಲು, ಸ್ವಯಂ ಬ್ಯಾಕಪ್ ಮರಳಿ ತನ್ನಿ ಬಳಸಿ.",
+    "Your shop as it is now couldn't be saved first, so nothing was changed. Is the phone's storage full?" to "ನಿಮ್ಮ ಅಂಗಡಿಯನ್ನು ಮೊದಲು ಉಳಿಸಲಾಗಲಿಲ್ಲ, ಹಾಗಾಗಿ ಏನೂ ಬದಲಾಗಿಲ್ಲ. ಫೋನ್ ಸ್ಟೋರೇಜ್ ತುಂಬಿದೆಯೇ?",
+    "Failed {0}: is the phone's storage full?" to "{0} ರಂದು ಆಗಲಿಲ್ಲ: ಫೋನ್ ಸ್ಟೋರೇಜ್ ತುಂಬಿದೆಯೇ?",
+    "Android can also copy the shop's data (not the photos) to your Google account. Tap to see if it is on." to "Android ಕೂಡ ಅಂಗಡಿಯ ಡೇಟಾವನ್ನು (ಫೋಟೋಗಳಲ್ಲ) ನಿಮ್ಮ Google ಖಾತೆಗೆ ನಕಲಿಸಬಹುದು. ಆನ್ ಇದೆಯೇ ನೋಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ.",
+    "Search for Backup in the phone's settings" to "ಫೋನ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ Backup ಹುಡುಕಿ",
+    "Today's backup on this phone failed. Is the phone's storage full?" to "ಈ ಫೋನ್‌ನಲ್ಲಿ ಇಂದಿನ ಬ್ಯಾಕಪ್ ಆಗಲಿಲ್ಲ. ಫೋನ್ ಸ್ಟೋರೇಜ್ ತುಂಬಿದೆಯೇ?",
+    "Backed up" to "ಬ್ಯಾಕಪ್ ಆಯಿತು",
     "Restore backup?" to "ಬ್ಯಾಕಪ್ ಮರಳಿ ತರಬೇಕೇ?",
     "Restore from backup" to "ಬ್ಯಾಕಪ್‌ನಿಂದ ಮರಳಿ ತನ್ನಿ",
     "Return goods to your supplier" to "ಪೂರೈಕೆದಾರರಿಗೆ ಸರಕು ಹಿಂದಿರುಗಿಸಿ",
@@ -994,7 +1007,6 @@ val KANNADA: Map<String, String> = mapOf(
     "Prices are entered without GST. GST is added on bills." to "ಬೆಲೆಗಳನ್ನು GST ಇಲ್ಲದೆ ನಮೂದಿಸಲಾಗುತ್ತದೆ. ಬಿಲ್‌ಗಳಲ್ಲಿ GST ಸೇರಿಸಲಾಗುತ್ತದೆ.",
     "Serial no. / IMEI of opening stock (comma or new line)" to "ಆರಂಭಿಕ ಸ್ಟಾಕ್‌ನ ಸೀರಿಯಲ್ ಸಂ. / IMEI (ಅಲ್ಪವಿರಾಮ ಅಥವಾ ಹೊಸ ಸಾಲು)",
     "{0} items will be made, one for each size and colour" to "ಪ್ರತಿ ಗಾತ್ರ ಮತ್ತು ಬಣ್ಣಕ್ಕೆ ಒಂದರಂತೆ {0} ಐಟಂಗಳು ತಯಾರಾಗುತ್ತವೆ",
-    "All current data on this phone will be replaced by the backup. Take a backup first if unsure." to "ಈ ಫೋನ್‌ನ ಈಗಿನ ಎಲ್ಲಾ ಡೇಟಾ ಬ್ಯಾಕಪ್‌ನಿಂದ ಬದಲಾಗುತ್ತದೆ. ಖಚಿತವಿಲ್ಲದಿದ್ದರೆ ಮೊದಲು ಬ್ಯಾಕಪ್ ತೆಗೆದುಕೊಳ್ಳಿ.",
     "Allow notifications in phone settings to get low stock alerts" to "ಕಡಿಮೆ ಸ್ಟಾಕ್ ಎಚ್ಚರಿಕೆಗಾಗಿ ಫೋನ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಅಧಿಸೂಚನೆಗೆ ಅನುಮತಿ ನೀಡಿ",
     "An error report was saved. Sending it helps fix the problem. It contains no business data." to "ದೋಷ ವರದಿ ಉಳಿಸಲಾಗಿದೆ. ಅದನ್ನು ಕಳುಹಿಸಿದರೆ ಸಮಸ್ಯೆ ಸರಿಪಡಿಸಲು ಸಹಾಯವಾಗುತ್ತದೆ. ಅದರಲ್ಲಿ ವ್ಯಾಪಾರದ ಯಾವುದೇ ಡೇಟಾ ಇಲ್ಲ.",
     "Banks usually lock statements with your customer ID, date of birth (DDMMYYYY) or part of your name and mobile number. The bank's email says which." to "ಬ್ಯಾಂಕ್‌ಗಳು ಸಾಮಾನ್ಯವಾಗಿ ಸ್ಟೇಟ್‌ಮೆಂಟ್ ಅನ್ನು ಗ್ರಾಹಕ ID, ಜನ್ಮ ದಿನಾಂಕ (DDMMYYYY) ಅಥವಾ ಹೆಸರು ಮತ್ತು ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯ ಭಾಗದಿಂದ ಲಾಕ್ ಮಾಡುತ್ತವೆ. ಯಾವುದು ಎಂದು ಬ್ಯಾಂಕ್ ಇಮೇಲ್‌ನಲ್ಲಿ ಇರುತ್ತದೆ.",
