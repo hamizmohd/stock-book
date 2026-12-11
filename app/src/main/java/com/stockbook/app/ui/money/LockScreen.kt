@@ -128,10 +128,10 @@ fun LockScreen(onUnlock: () -> Unit) {
             ) {
                 LockHeader(vm.businessName, askWho = vm.hasStaff && !vm.isStaffPhone)
                 Spacer(Modifier.height(20.dp))
-                PinDots(entry.pin.length)
-                PinMessage(waitSec, entry.wrong, vm.checking)
+                PinDots(entry)
+                PinMessage(waitSec, entry, vm)
                 Spacer(Modifier.height(24.dp))
-                PinKeypad(bio, waitSec, busy = vm.checking) { k ->
+                PinKeypad(bio, waitSec, vm) { k ->
                     entry.wrong = false
                     when (k) {
                         "⌫" -> entry.back()
@@ -231,7 +231,8 @@ private fun ForgotPinFlow(confirm: OwnerConfirm, onDismiss: () -> Unit, onNewPin
 
 /** Four dots, filled for each digit typed. */
 @Composable
-private fun PinDots(typed: Int) {
+private fun PinDots(entry: PinEntry) {
+    val typed = entry.pin.length
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         repeat(4) { i ->
             Box(Modifier.size(16.dp).background(Color.White.copy(alpha = if (i < typed) 1f else .3f), CircleShape))
@@ -241,7 +242,9 @@ private fun PinDots(typed: Int) {
 
 /** A spinner while the PIN is checked, the wait after too many wrong PINs, or "Wrong PIN" after one. */
 @Composable
-private fun PinMessage(waitSec: Int, wrong: Boolean, checking: Boolean) {
+private fun PinMessage(waitSec: Int, entry: PinEntry, vm: LockViewModel) {
+    val wrong = entry.wrong
+    val checking = vm.checking
     if (checking) {
         CircularProgressIndicator(
             color = Color.White,
@@ -264,7 +267,8 @@ private fun PinMessage(waitSec: Int, wrong: Boolean, checking: Boolean) {
  * a PIN is being checked ([busy]).
  */
 @Composable
-private fun PinKeypad(bio: Boolean, waitSec: Int, busy: Boolean, onKey: (String) -> Unit) {
+private fun PinKeypad(bio: Boolean, waitSec: Int, vm: LockViewModel, onKey: (String) -> Unit) {
+    val busy = vm.checking
     val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", if (bio) "☝" else "", "0", "⌫")
     keys.chunked(3).forEach { row ->
         Row {

@@ -409,7 +409,12 @@ class ShopData(
 
     /** As [apply], for data read from any storage. */
     @Suppress("UNCHECKED_CAST")
-    fun apply(s: ShopStorage, data: ShopFileReader.Loaded?, showNow: Boolean = true) {
+    fun apply(
+        s: ShopStorage,
+        data: ShopFileReader.Loaded?,
+        showNow: Boolean = true,
+        preloadedLinks: PreparedLinks? = null,
+    ) {
         if (ready || storage != null) return
         storage = s
         stamps.clear()
@@ -437,10 +442,10 @@ class ShopData(
         stamps.values.forEach { hybridClock.observe(maxOf(it[0], it[1])) }
         tombs.values.forEach { hybridClock.observe(maxOf(it[0], it[1])) }
         if (settings.lastSync <= limit) hybridClock.observe(settings.lastSync)
-        journal.markAllWritten()
+        journal.markAllWritten(data?.journalLines)
         ensureStore()
         Pins.upgradeStored(settingsRepo, staffRepo)
-        val secretsInData = openLinkSecrets(s)
+        val secretsInData = openLinkSecrets(s, preloadedLinks)
         val hsnFilled = fillLineHsn()
         if (showNow) ready = true
         // Data from an older version: written again in full (without the staff phones' secrets, with the bills'
@@ -454,15 +459,24 @@ class ShopData(
     /** The staff phones' secrets, kept apart from the data file (T4, [LinkSecrets]). */
     private var linkSecrets: LinkSecrets? = null
 
+    class PreparedLinks internal constructor(internal val store: LinkSecrets, internal val values: Map<String, String>)
+
+    /** The linked-phone secrets are opened with the rest of the shop on a background thread. */
+    fun prepareLinkSecrets(s: ShopStorage): PreparedLinks {
+        val store = LinkSecrets(LinkSecrets.forDataDir(s.dir)) { deviceKey }
+        return PreparedLinks(store, store.read())
+    }
+
     /**
      * Puts the staff phones' secrets back into the settings from their own file. Returns true when the data file
      * itself still had secrets (written by an older version): they move to the secrets file.
      */
-    private fun openLinkSecrets(s: ShopStorage): Boolean {
-        val links = LinkSecrets(LinkSecrets.forDataDir(s.dir)) { deviceKey }
+    private fun openLinkSecrets(s: ShopStorage, preloaded: PreparedLinks?): Boolean {
+        val prepared = preloaded ?: prepareLinkSecrets(s)
+        val links = prepared.store
         linkSecrets = links
         val inData = LinkSecrets.of(settings).isNotEmpty()
-        settings = LinkSecrets.with(settings, links.read())
+        settings = LinkSecrets.with(settings, prepared.values)
         links.keep(settings)
         return inData
     }

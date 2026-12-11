@@ -9,11 +9,23 @@ import com.tom_roush.pdfbox.text.PDFTextStripper
 /** Connects PDF statement reading (PdfBox for Android) to [StatementReader]. Call once at start-up. */
 object PdfText {
     fun install(ctx: Context) {
-        PDFBoxResourceLoader.init(ctx.applicationContext)
-        StatementReader.pdfText = { bytes, password -> lines(bytes, password) }
+        StatementReader.pdfText = PdfTextReader(ctx.applicationContext)::lines
     }
+}
+
+/** The PDF reader's one-time setup lives with the installed reader, not in process-global mutable state. */
+private class PdfTextReader(private val appContext: Context) {
+    @Volatile private var initialized = false
 
     fun lines(bytes: ByteArray, password: String?): List<String> {
+        if (!initialized) {
+            synchronized(this) {
+                if (!initialized) {
+                    PDFBoxResourceLoader.init(appContext)
+                    initialized = true
+                }
+            }
+        }
         val doc = try {
             PDDocument.load(bytes, password ?: "")
         } catch (e: InvalidPasswordException) {

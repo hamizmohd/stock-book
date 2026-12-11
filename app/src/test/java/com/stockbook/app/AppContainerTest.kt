@@ -3,7 +3,9 @@ package com.stockbook.app
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.stockbook.app.data.Item
+import com.stockbook.app.data.ShopData
 import com.stockbook.app.data.storage.MemoryShopStorage
+import com.stockbook.app.data.storage.ShopStorage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -45,5 +47,26 @@ class AppContainerTest {
         app.container.startLoading()
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(listOf("Soap"), testShop.items.map { it.name })
+    }
+
+    @Test fun openingShopCountsJournalOnlyDuringBackgroundRead() {
+        val backing = MemoryShopStorage()
+        val first = ShopData()
+        first.init(backing)
+        first.saveItem(Item(storeId = first.storeId, name = "Soap"))
+        first.flush()
+        var counts = 0
+        val counted = object : ShopStorage by backing {
+            override fun journalLineCount(): Int {
+                counts++
+                return backing.journalLineCount()
+            }
+        }
+        val reopened = ShopData()
+        val loaded = reopened.read(counted)
+        assertEquals(1, counts)
+        reopened.apply(counted, loaded)
+        assertEquals(1, counts)
+        assertEquals("Soap", reopened.items.single().name)
     }
 }

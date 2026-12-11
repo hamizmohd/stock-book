@@ -316,17 +316,21 @@ class AppContainer(
      */
     private suspend fun loadNow(storage: ShopStorage) {
         val t0 = System.currentTimeMillis()
-        val loaded = try {
-            withContext(Dispatchers.IO) { data.read(storage) }
+        val (loaded, preloadedLinks) = try {
+            withContext(Dispatchers.IO) { data.read(storage) to data.prepareLinkSecrets(storage) }
         } catch (e: ShopData.NotEnoughMemory) {
             runCatching { android.util.Log.w("StockBook", "Not enough memory to open the shop", e) }
             notEnoughMemory = true
             return
         }
         val t1 = System.currentTimeMillis()
-        data.apply(storage, loaded, showNow = false)
-        val t2 = System.currentTimeMillis()
-        withContext(Dispatchers.Default) { runCatching { data.warmUp() } }
+        // Nothing reads shop records until show(): prepare the state and its indexes away from the UI thread.
+        val t2 = withContext(Dispatchers.Default) {
+            data.apply(storage, loaded, showNow = false, preloadedLinks = preloadedLinks)
+            val appliedAt = System.currentTimeMillis()
+            runCatching { data.warmUp() }
+            appliedAt
+        }
         data.show()
         runCatching {
             android.util.Log.i(

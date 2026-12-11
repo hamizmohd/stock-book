@@ -71,7 +71,7 @@ internal class ShopJournal(
         save()
     }
 
-    fun markAllWritten() {
+    fun markAllWritten(journalLineCount: Int? = null) {
         written.clear()
         writtenListTokens.clear()
         tables().forEach { t ->
@@ -83,7 +83,7 @@ internal class ShopJournal(
             if (token != null) writtenListTokens[t.name] = token
         }
         writtenSettings = settings()
-        journalLines = storage()?.journalLineCount() ?: 0
+        journalLines = journalLineCount ?: storage()?.journalLineCount() ?: 0
     }
 
     /** Records what changed since the last save and writes it in the background. */
@@ -169,7 +169,10 @@ internal class ShopJournal(
      */
     fun snapshotLists(): (SnapshotWriter) -> Unit {
         val s = settings()
-        val lists = tables().map { it to it.list().toList() }
+        val lists = tables().map { table ->
+            val list = table.list()
+            table to (tokenOf(list) ?: list.toList())
+        }
         val st = HashMap(stamps)
         val tb = tombs.mapValues { it.value.copyOf() }
         val epoch = JournalEpoch.new()

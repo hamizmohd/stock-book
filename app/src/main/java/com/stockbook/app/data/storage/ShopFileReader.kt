@@ -30,7 +30,11 @@ object ShopFileReader {
         val fromBackup: Boolean = false,
         /** Journal lines set aside because they belong to an older snapshot (a power cut, [JournalEpoch]). */
         val staleJournal: Int = 0,
-    )
+    ) {
+        /** Counted off the UI thread while loading, so opening a shop never rereads the journal on it. */
+        var journalLines: Int = 0
+            internal set
+    }
 
     /** Record lines parsed together on all cores: enough to keep every core busy, small enough to stay a few MB. */
     private const val BATCH = 4_000
@@ -135,7 +139,7 @@ object ShopFileReader {
             r.skipped,
             fromBackup,
             r.staleJournal,
-        )
+        ).also { it.journalLines = runCatching { s.journalLineCount() }.getOrDefault(0) }
     }
 
     /**

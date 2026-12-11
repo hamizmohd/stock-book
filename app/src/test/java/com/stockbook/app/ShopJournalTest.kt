@@ -27,6 +27,17 @@ class ShopJournalTest {
 
     private fun lines() = storage.journal.lines().filter { it.isNotEmpty() }.map { JSONObject(it) }
 
+    @Test fun backupSnapshotKeepsTheRecordsPresentWhenItWasTaken() {
+        state.items += Item(id = "a", name = "Soap")
+        val snapshot = journal.snapshotLists()
+        state.items[0] = state.items[0].copy(name = "Oil")
+        val lines = ArrayList<String>()
+        snapshot { lines += it }
+        val item = JSONObject(lines.single { it.startsWith("items\t") }.substringAfterLast('\t'))
+        assertEquals("Soap", item.getString("name"))
+        assertEquals("Oil", state.items.single().name)
+    }
+
     @Test fun aSaveAppendsOnlyTheRecordsThatChanged() {
         journal.markAllWritten()
         state.items += Item(id = "a", name = "Soap")
