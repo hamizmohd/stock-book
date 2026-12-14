@@ -84,7 +84,11 @@ The complete gate passed on this code: `ktlintCheck`, `detekt`, `koverVerifyAll`
 
 On the Vivo, the debug QA copy (a second business with encryption on) restored a five-item backup over six items and undid it, with the photo unchanged. An interrupted restore was then simulated by hand: a pending rollback copy, a damaged data file, no photo folder and a leftover folder. Opening the app recovered all six items and the same photo, and removed the leftovers. Sharing a backup was opened and cancelled.
 
-Not tested on 14 December: a Drive restore on the phone, a phone with full storage, and the optimized build of this code on the phone.
+Later that evening the debug QA copy restored its newest Google Drive copy (five items, photo unchanged), and the optimized QA build restored the safety copy made before it (six items) and undid that (five items, the same after a fresh start). No crash.
+
+GitHub's CodeQL check failed on the pushed code with one high finding, `java/zipslip` where `AutoBackup.readZip` writes photos. Names that leave the photo folder were already refused, but in `safePhoto`, where the scanner doesn't look: its rule (`PathSanitizer.qll`) wants the folder and ".." checks around the write itself. They are now there as well, and `BackupStreamTest` refuses nine hostile names. The lower finding, `java/android/insecure-local-authentication`, stays open: the fingerprint opens the app's lock screen but is not tied to an encryption key.
+
+Not tested on 14 December: a phone with full storage.
 
 ## Earning preference beyond backup
 

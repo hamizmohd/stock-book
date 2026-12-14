@@ -544,10 +544,13 @@ object AutoBackup {
                         val metadata = ByteArrayOutputStream()
                         copyPhoto(z, metadata)
                         JSONObject(metadata.toString(Charsets.UTF_8.name()))
-                    } else {
-                        require(safePhoto(n)) { "Unexpected backup entry" }
+                    } else if (n.startsWith(IMAGES) && !n.contains("..") && safePhoto(n)) {
+                        // The folder and ".." are checked here as well as in safePhoto: CodeQL (java/zipslip) only
+                        // sees that a name can't leave the photo folder when the check is next to the write.
                         File(photos, File(n).name).outputStream().use { photoBytes += photoManifest.copy(n, z, it) }
                         require(photoBytes <= MAX_TOTAL_PHOTO_BYTES) { "Backup photos are too large" }
+                    } else {
+                        error("Unexpected backup entry")
                     }
                     z.closeEntry()
                     e = z.nextEntry
@@ -563,6 +566,8 @@ object AutoBackup {
         return PreparedRestore(data ?: error("No data in this backup"), photos)
     }
 
+    /** The folder in a full backup that holds the item photos, directly and nothing else. */
+    private const val IMAGES = "images/"
     private const val MAX_ZIP_ENTRIES = 200_001
     private const val MAX_PHOTO_BYTES = 32L * 1024 * 1024
     private const val MAX_TOTAL_PHOTO_BYTES = 8L * 1024 * 1024 * 1024
@@ -572,8 +577,8 @@ object AutoBackup {
         while (input.read(buffer) != -1) { /* Authenticate the complete remaining stream. */ }
     }
 
-    private fun safePhoto(name: String): Boolean = name.startsWith("images/") && name.endsWith(".jpg") &&
-        name.removePrefix("images/").none { it == '/' || it == '\\' } && !name.contains("..")
+    private fun safePhoto(name: String): Boolean = name.startsWith(IMAGES) && name.endsWith(".jpg") &&
+        name.removePrefix(IMAGES).none { it == '/' || it == '\\' } && !name.contains("..")
 
     internal fun copyPhoto(input: InputStream, output: OutputStream?): Long {
         val buffer = ByteArray(8192)

@@ -65,6 +65,32 @@ class BackupStreamTest {
         assertEquals(300, testShop.entries.size)
     }
 
+    @Test fun aBackupCannotWriteOutsideThePhotoFolder() {
+        val parent = testShop.imagesDir.parentFile!!
+        val hostile = listOf(
+            "images/../evil.jpg", "images/../../evil.jpg", "../evil.jpg", "/evil.jpg", "images//evil.jpg",
+            "images/deeper/evil.jpg", "images/..\\evil.jpg", "images/evil.jpg/../../evil.jpg", "images/evil.exe",
+        )
+        hostile.forEach { name ->
+            val data = java.io.ByteArrayOutputStream().also { out ->
+                java.util.zip.ZipOutputStream(out).use { z ->
+                    z.putNextEntry(java.util.zip.ZipEntry("stockbook.json"))
+                    z.write(testShop.toJson().toString().toByteArray())
+                    z.closeEntry()
+                    z.putNextEntry(java.util.zip.ZipEntry(name))
+                    z.write(byteArrayOf(1, 2, 3))
+                    z.closeEntry()
+                }
+            }.toByteArray()
+            val restore = runCatching { AutoBackup.prepareRestore(testShop, { data.inputStream() }) }
+            assertEquals(name, "Unexpected backup entry", restore.exceptionOrNull()?.message)
+            assertTrue("$name is refused before restoring too", runCatching { AutoBackup.verify(data, "") }.isFailure)
+        }
+        val outside = listOfNotNull(parent.parentFile, parent).flatMap { it.walkTopDown().maxDepth(2).toList() }
+        assertTrue("nothing was written", outside.none { it.name.startsWith("evil") })
+        assertEquals(300, testShop.entries.size)
+    }
+
     @Test fun verificationReadsPhotosAfterTheShopRecords() {
         val data = java.io.ByteArrayOutputStream().also { out ->
             java.util.zip.ZipOutputStream(out).use { z ->
