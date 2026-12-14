@@ -86,6 +86,9 @@ class AttachmentsTest {
             }
         }
         rule.waitForIdle()
+        rule.waitUntil(10_000) {
+            rule.onAllNodesWithText("On another phone").fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onNodeWithText("On another phone").assertExists()
     }
 }

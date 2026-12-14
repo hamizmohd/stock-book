@@ -468,8 +468,7 @@ private fun StoreDeleteDialog(s: Store, onDelete: () -> Unit, onDismiss: () -> U
 @Composable
 private fun BrandImage(key: String, label: String, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
-    val v = Photos.version.intValue
-    val bmp = remember(key, v) { Photos.load(key, 300)?.asImageBitmap() }
+    val bmp = rememberPhoto(key, 300)
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null && !Photos.save(ctx, key, uri)) toast(ctx, t("Couldn't read this picture"))
     }
@@ -545,8 +544,7 @@ private fun BillPreviewPanel(f: BusinessForm) {
 @Composable
 private fun SignatureBox(modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
-    val v = Photos.version.intValue
-    val bmp = remember(v) { Photos.load(SIGNATURE, 300)?.asImageBitmap() }
+    val bmp = rememberPhoto(SIGNATURE, 300)
     var drawing by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null && !Photos.save(ctx, SIGNATURE, uri)) toast(ctx, t("Couldn't read this picture"))

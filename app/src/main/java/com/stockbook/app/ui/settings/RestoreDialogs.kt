@@ -20,12 +20,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.stockbook.app.container
 import com.stockbook.app.util.AutoBackup
+import com.stockbook.app.util.BackupCrypto
 import com.stockbook.app.util.dateTimeStr
-import com.stockbook.app.util.makeInBackground
+import com.stockbook.app.util.makeBackupInBackground
 import com.stockbook.app.util.t
 import com.stockbook.app.util.tn
 import com.stockbook.app.util.toast
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.InputStream
@@ -56,7 +58,7 @@ internal fun AutoBackupPicker(onDismiss: () -> Unit, onPick: (File) -> Unit) {
 /** "3 items · 12 bills" for a backup, or why it can't be read. Reads all of it: off the main thread. */
 private fun heldIn(open: () -> InputStream, key: String): String =
     runCatching { sizeText(AutoBackup.contents(open, key)) }.getOrElse {
-        if (runCatching { AutoBackup.isLocked(open) }.getOrDefault(false)) {
+        if (it is BackupCrypto.WrongPassword || it is BackupCrypto.NeedsPassword) {
             t("Locked with another password")
         } else {
             t("Can't be read")
@@ -90,7 +92,7 @@ internal fun RestoreBackupDialog(open: () -> InputStream, onRestored: () -> Unit
     val check by produceState<BackupCheck>(BackupCheck.Reading, open) {
         value = withContext(Dispatchers.IO) {
             runCatching { BackupCheck.Ready(AutoBackup.contents(open, key)) }.getOrElse {
-                val locked = runCatching { AutoBackup.isLocked(open) }.getOrDefault(false)
+                val locked = it is BackupCrypto.WrongPassword || it is BackupCrypto.NeedsPassword
                 if (locked) BackupCheck.Locked else BackupCheck.Bad
             }
         }
@@ -187,12 +189,20 @@ internal fun restoreProblem(e: Throwable): String = when (e) {
     is AutoBackup.NotKept ->
         t("Your shop as it is now couldn't be saved first, so nothing was changed. Is the phone's storage full?")
 
-    else -> t("This is not a Stock Book backup file")
+    is BackupCrypto.WrongPassword -> t("Wrong backup password")
+
+    is AutoBackup.ShopChanged ->
+        t("The shop changed while the backup was being read, so nothing was replaced. Try again.")
+
+    is AutoBackup.NotFinished ->
+        t("The restore couldn't be finished, so your shop is as it was. Free some storage and try again.")
+
+    else -> t("This copy couldn't be read. Nothing was changed.")
 }
 
 /**
- * Reads and checks the backup off the main thread (a big shop's backup takes seconds), saves the shop as it is now
- * ([AutoBackup.saveBeforeRestore]), then replaces the shop on the main thread. [done] gets the outcome (true: the shop
+ * Once no other backup is running: reads and checks the backup off the main thread (a big shop's backup takes
+ * seconds), saves the shop as it is now ([AutoBackup.saveBeforeRestore]), then replaces the shop. [done] gets the outcome (true: the shop
  * as it was was kept); nothing is changed unless the whole backup was read and checked and the shop was kept.
  */
 internal fun restoreInBackground(
@@ -201,29 +211,27 @@ internal fun restoreInBackground(
     password: String?,
     done: (Result<Boolean>) -> Unit,
 ) {
-    val shop = ctx.container.backup
-    // The shop as it is now: its lists copied here, on the main thread (none for a new, empty shop).
-    val now = if (shop.hasData) shop.backupLines() else null
-    makeInBackground(ctx, {
+    val app = ctx.container
+    makeBackupInBackground(ctx, app::restorePoint, { point ->
         runCatching {
-            val prepared = AutoBackup.prepareRestore(shop, open, password, shop.settings.backupKey)
-            now?.let { AutoBackup.saveBeforeRestore(shop, ctx, it) }
-            prepared
+            val prepared = AutoBackup.prepareRestore(point.shop, open, password, point.shop.settings.backupKey)
+            AutoBackup.keepBeforeRestore(point.shop, ctx, prepared, point.now)
+            prepared to point
         }
     }) { r ->
         // Too little free memory says nothing about the backup: say so instead of calling it a bad file.
         val e = r.exceptionOrNull()
         if (e != null && AutoBackup.outOfMemory(e)) {
             toast(ctx, t("This phone doesn't have enough free memory for this backup. Close other apps and try again."))
-            return@makeInBackground
+            return@makeBackupInBackground
         }
-        done(
-            r.map {
-                AutoBackup.applyRestore(shop, it, switchEncryption = false)
-                now != null
-            },
-        )
-        // The restored settings say whether the data file should be encrypted (a backup password came with it).
-        if (r.isSuccess) switchEncryptionInBackground(ctx, shop.settings.backupKey.isNotBlank())
+        app.appScope.launch {
+            val result = runCatching {
+                val (prepared, point) = r.getOrThrow()
+                app.restorePrepared(prepared, point)
+                point.now != null
+            }
+            done(result)
+        }
     }
 }

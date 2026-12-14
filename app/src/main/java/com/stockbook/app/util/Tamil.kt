@@ -68,8 +68,6 @@ val TAMIL: Map<String, String> = mapOf(
         "Google உள்நுழைவு ரத்து செய்யப்பட்டது",
     "I wrote it down" to
         "நான் எழுதி வைத்துவிட்டேன்",
-    "Last safe copy: {0}" to
-        "கடைசி பாதுகாப்பான நகல்: {0}",
     "Looking for changes…" to
         "மாற்றங்கள் தேடப்படுகின்றன…",
     "Looking in your Google Drive…" to
@@ -82,8 +80,6 @@ val TAMIL: Map<String, String> = mapOf(
         "{0}-இன் Google Drive-இல் Stock Book நகல்கள் இல்லை.",
     "No copies in Google Drive yet." to
         "Google Drive-இல் இன்னும் நகல்கள் இல்லை.",
-    "No copy yet" to
-        "இன்னும் நகல் இல்லை",
     "No internet for Google Drive backup. It tries again by itself." to
         "Google Drive காப்புப்பிரதிக்கு இணையம் இல்லை. அது தானாகவே மீண்டும் முயலும்.",
     "No more copies from this phone" to
@@ -92,10 +88,6 @@ val TAMIL: Map<String, String> = mapOf(
         "முடக்கம்: புதிய போனுக்காக உங்கள் Google Drive-இல் ஒரு நகலை வைத்திருங்கள்",
     "Older copies" to
         "பழைய நகல்கள்",
-    "On · last safe copy {0}" to
-        "இயக்கத்தில் · கடைசி பாதுகாப்பான நகல் {0}",
-    "On · {0}" to
-        "இயக்கத்தில் · {0}",
     "Open my shop" to
         "என் கடையைத் திற",
     "Opens your copies if the backup password is forgotten. Make a new one if it was lost." to
@@ -470,7 +462,6 @@ val TAMIL: Map<String, String> = mapOf(
     "Data restored. To undo, use Restore automatic backup." to "தரவு மீட்கப்பட்டது. முன்பு போல் ஆக்க, தானியங்கி காப்புப்பிரதியை மீட்டெடு என்பதைப் பயன்படுத்தவும்.",
     "Your shop as it is now couldn't be saved first, so nothing was changed. Is the phone's storage full?" to "உங்கள் கடையை முதலில் சேமிக்க முடியவில்லை, எனவே எதுவும் மாறவில்லை. போனின் சேமிப்பகம் நிரம்பியுள்ளதா?",
     "Failed {0}: is the phone's storage full?" to "{0} அன்று தோல்வி: போனின் சேமிப்பகம் நிரம்பியுள்ளதா?",
-    "Android can also copy the shop's data (not the photos) to your Google account. Tap to see if it is on." to "Android உம் கடையின் தரவை (படங்கள் அல்ல) உங்கள் Google கணக்கில் நகலெடுக்கலாம். இயக்கத்தில் உள்ளதா என்று பார்க்கத் தட்டவும்.",
     "Search for Backup in the phone's settings" to "போனின் அமைப்புகளில் Backup என்று தேடவும்",
     "Today's backup on this phone failed. Is the phone's storage full?" to "இந்தப் போனில் இன்றைய காப்புப்பிரதி தோல்வியடைந்தது. போனின் சேமிப்பகம் நிரம்பியுள்ளதா?",
     "Backed up" to "காப்புப்பிரதி எடுக்கப்பட்டது",
@@ -1385,7 +1376,6 @@ val TAMIL: Map<String, String> = mapOf(
     "Transferred to: {0}" to "அனுப்பப்பட்டது: {0}",
     "Received from: {0}" to "பெறப்பட்டது: {0}",
     "Sales & profit" to "விற்பனை மற்றும் லாபம்",
-    "Off this phone (the cloud app uploads it)" to "இந்த போனுக்கு வெளியே (கிளவுட் ஆப் அதைப் பதிவேற்றும்)",
     "On this phone: lost if the phone is lost" to "இதே போனில்: போன் தொலைந்தால் இதுவும் தொலையும்",
     "We can't tell whether this folder is off the phone" to "இந்தக் கோப்புறை போனுக்கு வெளியே உள்ளதா என்று எங்களால் சொல்ல முடியவில்லை",
     "The phone lost power while saving last time. {0} older changes left over from before that save were set aside (a copy is kept on the phone); the saved data is complete." to "கடந்த முறை சேமிக்கும்போது போனின் மின்சாரம் போனது. அந்தச் சேமிப்புக்கு முந்தைய {0} பழைய மாற்றங்கள் ஒதுக்கி வைக்கப்பட்டன (ஒரு நகல் போனில் உள்ளது); சேமித்த தரவு முழுமையாக உள்ளது.",
@@ -2035,4 +2025,18 @@ val TAMIL: Map<String, String> = mapOf(
     "Send today's summary to the owner on WhatsApp" to "இன்றைய சுருக்கத்தை உரிமையாளருக்கு WhatsApp-இல் அனுப்பவும்",
     "Get today's sales on WhatsApp at closing time" to "கடை மூடும் நேரத்தில் இன்றைய விற்பனையை WhatsApp-இல் பெறுங்கள்",
     "To {0} after {1}" to "{1}-க்குப் பிறகு {0}-க்கு",
+    "Shop data only; photos are not included." to "கடையின் தரவு மட்டும்; படங்கள் சேர்க்கப்படவில்லை.",
+    "Saved to provider; cloud upload is not confirmed" to "வழங்குநரிடம் சேமிக்கப்பட்டது; கிளவுட் பதிவேற்றம் உறுதி செய்யப்படவில்லை",
+    "More backup options" to "மேலும் காப்பு விருப்பங்கள்",
+    "Local recovery, sharing and Android backup" to "ஃபோனில் மீட்பு, பகிர்வு மற்றும் Android காப்பு",
+    "Last checked upload: {0}" to "கடைசியாகச் சரிபார்த்த பதிவேற்றம்: {0}",
+    "No checked upload yet" to "சரிபார்த்த பதிவேற்றம் இன்னும் இல்லை",
+    "Backup needs updating. Back up now when online." to "காப்பைப் புதுப்பிக்க வேண்டும். இணையம் இருக்கும்போது இப்போது காப்பெடுக்கவும்.",
+    "Copies on this phone are lost with it. Keep a checked backup elsewhere." to "ஃபோன் தொலைந்தால் அதிலுள்ள காப்புகளும் தொலைந்துவிடும். சரிபார்த்த காப்பை வேறு இடத்தில் வைக்கவும்.",
+    "Android controls this backup; Stock Book cannot confirm it. Photos are not included." to "இந்தக் காப்பை Android கட்டுப்படுத்துகிறது; Stock Book உறுதிப்படுத்த முடியாது. படங்கள் சேர்க்கப்படவில்லை.",
+    "Delete all Drive backups?" to "Drive காப்புகள் அனைத்தையும் நீக்கவா?",
+    "The shop changed while the backup was being read, so nothing was replaced. Try again." to "பேக்கப்பைப் படிக்கும்போது கடையின் தரவு மாறியது, அதனால் எதுவும் மாற்றப்படவில்லை. மீண்டும் முயற்சிக்கவும்.",
+    "The restore couldn't be finished, so your shop is as it was. Free some storage and try again." to "மீட்டெடுப்பை முடிக்க முடியவில்லை, அதனால் உங்கள் கடை முன்பு போலவே உள்ளது. சிறிது சேமிப்பிடத்தைக் காலி செய்து மீண்டும் முயற்சிக்கவும்.",
+    "Deletes backups for every business in this Google account. This cannot be undone." to "இந்த Google கணக்கிலுள்ள எல்லா வணிகங்களின் காப்புகளும் நீக்கப்படும். இதைச் செயல்தவிர்க்க முடியாது.",
+    "Restore recovery needs attention. Keep app data and backups; check free storage and restart the app." to "மீட்பை முடிக்கக் கவனம் தேவை. செயலியின் தரவையும் காப்புகளையும் வைத்திருக்கவும்; காலி சேமிப்பிடத்தைச் சரிபார்த்து செயலியை மீண்டும் திறக்கவும்.",
 )

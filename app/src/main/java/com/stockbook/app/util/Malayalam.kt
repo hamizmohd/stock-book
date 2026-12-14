@@ -68,8 +68,6 @@ val MALAYALAM: Map<String, String> = mapOf(
         "Google സൈൻ ഇൻ റദ്ദാക്കി",
     "I wrote it down" to
         "ഞാൻ എഴുതിവച്ചു",
-    "Last safe copy: {0}" to
-        "അവസാന സുരക്ഷിത പകർപ്പ്: {0}",
     "Looking for changes…" to
         "മാറ്റങ്ങൾ നോക്കുന്നു…",
     "Looking in your Google Drive…" to
@@ -82,8 +80,6 @@ val MALAYALAM: Map<String, String> = mapOf(
         "{0}-ന്റെ Google Drive-ൽ Stock Book പകർപ്പുകളില്ല.",
     "No copies in Google Drive yet." to
         "Google Drive-ൽ ഇതുവരെ പകർപ്പുകളില്ല.",
-    "No copy yet" to
-        "ഇതുവരെ പകർപ്പില്ല",
     "No internet for Google Drive backup. It tries again by itself." to
         "Google Drive ബാക്കപ്പിന് ഇന്റർനെറ്റില്ല. ഇത് സ്വയം വീണ്ടും ശ്രമിക്കും.",
     "No more copies from this phone" to
@@ -92,10 +88,6 @@ val MALAYALAM: Map<String, String> = mapOf(
         "ഓഫ്: പുതിയ ഫോണിനായി നിങ്ങളുടെ Google Drive-ൽ ഒരു പകർപ്പ് സൂക്ഷിക്കുക",
     "Older copies" to
         "പഴയ പകർപ്പുകൾ",
-    "On · last safe copy {0}" to
-        "ഓൺ · അവസാന സുരക്ഷിത പകർപ്പ് {0}",
-    "On · {0}" to
-        "ഓൺ · {0}",
     "Open my shop" to
         "എന്റെ കട തുറക്കുക",
     "Opens your copies if the backup password is forgotten. Make a new one if it was lost." to
@@ -470,7 +462,6 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Data restored. To undo, use Restore automatic backup." to "ഡാറ്റ തിരികെ ലഭിച്ചു. പഴയതുപോലെ ആക്കാൻ, ഓട്ടോമാറ്റിക് ബാക്കപ്പ് തിരികെ കൊണ്ടുവരിക ഉപയോഗിക്കുക.",
     "Your shop as it is now couldn't be saved first, so nothing was changed. Is the phone's storage full?" to "നിങ്ങളുടെ കട ആദ്യം സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല, അതിനാൽ ഒന്നും മാറിയില്ല. ഫോണിന്റെ സ്റ്റോറേജ് നിറഞ്ഞോ?",
     "Failed {0}: is the phone's storage full?" to "{0} ന് പരാജയപ്പെട്ടു: ഫോണിന്റെ സ്റ്റോറേജ് നിറഞ്ഞോ?",
-    "Android can also copy the shop's data (not the photos) to your Google account. Tap to see if it is on." to "Android-നും കടയുടെ ഡാറ്റ (ഫോട്ടോകൾ അല്ല) നിങ്ങളുടെ Google അക്കൗണ്ടിലേക്ക് പകർത്താനാകും. ഓണാണോ എന്ന് കാണാൻ ടാപ്പ് ചെയ്യുക.",
     "Search for Backup in the phone's settings" to "ഫോണിന്റെ സെറ്റിംഗ്‌സിൽ Backup തിരയുക",
     "Today's backup on this phone failed. Is the phone's storage full?" to "ഈ ഫോണിലെ ഇന്നത്തെ ബാക്കപ്പ് പരാജയപ്പെട്ടു. ഫോണിന്റെ സ്റ്റോറേജ് നിറഞ്ഞോ?",
     "Backed up" to "ബാക്കപ്പ് ചെയ്തു",
@@ -1380,7 +1371,6 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Transferred to: {0}" to "അയച്ചത്: {0}",
     "Received from: {0}" to "ലഭിച്ചത്: {0}",
     "Sales & profit" to "വിൽപ്പനയും ലാഭവും",
-    "Off this phone (the cloud app uploads it)" to "ഈ ഫോണിന് പുറത്ത് (ക്ലൗഡ് ആപ്പ് അത് അപ്‌ലോഡ് ചെയ്യും)",
     "On this phone: lost if the phone is lost" to "ഇതേ ഫോണിൽ: ഫോൺ നഷ്ടപ്പെട്ടാൽ ഇതും നഷ്ടപ്പെടും",
     "We can't tell whether this folder is off the phone" to "ഈ ഫോൾഡർ ഫോണിന് പുറത്താണോ എന്ന് ഞങ്ങൾക്ക് പറയാനാവില്ല",
     "The phone lost power while saving last time. {0} older changes left over from before that save were set aside (a copy is kept on the phone); the saved data is complete." to "കഴിഞ്ഞ തവണ സേവ് ചെയ്യുമ്പോൾ ഫോണിന്റെ വൈദ്യുതി പോയി. ആ സേവിന് മുമ്പുള്ള {0} പഴയ മാറ്റങ്ങൾ മാറ്റിവച്ചു (ഒരു പകർപ്പ് ഫോണിലുണ്ട്); സേവ് ചെയ്ത ഡാറ്റ പൂർണ്ണമാണ്.",
@@ -2024,4 +2014,18 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Send today's summary to the owner on WhatsApp" to "ഇന്നത്തെ സംഗ്രഹം ഉടമയ്ക്ക് WhatsApp-ൽ അയയ്ക്കുക",
     "Get today's sales on WhatsApp at closing time" to "കട അടയ്ക്കുമ്പോൾ ഇന്നത്തെ വിൽപ്പന WhatsApp-ൽ ലഭിക്കും",
     "To {0} after {1}" to "{1}-ന് ശേഷം {0}-ലേക്ക്",
+    "Shop data only; photos are not included." to "കടയുടെ ഡാറ്റ മാത്രം; ഫോട്ടോകൾ ഉൾപ്പെടുത്തിയിട്ടില്ല.",
+    "Saved to provider; cloud upload is not confirmed" to "ദാതാവിൽ സംരക്ഷിച്ചു; ക്ലൗഡ് അപ്‌ലോഡ് സ്ഥിരീകരിച്ചിട്ടില്ല",
+    "More backup options" to "കൂടുതൽ ബാക്കപ്പ് ഓപ്ഷനുകൾ",
+    "Local recovery, sharing and Android backup" to "ഫോണിലെ വീണ്ടെടുക്കൽ, പങ്കിടൽ, Android ബാക്കപ്പ്",
+    "Last checked upload: {0}" to "അവസാനം പരിശോധിച്ച അപ്‌ലോഡ്: {0}",
+    "No checked upload yet" to "പരിശോധിച്ച അപ്‌ലോഡ് ഇതുവരെ ഇല്ല",
+    "Backup needs updating. Back up now when online." to "ബാക്കപ്പ് പുതുക്കണം. ഇന്റർനെറ്റ് ഉള്ളപ്പോൾ ഇപ്പോൾ ബാക്കപ്പ് ചെയ്യുക.",
+    "Copies on this phone are lost with it. Keep a checked backup elsewhere." to "ഫോൺ നഷ്ടമായാൽ അതിലെ ബാക്കപ്പുകളും നഷ്ടമാകും. പരിശോധിച്ച ബാക്കപ്പ് മറ്റൊരിടത്ത് സൂക്ഷിക്കുക.",
+    "Android controls this backup; Stock Book cannot confirm it. Photos are not included." to "ഈ ബാക്കപ്പ് Android നിയന്ത്രിക്കുന്നു; Stock Book-ന് ഉറപ്പാക്കാനാവില്ല. ഫോട്ടോകൾ ഉൾപ്പെടുന്നില്ല.",
+    "Delete all Drive backups?" to "Drive-ലെ എല്ലാ ബാക്കപ്പുകളും ഇല്ലാതാക്കണോ?",
+    "The shop changed while the backup was being read, so nothing was replaced. Try again." to "ബാക്കപ്പ് വായിക്കുന്നതിനിടെ കടയുടെ ഡാറ്റ മാറി, അതിനാൽ ഒന്നും മാറ്റിയിട്ടില്ല. വീണ്ടും ശ്രമിക്കുക.",
+    "The restore couldn't be finished, so your shop is as it was. Free some storage and try again." to "പുനഃസ്ഥാപിക്കൽ പൂർത്തിയാക്കാനായില്ല, അതിനാൽ നിങ്ങളുടെ കട പഴയതുപോലെ തന്നെയാണ്. കുറച്ച് സ്റ്റോറേജ് ഒഴിവാക്കി വീണ്ടും ശ്രമിക്കുക.",
+    "Deletes backups for every business in this Google account. This cannot be undone." to "ഈ Google അക്കൗണ്ടിലെ എല്ലാ ബിസിനസുകളുടെയും ബാക്കപ്പുകൾ ഇല്ലാതാക്കും. ഇത് പഴയപടിയാക്കാനാവില്ല.",
+    "Restore recovery needs attention. Keep app data and backups; check free storage and restart the app." to "വീണ്ടെടുക്കൽ പൂർത്തിയാക്കാൻ ശ്രദ്ധ ആവശ്യമാണ്. ആപ്പിന്റെ ഡാറ്റയും ബാക്കപ്പുകളും സൂക്ഷിക്കുക; ഒഴിവുള്ള സ്റ്റോറേജ് പരിശോധിച്ച് ആപ്പ് വീണ്ടും തുറക്കുക.",
 )

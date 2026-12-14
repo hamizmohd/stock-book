@@ -78,8 +78,10 @@ object Photos {
     }
 
     /** Loads a small version for lists (null if the item has no photo). */
-    fun load(itemId: String, maxPx: Int): Bitmap? {
-        val f = file(itemId)
+    fun load(itemId: String, maxPx: Int): Bitmap? = load(file(itemId), maxPx)
+
+    /** A captured file keeps a background decode tied to its business even if the owner switches meanwhile. */
+    fun load(f: File, maxPx: Int): Bitmap? {
         if (!f.exists()) return null
         val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(f.path, b)

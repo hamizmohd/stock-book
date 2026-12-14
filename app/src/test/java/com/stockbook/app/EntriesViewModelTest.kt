@@ -1,5 +1,7 @@
 package com.stockbook.app
 
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryLine
 import com.stockbook.app.data.EntryType
@@ -15,6 +17,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -22,7 +25,11 @@ import org.junit.Test
 import java.util.concurrent.Executors
 
 /** EntriesViewModel with a plain ShopState: filters, search and totals, without a phone. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class EntriesViewModelTest {
+    /** Stands in for the phone's main thread, which the ViewModel follows the shop's changes on. */
+    private val main = Executors.newSingleThreadExecutor().asCoroutineDispatcher().also { Dispatchers.setMain(it) }
+
     private val day = 86_400_000L
     private val now = 1_700_000_000_000L
     private val shop = ShopState()
@@ -47,6 +54,11 @@ class EntriesViewModelTest {
     private val vm = EntriesViewModel(ShopQueries(shop, revision = { rev }, wallClock = { now })).apply {
         // "This month" follows the real date; the test bills are dated 2023.
         onEvent(EntriesEvent.ChangePeriod(Period.ALL, 0L, 0L))
+    }
+
+    @After fun leaveMain() {
+        Dispatchers.resetMain()
+        main.close()
     }
 
     @Test fun allEntriesNewestFirstWithTotals() {
@@ -79,35 +91,53 @@ class EntriesViewModelTest {
         assertEquals(1, r.rows.size)
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    @Test
-    fun largeShopSearchPublishesOnlyTheLatestQuery() {
-        val main = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
-        Dispatchers.setMain(main)
-        try {
-            val large = ShopState()
-            large.writer().apply {
-                stores += Store(id = "s1", name = "Main")
-                settings = settings.copy(currentStoreId = "s1")
-                repeat(10_000) { n ->
-                    entries += Entry(
-                        id = "e$n", type = EntryType.SALE, number = n + 1, date = now,
-                        storeId = "s1", lines = listOf(EntryLine("i1", "Tea", 1.0, 100.0, 0.0, "PCS")),
-                    )
-                }
-            }
-            val largeVm = EntriesViewModel(ShopQueries(large, revision = { 0 }, wallClock = { now }))
-            largeVm.onEvent(EntriesEvent.ChangePeriod(Period.ALL, 0L, 0L))
-            largeVm.onEvent(EntriesEvent.Search("9999"))
-            largeVm.onEvent(EntriesEvent.Search("1234"))
-            assertEquals("1234", largeVm.state.query)
-            val deadline = System.currentTimeMillis() + 15_000
-            while (largeVm.state.loading && System.currentTimeMillis() < deadline) Thread.sleep(10)
-            assertFalse("large query completed", largeVm.state.loading)
-            assertEquals(listOf(1234), largeVm.state.entries.map { it.number })
-        } finally {
-            Dispatchers.resetMain()
-            main.close()
+    @Test fun aShopThatGrowsLargeWhileTheTabIsOpenStillShowsItsEntries() {
+        val growing = ShopState()
+        val revision = mutableIntStateOf(0)
+        val bills = List(10_000) { n ->
+            Entry(
+                id = "e$n", type = EntryType.SALE, number = n + 1, date = now,
+                storeId = "s1", lines = listOf(EntryLine("i1", "Tea", 1.0, 100.0, 0.0, "PCS")),
+            )
         }
+        val records = growing.writer()
+        records.apply {
+            stores += Store(id = "s1", name = "Main")
+            settings = settings.copy(currentStoreId = "s1")
+            entries += bills.take(9_999)
+        }
+        val open = EntriesViewModel(ShopQueries(growing, revision = { revision.intValue }, wallClock = { now }))
+        open.onEvent(EntriesEvent.ChangePeriod(Period.ALL, 0L, 0L))
+        assertEquals(9_999, open.state.entries.size)
+        records.entries += bills.last()
+        revision.intValue++
+        Snapshot.sendApplyNotifications()
+        val deadline = System.currentTimeMillis() + 15_000
+        while (open.state.loading && System.currentTimeMillis() < deadline) Thread.sleep(10)
+        assertFalse("the list doesn't stay on loading", open.state.loading)
+        assertEquals(10_000, open.state.entries.size)
+    }
+
+    @Test fun largeShopSearchPublishesOnlyTheLatestQuery() {
+        val large = ShopState()
+        large.writer().apply {
+            stores += Store(id = "s1", name = "Main")
+            settings = settings.copy(currentStoreId = "s1")
+            repeat(10_000) { n ->
+                entries += Entry(
+                    id = "e$n", type = EntryType.SALE, number = n + 1, date = now,
+                    storeId = "s1", lines = listOf(EntryLine("i1", "Tea", 1.0, 100.0, 0.0, "PCS")),
+                )
+            }
+        }
+        val largeVm = EntriesViewModel(ShopQueries(large, revision = { 0 }, wallClock = { now }))
+        largeVm.onEvent(EntriesEvent.ChangePeriod(Period.ALL, 0L, 0L))
+        largeVm.onEvent(EntriesEvent.Search("9999"))
+        largeVm.onEvent(EntriesEvent.Search("1234"))
+        assertEquals("1234", largeVm.state.query)
+        val deadline = System.currentTimeMillis() + 15_000
+        while (largeVm.state.loading && System.currentTimeMillis() < deadline) Thread.sleep(10)
+        assertFalse("large query completed", largeVm.state.loading)
+        assertEquals(listOf(1234), largeVm.state.entries.map { it.number })
     }
 }

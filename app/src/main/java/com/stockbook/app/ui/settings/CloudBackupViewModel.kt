@@ -24,6 +24,7 @@ import com.stockbook.app.util.tn
 import com.stockbook.app.util.toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
@@ -52,6 +53,8 @@ class CloudBackupViewModel(private val app: AppContainer, private val ctx: Conte
         class Restoring(val progress: CloudBackup.Progress?) : Step
 
         data object TurnOff : Step
+
+        data object DeleteCopies : Step
     }
 
     var step by mutableStateOf<Step>(Step.None)
@@ -153,29 +156,33 @@ class CloudBackupViewModel(private val app: AppContainer, private val ctx: Conte
         val engine = cloud.engine()
         val current = app.settings.current.backupKey
         step = Step.Restoring(null)
-        // The shop as it is now, kept before it is replaced (lists copied here, on the main thread; none if empty).
-        val now = if (app.backup.hasData) app.backup.backupLines() else null
         app.appScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    val key = when {
-                        current.isNotBlank() && CloudBackup.keyId(current) == copy.keyId -> current
-                        password != null -> engine.keyFor(copy, password)
-                        else -> return@runCatching null
+            val result = app.backupOperations.withLock {
+                val point = app.restorePoint()
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        val key = when {
+                            current.isNotBlank() && CloudBackup.keyId(current) == copy.keyId -> current
+                            password != null -> engine.keyFor(copy, password)
+                            else -> return@runCatching null
+                        }
+                        val restoring = engine.prepare(point.shop, copy, key) { p -> step = Step.Restoring(p) }
+                        AutoBackup.keepBeforeRestore(point.shop, ctx, restoring.prepared, point.now)
+                        restoring to point
                     }
-                    engine.prepare(app.backup, copy, key) { p -> step = Step.Restoring(p) }
-                        .also { now?.let { AutoBackup.saveBeforeRestore(app.backup, ctx, it) } }
                 }
             }
-            result.onSuccess { r ->
-                if (r == null) {
+            result.onSuccess { read ->
+                if (read == null) {
                     step = Step.Password(copy)
                     return@onSuccess
                 }
-                AutoBackup.applyRestore(app.backup, r.prepared, switchEncryption = false)
-                switchEncryptionInBackground(ctx, app.backup.settings.backupKey.isNotBlank())
-                step = Step.None
-                say(restoredText(copy, r.missingPhotos))
+                val (r, point) = read
+                runCatching { app.restorePrepared(r.prepared, point) }
+                    .onSuccess {
+                        step = Step.None
+                        say(restoredText(copy, r.missingPhotos))
+                    }.onFailure { restoreFailed(copy, it) }
             }.onFailure { e -> restoreFailed(copy, e) }
             withContext(Dispatchers.IO) { engine.clearDownloads() }
         }
@@ -186,14 +193,12 @@ class CloudBackupViewModel(private val app: AppContainer, private val ctx: Conte
         when {
             e is BackupCrypto.WrongPassword -> step = Step.Password(copy, wrong = true)
 
-            e is AutoBackup.NotKept -> say(restoreProblem(e))
-
             ShopFileReader.outOfMemory(e) ->
                 say(t("This phone doesn't have enough free memory for this backup. Close other apps and try again."))
 
             e is CloudError -> say(problemText(e.kind.name))
 
-            else -> say(t("This copy couldn't be read. Nothing was changed."))
+            else -> say(restoreProblem(e))
         }
     }
 
@@ -209,15 +214,19 @@ class CloudBackupViewModel(private val app: AppContainer, private val ctx: Conte
         }
         busy = true
         app.appScope.launch {
-            val done = withContext(Dispatchers.IO) {
-                runCatching {
-                    val store = cloud.store()
-                    store.list(CloudBackup.PREFIX).forEach { store.delete(it.id) }
+            val done = app.backupOperations.withLock {
+                val removal = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val store = cloud.store()
+                        store.list(CloudBackup.PREFIX).forEach { store.delete(it.id) }
+                    }
                 }
+                // Wait for any upload before deleting, then disable scheduling before releasing the reservation.
+                if (removal.isSuccess) cloud.turnOff()
+                removal
             }
             busy = false
             done.onSuccess {
-                cloud.turnOff()
                 say(t("Google Drive backup is off and its copies are deleted"))
             }.onFailure { say(problemText(CloudRunner.problemOf(it as? Exception ?: IOException(it)))) }
         }

@@ -21,11 +21,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stockbook.app.container
 import com.stockbook.app.util.AutoBackup
+import com.stockbook.app.util.CapturedBackup
 import com.stockbook.app.util.fileStamp
-import com.stockbook.app.util.makeInBackground
 import com.stockbook.app.util.t
 import com.stockbook.app.util.tn
 import com.stockbook.app.util.toast
+import com.stockbook.app.util.makeBackupInBackground as makeInBackground
 
 /**
  * The two ways a copy of the shop leaves this phone: saving a full backup where the owner picks (Google Drive, a pen
@@ -39,31 +40,37 @@ fun rememberBackupActions(): BackupActions {
     val vm = settingsViewModel()
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
-        runCatching {
+        val permission = runCatching {
             ctx.contentResolver.takePersistableUriPermission(
                 uri,
                 android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
                     android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
             )
         }
+        if (permission.isFailure) {
+            toast(ctx, t("Backup failed: {0}", permission.exceptionOrNull()?.message ?: ""))
+            return@rememberLauncherForActivityResult
+        }
         // Debug builds log which app holds the folder, to grow the list of places known to be off the phone (T7).
         val debuggable = ctx.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
         if (debuggable) android.util.Log.d("StockBook", "Backup folder in ${uri.authority}")
         vm.update { it.copy(backupFolder = uri.toString(), autoBackup = true) }
-        makeInBackground(ctx, { AutoBackup.runNow(ctx.container.backup, ctx) }) { err ->
+        val captured = CapturedBackup.capture(ctx.container.backup, ctx)
+        makeInBackground(ctx, { AutoBackup.runNow(captured, ctx) }) { err ->
             toast(ctx, err ?: t("Backup folder set. Backed up now."))
         }
     }
     val saveLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
             uri ?: return@rememberLauncherForActivityResult
+            val captured = CapturedBackup.capture(ctx.container.backup, ctx)
             // Zipping a year of data takes a while: off the main thread. The file is read back and opened like a
             // restore would, so a backup that could never be restored is noticed now. A failure says what went wrong.
             makeInBackground(ctx, {
                 runCatching {
                     // Written straight into the file and read back from it as streams: a big shop's backup is
                     // never all in memory.
-                    val shop = ctx.container.backup
+                    val shop = captured
                     val out = ctx.contentResolver.openOutputStream(uri) ?: error("could not open the file")
                     AutoBackup.fullZip(shop, out)
                     AutoBackup.verify(
@@ -73,7 +80,7 @@ fun rememberBackupActions(): BackupActions {
                 }
             }) { r ->
                 r.onSuccess { bills ->
-                    AutoBackup.markChecked(ctx.container.backup, uri)
+                    AutoBackup.markChecked(captured, uri)
                     toast(ctx, tn(bills, "Backup saved and checked: {0} bill", "Backup saved and checked: {0} bills"))
                 }.onFailure { toast(ctx, t("Backup failed: {0}", it.message ?: "")) }
             }

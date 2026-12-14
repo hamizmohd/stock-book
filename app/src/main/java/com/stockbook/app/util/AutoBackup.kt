@@ -3,13 +3,16 @@ package com.stockbook.app.util
 import android.content.Context
 import android.net.Uri
 import androidx.core.net.toUri
+import com.stockbook.app.container
 import com.stockbook.app.data.Settings
 import com.stockbook.app.data.storage.BackupHost
+import com.stockbook.app.data.storage.BackupValidation
 import com.stockbook.app.data.storage.ShopFileReader
 import com.stockbook.app.data.storage.SnapshotWriter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.BufferedReader
@@ -84,15 +87,17 @@ object AutoBackup {
         if (!isDue(s, now)) return
         if (!running.compareAndSet(false, true)) return
         // Big shops have tens of MB of data: the lists are copied now and written off the main thread.
-        val lines = shop.backupLines()
+        val captured = runCatching { CapturedBackup.capture(shop, ctx) }.getOrElse {
+            running.set(false)
+            throw it
+        }
+        val lines = captured.backupLines()
         val app = ctx.applicationContext
         scope.launch(Dispatchers.IO) {
-            try {
-                write(shop, app, lines)
-            } finally {
-                running.set(false)
+            app.container.backupOperations.withLock {
+                write(captured, app, lines)
             }
-        }
+        }.invokeOnCompletion { running.set(false) }
     }
 
     /**
@@ -146,7 +151,13 @@ object AutoBackup {
 
     /** A backup was written to [uri] and checked: a copy off the phone if [uri] is somewhere else, else just fine. */
     fun markChecked(shop: BackupHost, uri: Uri) {
-        if (isOffPhone(uri)) markSafe(shop) else shop.updateSettings { it.copy(backupProblemAt = 0) }
+        // A cloud document provider may only have queued an upload. Only direct Drive verification or a
+        // physically separate MTP device confirms the bytes have actually left this phone.
+        if (uri.authority == "com.android.mtp.documents") {
+            markSafe(shop)
+        } else {
+            shop.updateSettings { it.copy(backupProblemAt = 0) }
+        }
     }
 
     /** The daily backup to the chosen folder failed or couldn't be read back: Home says so until one works. */
@@ -203,13 +214,45 @@ object AutoBackup {
     }
 
     /** As [verify], and also counts the items: reads and checks the whole backup. */
+    @Suppress("NestedBlockDepth")
     fun contents(open: () -> InputStream, storedKey: String): Contents = open().use { raw ->
         val plain =
-            BufferedInputStream(unlocked(BufferedInputStream(raw)) { BackupCrypto.unlockingWithKey(it, storedKey) })
+            BufferedInputStream(
+                unlocked(BufferedInputStream(raw)) {
+                    if (storedKey.isBlank()) throw BackupCrypto.NeedsPassword()
+                    BackupCrypto.unlockingWithKey(it, storedKey)
+                },
+            )
         if (isZip(plain)) {
             ZipInputStream(plain).use { z ->
-                generateSequence { z.nextEntry }.firstOrNull { it.name == DATA } ?: error("No data in this backup")
-                count(z)
+                var contents: Contents? = null
+                val names = HashSet<String>()
+                var entries = 0
+                var photoBytes = 0L
+                val photos = BackupPhotos()
+                generateSequence { z.nextEntry }.forEach { entry ->
+                    require(++entries <= MAX_ZIP_ENTRIES && names.add(entry.name)) {
+                        "Duplicate or excessive backup entries"
+                    }
+                    if (entry.name == DATA) {
+                        contents = count(z)
+                    } else if (entry.name == BackupPhotos.NAME) {
+                        photos.read(z)
+                    } else if (entry.name == "cloud.json") {
+                        val metadata = ByteArrayOutputStream()
+                        copyPhoto(z, metadata)
+                        JSONObject(metadata.toString(Charsets.UTF_8.name()))
+                    } else {
+                        require(safePhoto(entry.name)) { "Unexpected backup entry" }
+                        photoBytes += photos.copy(entry.name, z, null)
+                        require(photoBytes <= MAX_TOTAL_PHOTO_BYTES) { "Backup photos are too large" }
+                    }
+                    z.closeEntry()
+                }
+                // ZIP ends before the encrypted stream's end marker: authenticate that too.
+                drain(plain)
+                photos.verify()
+                contents ?: error("No data in this backup")
             }
         } else {
             count(plain)
@@ -220,6 +263,7 @@ object AutoBackup {
     fun verify(file: ByteArray, storedKey: String): Int = verify({ file.inputStream() }, storedKey)
 
     /** Reads a backup's data line by line, checking every record, and counts the items and bills. */
+    @Suppress("CyclomaticComplexMethod")
     private fun count(input: InputStream): Contents {
         var first: String? = null
         var v3 = false
@@ -231,6 +275,7 @@ object AutoBackup {
                 first == null -> {
                     first = line
                     v3 = runCatching { JSONObject(line).optInt("version") }.getOrNull() == 3
+                    if (v3) BackupValidation.header(JSONObject(line))
                     if (!v3) legacy.append(line)
                 }
 
@@ -241,7 +286,9 @@ object AutoBackup {
                 else -> {
                     val p = line.split('\t', limit = 4)
                     check(p.size == 4 && p[0] in TABLES) { "A record in this backup is damaged" }
-                    JSONObject(p[3])
+                    p[1].toLong()
+                    p[2].toLong()
+                    BackupValidation.record(p[0], JSONObject(p[3]))
                     if (p[0] == "entries") bills++
                     if (p[0] == "items") items++
                 }
@@ -251,7 +298,13 @@ object AutoBackup {
         if (v3) return Contents(items, bills)
         // An older backup: one JSON object (small enough to read whole).
         val o = JSONObject(legacy.toString())
-        check(o.has("settings") || o.has("items") || o.has("entries")) { "Not a Stock Book backup" }
+        check(o.has("items") && o.has("stores")) { "Not a Stock Book backup" }
+        o.optJSONObject("settings")?.let { com.stockbook.app.data.Settings.from(it) }
+        TABLES.forEach { table ->
+            o.optJSONArray(table)?.let { records ->
+                repeat(records.length()) { BackupValidation.record(table, records.getJSONObject(it)) }
+            }
+        }
         return Contents(o.optJSONArray("items")?.length() ?: 0, o.optJSONArray("entries")?.length() ?: 0)
     }
 
@@ -274,11 +327,14 @@ object AutoBackup {
     /** Writes the daily backup now. Returns null on success, or a short error message. Call off the main thread. */
     fun runNow(shop: BackupHost, ctx: Context): String? = write(shop, ctx, shop.backupLines())
 
+    @Synchronized
     private fun write(shop: BackupHost, ctx: Context, lines: (SnapshotWriter) -> Unit): String? {
+        // Another shop was opened (or restored) while this one waited its turn: not a failure, just no longer due.
+        if ((shop as? CapturedBackup)?.isCurrent() == false) return "The shop changed. Try backing up again."
         val name = AUTO + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) + ".json"
         var err: String? = null
         runCatching {
-            val d = dir(ctx).apply { mkdirs() }
+            val d = (shop as? CapturedBackup)?.directory?.apply { mkdirs() } ?: dir(ctx).apply { mkdirs() }
             writeSafely(shop, File(d, name), lines)
             prune(d, AUTO, KEEP)
         }.onSuccess {
@@ -292,7 +348,9 @@ object AutoBackup {
         if (folder.isNotBlank()) {
             runCatching {
                 val tree = folder.toUri()
-                BackupFolder.write(ctx, tree, name, { out -> writeLines(shop, out, lines) }) { open ->
+                val business = (shop as? CapturedBackup)?.businessId ?: Businesses.current(ctx)
+                val folderName = name.replace(AUTO, AUTO + business + "_")
+                BackupFolder.write(ctx, tree, folderName, { out -> writeLines(shop, out, lines) }) { open ->
                     // Read back from the folder and opened like a restore would: only then is it a real copy.
                     verify(open, shop.settings.backupKey)
                 }
@@ -307,9 +365,10 @@ object AutoBackup {
 
     /** Writes [f] through a ".part" file renamed at the end: a phone that runs out of space leaves no half backup. */
     private fun writeSafely(shop: BackupHost, f: File, lines: (SnapshotWriter) -> Unit) {
-        val part = File(f.parentFile, f.name + ".part")
+        val part = File.createTempFile("backup-", ".part", f.parentFile)
         try {
             writeLines(shop, part.outputStream(), lines)
+            verify({ part.inputStream() }, shop.settings.backupKey)
             try {
                 Files.move(
                     part.toPath(),
@@ -327,12 +386,21 @@ object AutoBackup {
 
     /** Deletes the files in [d] named [prefix]… but the newest [keep] (the date and time are in the names). */
     private fun prune(d: File, prefix: String, keep: Int) {
-        d.listFiles { f -> f.name.startsWith(prefix) && f.name.endsWith(".json") }
+        d.listFiles { f -> f.name.startsWith(prefix) && (f.name.endsWith(".json") || f.name.endsWith(".zip")) }
             ?.sortedByDescending { it.name }?.drop(keep)?.forEach { it.delete() }
     }
 
     /** Thrown when the shop as it is couldn't be saved before a restore: then the restore doesn't go ahead. */
     class NotKept(cause: Throwable) : Exception(cause)
+
+    /** Thrown when the shop changed while the backup was being read (a sync, say): nothing was replaced. */
+    class ShopChanged : Exception("The shop changed while the backup was being read")
+
+    /** Thrown when a checked backup couldn't be put in place (storage full, say): the shop is back as it was. */
+    class NotFinished(cause: Throwable) : Exception(cause)
+
+    /** [e], which stopped a restore that had been read and checked, as the screens explain it. */
+    fun notRestored(e: Throwable): Exception = e as? ShopChanged ?: NotFinished(e)
 
     /**
      * Before a restore replaces the shop: saves it as it is now with the daily backups, so "Restore automatic backup"
@@ -343,16 +411,22 @@ object AutoBackup {
     @Suppress("TooGenericExceptionCaught") // Any backup serialization or verification failure must block the restore.
     fun saveBeforeRestore(shop: BackupHost, ctx: Context, lines: (SnapshotWriter) -> Unit, now: Date = Date()): File =
         try {
-            val d = dir(ctx).apply { mkdirs() }
+            val d = ((shop as? CapturedBackup)?.directory ?: dir(ctx)).apply { mkdirs() }
             val name = BEFORE_RESTORE + SimpleDateFormat("yyyy-MM-dd_HHmmss", Locale.US).format(now)
-            var f = File(d, "$name.json")
+            var f = File(d, "$name.zip")
             var n = 1
             while (f.exists()) {
-                f = File(d, "${name}_$n.json")
+                f = File(d, "${name}_$n.zip")
                 n++
             }
-            writeSafely(shop, f, lines)
-            verify({ f.inputStream() }, shop.settings.backupKey)
+            val part = File.createTempFile("before-restore-", ".part", d)
+            try {
+                fullZip(shop, part.outputStream(), lines)
+                verify({ part.inputStream() }, shop.settings.backupKey)
+                Files.move(part.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            } finally {
+                part.delete()
+            }
             prune(d, BEFORE_RESTORE, KEEP_BEFORE_RESTORE)
             f
         } catch (e: Exception) {
@@ -368,6 +442,8 @@ object AutoBackup {
      */
     fun fullZip(shop: BackupHost, out: OutputStream, lines: (SnapshotWriter) -> Unit = shop.backupLines()) {
         ZipOutputStream(protect(shop, out).buffered()).use { z ->
+            check((shop as? CapturedBackup)?.isCurrent() != false) { "The shop changed. Try backing up again." }
+            val photos = BackupPhotos()
             z.putNextEntry(ZipEntry(DATA))
             val w = z.writer(Charsets.UTF_8)
             lines { text ->
@@ -378,9 +454,12 @@ object AutoBackup {
             z.closeEntry()
             shop.imagesDir.listFiles()?.filter { it.isFile && it.name.endsWith(".jpg") }?.forEach { f ->
                 z.putNextEntry(ZipEntry("images/" + f.name))
-                f.inputStream().use { it.copyTo(z) }
+                f.inputStream().use { photos.copy("images/" + f.name, it, z) }
                 z.closeEntry()
             }
+            z.putNextEntry(ZipEntry(BackupPhotos.NAME))
+            z.write(photos.json().toByteArray(Charsets.UTF_8))
+            z.closeEntry()
         }
     }
 
@@ -395,6 +474,19 @@ object AutoBackup {
         /** Item photos from a full backup, unpacked here until the restore is applied. */
         internal val photos: File?,
     )
+
+    /** Keeps the undo copy, discarding only the incoming temporary photos if that fails. Call off Main. */
+    fun keepBeforeRestore(
+        shop: BackupHost,
+        ctx: Context,
+        prepared: PreparedRestore,
+        lines: ((SnapshotWriter) -> Unit)?,
+    ) {
+        runCatching { lines?.let { saveBeforeRestore(shop, ctx, it) } }.onFailure {
+            prepared.photos?.deleteRecursively()
+            throw it
+        }
+    }
 
     /**
      * Reads a full .zip backup (data + photos) or a plain .json backup, locked with a backup password or not (older
@@ -428,30 +520,71 @@ object AutoBackup {
         true
     }
 
+    @Suppress("NestedBlockDepth")
     private fun readZip(shop: BackupHost, input: InputStream): PreparedRestore {
-        val photos = File(shop.imagesDir.parentFile ?: shop.imagesDir, "images.restoring").apply {
-            deleteRecursively()
-            mkdirs()
-        }
+        val parent = shop.imagesDir.parentFile ?: shop.imagesDir
+        parent.mkdirs()
+        val photos = Files.createTempDirectory(parent.toPath(), "images-restoring-").toFile()
         var data: ShopFileReader.Loaded? = null
         runCatching {
             ZipInputStream(input).use { z ->
+                val names = HashSet<String>()
+                var entries = 0
+                var photoBytes = 0L
+                val photoManifest = BackupPhotos()
                 var e = z.nextEntry
                 while (e != null) {
                     val n = e.name
+                    require(++entries <= MAX_ZIP_ENTRIES && names.add(n)) { "Duplicate or excessive backup entries" }
                     if (n == DATA) {
                         data = shop.readBackup(reader(z))
-                    } else if (n.startsWith("images/") && n.endsWith(".jpg") && !n.contains("..")) {
-                        File(photos, File(n).name).outputStream().use { z.copyTo(it) }
+                    } else if (n == BackupPhotos.NAME) {
+                        photoManifest.read(z)
+                    } else if (n == "cloud.json") {
+                        val metadata = ByteArrayOutputStream()
+                        copyPhoto(z, metadata)
+                        JSONObject(metadata.toString(Charsets.UTF_8.name()))
+                    } else {
+                        require(safePhoto(n)) { "Unexpected backup entry" }
+                        File(photos, File(n).name).outputStream().use { photoBytes += photoManifest.copy(n, z, it) }
+                        require(photoBytes <= MAX_TOTAL_PHOTO_BYTES) { "Backup photos are too large" }
                     }
+                    z.closeEntry()
                     e = z.nextEntry
                 }
+                drain(input)
+                photoManifest.verify()
+                requireNotNull(data) { "No data in this backup" }
             }
         }.onFailure {
             photos.deleteRecursively()
             throw it
         }
         return PreparedRestore(data ?: error("No data in this backup"), photos)
+    }
+
+    private const val MAX_ZIP_ENTRIES = 200_001
+    private const val MAX_PHOTO_BYTES = 32L * 1024 * 1024
+    private const val MAX_TOTAL_PHOTO_BYTES = 8L * 1024 * 1024 * 1024
+
+    private fun drain(input: InputStream) {
+        val buffer = ByteArray(8192)
+        while (input.read(buffer) != -1) { /* Authenticate the complete remaining stream. */ }
+    }
+
+    private fun safePhoto(name: String): Boolean = name.startsWith("images/") && name.endsWith(".jpg") &&
+        name.removePrefix("images/").none { it == '/' || it == '\\' } && !name.contains("..")
+
+    internal fun copyPhoto(input: InputStream, output: OutputStream?): Long {
+        val buffer = ByteArray(8192)
+        var size = 0L
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) return size
+            size += n
+            require(size <= MAX_PHOTO_BYTES) { "Backup photo is too large" }
+            output?.write(buffer, 0, n)
+        }
     }
 
     /**
@@ -483,6 +616,6 @@ object AutoBackup {
         applyRestore(shop, prepareRestore(shop, { file.inputStream() }, password))
 
     /** Backups on this phone, newest first. */
-    fun list(ctx: Context): List<File> =
-        dir(ctx).listFiles { f -> f.name.endsWith(".json") }?.sortedByDescending { it.lastModified() } ?: emptyList()
+    fun list(ctx: Context): List<File> = dir(ctx).listFiles { f -> f.name.endsWith(".json") || f.name.endsWith(".zip") }
+        ?.sortedByDescending { it.lastModified() } ?: emptyList()
 }

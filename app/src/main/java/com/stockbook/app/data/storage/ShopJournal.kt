@@ -167,14 +167,14 @@ internal class ShopJournal(
      * line by line: version 3, a header line and then one record per line, so loading can use every CPU core and a big
      * shop is never one string in memory.
      */
-    fun snapshotLists(): (SnapshotWriter) -> Unit {
+    fun snapshotLists(includeSyncMetadata: Boolean = true): (SnapshotWriter) -> Unit {
         val s = settings()
         val lists = tables().map { table ->
             val list = table.list()
             table to (tokenOf(list) ?: list.toList())
         }
-        val st = HashMap(stamps)
-        val tb = tombs.mapValues { it.value.copyOf() }
+        val st = if (includeSyncMetadata) HashMap(stamps) else emptyMap()
+        val tb = if (includeSyncMetadata) tombs.mapValues { it.value.copyOf() } else emptyMap()
         val epoch = JournalEpoch.new()
         return { out ->
             out.line(

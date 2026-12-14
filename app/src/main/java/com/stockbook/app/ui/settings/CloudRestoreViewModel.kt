@@ -1,6 +1,5 @@
 package com.stockbook.app.ui
 
-import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -27,14 +26,17 @@ import java.io.IOException
  * backed up to, choose the business, type the backup password (or the recovery code), and the newest copy replaces
  * the empty shop. Nothing changes unless the whole copy was read and checked; Drive backup then goes on from here.
  */
-class CloudRestoreViewModel(private val app: AppContainer, private val ctx: Context) : ViewModel() {
+class CloudRestoreViewModel(private val app: AppContainer) : ViewModel() {
     sealed interface Phase {
         data object SignIn : Phase
 
         data object Looking : Phase
 
         /** The newest copy of each business in [account]'s Drive, the first business first. */
-        class Found(val account: String, val copies: List<CloudCopy>) : Phase
+        class Found(val account: String, val copies: List<CloudCopy>) : Phase {
+            var chosen by mutableStateOf(copies.first())
+            var recovery by mutableStateOf(false)
+        }
 
         class Nothing(val account: String) : Phase
 
@@ -81,7 +83,9 @@ class CloudRestoreViewModel(private val app: AppContainer, private val ctx: Cont
     }
 
     /** Gets [copy] back with the backup password, or with the recovery code when [recovery]. */
+    @Suppress("TooGenericExceptionCaught") // Storage and encryption failures are all reported by the restore UI.
     fun restore(found: Phase.Found, copy: CloudCopy, secret: String, recovery: Boolean) {
+        val point = app.restorePoint()
         val engine = app.cloud.engine(found.account)
         phase = Phase.Restoring(null)
         error = null
@@ -89,13 +93,18 @@ class CloudRestoreViewModel(private val app: AppContainer, private val ctx: Cont
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val key = if (recovery) engine.keyFromRecovery(copy, secret) else engine.keyFor(copy, secret)
-                    engine.prepare(app.backup, copy, key) { p -> phase = Phase.Restoring(p) }
+                    engine.prepare(point.shop, copy, key) { p -> phase = Phase.Restoring(p) }
                 }
             }
             withContext(Dispatchers.IO) { engine.clearDownloads() }
             result.onSuccess { r ->
-                AutoBackup.applyRestore(app.backup, r.prepared, switchEncryption = false)
-                switchEncryptionInBackground(ctx, app.backup.settings.backupKey.isNotBlank())
+                try {
+                    app.restorePrepared(r.prepared, point)
+                } catch (e: Throwable) {
+                    phase = found
+                    error = failure(e, recovery)
+                    return@onSuccess
+                }
                 app.settings.update { it.copy(setupComplete = true) }
                 // Copies go on from this phone to the same account; a code typed here is this phone's code now.
                 app.cloud.turnOn(found.account)
@@ -119,6 +128,6 @@ class CloudRestoreViewModel(private val app: AppContainer, private val ctx: Cont
 
         e is CloudError -> problemText(e.kind.name)
 
-        else -> t("This copy couldn't be read. Nothing was changed.")
+        else -> restoreProblem(e)
     }
 }

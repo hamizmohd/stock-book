@@ -68,8 +68,6 @@ val TELUGU: Map<String, String> = mapOf(
         "Google సైన్ ఇన్ రద్దు చేయబడింది",
     "I wrote it down" to
         "నేను రాసుకున్నాను",
-    "Last safe copy: {0}" to
-        "చివరి సురక్షిత కాపీ: {0}",
     "Looking for changes…" to
         "మార్పుల కోసం చూస్తున్నాం…",
     "Looking in your Google Drive…" to
@@ -82,8 +80,6 @@ val TELUGU: Map<String, String> = mapOf(
         "{0} Google Drive‌లో Stock Book కాపీలు లేవు.",
     "No copies in Google Drive yet." to
         "Google Drive‌లో ఇంకా కాపీలు లేవు.",
-    "No copy yet" to
-        "ఇంకా కాపీ లేదు",
     "No internet for Google Drive backup. It tries again by itself." to
         "Google Drive బ్యాకప్‌కు ఇంటర్నెట్ లేదు. ఇది తనంతట తానే మళ్లీ ప్రయత్నిస్తుంది.",
     "No more copies from this phone" to
@@ -92,10 +88,6 @@ val TELUGU: Map<String, String> = mapOf(
         "ఆఫ్: కొత్త ఫోన్ కోసం మీ Google Drive‌లో ఒక కాపీ ఉంచండి",
     "Older copies" to
         "పాత కాపీలు",
-    "On · last safe copy {0}" to
-        "ఆన్ · చివరి సురక్షిత కాపీ {0}",
-    "On · {0}" to
-        "ఆన్ · {0}",
     "Open my shop" to
         "నా షాప్ తెరవండి",
     "Opens your copies if the backup password is forgotten. Make a new one if it was lost." to
@@ -470,7 +462,6 @@ val TELUGU: Map<String, String> = mapOf(
     "Data restored. To undo, use Restore automatic backup." to "డేటా తిరిగి వచ్చింది. మునుపటిలా చేయడానికి, ఆటోమేటిక్ బ్యాకప్ తిరిగి తెండి వాడండి.",
     "Your shop as it is now couldn't be saved first, so nothing was changed. Is the phone's storage full?" to "మీ దుకాణాన్ని ముందుగా సేవ్ చేయలేకపోయాం, కాబట్టి ఏమీ మారలేదు. ఫోన్ స్టోరేజ్ నిండిపోయిందా?",
     "Failed {0}: is the phone's storage full?" to "{0} న విఫలమైంది: ఫోన్ స్టోరేజ్ నిండిపోయిందా?",
-    "Android can also copy the shop's data (not the photos) to your Google account. Tap to see if it is on." to "Android కూడా దుకాణం డేటాను (ఫోటోలు కాదు) మీ Google ఖాతాలోకి కాపీ చేయగలదు. ఆన్‌లో ఉందో చూడటానికి నొక్కండి.",
     "Search for Backup in the phone's settings" to "ఫోన్ సెట్టింగ్‌లలో Backup కోసం వెతకండి",
     "Today's backup on this phone failed. Is the phone's storage full?" to "ఈ ఫోన్‌లో ఈరోజు బ్యాకప్ విఫలమైంది. ఫోన్ స్టోరేజ్ నిండిపోయిందా?",
     "Backed up" to "బ్యాకప్ అయింది",
@@ -1383,7 +1374,6 @@ val TELUGU: Map<String, String> = mapOf(
     "Transferred to: {0}" to "పంపబడింది: {0}",
     "Received from: {0}" to "అందింది: {0}",
     "Sales & profit" to "అమ్మకాలు మరియు లాభం",
-    "Off this phone (the cloud app uploads it)" to "ఈ ఫోన్ బయట (క్లౌడ్ యాప్ దాన్ని అప్‌లోడ్ చేస్తుంది)",
     "On this phone: lost if the phone is lost" to "ఇదే ఫోన్‌లో: ఫోన్ పోతే ఇదీ పోతుంది",
     "We can't tell whether this folder is off the phone" to "ఈ ఫోల్డర్ ఫోన్ బయట ఉందో లేదో మేము చెప్పలేము",
     "The phone lost power while saving last time. {0} older changes left over from before that save were set aside (a copy is kept on the phone); the saved data is complete." to "గతసారి సేవ్ చేసేటప్పుడు ఫోన్ కరెంట్ పోయింది. ఆ సేవ్‌కు ముందున్న {0} పాత మార్పులు పక్కన పెట్టబడ్డాయి (ఒక కాపీ ఫోన్‌లో ఉంది); సేవ్ చేసిన డేటా పూర్తిగా ఉంది.",
@@ -2031,4 +2021,18 @@ val TELUGU: Map<String, String> = mapOf(
     "Send today's summary to the owner on WhatsApp" to "ఈరోజు సారాంశాన్ని యజమానికి WhatsApp లో పంపండి",
     "Get today's sales on WhatsApp at closing time" to "షాప్ మూసే సమయంలో ఈరోజు అమ్మకాలను WhatsApp లో పొందండి",
     "To {0} after {1}" to "{1} తర్వాత {0} కు",
+    "Shop data only; photos are not included." to "దుకాణం డేటా మాత్రమే; ఫోటోలు చేర్చబడవు.",
+    "Saved to provider; cloud upload is not confirmed" to "ప్రొవైడర్ వద్ద సేవ్ అయింది; క్లౌడ్ అప్‌లోడ్ నిర్ధారించబడలేదు",
+    "More backup options" to "మరిన్ని బ్యాకప్ ఎంపికలు",
+    "Local recovery, sharing and Android backup" to "ఫోన్‌లో పునరుద్ధరణ, షేరింగ్ మరియు Android బ్యాకప్",
+    "Last checked upload: {0}" to "చివరిగా తనిఖీ చేసిన అప్‌లోడ్: {0}",
+    "No checked upload yet" to "ఇంకా తనిఖీ చేసిన అప్‌లోడ్ లేదు",
+    "Backup needs updating. Back up now when online." to "బ్యాకప్ నవీకరించాలి. ఇంటర్నెట్ ఉన్నప్పుడు ఇప్పుడు బ్యాకప్ చేయండి.",
+    "Copies on this phone are lost with it. Keep a checked backup elsewhere." to "ఫోన్ పోతే అందులోని బ్యాకప్‌లు కూడా పోతాయి. తనిఖీ చేసిన బ్యాకప్‌ను వేరే చోట ఉంచండి.",
+    "Android controls this backup; Stock Book cannot confirm it. Photos are not included." to "ఈ బ్యాకప్‌ను Android నియంత్రిస్తుంది; Stock Book నిర్ధారించలేదు. ఫోటోలు చేర్చబడవు.",
+    "Delete all Drive backups?" to "Driveలో అన్ని బ్యాకప్‌లను తొలగించాలా?",
+    "The shop changed while the backup was being read, so nothing was replaced. Try again." to "బ్యాకప్ చదువుతుండగా దుకాణం డేటా మారింది, కాబట్టి ఏదీ మార్చలేదు. మళ్లీ ప్రయత్నించండి.",
+    "The restore couldn't be finished, so your shop is as it was. Free some storage and try again." to "పునరుద్ధరణ పూర్తి కాలేదు, కాబట్టి మీ దుకాణం మునుపటిలాగే ఉంది. కొంత స్టోరేజ్ ఖాళీ చేసి మళ్లీ ప్రయత్నించండి.",
+    "Deletes backups for every business in this Google account. This cannot be undone." to "ఈ Google ఖాతాలోని ప్రతి వ్యాపారం బ్యాకప్‌లు తొలగించబడతాయి. దీన్ని రద్దు చేయలేరు.",
+    "Restore recovery needs attention. Keep app data and backups; check free storage and restart the app." to "పునరుద్ధరణ పూర్తి చేయడానికి శ్రద్ధ అవసరం. యాప్ డేటా, బ్యాకప్‌లను ఉంచండి; ఖాళీ స్టోరేజ్ తనిఖీ చేసి యాప్ మళ్లీ తెరవండి.",
 )

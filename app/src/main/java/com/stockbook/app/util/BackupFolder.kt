@@ -17,7 +17,7 @@ object BackupFolder {
     const val KEEP = 30
 
     /** A daily copy's name, and the "(1)" a folder adds when one of that name is already there. */
-    private val DAILY = Regex("""StockBook_auto_(\d{4}-\d{2}-\d{2})( \(\d+\))?\.json""")
+    private val DAILY = Regex("""(StockBook_auto_(?:[A-Za-z0-9_-]+_)?)(\d{4}-\d{2}-\d{2})( \(\d+\))?\.json""")
 
     /**
      * Writes a new copy called [name] in [tree] with [write], has [check] read it back (it throws if the copy is
@@ -53,7 +53,11 @@ object BackupFolder {
      * checked: the same day's earlier copies, and every day's past the newest [keep] days. Other files never are.
      */
     fun toDelete(files: List<File>, newestId: String, keep: Int = KEEP): List<String> {
-        val daily = files.mapNotNull { f -> DAILY.matchEntire(f.name)?.let { f to it.groupValues[1] } }
+        val namespace = files.firstOrNull { it.id == newestId }?.let { DAILY.matchEntire(it.name)?.groupValues?.get(1) }
+            ?: return emptyList()
+        val daily = files.mapNotNull { f ->
+            DAILY.matchEntire(f.name)?.takeIf { it.groupValues[1] == namespace }?.let { f to it.groupValues[2] }
+        }
         val today = daily.firstOrNull { it.first.id == newestId }?.second
         val kept = daily.map { it.second }.distinct().sortedDescending().take(keep).toSet()
         return daily.filter { (f, day) -> f.id != newestId && (day == today || day !in kept) }.map { it.first.id }

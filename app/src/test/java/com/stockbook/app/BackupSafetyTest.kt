@@ -173,6 +173,8 @@ class BackupSafetyTest {
         assertEquals("a checked copy clears the alert", 0L, testShop.settings.backupProblemAt)
         assertEquals("but Downloads isn't off the phone", 0L, testShop.settings.lastSafeBackup)
         rule.runOnUiThread { AutoBackup.markChecked(testShop, drive) }
+        assertEquals("A provider read-back doesn't confirm remote upload", 0L, testShop.settings.lastSafeBackup)
+        rule.runOnUiThread { AutoBackup.markChecked(testShop, uri("content://com.android.mtp.documents/tree/x")) }
         assertTrue(testShop.settings.lastSafeBackup > 0)
     }
 

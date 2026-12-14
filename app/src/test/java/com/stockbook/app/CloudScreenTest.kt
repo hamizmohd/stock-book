@@ -10,8 +10,10 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
 import com.stockbook.app.data.Item
 import com.stockbook.app.data.cloud.CloudError
@@ -111,7 +113,30 @@ class CloudScreenTest {
         click(problem)
         assertTrue(screen(), exists("Sign in again"))
         assertTrue(exists("shop@example.com"))
-        assertTrue(exists("No copy yet"))
+        assertTrue(exists("No checked upload yet"))
+    }
+
+    @Test fun backupToolsStaySearchableWhenMoreOptionsAreCollapsed() {
+        tab("Settings")
+        assertTrue(screen(), shown("More backup options"))
+        assertFalse(exists("Restore automatic backup"))
+        rule.onNodeWithText("Search settings").performTextInput("Restore automatic backup")
+        rule.waitForIdle()
+        assertTrue(screen(), shown("Restore automatic backup"))
+    }
+
+    @Test fun deletingAllBusinessesCopiesNeedsASeparateExplicitConfirmation() {
+        rule.runOnUiThread { cloud.turnOn("shop@example.com") }
+        tab("Settings")
+        click("Google Drive backup")
+        click("Turn off")
+        click("Turn off and delete the copies")
+        assertTrue(
+            screen(),
+            exists("Deletes backups for every business in this Google account. This cannot be undone."),
+        )
+        click("Cancel")
+        assertTrue("Cancelling keeps backup enabled and sends no delete request", cloud.setup.on)
     }
 
     @Test fun turningOffKeepsTheCopiesUnlessAsked() {

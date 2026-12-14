@@ -117,7 +117,8 @@ class SyncWireTest {
             assertTrue("a third connection is closed straight away", hungUp(extra))
         }
         idle.forEach { it.close() }
-        Thread.sleep(300)
+        // Let pending main-thread handshake callbacks finish while the closed sockets release their slots.
+        background { Thread.sleep(300) }.getOrThrow()
         testShop.updateSettings { it.copy(lastSync = 1, peerClock = 0) }
         val r = background { runBlocking { sync.syncWith("127.0.0.1", "VWXYZ45678") } }
         assertTrue("sync once the others left: ${r.exceptionOrNull()}", r.isSuccess)

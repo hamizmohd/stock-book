@@ -47,7 +47,7 @@ import com.stockbook.app.util.tn
 fun CloudRestoreScreen(nav: NavController) {
     SecureScreen()
     val ctx = LocalContext.current
-    val vm = viewModel { CloudRestoreViewModel(ctx.container, ctx.applicationContext) }
+    val vm = viewModel { CloudRestoreViewModel(ctx.container) }
     val signIn = rememberGoogleSignIn(vm::connected, vm::notConnected)
     Scaffold(topBar = { BackBar(t("Get my shop back"), { nav.back() }) }) { pad ->
         Column(
@@ -62,7 +62,7 @@ fun CloudRestoreScreen(nav: NavController) {
 
                 is CloudRestoreViewModel.Phase.Nothing -> NothingFound(p.account, vm::again)
 
-                is CloudRestoreViewModel.Phase.Found -> FoundStep(p) { copy, secret, recovery ->
+                is CloudRestoreViewModel.Phase.Found -> CloudRestoreChoices(p) { copy, secret, recovery ->
                     vm.restore(p, copy, secret, recovery)
                 }
 
@@ -110,18 +110,21 @@ private fun NothingFound(account: String, again: () -> Unit) {
 }
 
 @Composable
-private fun ColumnScope.FoundStep(p: CloudRestoreViewModel.Phase.Found, restore: (CloudCopy, String, Boolean) -> Unit) {
-    var chosen by remember(p) { mutableStateOf(p.copies.first()) }
+internal fun ColumnScope.CloudRestoreChoices(
+    p: CloudRestoreViewModel.Phase.Found,
+    restore: (CloudCopy, String, Boolean) -> Unit,
+) {
+    val chosen = p.chosen
     var secret by remember { mutableStateOf("") }
-    var recovery by remember { mutableStateOf(false) }
+    val recovery = p.recovery
     Text(t("Found in {0}:", p.account), fontSize = 13.sp, color = TextMuted)
     LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f, fill = false)) {
         items(p.copies, key = { it.file.id }) { c ->
             Row(
-                Modifier.fillMaxWidth().clickable { chosen = c }.padding(vertical = 4.dp),
+                Modifier.fillMaxWidth().clickable { p.chosen = c }.padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RadioButton(selected = c == chosen, onClick = { chosen = c })
+                RadioButton(selected = c == chosen, onClick = { p.chosen = c })
                 Column {
                     Text(
                         if (c.biz == Businesses.MAIN) t("Your shop") else t("Another business"),
@@ -146,7 +149,7 @@ private fun ColumnScope.FoundStep(p: CloudRestoreViewModel.Phase.Found, restore:
         colors = fieldColors(),
     )
     TextButton(onClick = {
-        recovery = !recovery
+        p.recovery = !recovery
         secret = ""
     }) { Text(if (recovery) t("Use the backup password") else t("Forgot the password? Use the recovery code")) }
     val ready = if (recovery) RecoveryCode.looksValid(secret) else secret.isNotEmpty()

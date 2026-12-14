@@ -62,22 +62,31 @@ class CloudService(private val app: Context, private val container: AppContainer
     fun store(account: String = setup.account): CloudStore = DriveStore(GoogleTokens(app, account))
 
     /** Engine for older copies and restores; files go through the app's own cache folder. */
-    fun engine(account: String = setup.account): CloudBackup = CloudBackup(store(account), temp)
+    fun engine(account: String = setup.account): CloudBackup =
+        CloudBackup(store(account), File(temp, "restore-${java.util.UUID.randomUUID()}"))
 
     /**
      * Backs up the open business if it changed ([force]: always), unless one is running already. The shop must be
      * open ([AppContainer.ready]); it is skipped otherwise.
      */
     suspend fun backUp(force: Boolean = false): CloudRunner.Result = one.withLock {
-        val biz = Businesses.current(app)
-        val shop = withContext(Dispatchers.Main) { if (container.ready) pinned(container.backup, biz) else null }
-            ?: return CloudRunner.Result.Skipped
-        progress = CloudBackup.Progress(CloudBackup.Stage.CHECKING)
-        try {
-            withContext(Dispatchers.IO) { runner.run(shop, biz, force) { p -> progress = p } }
-        } finally {
-            progress = null
-            withContext(Dispatchers.IO) { refresh() }
+        container.backupOperations.withLock {
+            val biz = Businesses.current(app)
+            val shop = withContext(Dispatchers.Main) {
+                if (container.ready && !container.restoring) {
+                    pinned(com.stockbook.app.util.CapturedBackup.capture(container.backup, app), biz)
+                } else {
+                    null
+                }
+            }
+                ?: return CloudRunner.Result.Skipped
+            progress = CloudBackup.Progress(CloudBackup.Stage.CHECKING)
+            try {
+                withContext(Dispatchers.IO) { runner.run(shop, biz, force) { p -> progress = p } }
+            } finally {
+                progress = null
+                withContext(Dispatchers.IO) { refresh() }
+            }
         }
     }
 

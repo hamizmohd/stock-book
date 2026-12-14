@@ -153,3 +153,19 @@ retries, dropped connections), `CloudBackupTest` (fake Drive: copies, photos, re
 
 Left: the owner's Google setup (above), then a phone test with a real account on the QA copy (turn on, back up,
 remove the app, restore, recovery code, turn off and delete), the full check, and a push.
+
+## Validation update (12 December 2026)
+
+The owner completed Google Cloud publication. The connected Vivo successfully backed up the isolated QA business to
+the owner-authorized account. After clearing only that app's local data/key state, the non-debuggable R8 QA app found
+the copy, rejected a wrong password and recovered the shop with the correct password. Its five items and six entries
+survived another stopped-process restart. An independent full-export check confirmed the recovered photo's SHA-256
+matched the original. The synthetic business namespace was retained during the fresh-data trial to isolate cloud writes.
+
+Settings now distinguishes an uploaded/checked copy from merely enabling backup or saving through a provider. Less
+common tools are grouped under More backup options but remain searchable. Restore uses durable raw-file/photo rollback
+and generation checks, and deleting all businesses' cloud copies requires a separate explicit confirmation. The owner
+can still turn backup off while retaining copies. Details and remaining test boundaries are in
+[Backup safety and user trust](BACKUP_SAFETY_AND_TRUST.md). The QA result does not certify an untested Play signing
+certificate or a second physical device. A separate fresh-data recovery-code trial also passed on the Vivo: an incorrect
+code was rejected and the generated QA code recovered the uploaded copy without the old local key or password.

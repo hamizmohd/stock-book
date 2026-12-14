@@ -461,7 +461,8 @@ private fun backupReminders(nav: NavController): List<Attention> {
 
 /** Writes the daily backup again now (off the main thread) and says how it went. */
 private fun retryDailyBackup(ctx: android.content.Context) {
-    makeInBackground(ctx, { AutoBackup.runNow(ctx.container.backup, ctx) }) { err ->
+    val captured = com.stockbook.app.util.CapturedBackup.capture(ctx.container.backup, ctx)
+    com.stockbook.app.util.makeBackupInBackground(ctx, { AutoBackup.runNow(captured, ctx) }) { err ->
         toast(ctx, if (err == null) t("Backed up") else t("Backup failed: {0}", err))
     }
 }

@@ -69,10 +69,10 @@ class EntriesViewModel(private val shop: ShopQueries) : ViewModel() {
     private var queryJob: Job? = null
 
     init {
-        if (shop.entries.size >= LARGE_SHOP_THRESHOLD) {
-            viewModelScope.launch {
-                snapshotFlow { shop.dataRevision to shop.storeId }.collectLatest { refreshLarge() }
-            }
+        // Followed in a small shop too: a sync or import can make it a large one while the tab is open.
+        viewModelScope.launch {
+            snapshotFlow { Triple(shop.dataRevision, shop.storeId, shop.entries.size >= LARGE_SHOP_THRESHOLD) }
+                .collectLatest { (_, _, large) -> if (large) refreshLarge() }
         }
     }
 

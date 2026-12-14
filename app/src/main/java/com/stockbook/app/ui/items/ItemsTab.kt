@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -268,8 +267,7 @@ private fun shareCatalog(
 /** Item photo, or the first letter of its name when there is no photo. */
 @Composable
 fun ItemThumb(i: Item, size: Int = 44) {
-    val v = Photos.version.intValue
-    val bmp = remember(i.id, v) { Photos.load(i.id, size * 3)?.asImageBitmap() }
+    val bmp = rememberPhoto(i.id, size * 3)
     if (bmp != null) {
         Image(bmp, i.name, Modifier.size(size.dp).clip(Corners.Small), contentScale = ContentScale.Crop)
     } else {

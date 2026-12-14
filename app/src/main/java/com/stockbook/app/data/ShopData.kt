@@ -24,6 +24,7 @@ import com.stockbook.app.data.storage.DataKeyFile
 import com.stockbook.app.data.storage.EncryptedShopStorage
 import com.stockbook.app.data.storage.FileShopStorage
 import com.stockbook.app.data.storage.LinkSecrets
+import com.stockbook.app.data.storage.RestoreFiles
 import com.stockbook.app.data.storage.ShopFileReader
 import com.stockbook.app.data.storage.ShopJournal
 import com.stockbook.app.data.storage.ShopStorage
@@ -80,6 +81,7 @@ class ShopData(
      * phone transfer) and the backup password is needed once ([unlockData]).
      */
     fun storageFor(dir: File): ShopStorage? {
+        RestoreFiles.recoverIfNeeded(dir)
         val keyFile = DataKeyFile(dir)
         if (!keyFile.exists()) return FileShopStorage(dir)
         val key = deviceKey?.let { keyFile.openOnThisPhone(it) } ?: return null
@@ -459,13 +461,8 @@ class ShopData(
     /** The staff phones' secrets, kept apart from the data file (T4, [LinkSecrets]). */
     private var linkSecrets: LinkSecrets? = null
 
-    class PreparedLinks internal constructor(internal val store: LinkSecrets, internal val values: Map<String, String>)
-
     /** The linked-phone secrets are opened with the rest of the shop on a background thread. */
-    fun prepareLinkSecrets(s: ShopStorage): PreparedLinks {
-        val store = LinkSecrets(LinkSecrets.forDataDir(s.dir)) { deviceKey }
-        return PreparedLinks(store, store.read())
-    }
+    fun prepareLinkSecrets(s: ShopStorage): PreparedLinks = PreparedLinks.read(s) { deviceKey }
 
     /**
      * Puts the staff phones' secrets back into the settings from their own file. Returns true when the data file
@@ -635,12 +632,23 @@ class ShopData(
         },
     )
 
-    override fun backupLines(): (SnapshotWriter) -> Unit = journal.snapshotLists()
+    // Restore deliberately discards sync stamps and tombstones; backups need only immutable records.
+    override fun backupLines(): (SnapshotWriter) -> Unit = journal.snapshotLists(includeSyncMetadata = false)
+
+    internal val restoreDirectory: File? get() = storage?.dir
+
+    @Volatile override var backupGeneration: Any = Any()
+        private set
+
+    @Volatile internal var restoreInProgress = false
+    override val syncGeneration: Any get() = backupGeneration
+    override val syncAvailable: Boolean get() = !restoreInProgress
 
     override fun readBackup(source: ((String) -> Unit) -> Boolean): ShopFileReader.Loaded =
         ShopFileReader.readBackup(source, tableDefs)
 
     override fun applyBackup(data: ShopFileReader.Loaded) {
+        backupGeneration = Any()
         putTables(data)
         // A backup has no staff phone secrets (T4). Restored on the phone that made it, they come back from this
         // phone's own secrets file; on another phone the staff phones are linked again.
@@ -665,6 +673,7 @@ class ShopData(
      * a shop again (switching business).
      */
     fun close() {
+        backupGeneration = Any()
         flush()
         storage = null
         ready = false

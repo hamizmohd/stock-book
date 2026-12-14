@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -45,8 +44,7 @@ import java.io.File
 @Composable
 internal fun PhotoPicker(itemId: String) {
     val ctx = LocalContext.current
-    val v = Photos.version.intValue
-    val bmp = remember(itemId, v) { Photos.load(itemId, 600)?.asImageBitmap() }
+    val bmp = rememberPhoto(itemId, 600)
     var camUri by remember { mutableStateOf<android.net.Uri?>(null) }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null && !Photos.save(ctx, itemId, uri)) toast(ctx, t("Could not use this photo"))

@@ -20,6 +20,9 @@ class Merged(val changed: Int, val skipped: Int)
 
 /** What sync between phones needs from the shop (ShopData provides it; tests can provide their own). */
 interface SyncHost {
+    val syncGeneration: Any get() = this
+    val syncAvailable: Boolean get() = true
+
     val settings: Settings
 
     fun updateSettings(f: (Settings) -> Settings)

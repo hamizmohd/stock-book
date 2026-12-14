@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -144,33 +145,54 @@ fun loadShop(app: Context, storage: ShopStorage) = app.container.load(storage)
 @Composable
 fun App() {
     val app = LocalContext.current.container
-    app.lockedDir?.let { dir ->
-        DataUnlockScreen(dir)
-        return
+    val locked = app.lockedDir
+    when {
+        app.restoreRecoveryFailed -> {
+            Box(Modifier.fillMaxSize().background(Surface2), contentAlignment = Alignment.Center) {
+                androidx.compose.material3.Text(
+                    com.stockbook.app.util.t(
+                        "Restore recovery needs attention. Keep app data and backups; check free storage and restart the app.",
+                    ),
+                    modifier = Modifier.padding(24.dp),
+                )
+            }
+        }
+
+        locked != null -> DataUnlockScreen(locked)
+
+        app.notEnoughMemory -> NotEnoughMemoryScreen { app.retryLoading() }
+
+        !app.ready -> {
+            Box(
+                Modifier.fillMaxSize().background(Surface2),
+                contentAlignment = Alignment.Center,
+            ) { CircularProgressIndicator(color = Brand) }
+        }
+
+        app.needsPin -> LockScreen { app.unlocked() }
+
+        else -> {
+            if (app.awayLocked) AwayLock { app.unlockedAfterAway() }
+            // Someone else unlocked after the app was away: everything starts again from Home.
+            key(app.screensKey) { Screens(app) }
+        }
     }
-    if (app.notEnoughMemory) {
-        NotEnoughMemoryScreen { app.retryLoading() }
-        return
-    }
-    if (!app.ready) {
-        Box(
-            Modifier.fillMaxSize().background(Surface2),
-            contentAlignment = Alignment.Center,
-        ) { CircularProgressIndicator(color = Brand) }
-        return
-    }
-    if (app.needsPin) {
-        LockScreen { app.unlocked() }
-        return
-    }
-    if (app.awayLocked) AwayLock { app.unlockedAfterAway() }
-    // Someone else unlocked after the app was away: everything starts again from Home.
-    key(app.screensKey) { Screens(app) }
 }
 
 /** Everything behind the lock: the app's notices and dialogs and its screens. */
 @Composable
 private fun Screens(app: AppContainer) {
+    if (app.restoring) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = {},
+            properties = androidx.compose.ui.window.DialogProperties(
+                dismissOnBackPress = false,
+                dismissOnClickOutside = false,
+            ),
+        ) {
+            CircularProgressIndicator(color = Brand)
+        }
+    }
     CrashReportDialog()
     SaveErrorDialog()
     RefusalNotice()

@@ -22,9 +22,13 @@ import com.stockbook.app.data.Item
 import com.stockbook.app.data.Settings
 import com.stockbook.app.data.storage.SnapshotWriter
 import com.stockbook.app.ui.RestoreBackupDialog
+import com.stockbook.app.ui.restoreInBackground
+import com.stockbook.app.ui.restoreProblem
 import com.stockbook.app.util.AutoBackup
 import com.stockbook.app.util.BackupAdvice
 import com.stockbook.app.util.BackupFolder
+import com.stockbook.app.util.BackupLeftovers
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -67,6 +71,19 @@ class BackupRestoreSafetyTest {
 
     private fun addRice() = rule.runOnUiThread {
         testShop.saveItem(Item(storeId = testShop.storeId, name = "Rice", openingStock = 5.0, salePrice = 50.0))
+    }
+
+    @Test fun undoBackupRetainsPhotoBytesBeforeTheyAreOverwritten() {
+        addRice()
+        val photo = File(testShop.imagesDir.apply { mkdirs() }, "test-undo.jpg")
+        photo.writeText("original photo")
+        var lines: ((SnapshotWriter) -> Unit)? = null
+        rule.runOnUiThread { lines = testShop.backupLines() }
+        val kept = AutoBackup.saveBeforeRestore(testShop, ctx, checkNotNull(lines))
+        photo.writeText("replacement photo")
+        val prepared = AutoBackup.prepareRestore(testShop, { kept.inputStream() })
+        rule.runOnUiThread { AutoBackup.applyRestore(testShop, prepared) }
+        assertEquals("original photo", photo.readText())
     }
 
     private fun sellRice() = rule.runOnUiThread {
@@ -113,7 +130,10 @@ class BackupRestoreSafetyTest {
 
         addRice()
         rule.runOnUiThread { AutoBackup.runIfDue(testShop, ctx, ctx.container.appScope) }
-        rule.waitUntil(10_000) { testShop.settings.lastAutoBackup > 0 }
+        rule.waitUntil(10_000) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            testShop.settings.lastAutoBackup > 0
+        }
         assertEquals(1, AutoBackup.contents({ AutoBackup.list(ctx).single().inputStream() }, "").items)
     }
 
@@ -160,6 +180,7 @@ class BackupRestoreSafetyTest {
         assertEquals(2, testShop.entries.size)
 
         tab("Settings")
+        click("More backup options")
         click("Restore automatic backup")
         waitFor("1 item · 1 bill")
         click("1 item · 1 bill")
@@ -167,7 +188,10 @@ class BackupRestoreSafetyTest {
         assertTrue("what the shop has now", exists("Your shop now: 1 item · 2 bills"))
         assertTrue(exists("It is saved first: to go back, use Restore automatic backup."))
         click("Restore")
-        rule.waitUntil(10_000) { testShop.entries.size == 1 }
+        rule.waitUntil(10_000) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            !ctx.container.restoring && testShop.entries.size == 1
+        }
 
         // The shop as it was (two bills) is kept with the daily backups, marked as such, and brings both bills back.
         val kept = AutoBackup.list(ctx).single { AutoBackup.isBeforeRestore(it) }
@@ -178,7 +202,100 @@ class BackupRestoreSafetyTest {
         click("Your shop just before a restore", substring = true)
         waitFor("In the backup: 1 item · 2 bills")
         click("Restore")
-        rule.waitUntil(10_000) { testShop.entries.size == 2 }
+        rule.waitUntil(10_000) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            !ctx.container.restoring && testShop.entries.size == 2
+        }
+        rule.runOnUiThread { testShop.reopen(checkNotNull(testShop.restoreDirectory)) }
+        assertEquals("Both bills survive reopening the committed restore", 2, testShop.entries.size)
+    }
+
+    /** Waits for [done] while the app's own background work goes on. */
+    private fun waitForApp(done: () -> Boolean) = rule.waitUntil(10_000) {
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        done()
+    }
+
+    /** A backup of the shop as it is, then one more sale: the shop and the backup differ by a bill. */
+    private fun backupThenSell(): File {
+        addRice()
+        sellRice()
+        var lines: ((SnapshotWriter) -> Unit)? = null
+        rule.runOnUiThread { lines = testShop.backupLines() }
+        val backup = AutoBackup.saveBeforeRestore(testShop, ctx, checkNotNull(lines))
+        sellRice()
+        return backup
+    }
+
+    @Test fun aRestoreThatFailsHalfwayBringsTheShopBackAndSaysSo() {
+        val backup = backupThenSell()
+        val app = ctx.container
+        var result: Result<Unit>? = null
+        rule.runOnUiThread {
+            val point = app.restorePoint()
+            val read = AutoBackup.prepareRestore(testShop, { backup.inputStream() })
+            checkNotNull(read.photos).deleteRecursively()
+            // The photos unpacked for the restore are gone: putting them in place fails after the restore has begun.
+            app.appScope.launch { result = runCatching { app.restorePrepared(read, point) } }
+        }
+        waitForApp { result != null }
+        val e = result?.exceptionOrNull()
+        assertTrue("$e", e is AutoBackup.NotFinished)
+        assertEquals(
+            "The restore couldn't be finished, so your shop is as it was. Free some storage and try again.",
+            restoreProblem(checkNotNull(e)),
+        )
+        assertTrue("the shop is open again", app.ready)
+        assertFalse(app.restoring)
+        assertFalse(app.restoreRecoveryFailed)
+        assertEquals("with both bills", 2, testShop.entries.size)
+        sellRice()
+        assertEquals("and still saves", 3, testShop.entries.size)
+    }
+
+    @Test fun aRestoreIsRefusedWhenTheShopChangedWhileTheBackupWasRead() {
+        val backup = backupThenSell()
+        val app = ctx.container
+        var result: Result<Unit>? = null
+        rule.runOnUiThread {
+            val point = app.restorePoint()
+            val read = AutoBackup.prepareRestore(testShop, { backup.inputStream() })
+            testShop.saveItem(Item(storeId = testShop.storeId, name = "Came in by sync"))
+            app.appScope.launch { result = runCatching { app.restorePrepared(read, point) } }
+        }
+        waitForApp { result != null }
+        assertTrue("${result?.exceptionOrNull()}", result?.exceptionOrNull() is AutoBackup.ShopChanged)
+        assertEquals("nothing was replaced", 2, testShop.entries.size)
+        assertEquals(2, testShop.items.size)
+    }
+
+    @Test fun aDailyBackupFinishingFirstDoesNotStopTheRestore() {
+        val backup = backupThenSell()
+        var result: Result<Boolean>? = null
+        rule.runOnUiThread {
+            AutoBackup.runIfDue(testShop, ctx, ctx.container.appScope)
+            restoreInBackground(ctx, { backup.inputStream() }, null) { result = it }
+        }
+        waitForApp { result != null }
+        assertTrue("${result?.exceptionOrNull()}", result?.getOrNull() == true)
+        assertEquals(1, testShop.entries.size)
+        assertTrue("the daily backup was made too", AutoBackup.list(ctx).any { "_auto_" in it.name })
+    }
+
+    @Test fun onlyFilesLeftBeforeTheAppStartedAreCleared() {
+        val half = File(AutoBackup.dir(ctx).apply { mkdirs() }, "backup-1.part").apply { writeText("half") }
+        val daily = File(AutoBackup.dir(ctx), "StockBook_auto_2026-12-01.json").apply { writeText("{}") }
+        val photos = File(ctx.filesDir, "images-restoring-1").apply { mkdirs() }
+        val shared = BackupLeftovers.newShareFolder(ctx)
+        BackupLeftovers.clear(ctx, startedAt = 0)
+        assertTrue("may be in use", half.exists() && photos.exists())
+        BackupLeftovers.clear(ctx, startedAt = System.currentTimeMillis() + 60_000)
+        assertFalse(half.exists())
+        assertFalse(photos.exists())
+        assertTrue("a backup is never cleared", daily.exists())
+        assertTrue("a shared backup stays a day", shared.exists())
+        BackupLeftovers.clear(ctx, startedAt = System.currentTimeMillis() + 25 * hour)
+        assertFalse(shared.exists())
     }
 
     @Test fun anEmptyBackupIsCalledOutBeforeItReplacesTheShop() {

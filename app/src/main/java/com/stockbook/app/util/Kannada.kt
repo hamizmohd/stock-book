@@ -68,8 +68,6 @@ val KANNADA: Map<String, String> = mapOf(
         "Google ಸೈನ್ ಇನ್ ರದ್ದಾಯಿತು",
     "I wrote it down" to
         "ನಾನು ಬರೆದಿಟ್ಟುಕೊಂಡೆ",
-    "Last safe copy: {0}" to
-        "ಕೊನೆಯ ಸುರಕ್ಷಿತ ಪ್ರತಿ: {0}",
     "Looking for changes…" to
         "ಬದಲಾವಣೆಗಳನ್ನು ನೋಡಲಾಗುತ್ತಿದೆ…",
     "Looking in your Google Drive…" to
@@ -82,8 +80,6 @@ val KANNADA: Map<String, String> = mapOf(
         "{0} ಅವರ Google Drive ನಲ್ಲಿ Stock Book ಪ್ರತಿಗಳಿಲ್ಲ.",
     "No copies in Google Drive yet." to
         "Google Drive ನಲ್ಲಿ ಇನ್ನೂ ಪ್ರತಿಗಳಿಲ್ಲ.",
-    "No copy yet" to
-        "ಇನ್ನೂ ಪ್ರತಿ ಇಲ್ಲ",
     "No internet for Google Drive backup. It tries again by itself." to
         "Google Drive ಬ್ಯಾಕಪ್‌ಗೆ ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ. ಅದು ತಾನಾಗಿಯೇ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತದೆ.",
     "No more copies from this phone" to
@@ -92,10 +88,6 @@ val KANNADA: Map<String, String> = mapOf(
         "ಆಫ್: ಹೊಸ ಫೋನ್‌ಗಾಗಿ ನಿಮ್ಮ Google Drive ನಲ್ಲಿ ಒಂದು ಪ್ರತಿ ಇಡಿ",
     "Older copies" to
         "ಹಳೆಯ ಪ್ರತಿಗಳು",
-    "On · last safe copy {0}" to
-        "ಆನ್ · ಕೊನೆಯ ಸುರಕ್ಷಿತ ಪ್ರತಿ {0}",
-    "On · {0}" to
-        "ಆನ್ · {0}",
     "Open my shop" to
         "ನನ್ನ ಅಂಗಡಿ ತೆರೆಯಿರಿ",
     "Opens your copies if the backup password is forgotten. Make a new one if it was lost." to
@@ -470,7 +462,6 @@ val KANNADA: Map<String, String> = mapOf(
     "Data restored. To undo, use Restore automatic backup." to "ಡೇಟಾ ಮರಳಿ ಬಂತು. ಮೊದಲಿನಂತೆ ಮಾಡಲು, ಸ್ವಯಂ ಬ್ಯಾಕಪ್ ಮರಳಿ ತನ್ನಿ ಬಳಸಿ.",
     "Your shop as it is now couldn't be saved first, so nothing was changed. Is the phone's storage full?" to "ನಿಮ್ಮ ಅಂಗಡಿಯನ್ನು ಮೊದಲು ಉಳಿಸಲಾಗಲಿಲ್ಲ, ಹಾಗಾಗಿ ಏನೂ ಬದಲಾಗಿಲ್ಲ. ಫೋನ್ ಸ್ಟೋರೇಜ್ ತುಂಬಿದೆಯೇ?",
     "Failed {0}: is the phone's storage full?" to "{0} ರಂದು ಆಗಲಿಲ್ಲ: ಫೋನ್ ಸ್ಟೋರೇಜ್ ತುಂಬಿದೆಯೇ?",
-    "Android can also copy the shop's data (not the photos) to your Google account. Tap to see if it is on." to "Android ಕೂಡ ಅಂಗಡಿಯ ಡೇಟಾವನ್ನು (ಫೋಟೋಗಳಲ್ಲ) ನಿಮ್ಮ Google ಖಾತೆಗೆ ನಕಲಿಸಬಹುದು. ಆನ್ ಇದೆಯೇ ನೋಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ.",
     "Search for Backup in the phone's settings" to "ಫೋನ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ Backup ಹುಡುಕಿ",
     "Today's backup on this phone failed. Is the phone's storage full?" to "ಈ ಫೋನ್‌ನಲ್ಲಿ ಇಂದಿನ ಬ್ಯಾಕಪ್ ಆಗಲಿಲ್ಲ. ಫೋನ್ ಸ್ಟೋರೇಜ್ ತುಂಬಿದೆಯೇ?",
     "Backed up" to "ಬ್ಯಾಕಪ್ ಆಯಿತು",
@@ -1381,7 +1372,6 @@ val KANNADA: Map<String, String> = mapOf(
     "Transferred to: {0}" to "ಕಳುಹಿಸಲಾಗಿದೆ: {0}",
     "Received from: {0}" to "ಸ್ವೀಕರಿಸಲಾಗಿದೆ: {0}",
     "Sales & profit" to "ಮಾರಾಟ ಮತ್ತು ಲಾಭ",
-    "Off this phone (the cloud app uploads it)" to "ಈ ಫೋನ್‌ನ ಹೊರಗೆ (ಕ್ಲೌಡ್ ಆ್ಯಪ್ ಅದನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡುತ್ತದೆ)",
     "On this phone: lost if the phone is lost" to "ಇದೇ ಫೋನ್‌ನಲ್ಲಿ: ಫೋನ್ ಕಳೆದರೆ ಇದೂ ಕಳೆಯುತ್ತದೆ",
     "We can't tell whether this folder is off the phone" to "ಈ ಫೋಲ್ಡರ್ ಫೋನ್‌ನ ಹೊರಗಿದೆಯೇ ಎಂದು ನಾವು ಹೇಳಲಾಗುವುದಿಲ್ಲ",
     "The phone lost power while saving last time. {0} older changes left over from before that save were set aside (a copy is kept on the phone); the saved data is complete." to "ಕಳೆದ ಬಾರಿ ಉಳಿಸುವಾಗ ಫೋನ್‌ನ ವಿದ್ಯುತ್ ಹೋಗಿತ್ತು. ಆ ಉಳಿಸುವಿಕೆಗೆ ಮೊದಲಿನ {0} ಹಳೆಯ ಬದಲಾವಣೆಗಳನ್ನು ಪಕ್ಕಕ್ಕಿಡಲಾಗಿದೆ (ಒಂದು ಪ್ರತಿ ಫೋನ್‌ನಲ್ಲಿದೆ); ಉಳಿಸಿದ ಡೇಟಾ ಪೂರ್ಣವಾಗಿದೆ.",
@@ -2027,4 +2017,18 @@ val KANNADA: Map<String, String> = mapOf(
     "Send today's summary to the owner on WhatsApp" to "ಇಂದಿನ ಸಾರಾಂಶವನ್ನು ಮಾಲೀಕರಿಗೆ WhatsApp ನಲ್ಲಿ ಕಳುಹಿಸಿ",
     "Get today's sales on WhatsApp at closing time" to "ಅಂಗಡಿ ಮುಚ್ಚುವಾಗ ಇಂದಿನ ಮಾರಾಟವನ್ನು WhatsApp ನಲ್ಲಿ ಪಡೆಯಿರಿ",
     "To {0} after {1}" to "{1} ನಂತರ {0} ಗೆ",
+    "Shop data only; photos are not included." to "ಅಂಗಡಿಯ ಡೇಟಾ ಮಾತ್ರ; ಫೋಟೋಗಳನ್ನು ಸೇರಿಸಲಾಗಿಲ್ಲ.",
+    "Saved to provider; cloud upload is not confirmed" to "ಒದಗಿಸುವವರಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ; ಕ್ಲೌಡ್ ಅಪ್‌ಲೋಡ್ ದೃಢಪಟ್ಟಿಲ್ಲ",
+    "More backup options" to "ಇನ್ನಷ್ಟು ಬ್ಯಾಕಪ್ ಆಯ್ಕೆಗಳು",
+    "Local recovery, sharing and Android backup" to "ಫೋನ್‌ನಲ್ಲಿ ಮರುಪಡೆಯುವಿಕೆ, ಹಂಚಿಕೆ ಮತ್ತು Android ಬ್ಯಾಕಪ್",
+    "Last checked upload: {0}" to "ಕೊನೆಯ ಪರಿಶೀಲಿಸಿದ ಅಪ್‌ಲೋಡ್: {0}",
+    "No checked upload yet" to "ಇನ್ನೂ ಪರಿಶೀಲಿಸಿದ ಅಪ್‌ಲೋಡ್ ಇಲ್ಲ",
+    "Backup needs updating. Back up now when online." to "ಬ್ಯಾಕಪ್ ನವೀಕರಿಸಬೇಕು. ಇಂಟರ್ನೆಟ್ ಇದ್ದಾಗ ಈಗ ಬ್ಯಾಕಪ್ ಮಾಡಿ.",
+    "Copies on this phone are lost with it. Keep a checked backup elsewhere." to "ಫೋನ್ ಕಳೆದುಹೋದರೆ ಅದರಲ್ಲಿರುವ ಬ್ಯಾಕಪ್‌ಗಳೂ ಕಳೆದುಹೋಗುತ್ತವೆ. ಪರಿಶೀಲಿಸಿದ ಬ್ಯಾಕಪ್ ಬೇರೆಡೆ ಇಡಿ.",
+    "Android controls this backup; Stock Book cannot confirm it. Photos are not included." to "ಈ ಬ್ಯಾಕಪ್ ಅನ್ನು Android ನಿಯಂತ್ರಿಸುತ್ತದೆ; Stock Book ಖಚಿತಪಡಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ಫೋಟೋಗಳು ಸೇರಿಲ್ಲ.",
+    "Delete all Drive backups?" to "Drive‌ನ ಎಲ್ಲಾ ಬ್ಯಾಕಪ್‌ಗಳನ್ನು ಅಳಿಸಬೇಕೇ?",
+    "The shop changed while the backup was being read, so nothing was replaced. Try again." to "ಬ್ಯಾಕಪ್ ಓದುವಾಗ ಅಂಗಡಿಯ ಡೇಟಾ ಬದಲಾಯಿತು, ಆದ್ದರಿಂದ ಏನನ್ನೂ ಬದಲಿಸಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "The restore couldn't be finished, so your shop is as it was. Free some storage and try again." to "ಮರುಸ್ಥಾಪನೆ ಪೂರ್ಣಗೊಳ್ಳಲಿಲ್ಲ, ಆದ್ದರಿಂದ ನಿಮ್ಮ ಅಂಗಡಿ ಮೊದಲಿನಂತೆಯೇ ಇದೆ. ಸ್ವಲ್ಪ ಸಂಗ್ರಹಣೆ ಖಾಲಿ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "Deletes backups for every business in this Google account. This cannot be undone." to "ಈ Google ಖಾತೆಯಲ್ಲಿರುವ ಪ್ರತಿಯೊಂದು ವ್ಯವಹಾರದ ಬ್ಯಾಕಪ್‌ಗಳನ್ನು ಅಳಿಸುತ್ತದೆ. ಇದನ್ನು ಹಿಂದಕ್ಕೆ ತರಲಾಗುವುದಿಲ್ಲ.",
+    "Restore recovery needs attention. Keep app data and backups; check free storage and restart the app." to "ಮರುಸ್ಥಾಪನೆ ಚೇತರಿಕೆಗೆ ಗಮನ ಬೇಕಾಗಿದೆ. ಆ್ಯಪ್ ಡೇಟಾ ಮತ್ತು ಬ್ಯಾಕಪ್‌ಗಳನ್ನು ಉಳಿಸಿ; ಖಾಲಿ ಸಂಗ್ರಹಣೆ ಪರಿಶೀಲಿಸಿ ಆ್ಯಪ್ ಮತ್ತೆ ತೆರೆಯಿರಿ.",
 )

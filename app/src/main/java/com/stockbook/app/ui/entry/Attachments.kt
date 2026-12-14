@@ -17,7 +17,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -89,7 +88,8 @@ internal fun Thumbnails(photos: List<String>, onRemove: ((String) -> Unit)? = nu
     val ctx = LocalContext.current
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         photos.forEach { id ->
-            val bmp = remember(id, Photos.version.intValue) { Photos.load(id, 300)?.asImageBitmap() }
+            val photo = rememberPhotoPreview(id, 300)
+            val bmp = photo.bitmap
             Box(
                 Modifier.size(84.dp).clip(Corners.Small).background(CardGray)
                     .clickable(enabled = bmp != null) { openPhoto(ctx, id) },
@@ -98,7 +98,12 @@ internal fun Thumbnails(photos: List<String>, onRemove: ((String) -> Unit)? = nu
                 if (bmp != null) {
                     Image(bmp, t("Photo"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 } else {
-                    Text(t("On another phone"), fontSize = 10.sp, color = TextMuted, modifier = Modifier.padding(4.dp))
+                    Text(
+                        t(if (photo.loading) "Photo" else "On another phone"),
+                        fontSize = 10.sp,
+                        color = TextMuted,
+                        modifier = Modifier.padding(4.dp),
+                    )
                 }
                 if (onRemove != null) {
                     IconButton(onClick = { onRemove(id) }, Modifier.align(Alignment.TopEnd).size(28.dp)) {

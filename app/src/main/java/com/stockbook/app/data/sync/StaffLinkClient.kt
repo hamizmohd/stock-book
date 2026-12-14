@@ -45,14 +45,14 @@ class StaffLinkClient(private val host: StaffLinkHost, private val onRemoved: ()
     var removed by mutableStateOf(false)
         private set
 
-    private suspend fun <T> onMain(f: () -> T): T = withTimeout(60_000) { withContext(Dispatchers.Main) { f() } }
+    private suspend fun <T> onMain(f: () -> T): T = checkedSyncMain(host, f)
 
     /**
      * Joins the shop at [address] with [invitation] ("id:code"): this phone's records are replaced by the shop's.
      * The copy arrives in pieces and is swapped in only when all of it is here.
      */
     suspend fun join(address: String, invitation: String, port: Int = StaffLinkServer.PORT) =
-        withContext(Dispatchers.IO) {
+        withContext(Dispatchers.IO + SyncSession(host.syncGeneration)) {
             val parts = invitation.trim().split(':')
             require(parts.size == 2 && parts[1].length == 20) { "Paste the owner's complete invitation" }
             val nothing = ChangeSource.of(JSONObject())
@@ -84,47 +84,48 @@ class StaffLinkClient(private val host: StaffLinkHost, private val onRemoved: ()
         }
 
     /** One two-way sync with the owner phone. Returns how many records changed here (-1: a whole new copy). */
-    suspend fun syncNow(port: Int = StaffLinkServer.PORT): Int = withContext(Dispatchers.IO) {
-        val (link, mine, role) = onMain {
-            val link = host.settings.staffLink ?: error("This phone is not linked to a shop")
-            // The role this phone's copy was made for: the owner sends a whole new copy when it has changed.
-            val role = host.staffMembers.firstOrNull { it.id == link.staffId }?.role?.name ?: ""
-            Triple(link, host.changesSource(link.sent), role)
-        }
-        val head = JSONObject().put("since", link.since).put("role", role)
-        val owner = Owner(link.ownerAddress, port, JSONObject().put("device", link.deviceId), link.secret)
-        exchange(owner, head, mine) { reply, ch ->
-            if (reply.optBoolean("removed")) {
-                onMain { wipe() }
-                return@exchange 0
+    suspend fun syncNow(port: Int = StaffLinkServer.PORT): Int =
+        withContext(Dispatchers.IO + SyncSession(host.syncGeneration)) {
+            val (link, mine, role) = onMain {
+                val link = host.settings.staffLink ?: error("This phone is not linked to a shop")
+                // The role this phone's copy was made for: the owner sends a whole new copy when it has changed.
+                val role = host.staffMembers.firstOrNull { it.id == link.staffId }?.role?.name ?: ""
+                Triple(link, host.changesSource(link.sent), role)
             }
-            val shop = reply.getJSONObject("shop")
-            if (reply.optBoolean("replace")) {
-                // A whole new copy (this phone's role changed): kept aside until all of it is here.
-                val copy = onMain { host.newCopy() }
-                val ownerNow = Sync.readChanges(ch) { copy.add(it) }
-                onMain {
-                    host.replaceAllWith(copy)
-                    synced(shop, ownerNow, mine.now, reply.optString("series"))
-                    -1
+            val head = JSONObject().put("since", link.since).put("role", role)
+            val owner = Owner(link.ownerAddress, port, JSONObject().put("device", link.deviceId), link.secret)
+            exchange(owner, head, mine) { reply, ch ->
+                if (reply.optBoolean("removed")) {
+                    onMain { wipe() }
+                    return@exchange 0
                 }
-            } else {
-                var n = 0
-                var skipped = 0
-                val ownerNow = Sync.readChanges(ch) { piece ->
-                    val prepared = host.prepareChanges(piece)
-                    val merged = onMain { host.applyPiece(piece, false, prepared) }
-                    n += merged.changed
-                    skipped += merged.skipped
-                }
-                onMain {
-                    host.finishMerge(skipped)
-                    synced(shop, ownerNow, mine.now, reply.optString("series"))
-                    n
+                val shop = reply.getJSONObject("shop")
+                if (reply.optBoolean("replace")) {
+                    // A whole new copy (this phone's role changed): kept aside until all of it is here.
+                    val copy = onMain { host.newCopy() }
+                    val ownerNow = Sync.readChanges(ch) { copy.add(it) }
+                    onMain {
+                        host.replaceAllWith(copy)
+                        synced(shop, ownerNow, mine.now, reply.optString("series"))
+                        -1
+                    }
+                } else {
+                    var n = 0
+                    var skipped = 0
+                    val ownerNow = Sync.readChanges(ch) { piece ->
+                        val prepared = host.prepareChanges(piece)
+                        val merged = onMain { host.applyPiece(piece, false, prepared) }
+                        n += merged.changed
+                        skipped += merged.skipped
+                    }
+                    onMain {
+                        host.finishMerge(skipped)
+                        synced(shop, ownerNow, mine.now, reply.optString("series"))
+                        n
+                    }
                 }
             }
         }
-    }
 
     /**
      * After a sync: the owner's shop settings, the marks for the next one and this phone's bill-number code (the

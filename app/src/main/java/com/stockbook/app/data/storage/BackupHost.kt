@@ -9,6 +9,9 @@ import java.io.File
  * one record per line), written and read line by line, so a big shop's backup is never all in memory at once.
  */
 interface BackupHost {
+    /** Identity of the currently opened shop generation; changes on close or restore. */
+    val backupGeneration: Any get() = this
+
     val settings: Settings
 
     fun updateSettings(f: (Settings) -> Settings)

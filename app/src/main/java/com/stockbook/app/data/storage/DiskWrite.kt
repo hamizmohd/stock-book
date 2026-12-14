@@ -134,7 +134,7 @@ internal object DiskWrite {
     }
 
     /** Makes the folder's list of files (the renames) permanent too. Folders can't be opened this way on Windows. */
-    private fun syncFolder(dir: File?) {
+    internal fun syncFolder(dir: File?) {
         dir ?: return
         runCatching { FileChannel.open(dir.toPath(), StandardOpenOption.READ).use { it.force(true) } }
     }

@@ -329,10 +329,8 @@ class CloudBackup(
     fun prepare(shop: BackupHost, copy: CloudCopy, key: String, progress: (Progress) -> Unit = {}): Restoring {
         progress(Progress(Stage.DATA))
         val (loaded, info) = read(shop, copy, key)
-        val photos = File(shop.imagesDir.parentFile ?: shop.imagesDir, "images.restoring").apply {
-            deleteRecursively()
-            mkdirs()
-        }
+        val parent = (shop.imagesDir.parentFile ?: shop.imagesDir).apply { mkdirs() }
+        val photos = java.nio.file.Files.createTempDirectory(parent.toPath(), "cloud-restoring-").toFile()
         val missing = runCatching { fetchPhotos(copy, key, info.optJSONObject("photos"), photos, progress) }
             .onFailure { photos.deleteRecursively() }.getOrThrow()
         return Restoring(AutoBackup.PreparedRestore(loaded, photos), info.optString("business"), missing)
@@ -347,9 +345,16 @@ class CloudBackup(
             generateSequence { z.nextEntry }.forEach { e ->
                 when (e.name) {
                     DATA -> data = shop.readBackup(lineReader(z))
-                    INFO -> info = JSONObject(z.readBytes().toString(Charsets.UTF_8))
+
+                    INFO -> {
+                        val metadata = ByteArrayOutputStream()
+                        AutoBackup.copyPhoto(z, metadata)
+                        info = JSONObject(metadata.toString(Charsets.UTF_8.name()))
+                    }
                 }
             }
+            val buffer = ByteArray(8192)
+            while (input.read(buffer) != -1) { /* Authenticate the encrypted end marker. */ }
         }
         return (data ?: throw CloudError(CloudError.Kind.DAMAGED, "This copy has no shop data")) to info
     }
@@ -372,9 +377,19 @@ class CloudBackup(
             if (file == null) {
                 missing++
             } else {
-                val sealed = ByteArrayOutputStream().also { store.download(file.id, it) }.toByteArray()
-                File(into, name).outputStream().use { out ->
-                    BackupCrypto.unlockingWithKey(sealed.inputStream(), key).use { it.copyTo(out) }
+                val sealed = File(into, ".$i.download")
+                try {
+                    sealed.outputStream().use { store.download(file.id, it) }
+                    File(into, name).outputStream().use { out ->
+                        BackupCrypto.unlockingWithKey(sealed.inputStream(), key).use {
+                            com.stockbook.app.util.AutoBackup.copyPhoto(it, out)
+                        }
+                    }
+                    check(hex(digest("SHA-256", File(into, name).inputStream())) == hash) {
+                        "Backup photo doesn't match"
+                    }
+                } finally {
+                    sealed.delete()
                 }
             }
         }
@@ -400,6 +415,7 @@ class CloudBackup(
     /** Deletes downloaded copies kept for a restore (after it, or when the owner leaves the screen). */
     fun clearDownloads() {
         temp.listFiles { f -> f.name.startsWith("copy-") }?.forEach { it.delete() }
+        if (temp.name.startsWith("restore-") && temp.list().isNullOrEmpty()) temp.delete()
     }
 
     private fun lineReader(input: InputStream): ((String) -> Unit) -> Boolean = { line ->

@@ -21,6 +21,7 @@ import com.stockbook.app.data.gstHalves
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.sumOfPaise
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -95,6 +96,26 @@ fun <T> makeInBackground(ctx: Context, make: () -> T, then: (T) -> Unit) {
         try {
             val r = withContext(app.worker) { runCatching(make) }
             r.onSuccess { handOver(ctx) { then(it) } }.onFailure { couldNotMake(ctx, it) }
+        } finally {
+            app.filesInProgress--
+        }
+    }
+}
+
+/** File backup operations share a reservation with Drive and restore, acquired without blocking Main. */
+fun <T> makeBackupInBackground(ctx: Context, make: () -> T, then: (T) -> Unit) =
+    makeBackupInBackground(ctx, {}, { make() }, then)
+
+/** As above; [capture] takes what [make] needs from the shop on the main thread, once it is this backup's turn. */
+fun <C, T> makeBackupInBackground(ctx: Context, capture: () -> C, make: (C) -> T, then: (T) -> Unit) {
+    val app = ctx.container
+    app.appScope.launch {
+        app.filesInProgress++
+        try {
+            val result = app.backupOperations.withLock {
+                runCatching(capture).mapCatching { captured -> withContext(app.worker) { make(captured) } }
+            }
+            result.onSuccess { handOver(ctx) { then(it) } }.onFailure { couldNotMake(ctx, it) }
         } finally {
             app.filesInProgress--
         }

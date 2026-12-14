@@ -45,6 +45,65 @@ class BackupStreamTest {
 
     private fun zipTo(f: File): File = f.also { AutoBackup.fullZip(testShop, it.outputStream()) }
 
+    @Test fun aMissingPhotoIsDetectedByTheFullBackupManifest() {
+        val original = zipTo(File(dir, "with-manifest.zip"))
+        val missing = java.io.ByteArrayOutputStream().also { out ->
+            java.util.zip.ZipOutputStream(out).use { target ->
+                ZipInputStream(original.inputStream()).use { source ->
+                    generateSequence { source.nextEntry }.forEach { entry ->
+                        if (!entry.name.startsWith("images/")) {
+                            target.putNextEntry(java.util.zip.ZipEntry(entry.name))
+                            source.copyTo(target)
+                            target.closeEntry()
+                        }
+                    }
+                }
+            }
+        }.toByteArray()
+        assertTrue(runCatching { AutoBackup.verify(missing, "") }.isFailure)
+        assertTrue(runCatching { AutoBackup.prepareRestore(testShop, { missing.inputStream() }) }.isFailure)
+        assertEquals(300, testShop.entries.size)
+    }
+
+    @Test fun verificationReadsPhotosAfterTheShopRecords() {
+        val data = java.io.ByteArrayOutputStream().also { out ->
+            java.util.zip.ZipOutputStream(out).use { z ->
+                z.putNextEntry(java.util.zip.ZipEntry("stockbook.json"))
+                z.write(testShop.toJson().toString().toByteArray())
+                z.closeEntry()
+                val photo = byteArrayOf(41, 42, 43, 44)
+                val entry = java.util.zip.ZipEntry("images/test.jpg").apply {
+                    method = java.util.zip.ZipEntry.STORED
+                    size = photo.size.toLong()
+                    crc = java.util.zip.CRC32().apply { update(photo) }.value
+                }
+                z.putNextEntry(entry)
+                z.write(photo)
+                z.closeEntry()
+            }
+        }.toByteArray()
+        val at = data.indices.first { i ->
+            i + 4 <= data.size && data.copyOfRange(i, i + 4).contentEquals(byteArrayOf(41, 42, 43, 44))
+        }
+        data[at] = 40
+        assertTrue("Photo CRC damage must fail verification", runCatching { AutoBackup.verify(data, "") }.isFailure)
+        assertEquals(300, testShop.entries.size)
+    }
+
+    @Test fun failedArchiveWithoutShopDataRemovesItsStagingFolder() {
+        val data = java.io.ByteArrayOutputStream().also { out ->
+            java.util.zip.ZipOutputStream(out).use { z ->
+                z.putNextEntry(java.util.zip.ZipEntry("images/test.jpg"))
+                z.write(byteArrayOf(1, 2, 3))
+                z.closeEntry()
+            }
+        }.toByteArray()
+        val parent = testShop.imagesDir.parentFile!!
+        val before = parent.listFiles().orEmpty().map { it.name }.toSet()
+        assertTrue(runCatching { AutoBackup.prepareRestore(testShop, { data.inputStream() }) }.isFailure)
+        assertEquals(before, parent.listFiles().orEmpty().map { it.name }.toSet())
+    }
+
     @Test fun aFullBackupHoldsTheDataFilesLinesAndComesBackWithItsPhotos() {
         val f = zipTo(File(dir, "plain.zip"))
         ZipInputStream(f.inputStream()).use { z ->

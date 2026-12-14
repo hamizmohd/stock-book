@@ -21,12 +21,16 @@ import com.stockbook.app.data.storage.BackupHost
 import com.stockbook.app.data.storage.DataKeyFile
 import com.stockbook.app.data.storage.EncryptedShopStorage
 import com.stockbook.app.data.storage.FileShopStorage
+import com.stockbook.app.data.storage.RestoreFiles
 import com.stockbook.app.data.storage.ShopStorage
+import com.stockbook.app.data.storage.SnapshotWriter
 import com.stockbook.app.data.sync.StaffLinkClient
 import com.stockbook.app.data.sync.StaffLinkServer
 import com.stockbook.app.data.sync.SyncHost
 import com.stockbook.app.util.AutoBackup
+import com.stockbook.app.util.BackupLeftovers
 import com.stockbook.app.util.Businesses
+import com.stockbook.app.util.CapturedBackup
 import com.stockbook.app.util.DeviceKey
 import com.stockbook.app.util.KeystoreDeviceKey
 import com.stockbook.app.util.Pins
@@ -35,9 +39,11 @@ import com.stockbook.app.util.SyncService
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
@@ -68,6 +74,9 @@ class AppContainer(
             }.getOrDefault(-1)
         }
     }
+
+    /** Temporary files older than this are from before the app started ([BackupLeftovers]). */
+    private val startedAt = System.currentTimeMillis()
 
     /** The app's short messages (shown by NoticeHost while the app is in front). */
     val notices = com.stockbook.app.util.Notices()
@@ -166,7 +175,7 @@ class AppContainer(
     fun cameBack() {
         data.session.cameBack(SystemClock.elapsedRealtime(), data.lockEnabled)
         // A phone can keep the app open for days: the daily backup is checked each time it comes back too.
-        if (data.ready) AutoBackup.runIfDue(backup, app, appScope)
+        if (data.ready && !restoring) AutoBackup.runIfDue(backup, app, appScope)
     }
 
     fun unlockedAfterAway() {
@@ -224,6 +233,119 @@ class AppContainer(
     /** Files being made in the background right now; the app shows "Making the file…" while it is above 0. */
     var filesInProgress by mutableIntStateOf(0)
 
+    val backupOperations = kotlinx.coroutines.sync.Mutex()
+
+    var restoring by mutableStateOf(false)
+        private set
+
+    var restoreRecoveryFailed by mutableStateOf(false)
+        private set
+
+    /**
+     * The shop as it is before a backup is read: the restore goes ahead only if nothing changed meanwhile, so the
+     * copy kept for undoing it ([now]; null for a new, empty shop) misses nothing. Main thread, holding
+     * [backupOperations]: a backup that was just finishing has then noted its own outcome in the settings.
+     */
+    fun restorePoint(): RestorePoint {
+        val shop = CapturedBackup.capture(backup, app)
+        return RestorePoint(shop, data.revision, if (shop.hasData) shop.backupLines() else null)
+    }
+
+    class RestorePoint internal constructor(
+        val shop: CapturedBackup,
+        internal val revision: Int,
+        val now: ((SnapshotWriter) -> Unit)?,
+    )
+
+    private fun unchangedSince(point: RestorePoint): Boolean =
+        data.backupGeneration === point.shop.backupGeneration && data.revision == point.revision
+
+    /** Commit a prepared restore with restart recovery and without copying photos on the UI thread. */
+    @Suppress("TooGenericExceptionCaught") // Every restore failure must recover the previous generation.
+    suspend fun restorePrepared(
+        prepared: AutoBackup.PreparedRestore,
+        point: RestorePoint,
+    ): Unit = backupOperations.withLock {
+        if (restoring || !unchangedSince(point)) {
+            withContext(NonCancellable + Dispatchers.IO) { prepared.photos?.deleteRecursively() }
+            throw AutoBackup.ShopChanged()
+        }
+        val dir = checkNotNull(data.restoreDirectory)
+        val files = RestoreFiles.forShop(dir)
+        restoring = true
+        data.restoreInProgress = true
+        syncService.stopServer()
+        syncService.stopAuto()
+        staffLinks.stop()
+        staffLink.stopAuto()
+        var activated = false
+        var recovered = true
+        try {
+            withContext(Dispatchers.IO) {
+                data.flush()
+                check(data.saveError == null) { "The current shop couldn't be saved" }
+                files.prepare()
+            }
+            if (!unchangedSince(point)) throw AutoBackup.ShopChanged()
+            withContext(Dispatchers.IO) {
+                files.activate()
+                activated = true
+                recovered = false
+                files.replacePhotos(prepared.photos)
+            }
+            if (!unchangedSince(point)) throw AutoBackup.ShopChanged()
+            AutoBackup.applyRestore(data, AutoBackup.PreparedRestore(prepared.data, null), switchEncryption = false)
+            val encryption = data.prepareEncryption(data.settings.backupKey.isNotBlank())
+            if (encryption != null) {
+                withContext(Dispatchers.IO) { encryption.run() }
+                check(data.finishEncryption(encryption)) { "Couldn't finish data encryption" }
+            }
+            withContext(Dispatchers.IO) {
+                data.flush()
+                check(data.saveError == null) { "Couldn't save the restored shop" }
+                files.commit()
+            }
+            recovered = true
+            com.stockbook.app.util.Photos.version.intValue++
+        } catch (e: Throwable) {
+            if (activated) {
+                recovered = false
+                withContext(NonCancellable) {
+                    backToShopBefore(files, dir)
+                    recovered = true
+                }
+            }
+            throw AutoBackup.notRestored(e)
+        } finally {
+            if (recovered) {
+                withContext(NonCancellable + Dispatchers.IO) {
+                    files.discardUnused()
+                    prepared.photos?.deleteRecursively()
+                }
+                restoring = false
+                data.restoreInProgress = false
+                if (data.ready) afterLoad()
+            } else {
+                restoreRecoveryFailed = true
+            }
+        }
+    }
+
+    /**
+     * A restore failed part-way: puts the files of the shop as it was back and opens it again. The half-restored
+     * records leave the screens first (they show the loading spinner), so nothing reads them while they change.
+     */
+    private suspend fun backToShopBefore(files: RestoreFiles, dir: File) {
+        withContext(Dispatchers.IO) { runCatching { data.flush() } }
+        data.close()
+        val storage = withContext(Dispatchers.IO) {
+            files.recover()
+            data.storageFor(dir)
+        }
+        if (storage == null) data.lockedDir = dir else open(storage)
+        com.stockbook.app.util.Photos.version.intValue++
+    }
+
     @Volatile private var loading = false
 
     /**
@@ -238,6 +360,7 @@ class AppContainer(
      * locks (each business has its own PIN) and the other business is read. The screens start again afterwards.
      */
     fun switchBusiness(id: String) {
+        if (restoring) return
         Businesses.rename(app, Businesses.current(app), data.settings.businessName)
         syncService.stopServer()
         syncService.stopAuto()
@@ -288,10 +411,21 @@ class AppContainer(
         loading = true
         appScope.launch {
             // Encrypted data restored from another phone needs the backup password once (DataUnlockScreen).
-            val storage = withContext(Dispatchers.IO) { runCatching { data.storageFor(dir) }.getOrNull() }
+            val opening = withContext(Dispatchers.IO) {
+                BackupLeftovers.clear(app, startedAt)
+                runCatching { data.storageFor(dir) }
+            }
+            if (opening.exceptionOrNull() is RestoreFiles.RecoveryFailed) {
+                restoreRecoveryFailed = true
+                return@launch
+            }
+            val storage = opening.getOrNull()
             if (storage == null) data.lockedDir = dir else loadNow(storage)
         }
     }
+
+    /** The shop can't be opened without someone at the phone. */
+    private val needsOwner: Boolean get() = lockedDir != null || notEnoughMemory || restoreRecoveryFailed
 
     /**
      * For background work started without the app (a Drive copy): opens the shop if it isn't open, and waits until it
@@ -300,7 +434,7 @@ class AppContainer(
     suspend fun awaitLoaded(): Boolean = withContext(Dispatchers.Main) {
         startLoading()
         withTimeoutOrNull(LOAD_WAIT_MS) {
-            while (!data.ready && lockedDir == null && !notEnoughMemory) delay(LOAD_POLL_MS)
+            while (!data.ready && !needsOwner) delay(LOAD_POLL_MS)
             data.ready
         } ?: false
     }
@@ -315,13 +449,18 @@ class AppContainer(
      * screen, put in memory on the main thread, and the first screen's totals are added up in the background.
      */
     private suspend fun loadNow(storage: ShopStorage) {
+        if (open(storage)) afterLoad()
+    }
+
+    /** Reads the shop's data and shows it; false if there wasn't enough memory ([notEnoughMemory]). */
+    private suspend fun open(storage: ShopStorage): Boolean {
         val t0 = System.currentTimeMillis()
         val (loaded, preloadedLinks) = try {
             withContext(Dispatchers.IO) { data.read(storage) to data.prepareLinkSecrets(storage) }
         } catch (e: ShopData.NotEnoughMemory) {
             runCatching { android.util.Log.w("StockBook", "Not enough memory to open the shop", e) }
             notEnoughMemory = true
-            return
+            return false
         }
         val t1 = System.currentTimeMillis()
         // Nothing reads shop records until show(): prepare the state and its indexes away from the UI thread.
@@ -339,7 +478,7 @@ class AppContainer(
                     "totals in ${System.currentTimeMillis() - t2} ms (${data.entries.size} bills)",
             )
         }
-        afterLoad()
+        return true
     }
 
     /**

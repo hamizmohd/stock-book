@@ -179,12 +179,15 @@ private fun TurnOnCard(vm: CloudBackupViewModel, onTurnOn: () -> Unit) {
 private fun StatusCard(vm: CloudBackupViewModel, signInAgain: () -> Unit) {
     val state = vm.state
     val problem = state?.problem.orEmpty()
+    val last = state?.lastCopy ?: 0L
+    val seen = maxOf(last, state?.lastSeen ?: 0L)
+    val checked = last > 0 && problem.isEmpty() && !isCloudCopyOld(seen)
     InfoCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                if (problem.isEmpty()) Icons.Default.CloudDone else Icons.Default.ErrorOutline,
+                if (checked) Icons.Default.CloudDone else Icons.Default.ErrorOutline,
                 null,
-                tint = if (problem.isEmpty()) InGreen else OutRed,
+                tint = if (checked) InGreen else Marigold,
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -192,12 +195,14 @@ private fun StatusCard(vm: CloudBackupViewModel, signInAgain: () -> Unit) {
                 Text(vm.account, fontSize = 13.sp, color = TextMuted)
             }
         }
-        val last = state?.lastCopy ?: 0L
         Text(
-            if (last > 0) t("Last safe copy: {0}", last.dateTimeStr()) else t("No copy yet"),
+            if (last > 0) t("Last checked upload: {0}", last.dateTimeStr()) else t("No checked upload yet"),
             fontSize = 14.sp,
             modifier = Modifier.padding(top = 8.dp),
         )
+        if (isCloudCopyOld(seen)) {
+            Text(t("Backup needs updating. Back up now when online."), fontSize = 13.sp, color = Marigold)
+        }
         if (problem.isNotEmpty()) Text(problemText(problem), fontSize = 13.sp, color = OutRed)
         vm.progress?.let { p ->
             Text(
@@ -273,7 +278,17 @@ private fun CloudDialogs(vm: CloudBackupViewModel, gate: OwnerGate) {
 
         is CloudBackupViewModel.Step.Restoring -> RestoringDialog(s.progress)
 
-        CloudBackupViewModel.Step.TurnOff -> TurnOffDialog({ vm.step = CloudBackupViewModel.Step.None }, vm::turnOff)
+        CloudBackupViewModel.Step.TurnOff -> TurnOffDialog({ vm.step = CloudBackupViewModel.Step.None }) { delete ->
+            if (delete) vm.step = CloudBackupViewModel.Step.DeleteCopies else vm.turnOff(false)
+        }
+
+        CloudBackupViewModel.Step.DeleteCopies -> ConfirmDialog(
+            t("Delete all Drive backups?"),
+            t("Deletes backups for every business in this Google account. This cannot be undone."),
+            t("Delete"),
+            onDismiss = { vm.step = CloudBackupViewModel.Step.None },
+            onConfirm = { vm.turnOff(true) },
+        )
 
         CloudBackupViewModel.Step.None -> Unit
     }

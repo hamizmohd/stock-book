@@ -120,7 +120,7 @@ class StaffLinkServer(
                 if (slots.tryAcquire()) {
                     launch {
                         try {
-                            s.use { runCatching { serve(it) } }
+                            withContext(SyncSession(host.syncGeneration)) { s.use { runCatching { serve(it) } } }
                         } finally {
                             slots.release()
                         }
@@ -139,7 +139,7 @@ class StaffLinkServer(
         runCatching { s?.close() }
     }
 
-    private suspend fun <T> onMain(f: () -> T): T = withTimeout(60_000) { withContext(Dispatchers.Main) { f() } }
+    private suspend fun <T> onMain(f: () -> T): T = checkedSyncMain(host, f)
 
     private suspend fun serve(s: Socket) {
         s.soTimeout = Sync.HANDSHAKE_TIMEOUT_MS

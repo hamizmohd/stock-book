@@ -384,7 +384,7 @@ class SyncService(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** Runs [f] on the main thread (where the data lives) and returns its result. */
-    private suspend fun <T> onMain(f: () -> T): T = withTimeout(60_000) { withContext(Dispatchers.Main) { f() } }
+    private suspend fun <T> onMain(f: () -> T): T = com.stockbook.app.data.sync.checkedSyncMain(shop, f)
 
     val serverRunning: Boolean get() = server?.isClosed == false
 
@@ -429,7 +429,11 @@ class SyncService(
                 } else {
                     launch {
                         try {
-                            runCatching { serve(host, s) }
+                            runCatching {
+                                withContext(com.stockbook.app.data.sync.SyncSession(host.syncGeneration)) {
+                                    serve(host, s)
+                                }
+                            }
                         } finally {
                             runCatching { s.close() }
                             slots.release()
@@ -517,77 +521,80 @@ class SyncService(
     suspend fun syncWith(host: String, code: String): Sync.Outcome = syncVia(host, Sync.PORT, code)
 
     /** [syncWith] on another port (tests put a listener between the two phones). */
-    suspend fun syncVia(host: String, port: Int, code: String): Sync.Outcome = withContext(Dispatchers.IO) {
-        val pin = code.trim()
-        val device = onMain { ownDeviceId(host.trim()) }
-        val fresh = onMain { shop.settings.lastSync == 0L && shop.isEmptyShop() }
-        val (mine, since) = onMain {
-            val s = shop.settings
-            (if (fresh) ChangeSource.of(shop.noChanges()) else shop.changesSource(s.lastSync)) to s.peerClock
-        }
-        Socket().use { sock ->
-            sock.connect(InetSocketAddress(host.trim(), port), 5_000)
-            sock.soTimeout = 120_000
-            val out = DataOutputStream(sock.getOutputStream())
-            val inp = DataInputStream(sock.getInputStream())
-            val pair = Sync.newKeyPair()
-            Sync.writePlain(
-                out,
-                JSONObject().put(
-                    "magic",
-                    Sync.MAGIC,
-                ).put("pub", Base64.getEncoder().encodeToString(pair.public.encoded)).toString(),
-            )
-            // A main phone on an older version hangs up without a word.
-            val hello = runCatching { JSONObject(Sync.readPlain(inp)) }.getOrElse { error(Sync.UPDATE_BOTH) }
-            hello.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
-            val ch = Sync.Channel(inp, out, pair, Base64.getDecoder().decode(hello.optString("pub")), client = true)
-
-            // Both sides show they know the pairing code before any shop data is sent.
-            ch.write(JSONObject().put("proof", ch.proof("client", pin)).toString())
-            val welcome = JSONObject(ch.read(Sync.HANDSHAKE_BYTES, Sync.HANDSHAKE_TEXT))
-            welcome.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
-            if (!ch.proves("server", pin, welcome.optString("proof"))) {
-                error("the other phone does not know the pairing code")
+    suspend fun syncVia(host: String, port: Int, code: String): Sync.Outcome =
+        withContext(Dispatchers.IO + com.stockbook.app.data.sync.SyncSession(shop.syncGeneration)) {
+            val pin = code.trim()
+            val device = onMain { ownDeviceId(host.trim()) }
+            val fresh = onMain { shop.settings.lastSync == 0L && shop.isEmptyShop() }
+            val (mine, since) = onMain {
+                val s = shop.settings
+                (if (fresh) ChangeSource.of(shop.noChanges()) else shop.changesSource(s.lastSync)) to s.peerClock
             }
+            Socket().use { sock ->
+                sock.connect(InetSocketAddress(host.trim(), port), 5_000)
+                sock.soTimeout = 120_000
+                val out = DataOutputStream(sock.getOutputStream())
+                val inp = DataInputStream(sock.getInputStream())
+                val pair = Sync.newKeyPair()
+                Sync.writePlain(
+                    out,
+                    JSONObject().put(
+                        "magic",
+                        Sync.MAGIC,
+                    ).put("pub", Base64.getEncoder().encodeToString(pair.public.encoded)).toString(),
+                )
+                // A main phone on an older version hangs up without a word.
+                val hello = runCatching { JSONObject(Sync.readPlain(inp)) }.getOrElse { error(Sync.UPDATE_BOTH) }
+                hello.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
+                val ch = Sync.Channel(inp, out, pair, Base64.getDecoder().decode(hello.optString("pub")), client = true)
 
-            ch.write(JSONObject().put("since", since).put("wall", shop.wallClock()).put("device", device).toString())
-            val sent = Sync.sendChanges(ch, mine)
-            val sentAt = shop.wallClock()
-            val reply = JSONObject(ch.read())
-            reply.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
-            val skewMs = if (reply.has("wall")) Sync.skew(reply.optLong("wall"), sentAt, shop.wallClock()) else null
-            // The main phone's changes arrive in pieces, each merged as it comes. If the connection breaks half way,
-            // what arrived stays (every record is merged on its own) and the next sync starts from the same mark.
-            var got = 0
-            var skipped = 0
-            val theirNow = runCatching {
-                Sync.readChanges(ch) { piece ->
-                    val prepared = shop.prepareChanges(piece)
-                    val merged = onMain { shop.applyPiece(piece, fresh, prepared) }
-                    got += merged.changed
-                    skipped += merged.skipped
+                // Both sides show they know the pairing code before any shop data is sent.
+                ch.write(JSONObject().put("proof", ch.proof("client", pin)).toString())
+                val welcome = JSONObject(ch.read(Sync.HANDSHAKE_BYTES, Sync.HANDSHAKE_TEXT))
+                welcome.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
+                if (!ch.proves("server", pin, welcome.optString("proof"))) {
+                    error("the other phone does not know the pairing code")
                 }
-            }.getOrElse { e ->
-                // A first sync cut short: this phone is no longer empty, so the next sync is an ordinary two-way one.
-                // Its own blank store must not go to the main phone then; it goes now, once the main phone's stores
-                // (sent first) are here. The rest of the tidy-up waits for a complete sync.
-                if (fresh && got > 0) withContext(NonCancellable) { onMain { shop.dropEmptyLocalStores() } }
-                throw e
+
+                ch.write(
+                    JSONObject().put("since", since).put("wall", shop.wallClock()).put("device", device).toString(),
+                )
+                val sent = Sync.sendChanges(ch, mine)
+                val sentAt = shop.wallClock()
+                val reply = JSONObject(ch.read())
+                reply.optString("error").takeIf { it.isNotBlank() }?.let { error(it) }
+                val skewMs = if (reply.has("wall")) Sync.skew(reply.optLong("wall"), sentAt, shop.wallClock()) else null
+                // The main phone's changes arrive in pieces, each merged as it comes. If the connection breaks half way,
+                // what arrived stays (every record is merged on its own) and the next sync starts from the same mark.
+                var got = 0
+                var skipped = 0
+                val theirNow = runCatching {
+                    Sync.readChanges(ch) { piece ->
+                        val prepared = shop.prepareChanges(piece)
+                        val merged = onMain { shop.applyPiece(piece, fresh, prepared) }
+                        got += merged.changed
+                        skipped += merged.skipped
+                    }
+                }.getOrElse { e ->
+                    // A first sync cut short: this phone is no longer empty, so the next sync is an ordinary two-way one.
+                    // Its own blank store must not go to the main phone then; it goes now, once the main phone's stores
+                    // (sent first) are here. The rest of the tidy-up waits for a complete sync.
+                    if (fresh && got > 0) withContext(NonCancellable) { onMain { shop.dropEmptyLocalStores() } }
+                    throw e
+                }
+                onMain {
+                    clockSkewMs = skewMs
+                    keepPhoneCode(reply.optString("phoneCode"))
+                    shop.finishMerge(skipped)
+                    if (fresh) shop.dropEmptyLocalStores()
+                    // Only what was packed at [mine.now] has been sent. A bill saved while the sync was on the wire is
+                    // newer than that and must go in the next round, so the mark stays there (the records just received
+                    // are offered back once and ignored by the main phone, which already has them).
+                    shop.updateSettings { it.copy(lastSync = mine.now, peerClock = theirNow) }
+                }
+                Sync.Outcome(sent, got, skewMs, skipped)
             }
-            onMain {
-                clockSkewMs = skewMs
-                keepPhoneCode(reply.optString("phoneCode"))
-                shop.finishMerge(skipped)
-                if (fresh) shop.dropEmptyLocalStores()
-                // Only what was packed at [mine.now] has been sent. A bill saved while the sync was on the wire is
-                // newer than that and must go in the next round, so the mark stays there (the records just received
-                // are offered back once and ignored by the main phone, which already has them).
-                shop.updateSettings { it.copy(lastSync = mine.now, peerClock = theirNow) }
-            }
-            Sync.Outcome(sent, got, skewMs, skipped)
         }
-    }
 
     /**
      * Main thread: this phone's id for the main phone, made before the first sync with [peer] (a new pairing gets a

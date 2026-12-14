@@ -68,8 +68,6 @@ val MARATHI: Map<String, String> = mapOf(
         "Google साइन इन रद्द केले",
     "I wrote it down" to
         "मी लिहून ठेवले",
-    "Last safe copy: {0}" to
-        "शेवटची सुरक्षित कॉपी: {0}",
     "Looking for changes…" to
         "बदल तपासले जात आहेत…",
     "Looking in your Google Drive…" to
@@ -82,8 +80,6 @@ val MARATHI: Map<String, String> = mapOf(
         "{0} च्या Google Drive मध्ये Stock Book च्या कॉपी नाहीत.",
     "No copies in Google Drive yet." to
         "Google Drive मध्ये अजून कॉपी नाही.",
-    "No copy yet" to
-        "अजून कॉपी नाही",
     "No internet for Google Drive backup. It tries again by itself." to
         "Google Drive बॅकअपसाठी इंटरनेट नाही. ते आपोआप पुन्हा प्रयत्न करेल.",
     "No more copies from this phone" to
@@ -92,10 +88,6 @@ val MARATHI: Map<String, String> = mapOf(
         "बंद: नव्या फोनसाठी तुमच्या Google Drive मध्ये एक कॉपी ठेवा",
     "Older copies" to
         "जुन्या कॉपी",
-    "On · last safe copy {0}" to
-        "चालू · शेवटची सुरक्षित कॉपी {0}",
-    "On · {0}" to
-        "चालू · {0}",
     "Open my shop" to
         "माझे दुकान उघडा",
     "Opens your copies if the backup password is forgotten. Make a new one if it was lost." to
@@ -470,7 +462,6 @@ val MARATHI: Map<String, String> = mapOf(
     "Data restored. To undo, use Restore automatic backup." to "डेटा परत आला. पूर्वीसारखे करण्यासाठी, आपोआप बॅकअप परत आणा वापरा.",
     "Your shop as it is now couldn't be saved first, so nothing was changed. Is the phone's storage full?" to "तुमचे दुकान आधी सेव्ह करता आले नाही, म्हणून काहीही बदलले नाही. फोनची मेमरी भरली आहे का?",
     "Failed {0}: is the phone's storage full?" to "{0} ला झाला नाही: फोनची मेमरी भरली आहे का?",
-    "Android can also copy the shop's data (not the photos) to your Google account. Tap to see if it is on." to "Android सुद्धा दुकानाचा डेटा (फोटो नाही) तुमच्या Google खात्यात कॉपी करू शकतो. चालू आहे का, पाहण्यासाठी टॅप करा.",
     "Search for Backup in the phone's settings" to "फोनच्या सेटिंग्जमध्ये Backup शोधा",
     "Today's backup on this phone failed. Is the phone's storage full?" to "या फोनवर आजचा बॅकअप झाला नाही. फोनची मेमरी भरली आहे का?",
     "Backed up" to "बॅकअप झाला",
@@ -1379,7 +1370,6 @@ val MARATHI: Map<String, String> = mapOf(
     "Transferred to: {0}" to "पाठवले: {0}",
     "Received from: {0}" to "मिळाले: {0}",
     "Sales & profit" to "विक्री आणि नफा",
-    "Off this phone (the cloud app uploads it)" to "या फोनबाहेर (क्लाउड अ‍ॅप ते अपलोड करते)",
     "On this phone: lost if the phone is lost" to "याच फोनवर: फोन हरवल्यास हेही हरवेल",
     "We can't tell whether this folder is off the phone" to "हे फोल्डर फोनबाहेर आहे का हे आम्ही सांगू शकत नाही",
     "The phone lost power while saving last time. {0} older changes left over from before that save were set aside (a copy is kept on the phone); the saved data is complete." to "मागच्या वेळी सेव्ह करताना फोनची वीज गेली. त्या सेव्हपूर्वीचे {0} जुने बदल बाजूला ठेवले (एक प्रत फोनवर ठेवली आहे); सेव्ह केलेला डेटा पूर्ण आहे.",
@@ -2020,4 +2010,18 @@ val MARATHI: Map<String, String> = mapOf(
     "Send today's summary to the owner on WhatsApp" to "आजचा हिशोब मालकाला WhatsApp वर पाठवा",
     "Get today's sales on WhatsApp at closing time" to "दुकान बंद होताना आजची विक्री WhatsApp वर मिळवा",
     "To {0} after {1}" to "{1} नंतर {0} ला",
+    "Shop data only; photos are not included." to "फक्त दुकानाचा डेटा; फोटो समाविष्ट नाहीत.",
+    "Saved to provider; cloud upload is not confirmed" to "प्रदात्याकडे जतन केले; क्लाउड अपलोडची पुष्टी नाही",
+    "More backup options" to "बॅकअपचे आणखी पर्याय",
+    "Local recovery, sharing and Android backup" to "फोनवरील पुनर्प्राप्ती, शेअरिंग आणि Android बॅकअप",
+    "Last checked upload: {0}" to "शेवटचे तपासलेले अपलोड: {0}",
+    "No checked upload yet" to "अजून तपासलेले अपलोड नाही",
+    "Backup needs updating. Back up now when online." to "बॅकअप अद्ययावत करणे गरजेचे आहे. इंटरनेट असताना आता बॅकअप घ्या.",
+    "Copies on this phone are lost with it. Keep a checked backup elsewhere." to "फोन हरवल्यास त्यातील बॅकअपही हरवतात. तपासलेला बॅकअप दुसरीकडे ठेवा.",
+    "Android controls this backup; Stock Book cannot confirm it. Photos are not included." to "हा बॅकअप Android नियंत्रित करतो; Stock Book खात्री देऊ शकत नाही. फोटो समाविष्ट नाहीत.",
+    "Delete all Drive backups?" to "Drive मधील सर्व बॅकअप हटवायचे?",
+    "The shop changed while the backup was being read, so nothing was replaced. Try again." to "बॅकअप वाचताना दुकानाचा डेटा बदलला, म्हणून काहीही बदलले नाही. पुन्हा प्रयत्न करा.",
+    "The restore couldn't be finished, so your shop is as it was. Free some storage and try again." to "रिस्टोर पूर्ण होऊ शकले नाही, म्हणून तुमचे दुकान पूर्वीसारखेच आहे. थोडे स्टोरेज मोकळे करून पुन्हा प्रयत्न करा.",
+    "Deletes backups for every business in this Google account. This cannot be undone." to "या Google खात्यातील प्रत्येक व्यवसायाचे बॅकअप हटवले जातील. हे पूर्ववत करता येणार नाही.",
+    "Restore recovery needs attention. Keep app data and backups; check free storage and restart the app." to "रिस्टोर पुनर्प्राप्तीकडे लक्ष द्या. अ‍ॅपचा डेटा आणि बॅकअप ठेवा; मोकळी जागा तपासा आणि अ‍ॅप पुन्हा सुरू करा.",
 )
