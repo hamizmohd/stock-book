@@ -16,6 +16,15 @@ fun certificateOf(store: File, password: String, alias: String): String {
         .joinToString("") { "%02x".format(it) }
 }
 
+/** This PC's debug key, or "" when it has none yet (a fresh PC or CI before its first debug build). */
+fun debugCertificate(debug: com.android.build.api.dsl.ApkSigningConfig): String {
+    val store = debug.storeFile ?: File(System.getProperty("user.home"), ".android/debug.keystore")
+    if (!store.exists()) return ""
+    return runCatching {
+        certificateOf(store, debug.storePassword ?: "android", debug.keyAlias ?: "androiddebugkey")
+    }.getOrDefault("")
+}
+
 android {
     namespace = "com.stockbook.app"
     compileSdk = 37
@@ -61,10 +70,21 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             val upload = signingConfigs.findByName("upload")
             signingConfig = upload
-            val makerKey = upload?.let { certificateOf(it.storeFile!!, it.storePassword!!, it.keyAlias!!) }
-            resValue("string", "maker_key", makerKey.orEmpty())
+            // The key a genuine copy is signed with (GenuineApp.kt). Without a release key, trial copies are signed by
+            // hand with this PC's debug key; once keystore.properties exists, only the release key counts.
+            val makerKey = if (upload != null) {
+                certificateOf(upload.storeFile!!, upload.storePassword!!, upload.keyAlias!!)
+            } else {
+                debugCertificate(signingConfigs.getByName("debug"))
+            }
+            resValue("string", "maker_key", makerKey)
+            // Play Console → Test and release → App integrity → App signing key certificate, SHA-256.
+            resValue("string", "play_key", keyProps.getProperty("playKeySha256").orEmpty().replace(":", "").lowercase())
         }
-        debug { resValue("string", "maker_key", "any") }
+        debug {
+            resValue("string", "maker_key", "any")
+            resValue("string", "play_key", "")
+        }
         create("benchmark") {
             // A locally installable release-like app with isolated data. It must never replace the owner's app.
             initWith(getByName("release"))

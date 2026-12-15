@@ -39,10 +39,19 @@ each time, so reports may not reach you. Every shop sees the address when they s
 ### Copies of the app
 - The app checks the key it is signed with (`util/GenuineApp.kt`). A copy somebody changed and signed again shows "This is
   not the original Stock Book" when it opens. It never locks a shop out of its records.
-- The key it expects is read from `keystore.properties` while building, so nothing has to be typed in. Trial APKs signed
-  with this PC's debug key also count as original; **keep `%USERPROFILE%\.android\debug.keystore` private** too.
+- **It is a warning, not protection.** Whoever changes the app can take the check out as well. It helps people who are
+  handed a changed copy without knowing; it does not stop the person who made it.
+- The key it expects is worked out while building, so nothing has to be typed in:
+  - with `keystore.properties`: only the release (upload) key;
+  - without it: this PC's debug key, so trial APKs signed with it count as original. The debug key has the well-known
+    password `android`, so anyone who gets `%USERPROFILE%\.android\debug.keystore` can sign "original" trial copies:
+    keep that file private, and stop handing out debug-signed APKs once the app is on Play. The PC key stops counting by
+    itself as soon as `keystore.properties` exists.
+- After the first upload, copy **App signing key certificate → SHA-256** from Play Console (Test and release → App
+  integrity) into `keystore.properties` as `playKeySha256=AB:CD:...`. Until then, the app counts as original when the Play
+  Store installed it, which a copy installed from a file can fake; with Play's key set, only the keys count.
 - In Play Console, turn on **Automatic integrity protection** (Test and release → App integrity) when the first build is
-  uploaded: Google then also stops changed copies and installs from outside Play.
+  uploaded. This is the real protection: Google then stops changed copies and installs from outside Play.
 - Never put the `.jks` files, `keystore.properties` or the source code in a public place. The GitHub repository must stay
   **private**.
 - Nothing can stop somebody building a look-alike from what they see on screen. What protects the name is the copyright
