@@ -24,6 +24,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.stockbook.app.data.AppContainer
+import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.Pro
 import com.stockbook.app.data.Role
 import com.stockbook.app.data.Session
 import com.stockbook.app.data.storage.ShopStorage
@@ -91,6 +93,9 @@ object Routes {
     const val ACTIVITY = "activity"
     const val ACCOUNTS = "accounts"
     const val SYNC = "sync"
+
+    /** Settings → Stock Book Pro. */
+    const val PRO = "pro"
 }
 
 /** FragmentActivity (a ComponentActivity) so the fingerprint prompt can attach to it. */
@@ -142,6 +147,8 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         container.cameBack()
+        // A refund or a purchase on another phone of the same Google account shows when the app comes back.
+        container.pro.refresh()
     }
 }
 
@@ -218,9 +225,9 @@ private fun Screens(app: AppContainer) {
 
     ReadableWidth {
         NavHost(nav, startDestination = firstRoute) {
-            composable("home") { HomeScreen(nav) }
-            composable(Routes.SETUP) { SetupScreen(nav) }
-            composable("itemEdit?id={id}&barcode={barcode}&name={name}", strArgs("id", "barcode", "name")) {
+            screen("home") { HomeScreen(nav) }
+            screen(Routes.SETUP) { SetupScreen(nav) }
+            screen("itemEdit?id={id}&barcode={barcode}&name={name}", strArgs("id", "barcode", "name")) {
                 ItemEditScreen(
                     nav,
                     it.arguments?.getString("id").orEmpty(),
@@ -228,32 +235,50 @@ private fun Screens(app: AppContainer) {
                     it.arguments?.getString("name").orEmpty(),
                 )
             }
-            composable("itemDetail/{id}") { ItemDetailScreen(nav, it.arguments?.getString("id").orEmpty()) }
-            composable("unitFix/{id}") { UnitFixScreen(nav, it.arguments?.getString("id").orEmpty()) }
-            composable("partyEdit?id={id}&type={type}", strArgs("id", "type")) {
+            screen("itemDetail/{id}") { ItemDetailScreen(nav, it.arguments?.getString("id").orEmpty()) }
+            screen("unitFix/{id}") { UnitFixScreen(nav, it.arguments?.getString("id").orEmpty()) }
+            screen("partyEdit?id={id}&type={type}", strArgs("id", "type")) {
                 PartyEditScreen(nav, it.arguments?.getString("id").orEmpty(), it.arguments?.getString("type").orEmpty())
             }
-            composable("partyDetail/{id}") { PartyDetailScreen(nav, it.arguments?.getString("id").orEmpty()) }
+            screen("partyDetail/{id}") { PartyDetailScreen(nav, it.arguments?.getString("id").orEmpty()) }
             entryEditRoute(nav)
-            composable("entryView/{id}") { EntryViewScreen(nav, it.arguments?.getString("id").orEmpty()) }
+            screen("entryView/{id}") { EntryViewScreen(nav, it.arguments?.getString("id").orEmpty()) }
             toolScreens(nav)
-            composable(Routes.ACCOUNTS) { AccountsScreen(nav) }
-            composable(Routes.SYNC) { SyncScreen(nav) }
-            composable("staffDevices") { StaffDevicesScreen(nav) }
-            composable("staffWorkspace") { StaffJoinScreen { nav.popBackStack() } }
-            composable(Routes.STORES) { StoresScreen(nav) }
-            composable(Routes.CATEGORIES) { CategoriesScreen(nav) }
-            composable(Routes.READY_ITEMS) { ReadyListScreen(nav) }
-            composable(Routes.REPORTS) { ReportsScreen(nav) }
-            composable("report/{key}") { ReportScreen(nav, it.arguments?.getString("key").orEmpty()) }
-            composable(Routes.BUSINESS) { BusinessScreen(nav) }
-            composable(Routes.COPY_ITEMS) { CopyItemsScreen(nav) }
-            composable(Routes.CASH_BANK) { CashBankScreen(nav) }
-            composable(Routes.STAFF) { StaffScreen(nav) }
-            composable(Routes.CA_EXPORT) { CaExportScreen(nav) }
-            composable("bankReco/{id}") { BankRecoScreen(nav, it.arguments?.getString("id").orEmpty()) }
+            screen(Routes.ACCOUNTS) { AccountsScreen(nav) }
+            screen(Routes.SYNC) { SyncScreen(nav) }
+            screen("staffDevices") { StaffDevicesScreen(nav) }
+            screen("staffWorkspace") { StaffJoinScreen { nav.popBackStack() } }
+            screen(Routes.STORES) { StoresScreen(nav) }
+            screen(Routes.CATEGORIES) { CategoriesScreen(nav) }
+            screen(Routes.READY_ITEMS) { ReadyListScreen(nav) }
+            screen(Routes.REPORTS) { ReportsScreen(nav) }
+            screen("report/{key}") {
+                val key = it.arguments?.getString("key").orEmpty()
+                // The free reports open for everyone; the advanced ones need Pro (docs/FREE_PRO.md).
+                ProRoute(Pro.ofReport(key)) { ReportScreen(nav, key) }
+            }
+            screen(Routes.PRO) { ProScreen(nav) }
+            screen(Routes.BUSINESS) { BusinessScreen(nav) }
+            screen(Routes.COPY_ITEMS) { CopyItemsScreen(nav) }
+            screen(Routes.CASH_BANK) { CashBankScreen(nav) }
+            screen(Routes.STAFF) { StaffScreen(nav) }
+            screen(Routes.CA_EXPORT) { CaExportScreen(nav) }
+            screen("bankReco/{id}") { BankRecoScreen(nav, it.arguments?.getString("id").orEmpty()) }
         }
     }
+}
+
+/**
+ * Every screen of the app. A screen that belongs to Stock Book Pro ([Pro.ofRoute]) shows the Pro offer instead while
+ * the phone has no Pro, so no menu, link or old shortcut can open it (docs/FREE_PRO.md). Screens are added only here.
+ */
+private fun androidx.navigation.NavGraphBuilder.screen(
+    route: String,
+    arguments: List<androidx.navigation.NamedNavArgument> = emptyList(),
+    content: @Composable (androidx.navigation.NavBackStackEntry) -> Unit,
+) {
+    val feature = Pro.ofRoute(route)
+    composable(route, arguments) { entry -> ProRoute(feature) { content(entry) } }
 }
 
 /** Optional text arguments of a route ("" when the link leaves them out). */
@@ -266,47 +291,54 @@ private fun strArgs(vararg names: String) = names.map { n ->
 
 /** The bill / entry form: new, edit, copy, from a bank line, or a money entry with its accounts filled in. */
 private fun androidx.navigation.NavGraphBuilder.entryEditRoute(nav: androidx.navigation.NavHostController) {
-    composable(
+    screen(
         "entryEdit?type={type}&id={id}&party={party}&item={item}&from={from}&bank={bank}&copy={copy}" +
             "&acc={acc}&to={to}&cat={cat}&held={held}",
         strArgs("type", "id", "party", "item", "from", "bank", "copy", "acc", "to", "cat", "held"),
     ) {
         val a = it.arguments
-        EntryEditScreen(
-            nav,
-            typeName = a?.getString("type").orEmpty(),
-            editId = a?.getString("id").orEmpty(),
-            partyId = a?.getString("party").orEmpty(),
-            itemId = a?.getString("item").orEmpty(),
-            fromId = a?.getString("from").orEmpty(),
-            bankLineId = a?.getString("bank").orEmpty(),
-            copyId = a?.getString("copy").orEmpty(),
-            heldId = a?.getString("held").orEmpty(),
-            preset = MoneyPreset(
-                a?.getString("acc").orEmpty(),
-                a?.getString("to").orEmpty(),
-                a?.getString("cat").orEmpty(),
-            ),
-        )
+        // A new order, challan, store transfer or cash/bank transfer needs Pro; saved ones open and print without it.
+        val newType = a?.getString("type").orEmpty().takeIf { a?.getString("id").isNullOrEmpty() }
+        val feature = newType?.let { name ->
+            EntryType.entries.firstOrNull { e -> e.name == name }
+        }?.let(Pro::ofEntryType)
+        ProRoute(feature) {
+            EntryEditScreen(
+                nav,
+                typeName = a?.getString("type").orEmpty(),
+                editId = a?.getString("id").orEmpty(),
+                partyId = a?.getString("party").orEmpty(),
+                itemId = a?.getString("item").orEmpty(),
+                fromId = a?.getString("from").orEmpty(),
+                bankLineId = a?.getString("bank").orEmpty(),
+                copyId = a?.getString("copy").orEmpty(),
+                heldId = a?.getString("held").orEmpty(),
+                preset = MoneyPreset(
+                    a?.getString("acc").orEmpty(),
+                    a?.getString("to").orEmpty(),
+                    a?.getString("cat").orEmpty(),
+                ),
+            )
+        }
     }
 }
 
 /** The tool and settings screens reached from menus: labels, stock count, fields, staff pay, businesses, lists. */
 private fun androidx.navigation.NavGraphBuilder.toolScreens(nav: androidx.navigation.NavHostController) {
-    composable(Routes.LABELS) { LabelsScreen(nav) }
-    composable(Routes.STOCK_COUNT) { StockCountScreen(nav) }
-    composable(Routes.CUSTOM_FIELDS) { CustomFieldsScreen(nav) }
-    composable(Routes.ATTENDANCE) { AttendanceScreen(nav) }
-    composable("staffPay/{id}?ym={ym}", strArgs("ym")) {
+    screen(Routes.LABELS) { LabelsScreen(nav) }
+    screen(Routes.STOCK_COUNT) { StockCountScreen(nav) }
+    screen(Routes.CUSTOM_FIELDS) { CustomFieldsScreen(nav) }
+    screen(Routes.ATTENDANCE) { AttendanceScreen(nav) }
+    screen("staffPay/{id}?ym={ym}", strArgs("ym")) {
         StaffPayScreen(
             nav,
             it.arguments?.getString("id").orEmpty(),
             it.arguments?.getString("ym")?.toIntOrNull() ?: 0,
         )
     }
-    composable(Routes.BUSINESSES) { BusinessesScreen(nav) }
-    composable(Routes.CLOUD_BACKUP) { CloudBackupScreen(nav) }
-    composable(Routes.CLOUD_RESTORE) { CloudRestoreScreen(nav) }
-    composable(Routes.PRICE_LISTS) { PriceListsScreen(nav) }
-    composable(Routes.ACTIVITY) { ActivityScreen(nav) }
+    screen(Routes.BUSINESSES) { BusinessesScreen(nav) }
+    screen(Routes.CLOUD_BACKUP) { CloudBackupScreen(nav) }
+    screen(Routes.CLOUD_RESTORE) { CloudRestoreScreen(nav) }
+    screen(Routes.PRICE_LISTS) { PriceListsScreen(nav) }
+    screen(Routes.ACTIVITY) { ActivityScreen(nav) }
 }

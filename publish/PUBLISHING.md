@@ -52,6 +52,10 @@ each time, so reports may not reach you. Every shop sees the address when they s
   Store installed it, which a copy installed from a file can fake; with Play's key set, only the keys count.
 - In Play Console, turn on **Automatic integrity protection** (Test and release → App integrity) when the first build is
   uploaded. This is the real protection: Google then stops changed copies and installs from outside Play.
+- **Stock Book Pro** (docs/FREE_PRO.md): in Play Console, Monetise → Products → In-app products, create the one-time
+  product `pro_lifetime` (India price ₹471, which is ₹399 + GST). Then copy Monetise → Licensing → **Base64-encoded RSA
+  public key** into `keystore.properties` as `playLicenceKey=MIIB...` (one line), so the app trusts only purchases
+  Google signed. Add your own Google account as a licence tester to buy it for free while testing.
 - Never put the `.jks` files, `keystore.properties` or the source code in a public place. The GitHub repository must stay
   **private**.
 - Nothing can stop somebody building a look-alike from what they see on screen. What protects the name is the copyright

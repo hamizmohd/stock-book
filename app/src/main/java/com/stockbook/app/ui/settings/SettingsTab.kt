@@ -140,6 +140,7 @@ private fun SettingsList(vm: SettingsViewModel, nav: NavController, actions: Set
                 if (search.isBlank()) {
                     item { BusinessCard(vm.settings) { nav.navigate(Routes.BUSINESS) } }
                 }
+                item { ProSettingRow { nav.navigate(Routes.PRO) } }
                 if (noMatch) {
                     item {
                         EmptyState(
@@ -279,3 +280,15 @@ private fun StaffSettingsTab() {
 
 /** How long a search must match nothing before the tab says so (the rows of a new search show first). */
 private const val NO_MATCH_WAIT_MS = 300L
+
+/** Settings → Stock Book Pro: "Pro is on", or what Pro adds. */
+@Composable
+private fun ProSettingRow(onClick: () -> Unit) {
+    val on = rememberIsPro()
+    SettingRow(
+        Icons.Default.WorkspacePremium,
+        t("Stock Book Pro"),
+        if (on) t("Pro is on. Restore purchase and what Pro adds") else t("Staff, more phones, stores, books and more"),
+        onClick,
+    )
+}

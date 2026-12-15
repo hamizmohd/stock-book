@@ -10,6 +10,9 @@ import kotlinx.coroutines.Dispatchers
  */
 class TestStockBookApp : StockBookApp() {
     override fun newShop(): ShopData = testShop
+
+    // Every screen opens in tests; ProGateTest turns Pro off and on again.
+    override fun newEntitlement(): com.stockbook.app.data.billing.Entitlement = testPro
     override val showFirstRunSetup: Boolean = false
 
     override fun onCreate() {

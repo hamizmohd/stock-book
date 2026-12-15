@@ -147,20 +147,24 @@ class LanguageScanTest(private val code: String) {
     private fun click(en: String, last: Boolean = false, substring: Boolean = false): Boolean {
         val label = tr(en)
         // By its text, or by its label for buttons that only show an icon (the Entries tab's round "New entry").
-        var nodes = nodesFor(label, substring)
-        // A long list only builds the rows on screen: scroll each list until the row is there.
+        val tappable = { found: List<SemanticsNode> ->
+            (if (last) found.reversed() else found).firstNotNullOfOrNull { s ->
+                var n: SemanticsNode? = s
+                while (n != null && !n.config.contains(SemanticsActions.OnClick)) n = n.parent
+                n
+            }
+        }
+        var target = tappable(nodesFor(label, substring))
+        // A long list only builds the rows on screen: scroll each list until a row with the text is there. Text that
+        // can't be tapped doesn't count (in Marathi the "Business" heading reads like the "Businesses" row).
         val lists = rule.onAllNodes(hasScrollToNodeAction())
         for (i in lists.fetchSemanticsNodes().indices) {
-            if (nodes.isNotEmpty()) break
-            runCatching { lists[i].performScrollToNode(hasText(label, substring = substring)) }
+            if (target != null) break
+            runCatching { lists[i].performScrollToNode(hasText(label, substring = substring) and hasClickAction()) }
             rule.waitForIdle()
-            nodes = nodesFor(label, substring)
+            target = tappable(nodesFor(label, substring))
         }
-        val target = (if (last) nodes.reversed() else nodes).firstNotNullOfOrNull { s ->
-            var n: SemanticsNode? = s
-            while (n != null && !n.config.contains(SemanticsActions.OnClick)) n = n.parent
-            n
-        } ?: return false
+        if (target == null) return false
         rule.runOnUiThread { target.config[SemanticsActions.OnClick].action!!.invoke() }
         rule.waitForIdle()
         return true

@@ -93,6 +93,12 @@ class AppContainer(
         ) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
     }
 
+    /**
+     * Stock Book Pro (docs/FREE_PRO.md). Tests and the screen tests start with Pro on, so every screen opens; the app
+     * sets the real one at start ([com.stockbook.app.StockBookApp]).
+     */
+    @Volatile var pro: com.stockbook.app.data.billing.Entitlement = com.stockbook.app.data.billing.FakeEntitlement(true)
+
     val shop: ShopQueries get() = data.queries
     val settings: SettingsRepository get() = data.settingsRepo
     val items: ItemRepository get() = data.itemsRepo

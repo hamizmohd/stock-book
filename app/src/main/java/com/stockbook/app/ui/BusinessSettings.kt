@@ -275,12 +275,24 @@ private fun UpiBankPicker(open: Boolean, accounts: List<Account>, onDismiss: () 
     }
 }
 
-/** The nine bill designs and the brand colour (12 ready ones or any #RRGGBB). The preview shows the result. */
+/**
+ * The nine bill designs and the brand colour (12 ready ones or any #RRGGBB). The preview shows the result. Without
+ * Pro, three designs in the standard colour; the others show a lock and offer Pro (docs/FREE_PRO.md).
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BillDesignPicker(f: BusinessForm, edit: ((BusinessForm) -> BusinessForm) -> Unit) {
+    val pro = rememberProGate()
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        BILL_DESIGNS.forEach { (k, l) -> FilterChip(f.theme == k, { edit { c -> c.copy(theme = k) } }, { Text(t(l)) }) }
+        BILL_DESIGNS.forEach { (k, l) ->
+            val locked = !pro.isPro && Pro.designNeedsPro(k)
+            FilterChip(
+                f.theme == k,
+                { pro.ifNeeded(locked, ProFeature.BILL_DESIGNS) { edit { c -> c.copy(theme = k) } } },
+                { Text(t(l)) },
+                trailingIcon = if (locked) ({ Icon(Icons.Default.Lock, t("Pro"), Modifier.size(14.dp)) }) else null,
+            )
+        }
     }
     Text(t("Bill colour"), fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -289,11 +301,19 @@ private fun BillDesignPicker(f: BusinessForm, edit: ((BusinessForm) -> BusinessF
             Box(
                 Modifier.size(34.dp).clip(CircleShape).background(Color(0xFF000000 or rgb.toLong()))
                     .border(if (picked) 3.dp else 0.dp, Ink, CircleShape)
-                    .clickable { edit { c -> c.copy(color = if (rgb == DEFAULT_BILL_COLOR) 0 else rgb) } }
+                    .clickable {
+                        pro.ifNeeded(rgb != DEFAULT_BILL_COLOR, ProFeature.BILL_DESIGNS) {
+                            edit { c -> c.copy(color = if (rgb == DEFAULT_BILL_COLOR) 0 else rgb) }
+                        }
+                    }
                     .semantics { contentDescription = "#%06X".format(rgb) },
                 contentAlignment = Alignment.Center,
             ) { if (picked) Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
         }
+    }
+    if (!pro.isPro) {
+        Text(t("Other designs and colours come with Stock Book Pro"), fontSize = 12.sp, color = TextMuted)
+        return
     }
     var hex by remember(f.color) { mutableStateOf(if (f.color == 0) "" else "#%06X".format(f.color)) }
     Field(hex, { v ->

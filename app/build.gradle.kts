@@ -31,10 +31,11 @@ android {
 
     defaultConfig {
         // A separate, disposable install for first-run trials on an owner's phone; never shares the live app's data.
-        applicationId = if (providers.gradleProperty("stockbook.qaTrial").orNull == "true") {
-            "com.stockbook.app.qatrial"
-        } else {
-            "com.stockbook.app"
+        // stockbook.proTrial is the same for the Free / Pro copy (docs/FREE_PRO.md): its own install, Pro only pretended.
+        applicationId = when {
+            providers.gradleProperty("stockbook.qaTrial").orNull == "true" -> "com.stockbook.app.qatrial"
+            providers.gradleProperty("stockbook.proTrial").orNull == "true" -> "com.stockbook.app.freepro"
+            else -> "com.stockbook.app"
         }
         minSdk = 26
         targetSdk = 37
@@ -80,10 +81,19 @@ android {
             resValue("string", "maker_key", makerKey)
             // Play Console → Test and release → App integrity → App signing key certificate, SHA-256.
             resValue("string", "play_key", keyProps.getProperty("playKeySha256").orEmpty().replace(":", "").lowercase())
+            // Stock Book Pro (docs/FREE_PRO.md): the real app buys on Google Play; the trial copies only pretend, with a
+            // switch in Settings, so testing never needs a payment. playLicenceKey (Play Console → Monetise → Licensing)
+            // lets the app check each purchase's signature.
+            val trialCopy = listOf("stockbook.qaTrial", "stockbook.proTrial")
+                .any { providers.gradleProperty(it).orNull == "true" }
+            resValue("bool", "play_billing", (!trialCopy).toString())
+            resValue("string", "play_licence_key", keyProps.getProperty("playLicenceKey").orEmpty())
         }
         debug {
             resValue("string", "maker_key", "any")
             resValue("string", "play_key", "")
+            resValue("bool", "play_billing", "false")
+            resValue("string", "play_licence_key", "")
         }
         create("benchmark") {
             // A locally installable release-like app with isolated data. It must never replace the owner's app.
@@ -97,6 +107,8 @@ android {
             }
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
+            // Never sold from: the speed copy pretends to buy, like the QA copy.
+            resValue("bool", "play_billing", "false")
         }
     }
     compileOptions {
@@ -160,6 +172,8 @@ dependencies {
     // Google Drive backup (docs/CLOUD_BACKUP.md): Google's account chooser and consent for the app's own Drive folder,
     // and copies made in the background even when the app isn't opened.
     implementation("com.google.android.gms:play-services-auth:22.0.0")
+    // Stock Book Pro, bought once on Google Play (docs/FREE_PRO.md). Only the release build talks to Play.
+    implementation("com.android.billingclient:billing-ktx:9.2.1")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.fragment:fragment-ktx:1.9.1")

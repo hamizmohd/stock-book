@@ -33,7 +33,20 @@ open class StockBookApp : Application() {
             StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().detectLeakedClosableObjects().penaltyLog().build())
         }
         container = AppContainer(this, newShop())
+        container.pro = newEntitlement()
     }
+
+    /** Google Play in the real app; the QA, speed and debug copies only pretend (a switch in Settings). */
+    protected open fun newEntitlement(): com.stockbook.app.data.billing.Entitlement =
+        if (resources.getBoolean(R.bool.play_billing)) {
+            com.stockbook.app.data.billing.PlayEntitlement(
+                this,
+                com.stockbook.app.data.billing.ProCache.on(this) { container.deviceKey },
+                getString(R.string.play_licence_key),
+            )
+        } else {
+            com.stockbook.app.data.billing.FakeEntitlement.kept(this)
+        }
 }
 
 /** The app's container, from any context of this app. */

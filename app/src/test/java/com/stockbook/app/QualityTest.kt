@@ -116,7 +116,7 @@ class QualityTest {
             "Ship To", "Terms & Conditions", "Authorised Signatory", "Payment Details", "Wrong PIN", "Save PIN",
             "New PIN", "Use PIN", "Owner PIN", "Confirm PIN", "Make PDF", "Share PDF", "Statement PDF",
             "Reconciliation PDF", "To Receive", "To Pay", "Total Stock In", "Delivery Challan", "Sales Order",
-            "Purchase Order",
+            "Purchase Order", "Stock Book Pro", "Get Pro",
         )
         val titleCase = Regex("""\bt\("([A-Z][a-z]+(?: (?:[A-Z][a-z]+|&|/))+(?: \*)?)"""")
         val found = File("src/main/java").walkTopDown().filter { it.extension == "kt" }

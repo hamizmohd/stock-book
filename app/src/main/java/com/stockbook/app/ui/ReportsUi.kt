@@ -72,7 +72,9 @@ fun ReportsScreen(nav: NavController) {
                     Icons.AutoMirrored.Filled.Send,
                     "Send to CA / Tally / e-Invoice",
                     "TallyPrime XML, e-invoice JSON for the GST portal, Excel files",
-                ) { nav.navigate(Routes.CA_EXPORT) }
+                    Routes.CA_EXPORT,
+                    nav,
+                )
             }
             // The books live under Accounts; an owner looks for the balance sheet here first.
             if (ctx.container.shop.settings.showsFeature(ShopFeature.ACCOUNTING)) {
@@ -81,7 +83,9 @@ fun ReportsScreen(nav: NavController) {
                         Icons.AutoMirrored.Filled.MenuBook,
                         "Balance Sheet and Profit & Loss",
                         "Ledgers, trial balance, balance sheet",
-                    ) { nav.navigate(Routes.ACCOUNTS) }
+                        Routes.ACCOUNTS,
+                        nav,
+                    )
                 }
             }
             REPORT_GROUPS.forEach { group ->
@@ -103,8 +107,9 @@ fun ReportsScreen(nav: NavController) {
 
 /** A card above the reports that opens another screen: its icon, [title] and [hint] (English, translated here). */
 @Composable
-private fun ReportLink(icon: ImageVector, title: String, hint: String, onClick: () -> Unit) {
-    InfoCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+private fun ReportLink(icon: ImageVector, title: String, hint: String, route: String, nav: NavController) {
+    val locked = !rememberIsPro() && com.stockbook.app.data.Pro.ofRoute(route) != null
+    InfoCard(Modifier.fillMaxWidth().clickable { nav.navigate(route) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = Brand)
             Spacer(Modifier.width(12.dp))
@@ -112,14 +117,16 @@ private fun ReportLink(icon: ImageVector, title: String, hint: String, onClick: 
                 Text(t(title), fontWeight = FontWeight.SemiBold)
                 Text(t(hint), fontSize = 12.sp, color = TextMuted)
             }
+            if (locked) Icon(Icons.Default.Lock, t("Pro"), tint = TextMuted, modifier = Modifier.size(18.dp))
             Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
         }
     }
 }
 
-/** One report on the list: its own icon, title and what it shows. */
+/** One report on the list: its own icon, title and what it shows; a lock on the Pro ones while there is no Pro. */
 @Composable
 private fun ReportCard(k: ReportKind, nav: NavController) {
+    val locked = !rememberIsPro() && com.stockbook.app.data.Pro.ofReport(k.key) != null
     InfoCard(Modifier.fillMaxWidth().clickable { nav.navigate(Routes.report(k.key)) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconChip(reportIcon(k.key), Brand, size = 40)
@@ -128,6 +135,7 @@ private fun ReportCard(k: ReportKind, nav: NavController) {
                 Text(t(k.title), fontWeight = FontWeight.SemiBold)
                 Text(t(k.description), fontSize = 12.sp, color = TextMuted)
             }
+            if (locked) Icon(Icons.Default.Lock, t("Pro"), tint = TextMuted, modifier = Modifier.size(18.dp))
             Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
         }
     }
