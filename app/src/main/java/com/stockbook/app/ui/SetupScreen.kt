@@ -2,6 +2,7 @@ package com.stockbook.app.ui
 
 import android.content.Context
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -30,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -47,9 +50,10 @@ import com.stockbook.app.data.Settings
 import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.util.Gstin
 import com.stockbook.app.util.LANGUAGES
-import com.stockbook.app.util.importItemsCsv
+import com.stockbook.app.util.importItemsCsvInBackground
 import com.stockbook.app.util.t
 import com.stockbook.app.util.toast
+import kotlinx.coroutines.launch
 
 internal val shopKinds = listOf(
     "grocery" to "Kirana / grocery",
@@ -85,38 +89,35 @@ private fun setupActionLabel(step: Int, itemPath: String): String = when {
     else -> "Add your first item"
 }
 
-/** Saves the owner's answers and marks the shop as set up; the GSTIN only when the shop has GST. */
+/** The skip button's words on [step]; none on the first page, where "Skip setup" is the one to use. */
+private fun setupSkipLabel(step: Int): String? = when (step) {
+    0 -> null
+    1, 2 -> "Skip this step"
+    else -> "I'll add items later"
+}
+
+/**
+ * Saves the owner's answers and marks the shop as set up. Setup may be skipped at any point: what wasn't answered
+ * stays as it was (Home's checklist asks for the shop's details later), and a GSTIN is kept only when it is right.
+ */
 private fun SettingsRepository.saveSetup(a: SetupAnswers) = update {
-    val gstin = a.gstin.takeIf { a.hasGst }
+    val gstin = a.gstin.takeIf { a.hasGst && it.isNotBlank() && Gstin.problem(it) == null }
     it.copy(
-        businessName = a.name.trim(),
+        businessName = a.name.trim().ifEmpty { it.businessName },
         phone = a.phone.trim().ifEmpty { it.phone },
         address = a.address.trim().ifEmpty { it.address },
-        shopKind = a.kind,
-        simpleMode = a.kind == "grocery",
+        shopKind = if (a.kindChosen) a.kind else it.shopKind,
+        simpleMode = if (a.kindChosen) a.kind == "grocery" else it.simpleMode,
         gstin = gstin?.trim()?.uppercase().orEmpty(),
         state = gstin?.let(Gstin::state) ?: it.state,
         setupComplete = true,
     )
 }
 
-/** A file picker that hands back the chosen CSV file's text, or says it could not be read. */
-@Composable
-internal fun rememberCsvPicker(onText: (String) -> Unit): ManagedActivityResultLauncher<Array<String>, Uri?> {
-    val ctx = LocalContext.current
-    return rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            runCatching {
-                ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-                    ?: error("Could not open CSV")
-            }
-                .onSuccess(onText)
-                .onFailure { toast(ctx, t("Could not read the file")) }
-        }
-    }
-}
-
-/** Four short steps for a new owner, ending with a deliberate first-item path. */
+/**
+ * Four short steps for a new owner, ending with a deliberate first-item path. None has to be answered: each can be
+ * skipped, and "Skip setup" opens the app at once.
+ */
 @Composable
 fun SetupScreen(nav: NavController) {
     val ctx = LocalContext.current
@@ -125,6 +126,7 @@ fun SetupScreen(nav: NavController) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     val a = rememberSaveable(saver = SetupAnswers.Saver) { SetupAnswers.from(current) }
     var importText by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(a.kind) { a.fitPathToKind() }
 
     fun finish(next: String? = null) {
@@ -133,28 +135,24 @@ fun SetupScreen(nav: NavController) {
         if (next != null) nav.navigate(next)
     }
 
+    // The phone's own Back goes to the step before, like the arrow, instead of leaving the app.
+    BackHandler(enabled = step > 0) { step-- }
     val scan = rememberScanner { code -> finish(Routes.itemEdit(barcode = code)) }
     val importLauncher = rememberCsvPicker { importText = it }
-    // "I already have a shop": a backup file restored here replaces the empty shop and setup is over.
-    var restoreFrom by remember { mutableStateOf<(() -> java.io.InputStream)?>(null) }
-    val backupPicker = rememberBackupPicker { restoreFrom = it }
-    restoreFrom?.let { open ->
-        RestoreBackupDialog(open, onRestored = {
-            app.settings.update { it.copy(setupComplete = true) }
-            nav.navigate("home") { popUpTo(Routes.SETUP) { inclusive = true } }
-        }) { restoreFrom = null }
-    }
+    val pickBackup = rememberSetupRestore(nav)
 
     Scaffold(
         topBar = {
-            BackBar(t("Set up your shop"), {
-                if (step > 0) step-- else nav.navigate("home") { popUpTo("setup") { inclusive = true } }
-            })
+            BackBar(t("Set up your shop"), { if (step > 0) step-- else finish() }) {
+                TextButton(onClick = { finish() }) { Text(t("Skip setup"), fontWeight = FontWeight.SemiBold) }
+            }
         },
         bottomBar = {
-            Button(
-                onClick = {
-                    if (step < 3) {
+            SetupButtons(
+                step, a,
+                onNext = {
+                    a.answered(step)
+                    if (step < LAST_STEP) {
                         step++
                     } else {
                         when (a.itemPath) {
@@ -165,12 +163,16 @@ fun SetupScreen(nav: NavController) {
                         }
                     }
                 },
-                enabled = canContinueSetup(step, a),
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(16.dp),
-            ) { Text(t(setupActionLabel(step, a.itemPath))) }
+                onSkip = {
+                    a.skipped(step)
+                    if (step < LAST_STEP) step++ else finish()
+                },
+            )
         },
     ) { padding ->
         LazyColumn(
+            // Each step opens at its top, however far down the one before was scrolled.
+            state = rememberSaveable(step, saver = LazyListState.Saver) { LazyListState() },
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -186,7 +188,7 @@ fun SetupScreen(nav: NavController) {
                 item {
                     RestoreOffer(
                         fromDrive = { nav.navigate(Routes.CLOUD_RESTORE) },
-                        fromFile = { backupPicker.launch(arrayOf("*/*")) },
+                        fromFile = pickBackup,
                     )
                 }
                 item { DemoShopOffer { app.openDemo(app.settings.current.language) } }
@@ -199,7 +201,42 @@ fun SetupScreen(nav: NavController) {
             t("Import the selected CSV? Matching item names will be updated."),
             "Import",
             onDismiss = { importText = null },
-        ) { if (app.importSetupCsv(ctx, text)) finish() }
+        ) { scope.launch { if (app.importSetupCsv(ctx, text)) finish() } }
+    }
+}
+
+/**
+ * "I already have a shop": picks a backup file, which replaces the empty shop; setup is then over. Returns what opens
+ * the file picker.
+ */
+@Composable
+private fun rememberSetupRestore(nav: NavController): () -> Unit {
+    val app = LocalContext.current.container
+    var restoreFrom by remember { mutableStateOf<(() -> java.io.InputStream)?>(null) }
+    val picker = rememberBackupPicker { restoreFrom = it }
+    restoreFrom?.let { open ->
+        RestoreBackupDialog(open, onRestored = {
+            app.settings.update { it.copy(setupComplete = true) }
+            nav.navigate("home") { popUpTo(Routes.SETUP) { inclusive = true } }
+        }) { restoreFrom = null }
+    }
+    return { picker.launch(arrayOf("*/*")) }
+}
+
+private const val SHOP_STEP = 1
+private const val GST_STEP = 2
+private const val LAST_STEP = 3
+
+/** The step's main button and, under it, the way past it without answering. */
+@Composable
+private fun SetupButtons(step: Int, a: SetupAnswers, onNext: () -> Unit, onSkip: () -> Unit) {
+    Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(16.dp)) {
+        Button(onClick = onNext, enabled = canContinueSetup(step, a), modifier = Modifier.fillMaxWidth()) {
+            Text(t(setupActionLabel(step, a.itemPath)))
+        }
+        setupSkipLabel(step)?.let { label ->
+            TextButton(onClick = onSkip, modifier = Modifier.fillMaxWidth()) { Text(t(label)) }
+        }
     }
 }
 
@@ -213,6 +250,8 @@ private class SetupAnswers(
     phone: String = "",
     address: String = "",
 ) {
+    /** The kind of shop was picked, or the page that asks for it was answered (not skipped). */
+    var kindChosen by mutableStateOf(false)
     var name by mutableStateOf(name)
     var phone by mutableStateOf(phone)
     var address by mutableStateOf(address)
@@ -220,6 +259,16 @@ private class SetupAnswers(
     var hasGst by mutableStateOf(hasGst)
     var gstin by mutableStateOf(gstin)
     var itemPath by mutableStateOf(itemPath)
+
+    /** "Next" on [step]. The kind of shop shown is then the owner's answer, as it is when its ready list is picked. */
+    fun answered(step: Int) {
+        if (step == SHOP_STEP || (step == LAST_STEP && itemPath == "starter")) kindChosen = true
+    }
+
+    /** "Skip this step": a half-typed GSTIN isn't kept. */
+    fun skipped(step: Int) {
+        if (step == GST_STEP) hasGst = false
+    }
 
     /** The ready list is only for kinds of shop that have one. */
     fun fitPathToKind() {
@@ -231,15 +280,17 @@ private class SetupAnswers(
         fun from(s: Settings) = SetupAnswers(
             s.businessName, s.shopKind.ifBlank { "grocery" }, s.gstin,
             phone = s.phone, address = s.address,
-        )
+        ).apply { kindChosen = s.shopKind.isNotBlank() }
 
         val Saver = listSaver<SetupAnswers, Any>(
-            save = { listOf(it.name, it.kind, it.gstin, it.hasGst, it.itemPath, it.phone, it.address) },
+            save = {
+                listOf(it.name, it.kind, it.gstin, it.hasGst, it.itemPath, it.phone, it.address, it.kindChosen)
+            },
             restore = {
                 SetupAnswers(
                     it[0] as String, it[1] as String, it[2] as String, it[3] as Boolean, it[4] as String,
                     phone = it[5] as String, address = it[6] as String,
-                )
+                ).apply { kindChosen = it[7] as Boolean }
             },
         )
     }
@@ -257,8 +308,8 @@ private fun SetupStepBody(step: Int, a: SetupAnswers, language: String, onLangua
 }
 
 /** Adds the chosen CSV's items; true when any came in (the owner is told how many), else says why not. */
-private fun AppContainer.importSetupCsv(ctx: Context, text: String): Boolean {
-    val result = importItemsCsv(shop, items, text)
+private suspend fun AppContainer.importSetupCsv(ctx: Context, text: String): Boolean {
+    val result = importItemsCsvInBackground(shop, items, text)
     val ok = result.added + result.updated > 0
     val message = if (ok) {
         t("{0} added, {1} updated", result.added, result.updated)
@@ -317,7 +368,14 @@ private fun ShopStep(a: SetupAnswers) {
         AddressField(a)
         Text(t("Shop type"), modifier = Modifier.padding(top = 8.dp))
         shopKinds.forEach { (code, label) ->
-            FilterChip(selected = a.kind == code, onClick = { a.kind = code }, label = { Text(t(label)) })
+            FilterChip(
+                selected = a.kind == code,
+                onClick = {
+                    a.kind = code
+                    a.kindChosen = true
+                },
+                label = { Text(t(label)) },
+            )
         }
     }
 }

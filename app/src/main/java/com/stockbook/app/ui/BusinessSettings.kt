@@ -470,7 +470,7 @@ private fun BrandImage(key: String, label: String, modifier: Modifier = Modifier
     val ctx = LocalContext.current
     val bmp = rememberPhoto(key, 300)
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null && !Photos.save(ctx, key, uri)) toast(ctx, t("Couldn't read this picture"))
+        if (uri != null) keepPhoto(ctx, key, uri) { if (!it) toast(ctx, t("Couldn't read this picture")) }
     }
     Column(
         modifier.background(CardGray, Corners.Small).clickable { pick.launch("image/*") }.padding(10.dp),
@@ -547,7 +547,7 @@ private fun SignatureBox(modifier: Modifier = Modifier) {
     val bmp = rememberPhoto(SIGNATURE, 300)
     var drawing by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null && !Photos.save(ctx, SIGNATURE, uri)) toast(ctx, t("Couldn't read this picture"))
+        if (uri != null) keepPhoto(ctx, SIGNATURE, uri) { if (!it) toast(ctx, t("Couldn't read this picture")) }
     }
     Column(
         modifier.background(CardGray, Corners.Small).padding(10.dp),

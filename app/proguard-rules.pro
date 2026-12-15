@@ -10,6 +10,10 @@
 -dontwarn java.awt.**
 -dontwarn javax.imageio.**
 
+# Every renamed class goes into one unnamed package, so a decompiled copy doesn't show how the app is laid out.
+-repackageclasses
+-allowaccessmodification
+
 # Keep file names and line numbers so the saved crash report (last_crash.txt) can be read.
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile

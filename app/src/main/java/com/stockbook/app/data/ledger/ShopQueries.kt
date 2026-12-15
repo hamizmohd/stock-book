@@ -17,6 +17,7 @@ import com.stockbook.app.data.Staff
 import com.stockbook.app.data.Store
 import com.stockbook.app.data.sumOfPaise
 import com.stockbook.app.data.toPaise
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Read-only questions about the shop: records by id, bills grouped by store, party and item, and the totals
@@ -74,6 +75,23 @@ class ShopQueries(
                 at = rev
             }
             return value as T
+        }
+    }
+
+    /** Like [Memo], for a value per record (a party's unpaid bills): each worked out once per data revision. */
+    private class KeyMemo<T : Any> {
+        private var at = -1
+        private var values = ConcurrentHashMap<String, T>()
+
+        fun get(key: String, rev: Int, f: () -> T): T {
+            val map = synchronized(this) {
+                if (at != rev) {
+                    values = ConcurrentHashMap()
+                    at = rev
+                }
+                values
+            }
+            return map[key] ?: f().also { map[key] = it }
         }
     }
 
@@ -272,7 +290,7 @@ class ShopQueries(
     fun paidLater(e: Entry): Double {
         if (!e.type.tracksPayment) return 0.0
         val p = party(e.partyId) ?: return 0.0
-        val still = outstandingBills(p).firstOrNull { it.first.id == e.id }?.second ?: 0.0
+        val still = outstandingOn(p, e.id)
         return (e.due.rupees() - still).coerceAtLeast(0.0)
     }
 
@@ -336,8 +354,21 @@ class ShopQueries(
      * Bills of a party that are still unpaid, newest payments settling the oldest bills first.
      * Returns pairs of (bill, amount still outstanding).
      */
-    fun outstandingBills(p: Party): List<Pair<Entry, Double>> =
-        Totals.outstandingBills(partyBalance(p), partyEntries(p.id))
+    fun outstandingBills(p: Party): List<Pair<Entry, Double>> = outstanding(p).bills
+
+    /** What is still unpaid on bill [billId] of [p] (0 when it is settled). */
+    fun outstandingOn(p: Party, billId: String): Double = outstanding(p).byBill[billId] ?: 0.0
+
+    /** A party's unpaid bills, oldest first, and the same by bill id (every row of a list of bills asks). */
+    private class Outstanding(val bills: List<Pair<Entry, Double>>) {
+        val byBill: Map<String, Double> = bills.associate { (bill, left) -> bill.id to left }
+    }
+
+    private val outstandingMemo = KeyMemo<Outstanding>()
+
+    private fun outstanding(p: Party): Outstanding = outstandingMemo.get(p.id, revision()) {
+        Outstanding(Totals.outstandingBills(partyBalance(p), partyEntries(p.id)))
+    }
 
     fun isInterState(p: Party?): Boolean = p != null && p.state.isNotBlank() && state.settings.state.isNotBlank() &&
         !p.state.equals(state.settings.state, true)

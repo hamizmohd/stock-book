@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -90,8 +91,14 @@ fun HomeScreen(nav: NavController) {
         if (made.isNotEmpty()) toast(ctx, tn(made.size, "{0} repeat bill made", "{0} repeat bills made"))
     }
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    val tabs = rememberSaveableStateHolder()
+    val openTab = { to: Int ->
+        // Settings opens fresh each time: an old search would hide most of it.
+        if (tab == SETTINGS_TAB && to != SETTINGS_TAB) tabs.removeState(SETTINGS_TAB)
+        tab = to
+    }
     // Back on another tab returns to Home, as in other apps; only Back on Home leaves the app.
-    BackHandler(enabled = tab != 0) { tab = 0 }
+    BackHandler(enabled = tab != 0) { openTab(0) }
     var sheet by remember { mutableStateOf<String?>(null) }
     Scaffold(
         // The Entries tab's Sale / Purchase bar sits in the middle; the other tabs' single button at the end.
@@ -110,7 +117,7 @@ fun HomeScreen(nav: NavController) {
             )
         },
         bottomBar = {
-            HomeNavBar(tab) { tab = it }
+            HomeNavBar(tab, openTab)
         },
         floatingActionButton = {
             HomeFab(vm, tab, nav) { sheet = "all" }
@@ -120,12 +127,15 @@ fun HomeScreen(nav: NavController) {
         Column(Modifier.padding(pad).fillMaxSize()) {
             if (ctx.container.inDemo) DemoShopBanner()
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                when (tab) {
-                    0 -> StockTab(nav, openSheet = { sheet = it }, showEntries = { tab = 3 }, showItems = { tab = 1 })
-                    1 -> ItemsTab(nav)
-                    2 -> PartiesTab(nav)
-                    3 -> EntriesTab(nav)
-                    else -> SettingsTab(nav)
+                // Each tab keeps how far it was scrolled and the period it showed while another one is open.
+                tabs.SaveableStateProvider(tab) {
+                    when (tab) {
+                        0 -> StockTab(nav, { sheet = it }, showEntries = { tab = 3 }, showItems = { tab = 1 })
+                        1 -> ItemsTab(nav)
+                        2 -> PartiesTab(nav)
+                        3 -> EntriesTab(nav)
+                        else -> SettingsTab(nav)
+                    }
                 }
             }
         }
@@ -137,6 +147,8 @@ fun HomeScreen(nav: NavController) {
         }
     }
 }
+
+private const val SETTINGS_TAB = 4
 
 /** The five tabs at the bottom: label, icon, and the icon when chosen. */
 private val HOME_TABS = listOf(
@@ -469,7 +481,7 @@ internal fun rowDueAmount(shop: ShopQueries, e: Entry, remainingDue: Double?): D
     if (remainingDue != null) return remainingDue
     if (e.due <= Paise.of(0.004)) return 0.0
     val party = shop.party(e.partyId) ?: return if (e.type.isOldDue) 0.0 else e.due.rupees()
-    return shop.outstandingBills(party).firstOrNull { it.first.id == e.id }?.second ?: 0.0
+    return shop.outstandingOn(party, e.id)
 }
 
 /** "Good morning, Ravi" for the header; the owner's first name only, and just the greeting when none is set. */

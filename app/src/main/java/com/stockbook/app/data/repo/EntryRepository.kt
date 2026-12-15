@@ -8,6 +8,7 @@ import com.stockbook.app.data.Item
 import com.stockbook.app.data.Paise
 import com.stockbook.app.data.PartyType
 import com.stockbook.app.data.SaveResult
+import com.stockbook.app.data.Settings
 import com.stockbook.app.data.ShopState
 import com.stockbook.app.data.UnitFix
 import com.stockbook.app.data.mapInPlace
@@ -94,25 +95,19 @@ class EntryRepository(
      * with stays on it, whatever happens to the item later.
      */
     private fun withHsn(e: Entry): Entry {
-        if (e.lines.none { it.hsn.isBlank() }) return e
+        val ids = e.lines.filter { it.hsn.isBlank() }.mapTo(HashSet()) { it.itemId }
+        if (ids.isEmpty()) return e
+        val hsn = state.items.filter { it.id in ids }.associate { it.id to it.hsn }
         return e.copy(
-            lines = e.lines.map { l ->
-                if (l.hsn.isNotBlank()) {
-                    l
-                } else {
-                    l.copy(
-                        hsn = state.items.firstOrNull {
-                            it.id == l.itemId
-                        }?.hsn.orEmpty(),
-                    )
-                }
-            },
+            lines = e.lines.map { l -> if (l.hsn.isNotBlank()) l else l.copy(hsn = hsn[l.itemId].orEmpty()) },
         )
     }
 
     /** [e] with lines made before their item's unit was corrected put in its main unit ([UnitFix.catchUp]). */
     private fun caughtUp(e: Entry): Entry {
-        val items = state.items.filter { i -> i.hasSecUnit && e.lines.any { it.itemId == i.id } }
+        if (e.lines.isEmpty()) return e
+        val ids = e.lines.mapTo(HashSet()) { it.itemId }
+        val items = state.items.filter { it.hasSecUnit && it.id in ids }
         if (items.isEmpty()) return e
         return UnitFix.catchUp(e, items.associateBy { it.id }) ?: e
     }
@@ -206,6 +201,33 @@ class EntryRepository(
         billLinkedChallan(e, isNew)?.let(changedEntries::add)
         if (saveEntry == null) save() else saveEntry.invoke(entryBase, changedEntries)
         return SaveResult.Ok
+    }
+
+    /** Whether the signed-in person may add [e], a new bill signed by them ([save]'s rules, without a refusal). */
+    fun mayAdd(e: Entry): Boolean {
+        val actor = policy()
+        return actor.canCreate(e.type) && (actor.userId.isEmpty() || e.createdById == actor.userId)
+    }
+
+    /**
+     * Adds [bills] (new ones this person may add: [mayAdd]) with [settings] in one write, so the two can't be saved
+     * without each other, and many bills at once take about as long as one. Returns them as saved, numbered.
+     */
+    fun addAll(bills: List<Entry>, settings: Settings): List<Entry> {
+        val base = state.entries.toList()
+        val next = HashMap<String, Int>()
+        val saved = bills.map { bill ->
+            val series = seriesFor(bill.type, bill.date, bill.proforma)
+            val key = series.ifEmpty { bill.type.prefix }
+            val number = next[key] ?: nextIn(key)
+            next[key] = number + 1
+            withHsn(caughtUp(bill).copy(series = series, number = number))
+        }
+        state.entries.addAll(saved)
+        state.settings = settings
+        saved.forEach { audit.log("add", it, describe.added(it)) }
+        if (saveEntry == null) save() else saveEntry.invoke(base, saved)
+        return saved
     }
 
     private fun billLinkedChallan(e: Entry, isNew: Boolean): Entry? {

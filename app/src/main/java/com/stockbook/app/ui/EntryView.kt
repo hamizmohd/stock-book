@@ -42,8 +42,6 @@ import kotlinx.coroutines.withContext
 // The bill screen: what the customer sees, plus print, PDF, share and convert.
 
 private sealed interface EntryDetailLoad {
-    data object Loading : EntryDetailLoad
-
     data object Missing : EntryDetailLoad
 
     data class Ready(val ui: EntryUiState) : EntryDetailLoad
@@ -54,27 +52,10 @@ fun EntryViewScreen(nav: NavController, id: String) {
     val ctx = LocalContext.current
     val app = ctx.container
     val vm = viewModel(key = "entry-$id") { EntryViewModel(app.shop, app.entries, app.policy, id) }
-    val revision = vm.shop.dataRevision
-    val load = if (vm.shop.entries.size >= 10_000) {
-        val async by produceState<EntryDetailLoad>(EntryDetailLoad.Loading, vm, revision) {
-            value = EntryDetailLoad.Loading
-            val snapshot = Snapshot.takeSnapshot()
-            try {
-                val loaded = withContext(Dispatchers.Default) { snapshot.enter { vm.state } }
-                if (revision == vm.shop.dataRevision) {
-                    value = loaded?.let(EntryDetailLoad::Ready) ?: EntryDetailLoad.Missing
-                }
-            } finally {
-                snapshot.dispose()
-            }
-        }
-        async
-    } else {
-        remember(vm, revision) { vm.state?.let(EntryDetailLoad::Ready) ?: EntryDetailLoad.Missing }
-    }
+    val load = rememberShopWork(vm.shop, vm) { vm.state?.let(EntryDetailLoad::Ready) ?: EntryDetailLoad.Missing }
     val ui = when (load) {
-        EntryDetailLoad.Loading -> {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        null -> {
+            LoadingPage()
             return
         }
 
@@ -454,12 +435,25 @@ private fun BillTotals(e: Entry) {
     }
 }
 
+/** What the money paid on a bill of [type] is called: a return's is a refund. */
+private fun paidLabel(type: EntryType) = when (type) {
+    EntryType.SALES_RETURN -> "Refunded"
+    EntryType.PURCHASE_RETURN -> "Refund received"
+    else -> if (type.partySign > 0) "Received" else "Paid"
+}
+
+/** A return's part not paid back came off the party's balance: it is not money owed on that bill. */
+private fun dueLabel(type: EntryType) = when (type) {
+    EntryType.SALES_RETURN, EntryType.PURCHASE_RETURN -> "Not refunded (off the balance)"
+    else -> "Balance due"
+}
+
 /** What was paid and into which account, the balance due, and the party's balance before and after the bill. */
 @Composable
 private fun BillPayment(ui: EntryUiState, accountName: (String?) -> String?) {
     val e = ui.entry
     BillRow(
-        t(if (e.type.partySign > 0) "Received" else "Paid") + " (${accountName(e.accountId) ?: e.mode})",
+        t(paidLabel(e.type)) + " (${accountName(e.accountId) ?: e.mode})",
         money(e.paid.rupees()),
     )
     if (e.tdsAmount > Paise.ZERO) BillRow(t("TDS deducted"), money(e.tdsAmount.rupees()))
@@ -467,7 +461,7 @@ private fun BillPayment(ui: EntryUiState, accountName: (String?) -> String?) {
     // Still due 0", never "Balance due 0" under "Received 0".
     val later = ui.paidLater > 0.004
     BillRow(
-        t("Balance due"),
+        t(dueLabel(e.type)),
         money(e.due.rupees()),
         strong = !later,
         valueColor = if (!later && ui.stillDue > 0.004) Amber else Color.Unspecified,

@@ -26,8 +26,11 @@ object Photos {
         version.intValue++
     }
 
-    /** Copies, rotates upright and shrinks the picked image. Returns false if it can't be read. */
-    fun save(ctx: Context, itemId: String, uri: Uri): Boolean = runCatching {
+    /**
+     * Copies, rotates upright and shrinks the picked image into [to] (any thread; the caller bumps [version]). Returns
+     * false if it can't be read.
+     */
+    fun save(ctx: Context, to: File, uri: Uri): Boolean = runCatching {
         fun open() = ctx.contentResolver.openInputStream(uri)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         open()?.use { BitmapFactory.decodeStream(it, null, bounds) }
@@ -42,14 +45,15 @@ object Photos {
         } else {
             bmp
         }
-        write(itemId, upright, quality = 88)
+        write(to, upright, quality = 88)
     }.getOrDefault(false)
 
     /**
      * Saves a picture made in the app (a drawn signature) under [key], on white like the rest; at a high JPEG
      * quality, as thin lines need sharp edges.
      */
-    fun save(key: String, bmp: Bitmap): Boolean = runCatching { write(key, bmp, quality = 97) }.getOrDefault(false)
+    fun save(key: String, bmp: Bitmap): Boolean =
+        runCatching { write(file(key), bmp, quality = 97) }.getOrDefault(false).also { if (it) version.intValue++ }
 
     /** How far a photo must turn to stand upright, from the camera's note in it. */
     private fun rotationOf(input: java.io.InputStream): Float =
@@ -61,20 +65,22 @@ object Photos {
         }
 
     /**
-     * Writes [bmp] as the JPEG under [key]. Transparent PNGs (logos, signatures) would turn black as JPEG: they are
-     * put on white first.
+     * Writes [bmp] as the JPEG [to], which holds the old picture until the new one is whole (a backup may be reading
+     * it). Transparent PNGs (logos, signatures) would turn black as JPEG: they are put on white first.
      */
-    private fun write(key: String, bmp: Bitmap, quality: Int): Boolean {
+    private fun write(to: File, bmp: Bitmap, quality: Int): Boolean {
         val out = createBitmap(bmp.width, bmp.height).also {
             android.graphics.Canvas(it).apply {
                 drawColor(android.graphics.Color.WHITE)
                 drawBitmap(bmp, 0f, 0f, null)
             }
         }
-        folder().mkdirs()
-        file(key).outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, quality, it) }
-        version.intValue++
-        return true
+        to.parentFile?.mkdirs()
+        val half = File(to.path + ".new")
+        val whole = half.outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, quality, it) } &&
+            (half.renameTo(to) || (to.delete() && half.renameTo(to)))
+        if (!whole) half.delete()
+        return whole
     }
 
     /** Loads a small version for lists (null if the item has no photo). */

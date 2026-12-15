@@ -7,7 +7,11 @@ dark mode, Hindi and Google Drive backup. Debug build, so speeds are slower than
 **Status:** 1-7 and 15-22 fixed on 10 December, with four follow-ups found while checking them: PINs that are years
 (1950-2039) or keypad lines (2580) are refused; an easy PIN set before is flagged on Home once it is typed; a GST shop
 without an address is asked for it on Home; GSTR-3B shows 0 and a note instead of a minus nil-rated figure.
-8-14 are still open.
+8-12 and 14 fixed on 15 December: the Entries totals are named "Sale bills" and "Purchase bills" (bill totals,
+before returns), Cash & Bank asks for the starting amount when an account with none goes below zero, a party added
+from a bill starts as a supplier on purchase-side bills and is chosen on the bill, a return says "Refunded now" and
+"Not refunded", Reports links to the Balance Sheet and Profit & Loss, and Hindi "Add" reads "जोड़ें". 13 (the
+Features switch and the Staff & roles screen share a name in a settings search) is still open.
 
 ## Must fix: wrong numbers or weak safety
 

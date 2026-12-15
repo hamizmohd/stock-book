@@ -47,11 +47,11 @@ internal fun PhotoPicker(itemId: String) {
     val bmp = rememberPhoto(itemId, 600)
     var camUri by remember { mutableStateOf<android.net.Uri?>(null) }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null && !Photos.save(ctx, itemId, uri)) toast(ctx, t("Could not use this photo"))
+        if (uri != null) keepPhoto(ctx, itemId, uri) { if (!it) toast(ctx, t("Could not use this photo")) }
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val u = camUri
-        if (ok && u != null && !Photos.save(ctx, itemId, u)) toast(ctx, t("Could not save the photo"))
+        if (ok && u != null) keepPhoto(ctx, itemId, u) { if (!it) toast(ctx, t("Could not save the photo")) }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(

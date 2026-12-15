@@ -9,6 +9,10 @@ import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.data.repo.BankRepository
 import com.stockbook.app.data.repo.EntryRepository
 import com.stockbook.app.data.rules.AccessPolicy
+import com.stockbook.app.util.sortedByName
+
+/** How many items a new bill offers to add with one tap. */
+private const val QUICK_ITEMS = 6
 
 /**
  * The bill editor's data: lookups through [shop] (read-only), saving the bill or a stock transfer, matching it to a
@@ -45,13 +49,24 @@ class EntryEditViewModel(
      * Up to [n] items of [storeId] to offer on a new bill: the ones used most on this kind of bill in the last 30
      * days, then the rest by name.
      */
-    fun quickItems(storeId: String, type: EntryType, n: Int = 6): List<Item> {
+    fun quickItems(storeId: String, type: EntryType, n: Int = QUICK_ITEMS): List<Item> {
+        val asked = Triple(shop.dataRevision, storeId, type)
+        if (quickFor != asked) {
+            quick = findQuickItems(storeId, type)
+            quickFor = asked
+        }
+        return quick.take(n)
+    }
+
+    private var quickFor: Triple<Int, String, EntryType>? = null
+    private var quick: List<Item> = emptyList()
+
+    private fun findQuickItems(storeId: String, type: EntryType): List<Item> {
         val since = shop.now() - 30 * 86_400_000L
         val used = shop.storeEntries().filter { it.type == type && it.date >= since }
             .flatMap { e -> e.lines.map { it.itemId } }.groupingBy { it }.eachCount()
-        return shop.items.filter { it.storeId == storeId && !it.archived }
-            .sortedWith(compareByDescending<Item> { used[it.id] ?: 0 }.thenBy { it.name.lowercase() })
-            .take(n)
+        return shop.items.filter { it.storeId == storeId && !it.archived }.sortedByName { it.name }
+            .sortedByDescending { used[it.id] ?: 0 }.take(QUICK_ITEMS)
     }
 
     /** Ticks off the bank statement line this bill was made for. */

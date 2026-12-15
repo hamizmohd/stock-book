@@ -9,6 +9,7 @@ import com.stockbook.app.data.Party
 import com.stockbook.app.data.ShopState
 import com.stockbook.app.data.Store
 import com.stockbook.app.data.ledger.ShopQueries
+import com.stockbook.app.ui.BACKGROUND_FROM
 import com.stockbook.app.ui.EntriesEvent
 import com.stockbook.app.ui.EntriesViewModel
 import com.stockbook.app.util.Period
@@ -94,7 +95,7 @@ class EntriesViewModelTest {
     @Test fun aShopThatGrowsLargeWhileTheTabIsOpenStillShowsItsEntries() {
         val growing = ShopState()
         val revision = mutableIntStateOf(0)
-        val bills = List(10_000) { n ->
+        val bills = List(BACKGROUND_FROM) { n ->
             Entry(
                 id = "e$n", type = EntryType.SALE, number = n + 1, date = now,
                 storeId = "s1", lines = listOf(EntryLine("i1", "Tea", 1.0, 100.0, 0.0, "PCS")),
@@ -104,18 +105,18 @@ class EntriesViewModelTest {
         records.apply {
             stores += Store(id = "s1", name = "Main")
             settings = settings.copy(currentStoreId = "s1")
-            entries += bills.take(9_999)
+            entries += bills.dropLast(1)
         }
         val open = EntriesViewModel(ShopQueries(growing, revision = { revision.intValue }, wallClock = { now }))
         open.onEvent(EntriesEvent.ChangePeriod(Period.ALL, 0L, 0L))
-        assertEquals(9_999, open.state.entries.size)
+        assertEquals(BACKGROUND_FROM - 1, open.state.entries.size)
         records.entries += bills.last()
         revision.intValue++
         Snapshot.sendApplyNotifications()
         val deadline = System.currentTimeMillis() + 15_000
         while (open.state.loading && System.currentTimeMillis() < deadline) Thread.sleep(10)
         assertFalse("the list doesn't stay on loading", open.state.loading)
-        assertEquals(10_000, open.state.entries.size)
+        assertEquals(BACKGROUND_FROM, open.state.entries.size)
     }
 
     @Test fun largeShopSearchPublishesOnlyTheLatestQuery() {

@@ -497,6 +497,14 @@ private fun safetyReminders(nav: NavController): List<Attention> {
                 ) { gate.then { nav.navigate(Routes.STAFF) } },
             )
         }
+        // Setup was skipped and its checklist hidden: the first bills would otherwise go out without a name.
+        if (s.businessName.isBlank() && s.hideGettingStarted && app.shop.entries.isNotEmpty()) {
+            add(
+                Attention(t("Add your shop's name: it is printed on your bills"), Marigold, Icons.Default.Store) {
+                    nav.navigate(Routes.BUSINESS)
+                },
+            )
+        }
         if (s.gstin.isNotBlank() && s.address.isBlank()) {
             add(
                 Attention(t("Add your shop address: GST bills must show it"), Marigold, Icons.Default.Store) {

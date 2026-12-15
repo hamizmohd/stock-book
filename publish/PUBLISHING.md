@@ -36,6 +36,18 @@ Before the first release, set the support email for problem and crash reports: `
 `app/src/main/java/com/stockbook/app/ui/Feedback.kt`. While it is empty, the owner has to pick the app and the person
 each time, so reports may not reach you. Every shop sees the address when they send a report.
 
+### Copies of the app
+- The app checks the key it is signed with (`util/GenuineApp.kt`). A copy somebody changed and signed again shows "This is
+  not the original Stock Book" when it opens. It never locks a shop out of its records.
+- The key it expects is read from `keystore.properties` while building, so nothing has to be typed in. Trial APKs signed
+  with this PC's debug key also count as original; **keep `%USERPROFILE%\.android\debug.keystore` private** too.
+- In Play Console, turn on **Automatic integrity protection** (Test and release → App integrity) when the first build is
+  uploaded: Google then also stops changed copies and installs from outside Play.
+- Never put the `.jks` files, `keystore.properties` or the source code in a public place. The GitHub repository must stay
+  **private**.
+- Nothing can stop somebody building a look-alike from what they see on screen. What protects the name is the copyright
+  (LICENSE), a trademark for "Stock Book" if you register one, and Google's form for reporting copies on Play.
+
 ## 3. Play Console account
 - https://play.google.com/console → pay the one-time US $25 fee, verify your identity.
 - **Personal account:** Google requires a **closed test with at least 12 testers for 14 days** before you can publish to everyone.

@@ -23,3 +23,15 @@ internal fun <T> SnapshotStateList<T>.upsert(v: T, id: (T) -> String) {
     val idx = indexOfFirst { id(it) == id(v) }
     if (idx >= 0) this[idx] = v else add(v)
 }
+
+/** [upsert] for many records at once: each is found by its id without searching the whole list again. */
+internal fun <T> SnapshotStateList<T>.upsertAll(changed: List<T>, id: (T) -> String) {
+    val at = HashMap<String, Int>()
+    forEachIndexed { i, v -> at.putIfAbsent(id(v), i) }
+    val new = LinkedHashMap<String, T>()
+    changed.forEach { v ->
+        val i = at[id(v)]
+        if (i != null) this[i] = v else new[id(v)] = v
+    }
+    addAll(new.values)
+}

@@ -100,7 +100,7 @@ class EntryViewModel(
 
     private fun stillDue(e: Entry, party: Party?): Double {
         if (party == null || !e.type.tracksPayment) return 0.0
-        return shop.outstandingBills(party).firstOrNull { it.first.id == e.id }?.second ?: 0.0
+        return shop.outstandingOn(party, e.id)
     }
 
     private fun settleWith(e: Entry): EntryType? = when (e.type) {

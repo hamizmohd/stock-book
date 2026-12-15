@@ -278,6 +278,19 @@ class AppLogicTest {
         assertEquals("Grocery", testShop.category(sugar.categoryId)?.name)
     }
 
+    /** A shop's whole list right after installing: one change, with a category made once and a repeated item updated. */
+    @Test fun aLongItemListIsImportedAsOneChange() {
+        val before = testShop.queries.dataRevision
+        val rows = (1..2_000).joinToString("\n") { "Item $it,${if (it % 2 == 0) "Tea" else "TEA"},PCS,10,${it + 10}" }
+        val csv = "Item Name,Category,Unit,Purchase Price,Sale Price\n$rows\nitem 7,,,,99\n,Tea,PCS,1,2\n"
+        val r = importItemsCsv(testShop.queries, testShop.itemsRepo, csv)
+        assertEquals(Triple(2_000, 1, 1), Triple(r.added, r.updated, r.skipped.size))
+        assertEquals(2_000, testShop.items.size)
+        assertEquals(99.0, testShop.items[6].salePrice, 1e-9)
+        assertEquals(1, testShop.items.map { it.categoryId }.distinct().size)
+        assertEquals("one save, not one for each item", before + 1, testShop.queries.dataRevision)
+    }
+
     @Test fun backupRoundTripKeepsEverything() {
         val rice = item("Rice", open = 10.0) { it.copy(trackBatch = true, openingBatch = "X") }
         val p = party("Ravi", ob = 100.0) { it.copy(creditDays = 7, wholesale = true, state = "Goa") }

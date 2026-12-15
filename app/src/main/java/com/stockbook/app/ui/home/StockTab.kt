@@ -24,7 +24,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,10 +46,9 @@ import com.stockbook.app.Routes
 import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.data.ledger.Batch
+import com.stockbook.app.data.ledger.onShopSnapshot
 import com.stockbook.app.util.*
 import com.stockbook.app.util.Period
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 internal data class HomeData(
     val dashboard: Dashboard,
@@ -59,7 +57,11 @@ internal data class HomeData(
     val expiring: List<Pair<Item, Batch>>,
 )
 
-internal data class HomeCache(val revision: Int, val range: LongRange, val todayStart: Long, val data: HomeData)
+/** Home's last figures, and the data and view they are for. */
+internal data class HomeCache(val revision: Int, val view: HomeView, val data: HomeData)
+
+/** Whose Home it is, of which store, day and period: figures are only ever shown for the one they were made for. */
+internal data class HomeView(val storeId: String, val userId: String, val range: LongRange, val todayStart: Long)
 
 @Composable
 @Suppress("LongMethod") // The home section order and local period state are kept together for Compose.
@@ -73,28 +75,20 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
     val range = period.range(from, to)
     val todayStart = Period.TODAY.range().first
     val revision = vm.shop.dataRevision
-    val cached = vm.homeCache?.takeIf {
-        it.revision == revision && it.range == range && it.todayStart == todayStart
-    }?.data
-    // Read one consistent shop snapshot while calculating large-shop summaries off the UI thread.
-    val home by produceState(cached, vm, revision, range.first, range.last, todayStart) {
-        if (cached != null) return@produceState
-        val snapshot = Snapshot.takeSnapshot()
-        try {
-            val loaded = withContext(Dispatchers.Default) {
-                snapshot.enter { HomeData(vm.dashboard(range), vm.today(), vm.overdue(), vm.expiring(30)) }
-            }
-            if (revision == vm.shop.dataRevision) {
-                vm.homeCache = HomeCache(revision, range, todayStart, loaded)
-                value = loaded
-            }
-        } finally {
-            snapshot.dispose()
+    val view = HomeView(vm.shop.storeId, vm.access.userId, range, todayStart)
+    val cached = vm.homeCache?.takeIf { it.view == view }
+    // Coming back after a save shows the last figures until the new ones are ready, instead of an empty page.
+    val home by produceState(cached, vm, revision, view) {
+        if (cached?.revision == revision) {
+            value = cached
+            return@produceState
         }
+        val loaded = onShopSnapshot { HomeData(vm.dashboard(range), vm.today(), vm.overdue(), vm.expiring(30)) }
+        if (revision == vm.shop.dataRevision) value = HomeCache(revision, view, loaded).also { vm.homeCache = it }
     }
-    val data = home
+    val data = home?.data
     if (data == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        LoadingPage()
         return
     }
     val d = data.dashboard

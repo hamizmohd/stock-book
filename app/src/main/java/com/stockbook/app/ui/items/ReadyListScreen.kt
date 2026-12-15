@@ -55,7 +55,13 @@ fun ReadyListScreen(nav: NavController) {
     var query by rememberSaveable { mutableStateOf("") }
     val picks = remember { ReadyListPicks() }
     val shown = remember(query) {
-        if (query.isBlank()) list else list.filter { ItemSearch.matches(Item(name = it.name), query) }
+        if (query.isBlank()) {
+            list
+        } else {
+            ItemSearch.Query(query).let { q ->
+                list.filter { q.matches(Item(name = it.name)) }
+            }
+        }
     }
     Scaffold(
         topBar = { BackBar(t("Ready item list"), { nav.back() }, subtitle = tn(list.size, "{0} item", "{0} items")) },

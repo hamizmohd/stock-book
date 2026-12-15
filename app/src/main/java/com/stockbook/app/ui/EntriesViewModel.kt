@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
+import com.stockbook.app.data.Party
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.util.Period
 import com.stockbook.app.util.Report
@@ -38,7 +39,10 @@ data class EntriesUiState(
     val purchases: Double,
     /** How many entries the store has in all (so an empty period isn't mistaken for an empty shop). */
     val allCount: Int = 0,
+    /** The answer to the latest search or filter isn't ready yet: the rows are still the last one's. */
     val loading: Boolean = false,
+    /** The store, period, filter and search the rows are for. */
+    val shownFor: String = "",
 ) {
     /** The filter in words, or null when none is set. */
     val filterLabel: String?
@@ -65,41 +69,38 @@ class EntriesViewModel(private val shop: ShopQueries) : ViewModel() {
     private var to by mutableLongStateOf(shop.now())
     private var typeFilter by mutableStateOf("")
     private var query by mutableStateOf("")
-    private var largeResult by mutableStateOf(EntryQueryResult(emptyList(), 0.0, 0.0, 0, loading = true))
+    private var largeResult by mutableStateOf(EntryQueryResult(emptyList(), 0.0, 0.0, 0, "", loading = true))
     private var queryJob: Job? = null
 
     init {
         // Followed in a small shop too: a sync or import can make it a large one while the tab is open.
         viewModelScope.launch {
-            snapshotFlow { Triple(shop.dataRevision, shop.storeId, shop.entries.size >= LARGE_SHOP_THRESHOLD) }
+            snapshotFlow { Triple(shop.dataRevision, shop.storeId, shop.entries.size >= BACKGROUND_FROM) }
                 .collectLatest { (_, _, large) -> if (large) refreshLarge() }
         }
     }
 
-    private val list by derivedStateOf {
-        filterEntries(
-            shop.storeEntries(),
-            shop.parties.associate { it.id to it.name },
-            shop.storeId,
-            period.range(from, to),
-            typeFilter,
-            query,
-        ).entries
-    }
+    /** What the list is asked for now. */
+    private val asked get() = EntrySearch(shop.storeId, period.range(from, to), typeFilter, query)
+
+    private val list by derivedStateOf { filterEntries(shop.storeEntries(), shop.parties, asked).entries }
     private val sales by derivedStateOf { list.filter { it.type == EntryType.SALE }.sumOf { it.billTotal.rupees() } }
     private val purchases by derivedStateOf {
         list.filter { it.type == EntryType.PURCHASE }.sumOf { it.billTotal.rupees() }
     }
 
     val state: EntriesUiState
-        get() = if (shop.entries.size >= LARGE_SHOP_THRESHOLD) {
+        get() = if (shop.entries.size >= BACKGROUND_FROM) {
             EntriesUiState(
                 period, from, to, typeFilter, query,
                 largeResult.entries, largeResult.sales, largeResult.purchases,
-                largeResult.allCount, largeResult.loading,
+                largeResult.allCount, largeResult.loading, largeResult.shownFor,
             )
         } else {
-            EntriesUiState(period, from, to, typeFilter, query, list, sales, purchases, shop.storeEntries().size)
+            EntriesUiState(
+                period, from, to, typeFilter, query, list, sales, purchases, shop.storeEntries().size,
+                shownFor = asked.toString(),
+            )
         }
 
     fun onEvent(e: EntriesEvent) {
@@ -114,31 +115,24 @@ class EntriesViewModel(private val shop: ShopQueries) : ViewModel() {
 
             is EntriesEvent.Filter -> typeFilter = e.type
         }
-        if (shop.entries.size >= LARGE_SHOP_THRESHOLD) refreshLarge()
+        if (shop.entries.size >= BACKGROUND_FROM) refreshLarge()
     }
 
+    /** Finds the entries again off the UI thread; the rows on screen stay until then (unless it is another store). */
     private fun refreshLarge() {
         queryJob?.cancel()
-        largeResult = EntryQueryResult(emptyList(), 0.0, 0.0, 0, loading = true)
         val revision = shop.dataRevision
-        val storeId = shop.storeId
-        val range = period.range(from, to)
-        val filter = typeFilter
-        val search = query
+        val search = asked
+        largeResult = largeResult.takeIf { it.storeId == search.storeId }?.copy(loading = true)
+            ?: EntryQueryResult(emptyList(), 0.0, 0.0, 0, search.storeId, loading = true)
         queryJob = viewModelScope.launch {
-            if (search.isNotBlank()) delay(180)
-            if (revision != shop.dataRevision || storeId != shop.storeId) return@launch
-            // Compose gives us its immutable backing list without copying every bill on Main.
+            // While typing, only the last letter's search is worth doing.
+            if (search.query.isNotBlank()) delay(TYPING_PAUSE_MS)
+            // Compose gives us its immutable backing lists without copying every record on Main.
             val entries = shop.entriesSnapshot()
-            val partyNames = shop.parties.associate { it.id to it.name }
-            val found = withContext(Dispatchers.Default) {
-                filterEntries(entries, partyNames, storeId, range, filter, search)
-            }
-            val sameData = revision == shop.dataRevision && storeId == shop.storeId
-            val sameQuery = range == period.range(from, to) && filter == typeFilter && search == query
-            if (sameData && sameQuery) {
-                largeResult = found
-            }
+            val parties = shop.parties.toList()
+            val found = withContext(Dispatchers.Default) { filterEntries(entries, parties, search) }
+            if (revision == shop.dataRevision && search == asked) largeResult = found
         }
     }
 
@@ -173,39 +167,41 @@ class EntriesViewModel(private val shop: ShopQueries) : ViewModel() {
     }
 }
 
-private const val LARGE_SHOP_THRESHOLD = 10_000
+private const val TYPING_PAUSE_MS = 80L
+
+private data class EntrySearch(val storeId: String, val range: LongRange, val typeFilter: String, val query: String)
 
 private data class EntryQueryResult(
     val entries: List<Entry>,
     val sales: Double,
     val purchases: Double,
     val allCount: Int,
+    val storeId: String,
+    val shownFor: String = "",
     val loading: Boolean = false,
 )
 
 /** Pure search/sort work: safe to run on a worker after copying the shop's immutable records. */
-private fun filterEntries(
-    entries: List<Entry>,
-    partyNames: Map<String, String>,
-    storeId: String,
-    range: LongRange,
-    typeFilter: String,
-    query: String,
-): EntryQueryResult {
-    val inStore = entries.filter { it.storeId == storeId }
+private fun filterEntries(entries: List<Entry>, parties: List<Party>, search: EntrySearch): EntryQueryResult {
+    val query = search.query
+    val inStore = entries.filter { it.storeId == search.storeId }
+    val named = if (query.isBlank()) {
+        emptySet()
+    } else {
+        parties.filter { it.name.contains(query, true) }.mapTo(HashSet()) { it.id }
+    }
     val found = inStore.asSequence()
-        .filter { it.date in range }
+        .filter { it.date in search.range }
         .filter {
-            when (typeFilter) {
+            when (search.typeFilter) {
                 "" -> true
                 "IN" -> it.type.stockSign > 0
                 "OUT" -> it.type.stockSign < 0
-                else -> it.type.name == typeFilter
+                else -> it.type.name == search.typeFilter
             }
         }
         .filter { e ->
-            query.isBlank() || e.numberStr.contains(query, true) ||
-                (partyNames[e.partyId]?.contains(query, true) == true) ||
+            query.isBlank() || e.partyId in named || e.numberStr.contains(query, true) ||
                 e.lines.any { it.name.contains(query, true) } || e.remark.contains(query, true)
         }
         .sortedWith(compareByDescending<Entry> { it.date }.thenByDescending { it.createdAt })
@@ -215,5 +211,7 @@ private fun filterEntries(
         found.filter { it.type == EntryType.SALE }.sumOf { it.billTotal.rupees() },
         found.filter { it.type == EntryType.PURCHASE }.sumOf { it.billTotal.rupees() },
         inStore.size,
+        search.storeId,
+        shownFor = search.toString(),
     )
 }

@@ -126,6 +126,9 @@ class ShopData(
         internal val phoneOnly: Boolean = false,
     ) : com.stockbook.app.data.storage.DataEncryptionSwitch {
         override fun run() {
+            // What was being saved goes first. Waiting for it belongs here, not on the main thread: right after a
+            // restore that is the whole shop, seconds of writing.
+            from.flush()
             to?.let { moveTo(it, write) }
         }
     }
@@ -137,7 +140,6 @@ class ShopData(
         // Encrypting needs the backup password's key, except on a staff phone (locked to the phone only).
         val needsPassword = on && !phoneOnly
         if (deviceKey == null || (needsPassword && settings.backupKey.isBlank())) return null
-        flush()
         val to = when {
             on && cur !is EncryptedShopStorage -> EncryptedShopStorage(cur.dir, DataCrypto.newKey())
             !on && cur is EncryptedShopStorage -> FileShopStorage(cur.dir)
@@ -487,15 +489,15 @@ class ShopData(
         val hsn = state.items.filter { it.hsn.isNotBlank() }.associate { it.id to it.hsn }
         if (hsn.isEmpty()) return false
         var changed = false
-        val list = w.entries
-        for (i in list.indices) {
-            val e = list[i]
-            if (e.lines.none { it.hsn.isBlank() && it.itemId in hsn }) continue
-            list[i] = e.copy(
+        val filled = w.entries.map { e ->
+            if (e.lines.none { it.hsn.isBlank() && it.itemId in hsn }) return@map e
+            changed = true
+            e.copy(
                 lines = e.lines.map { l -> if (l.hsn.isBlank()) hsn[l.itemId]?.let { l.copy(hsn = it) } ?: l else l },
             )
-            changed = true
         }
+        // Put in at once: one bill at a time took seconds with two years of bills.
+        if (changed) w.entries.replace(filled)
         return changed
     }
 

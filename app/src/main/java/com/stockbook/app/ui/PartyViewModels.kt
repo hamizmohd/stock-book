@@ -22,6 +22,7 @@ import com.stockbook.app.util.buildReport
 import com.stockbook.app.util.dateStr
 import com.stockbook.app.util.inr
 import com.stockbook.app.util.moneyAbs
+import com.stockbook.app.util.sortedByName
 import com.stockbook.app.util.startOfDay
 
 // ======================= Parties tab =======================
@@ -90,7 +91,7 @@ class PartiesViewModel(private val shop: ShopQueries) : ViewModel() {
                         else -> true
                     }
                 }
-                .sortedBy { it.name.lowercase() }
+                .sortedByName { it.name }
                 .map { it to (bal[it.id] ?: 0.0) }
             // With a group chosen, the totals are that group's (who to follow up in it).
             val inGroup = shop.parties.filter { group.isEmpty() || it.group == group }.map { bal[it.id] ?: 0.0 }

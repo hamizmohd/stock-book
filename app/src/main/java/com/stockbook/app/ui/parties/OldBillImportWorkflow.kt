@@ -44,7 +44,7 @@ fun OldBillImportWorkflow(party: Party) {
         if (uri != null) {
             scope.launch {
                 runCatching {
-                    val bytes = readPartyImportFile(ctx, uri)
+                    val bytes = readPickedFile(ctx, uri)
                     source = bytes
                     preview = withContext(Dispatchers.Default) {
                         OldBillImport.read(bytes, party, app.shop.storeId, app.shop.entries, app.shop.now())

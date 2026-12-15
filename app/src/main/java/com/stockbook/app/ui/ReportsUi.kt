@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -31,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -66,20 +68,20 @@ fun ReportsScreen(nav: NavController) {
             // How the business is going, before the detailed reports (backlog 14).
             item { TrendsCard(ctx.container.shop, monthly = true, showProfit = ctx.container.policy().canSeeCost) }
             item {
-                InfoCard(Modifier.fillMaxWidth().clickable { nav.navigate(Routes.CA_EXPORT) }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.AutoMirrored.Filled.Send, null, tint = Brand)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(t("Send to CA / Tally / e-Invoice"), fontWeight = FontWeight.SemiBold)
-                            Text(
-                                t("TallyPrime XML, e-invoice JSON for the GST portal, Excel files"),
-                                fontSize = 12.sp,
-                                color = TextMuted,
-                            )
-                        }
-                        Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
-                    }
+                ReportLink(
+                    Icons.AutoMirrored.Filled.Send,
+                    "Send to CA / Tally / e-Invoice",
+                    "TallyPrime XML, e-invoice JSON for the GST portal, Excel files",
+                ) { nav.navigate(Routes.CA_EXPORT) }
+            }
+            // The books live under Accounts; an owner looks for the balance sheet here first.
+            if (ctx.container.shop.settings.showsFeature(ShopFeature.ACCOUNTING)) {
+                item {
+                    ReportLink(
+                        Icons.AutoMirrored.Filled.MenuBook,
+                        "Balance Sheet and Profit & Loss",
+                        "Ledgers, trial balance, balance sheet",
+                    ) { nav.navigate(Routes.ACCOUNTS) }
                 }
             }
             REPORT_GROUPS.forEach { group ->
@@ -95,6 +97,22 @@ fun ReportsScreen(nav: NavController) {
                 val shown = REPORT_KINDS.filter { it.group == group && it.shownFor(ctx.container.shop) }
                 items(shown, key = { it.key }) { k -> ReportCard(k, nav) }
             }
+        }
+    }
+}
+
+/** A card above the reports that opens another screen: its icon, [title] and [hint] (English, translated here). */
+@Composable
+private fun ReportLink(icon: ImageVector, title: String, hint: String, onClick: () -> Unit) {
+    InfoCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = Brand)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(t(title), fontWeight = FontWeight.SemiBold)
+                Text(t(hint), fontSize = 12.sp, color = TextMuted)
+            }
+            Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
         }
     }
 }

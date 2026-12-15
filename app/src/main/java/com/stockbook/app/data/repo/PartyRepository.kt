@@ -9,6 +9,7 @@ import com.stockbook.app.data.ShopState
 import com.stockbook.app.data.mapInPlace
 import com.stockbook.app.data.rules.AccessPolicy
 import com.stockbook.app.data.upsert
+import com.stockbook.app.data.upsertAll
 
 /**
  * Customers and suppliers, and the price lists they can have. Deleting a party deletes its bills too; each one is
@@ -26,26 +27,31 @@ class PartyRepository(
 
     fun save(p: Party): SaveResult {
         refuse(policy().canManageParties, "save party")?.let { return it }
-        if (!validOpening(p)) return SaveResult.Denied("Opening balance cannot be less than old bills already included")
+        if (!validOpening(p, oldDues()[p.id].orEmpty())) {
+            return SaveResult.Denied("Opening balance cannot be less than old bills already included")
+        }
         state.parties.upsert(p) { it.id }
         save()
         return SaveResult.Ok
     }
 
-    /** Applies a reviewed import as one change, after checking the current role again. */
+    /** Saves many parties (an import, the members of a price list) as one change. */
     fun saveAll(reviewed: List<Party>): SaveResult {
         refuse(policy().canManageParties, "import parties")?.let { return it }
         if (reviewed.isEmpty()) return SaveResult.Ok
-        if (reviewed.any { !validOpening(it) }) {
+        val old = oldDues()
+        if (reviewed.any { !validOpening(it, old[it.id].orEmpty()) }) {
             return SaveResult.Denied("Opening balance cannot be less than old bills already included")
         }
-        reviewed.forEach { state.parties.upsert(it) { party -> party.id } }
+        state.parties.upsertAll(reviewed) { it.id }
         save()
         return SaveResult.Ok
     }
 
-    private fun validOpening(p: Party): Boolean {
-        val old = state.entries.filter { it.partyId == p.id && it.type.isOldDue }
+    /** Each party's old bills that are part of its opening balance. */
+    private fun oldDues(): Map<String?, List<Entry>> = state.entries.filter { it.type.isOldDue }.groupBy { it.partyId }
+
+    private fun validOpening(p: Party, old: List<Entry>): Boolean {
         val expected = if (p.type == PartyType.SUPPLIER) {
             com.stockbook.app.data.EntryType.OLD_PAYABLE
         } else {

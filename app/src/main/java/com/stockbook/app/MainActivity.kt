@@ -35,7 +35,13 @@ object Routes {
         "itemEdit?id=$id&barcode=${android.net.Uri.encode(barcode)}&name=${android.net.Uri.encode(name)}"
     fun itemDetail(id: String) = "itemDetail/$id"
     fun unitFix(id: String) = "unitFix/$id"
-    fun partyEdit(id: String = "") = "partyEdit?id=$id"
+
+    /** A party's form; a new one can start as [type] (a CUSTOMER or SUPPLIER name), e.g. from a purchase bill. */
+    fun partyEdit(id: String = "", type: String = "") = "partyEdit?id=$id&type=$type"
+
+    /** What the party form leaves for the screen below it: the id of the party it just added. */
+    const val ADDED_PARTY = "addedParty"
+
     fun partyDetail(id: String) = "partyDetail/$id"
     fun entryEdit(
         type: String = "",
@@ -194,6 +200,7 @@ private fun Screens(app: AppContainer) {
         }
     }
     CrashReportDialog()
+    ChangedCopyNotice()
     SaveErrorDialog()
     RefusalNotice()
     LoadNoticeDialog()
@@ -223,8 +230,8 @@ private fun Screens(app: AppContainer) {
             }
             composable("itemDetail/{id}") { ItemDetailScreen(nav, it.arguments?.getString("id").orEmpty()) }
             composable("unitFix/{id}") { UnitFixScreen(nav, it.arguments?.getString("id").orEmpty()) }
-            composable("partyEdit?id={id}", strArgs("id")) {
-                PartyEditScreen(nav, it.arguments?.getString("id").orEmpty())
+            composable("partyEdit?id={id}&type={type}", strArgs("id", "type")) {
+                PartyEditScreen(nav, it.arguments?.getString("id").orEmpty(), it.arguments?.getString("type").orEmpty())
             }
             composable("partyDetail/{id}") { PartyDetailScreen(nav, it.arguments?.getString("id").orEmpty()) }
             entryEditRoute(nav)

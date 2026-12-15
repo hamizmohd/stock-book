@@ -211,3 +211,38 @@ Returning after more than 20 hours can also trigger the daily backup. Its large-
 The complete app unit suite passed with **748 tests, zero failures and seven skips** when run alone with one fork (46 minutes). Both backup UI classes that had timed out waiting for Compose idleness under a simultaneous R8/two-fork run passed when rerun alone. The separate gate passed `ktlintCheck`, `detekt`, core tests, coverage verification and report, `lintDebug`, `assembleDebug`, and R8-optimized `assembleRelease` with vital lint. The dedicated timing and 384 MB big-shop gates also passed. Parallel CPU contention explains the earlier test idleness failures more plausibly than a backup assertion, but the tests were not changed to force that conclusion.
 
 The existing live package was a debug-signed app. A locally signed, R8-optimized release APK with the **same test certificate** was installed in place on the vivo; this did not clear data, and all seven original automatic backup files remained. The first optimized launch after installation reached the lock screen in **479 ms**, with a 150 ms p99 frame across only nine rendered frames. Two subsequent stopped-process launches reached it in **368 and 404 ms**, with 150 ms p99 frames. Three corresponding PIN-to-Home transitions had p99 **81, 150 and 105 ms** with 3 janky frames each. The same final source installed as a debug APK showed two repeat cold launches at **1,056 and 817 ms**, cold p99 300 ms, and PIN-to-Home p99 450 ms in both runs. These short samples show why the optimized build matters on this device, but its first frames still miss deadlines. The locally signed release APK is for this existing test installation; it is not a production-signed publishing artifact.
+
+## Lag sweep — 14 and 15 December 2026
+
+Optimized speed copy (`com.stockbook.app.perf`, `:app:assembleBenchmark`) on the vivo (60 Hz). Shops made by the
+fixture script: two years (9,500 bills, 1,500 items, 400 parties, three repeating bills six months overdue) and a big
+one (60,000 bills, 3,000 items, 1,500 parties). "Before" is the code of 61587b5.
+
+| Situation | Before | After |
+| --- | --- | --- |
+| Items search, each letter | 1.2–1.75 s freeze | longest frame 150 ms (3,000 items) |
+| Bill's item picker search, each letter | 1.8 s freeze | longest frame 73 ms |
+| Restore with six months of repeating bills missed | two 1.3 s freezes | longest frame 150 ms |
+| Import 1,500 items from CSV | 5 s freeze (293 frames skipped) | longest frame 150 ms, none skipped (file read and rows checked off the main thread; fresh shop) |
+| Restore 60,000 bills | not measured | two frames of about 450 ms |
+| First opening after install (two-year shop) | 514–530 ms | 437–466 ms with the baseline profile |
+| Reports, accounts, attendance, activity log | 36–109 ms longest frame | unchanged (already fine) |
+
+With 60,000 bills, scrolling stays under 1.3% janky frames and searching bills stays under 40 ms per frame. Opening
+that shop takes about 3.8 s of reading in the background with a spinner; the remaining long frames then are Android
+drawing the spinner while every core is busy reading, not app code (recorded trace).
+
+Causes found and fixed:
+- Item search built a regular expression and split every name for every item on each letter (`ItemSearch.Query`).
+- Turning encryption on after a restore waited on the main thread for the whole shop to be written.
+- Missed repeating bills were saved one at a time, each a full save; now one change (`EntryRepository.addAll`).
+- Item import, price list members and barcode labels saved the shop once per row; now one change each.
+- Photos (up to a second for a camera picture) and picked files (downloaded from Drive while read) were handled on
+  the main thread.
+- Lists were sorted again on every tap; the tabs kept no scroll position; Home recomputed its figures on return.
+
+The baseline profile (`app/src/main/baseline-prof.txt`) was recorded on the un-minified capture copy
+(`-Pstockbook.profileCapture=true`): fresh setup with every skip, restore from a file, every tab, searches, a bill
+with the item picker, reports and tools; then `adb shell cmd package dump-profiles --dump-classes-and-methods
+com.stockbook.app.perf` and the two files merged. R8 rewrites it to the shrunk names. Record it again after big
+changes to the screens.

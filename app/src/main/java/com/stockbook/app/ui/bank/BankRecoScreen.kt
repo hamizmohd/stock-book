@@ -62,7 +62,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
     var confirmClear by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val loader = remember { StatementLoader(ctx, scope) }
-    val picker = rememberStatementPicker(loader)
+    val picker = rememberFilePicker { loader.read(it, null) }
 
     Scaffold(
         topBar = {
@@ -158,17 +158,6 @@ private class StatementLoader(private val ctx: Context, private val scope: Corou
                 }
             }
         }
-    }
-}
-
-/** A file picker whose file goes to [loader] to be read. */
-@Composable
-private fun rememberStatementPicker(loader: StatementLoader): ManagedActivityResultLauncher<Array<String>, Uri?> {
-    val ctx = LocalContext.current
-    return rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri ?: return@rememberLauncherForActivityResult
-        val bytes = runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
-        if (bytes == null) toast(ctx, t("Couldn't open the file")) else loader.read(bytes, null)
     }
 }
 

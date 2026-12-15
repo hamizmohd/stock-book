@@ -40,9 +40,15 @@ internal const val MAX_ATTACHMENTS = 5
 internal fun AttachmentPicker(entryId: String, photos: List<String>, onChange: (List<String>) -> Unit) {
     val ctx = LocalContext.current
     var camUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    val added by rememberUpdatedState { id: String -> onChange(photos + id) }
     fun keep(uri: android.net.Uri) {
         val id = "att_${entryId}_${newId().take(8)}"
-        if (Photos.save(ctx, id, uri)) onChange(photos + id) else toast(ctx, t("Could not use this photo"))
+        adding = true
+        keepPhoto(ctx, id, uri) { kept ->
+            adding = false
+            if (kept) added(id) else toast(ctx, t("Could not use this photo"))
+        }
     }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let(::keep)
@@ -54,7 +60,9 @@ internal fun AttachmentPicker(entryId: String, photos: List<String>, onChange: (
     if (photos.isNotEmpty()) {
         Thumbnails(photos, onRemove = { id -> onChange(photos - id) })
     }
-    if (photos.size < MAX_ATTACHMENTS) {
+    if (adding) {
+        CircularProgressIndicator(Modifier.padding(8.dp).size(24.dp), strokeWidth = 2.dp)
+    } else if (photos.size < MAX_ATTACHMENTS) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = {
                 runCatching {

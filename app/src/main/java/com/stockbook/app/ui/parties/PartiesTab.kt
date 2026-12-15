@@ -14,6 +14,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -108,7 +109,9 @@ fun PartiesTab(nav: NavController) {
             }
             if (ui.groups.isNotEmpty()) GroupChip(ui.group, ui.groups) { vm.onEvent(PartiesEvent.Group(it)) }
         }
-        LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
+        val rows = rememberLazyListState()
+        TopOnNewSearch(rows, "${ui.query}|${ui.filter}|${ui.group}")
+        LazyColumn(state = rows, contentPadding = PaddingValues(bottom = 88.dp)) {
             // Inside the list, so its button can be scrolled to on a small screen or with large text.
             if (ui.rows.isEmpty()) {
                 item(key = "empty") {
@@ -154,7 +157,7 @@ private fun PartyImportWorkflow(requested: Boolean, onRequestHandled: () -> Unit
             val before = app.shop.parties.toList()
             scope.launch {
                 try {
-                    val bytes = readPartyImportFile(ctx, uri)
+                    val bytes = readPickedFile(ctx, uri)
                     val result = withContext(Dispatchers.Default) { PartyImport.read(bytes, before) }
                     importFile = bytes
                     reviewedParties = before
@@ -200,21 +203,6 @@ private fun PartyImportWorkflow(requested: Boolean, onRequestHandled: () -> Unit
         }
     }
 }
-
-internal suspend fun readPartyImportFile(ctx: android.content.Context, uri: Uri): ByteArray =
-    withContext(Dispatchers.IO) {
-        val output = ByteArrayOutputStream()
-        val buffer = ByteArray(8_192)
-        (ctx.contentResolver.openInputStream(uri) ?: error("Could not open file")).use { input ->
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                if (output.size() + count > 10_000_000) error("Choose a file smaller than 10 MB")
-                output.write(buffer, 0, count)
-            }
-        }
-        output.toByteArray()
-    }
 
 @Composable
 private fun PartyImportPreview(result: PartyImport.Preview, onDismiss: () -> Unit, onImport: () -> Unit) {

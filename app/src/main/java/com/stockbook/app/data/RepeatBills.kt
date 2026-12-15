@@ -39,7 +39,8 @@ object RepeatBills {
     /**
      * Makes every copy due by [now] (catching up if the app wasn't opened for a while), each a new bill dated its
      * day, signed by [by] (name, staff id). A sale or purchase starts unpaid; a payment or expense keeps its amount.
-     * A bill that was deleted stops repeating; one this user may not make waits for someone who may.
+     * A bill that was deleted stops repeating; one this user may not make waits for someone who may. The copies and
+     * their next dates are saved together: after months away there can be a hundred, and none may be made twice.
      */
     fun makeDue(
         settings: SettingsRepository,
@@ -47,20 +48,35 @@ object RepeatBills {
         now: Long,
         by: Pair<String, String>,
     ): List<Entry> {
-        val made = ArrayList<Entry>()
-        val kept = settings.current.repeats.mapNotNull { r ->
-            val source = entries.all.firstOrNull { it.id == r.entryId } ?: return@mapNotNull null
-            var next = r.next
-            while (next <= now) {
-                val copy = copyOf(source, next, by)
-                if (entries.save(copy) !is SaveResult.Ok) break
-                made += entries.all.first { it.id == copy.id } // as saved, with its number
-                next = firstAfter(source.date, r.monthly, next)
-            }
+        val repeats = settings.current.repeats
+        if (repeats.isEmpty()) return emptyList()
+        // One look through the bills for all the repeated ones (a copy of the list: years of bills are read fast).
+        val wanted = repeats.mapTo(HashSet()) { it.entryId }
+        val sources = entries.all.toList().filter { it.id in wanted }.associateBy { it.id }
+        val copies = ArrayList<Entry>()
+        val kept = repeats.mapNotNull { r ->
+            val source = sources[r.entryId] ?: return@mapNotNull null
+            val (due, next) = dueDates(source.date, r, now)
+            val made = due.map { copyOf(source, it, by) }
+            if (made.isNotEmpty() && !entries.mayAdd(made.first())) return@mapNotNull r
+            copies += made
             r.copy(next = next)
         }
-        if (kept != settings.current.repeats) settings.update { it.copy(repeats = kept) }
-        return made
+        if (kept == repeats) return emptyList()
+        return entries.addAll(copies, settings.current.copy(repeats = kept))
+    }
+
+    /** The dates of [r] (repeating a bill dated [date]) due by [now], and the one after them. */
+    private fun dueDates(date: Long, r: RepeatBill, now: Long): Pair<List<Long>, Long> {
+        val due = ArrayList<Long>()
+        var next = r.next
+        var k = 1
+        while (next <= now) {
+            due += next
+            while (occurrence(date, r.monthly, k) <= next) k++
+            next = occurrence(date, r.monthly, k)
+        }
+        return due to next
     }
 
     private fun copyOf(e: Entry, date: Long, by: Pair<String, String>) = Entry(

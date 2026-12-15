@@ -10,26 +10,55 @@ package com.stockbook.app.data
  */
 object ItemSearch {
     /** How well [item] matches [query]: higher is better, 0 = not a match. */
-    fun score(item: Item, query: String): Int {
-        val q = query.trim()
-        if (q.isEmpty()) return 1
-        if (item.code.isNotBlank() && item.code.equals(q, true)) return 100
-        if (item.barcode.isNotBlank() && item.barcode == q) return 95
-        val name = item.name.lowercase()
-        val ql = q.lowercase()
-        return when {
-            name.startsWith(ql) -> 90
-            name.contains(ql) -> 80
-            item.code.contains(q, true) -> 75
-            q.length >= 3 && item.barcode.contains(q) -> 60
-            else -> wordScore(words(item.name), words(q))
+    fun score(item: Item, query: String): Int = Query(query).score(item)
+
+    /**
+     * What was typed, taken apart once and then tried on every item of a list: use one for the whole list, so a
+     * thousand items are searched between two letters typed.
+     */
+    class Query(typed: String) {
+        private val q = typed.trim()
+        private val lower = q.lowercase()
+        private val typedWords by lazy(LazyThreadSafetyMode.NONE) { words(q).map(::Typed) }
+
+        /** How well [item] matches: higher is better, 0 = not a match. */
+        fun score(item: Item): Int {
+            if (q.isEmpty()) return 1
+            if (item.code.isNotBlank() && item.code.equals(q, true)) return 100
+            if (item.barcode.isNotBlank() && item.barcode == q) return 95
+            val name = item.name
+            return when {
+                name.startsWith(lower, ignoreCase = true) -> 90
+                name.contains(lower, ignoreCase = true) -> 80
+                item.code.contains(q, true) -> 75
+                q.length >= 3 && item.barcode.contains(q) -> 60
+                else -> wordScore(nameWords(name), typedWords)
+            }
         }
+
+        fun matches(item: Item): Boolean = score(item) > 0
+    }
+
+    /** One word typed, with the words that mean the same. */
+    private class Typed(val word: String) {
+        /** A whole word's groups, or those of the start of one being typed ("chaw"). */
+        val groups: List<List<String>> = synonyms[word]
+            ?: GROUPS.filter { g -> word.length >= 3 && g.any { it.startsWith(word) } }
+    }
+
+    /** The words of names already taken apart: the same items are searched again at every letter. */
+    private val knownNames = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
+
+    private fun nameWords(name: String): List<String> = knownNames[name] ?: words(name).also {
+        if (knownNames.size >= MOST_NAMES) knownNames.clear()
+        knownNames[name] = it
     }
 
     /** The items that match [query], best first; equally good ones keep their order in [items]. */
     fun filter(items: List<Item>, query: String): List<Item> {
         if (query.isBlank()) return items
-        return items.map { it to score(it, query) }.filter { it.second > 0 }
+        val q = Query(query)
+        return items.map { it to q.score(it) }.filter { it.second > 0 }
             .sortedByDescending { it.second }.map { it.first }
     }
 
@@ -39,21 +68,21 @@ object ItemSearch {
      * Every word typed must match a word of the name: its start (70), a word meaning the same (65), or the same word
      * with a small typo (50). The weakest word decides.
      */
-    private fun wordScore(name: List<String>, typed: List<String>): Int {
+    private fun wordScore(name: List<String>, typed: List<Typed>): Int {
         if (typed.isEmpty() || name.isEmpty()) return 0
         return typed.minOf { w -> name.maxOf { n -> wordMatch(n, w) } }
     }
 
-    private fun wordMatch(name: String, typed: String): Int = when {
-        name.startsWith(typed) -> 70
+    private fun wordMatch(name: String, typed: Typed): Int = when {
+        name.startsWith(typed.word) -> 70
         sameMeaning(name, typed) -> 65
-        nearlySame(name, typed) -> 50
+        nearlySame(name, typed.word) -> 50
         else -> 0
     }
 
     /** Words of [s], folded ([fold]); punctuation separates words. */
     private fun words(s: String): List<String> =
-        s.lowercase().split(Regex("[^\\p{L}\\p{M}\\p{N}]+")).filter { it.isNotEmpty() }.map(::fold)
+        s.lowercase().split(BETWEEN_WORDS).filter { it.isNotEmpty() }.map(::fold)
 
     /**
      * Spellings of the same sound in English letters made alike: doubled letters once, "ee" as "i", "oo" as "u",
@@ -62,18 +91,17 @@ object ItemSearch {
      */
     internal fun fold(w: String): String {
         if (w.any { it !in 'a'..'z' && it !in '0'..'9' }) return w
-        var s = w.replace("ee", "i").replace("oo", "u").replace("ph", "f").replace('w', 'v').replace('z', 'j')
-        s = s.replace(Regex("([kgcjtdpbs])h"), "$1")
-        return s.replace(Regex("(.)\\1+"), "$1")
+        val s = w.replace("ee", "i").replace("oo", "u").replace("ph", "f").replace('w', 'v').replace('z', 'j')
+        val out = StringBuilder(s.length)
+        s.forEachIndexed { i, c ->
+            val breathy = c == 'h' && i > 0 && s[i - 1] in "kgcjtdpbs"
+            if (!breathy && out.lastOrNull() != c) out.append(c)
+        }
+        return out.toString()
     }
 
-    private fun sameMeaning(name: String, typed: String): Boolean {
-        // A whole word, or the start of one being typed ("chaw").
-        val groups = synonyms[typed]
-            ?: GROUPS.filter { g -> typed.length >= 3 && g.any { it.startsWith(typed) } }.takeIf { it.isNotEmpty() }
-            ?: return false
-        return groups.any { g -> g.any { w -> name == w || (w.length >= 4 && name.startsWith(w)) } }
-    }
+    private fun sameMeaning(name: String, typed: Typed): Boolean =
+        typed.groups.any { g -> g.any { w -> name == w || (w.length >= 4 && name.startsWith(w)) } }
 
     /**
      * A typo: one letter wrong, missing, extra or two swapped (two for words of 8 or more letters), against the whole
@@ -109,6 +137,10 @@ object ItemSearch {
     /** The two letters before [i] in [a] are the two before [j] in [b], the other way round. */
     private fun swapped(a: String, b: String, i: Int, j: Int) =
         i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]
+
+    private val BETWEEN_WORDS = Regex("[^\\p{L}\\p{M}\\p{N}]+")
+
+    private const val MOST_NAMES = 20_000
 
     /**
      * Words for the same thing in English, in Hindi and other Indian languages written in English letters, and in

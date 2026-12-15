@@ -54,21 +54,16 @@ object Labels {
         val shopName: String = "",
     )
 
-    /** Gives the item a barcode if it has none (SB + 8 digits, unique in the shop) and saves it. */
-    fun ensureBarcode(items: ItemRepository, i: Item): Item {
-        if (i.barcode.isNotBlank()) return i
+    /** [list] with a barcode (SB + 8 digits, unique in the shop) for each item that had none; saved as one change. */
+    fun ensureBarcodes(items: ItemRepository, list: List<Item>): List<Item> {
         // Giving an item a barcode changes the item: only for staff who may edit items.
-        if (!items.canManage) return i
-        val used = items.all.map { it.barcode }.toHashSet()
+        if (!items.canManage || list.none { it.barcode.isBlank() }) return list
+        val used = items.all.mapTo(HashSet()) { it.barcode }
         var n = (System.currentTimeMillis() / 1000 % 100_000_000).toInt()
-        var code: String
-        do {
-            code = "SB" + n.toString().padStart(8, '0')
-            n++
-        } while (code in used)
-        val updated = i.copy(barcode = code)
-        items.save(updated)
-        return updated
+        fun next(): String = generateSequence { "SB" + (n++).toString().padStart(8, '0') }.first(used::add)
+        val named = list.map { if (it.barcode.isBlank()) it.copy(barcode = next()) else it }
+        items.saveAll(emptyList(), named.filterIndexed { i, item -> item !== list[i] })
+        return named
     }
 
     /** Code 128 bars as a list of (start, width) in module units, plus the total width. */

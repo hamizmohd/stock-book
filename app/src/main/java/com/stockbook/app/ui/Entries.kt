@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -88,9 +89,10 @@ fun EntriesTab(nav: NavController) {
         }
         HeldBillsRow(nav)
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatBox(t("Sales"), money(ui.sales), Modifier.weight(1f), typeColor(EntryType.SALE))
+            // The bills' own totals, before returns: Home's "Sales today" takes returns off, so the names differ.
+            StatBox(t("Sale bills"), money(ui.sales), Modifier.weight(1f), typeColor(EntryType.SALE))
             val purchases = if (ctx.container.policy().canSeeCost) money(ui.purchases) else t("Hidden")
-            StatBox(t("Purchases"), purchases, Modifier.weight(1f), typeColor(EntryType.PURCHASE))
+            StatBox(t("Purchase bills"), purchases, Modifier.weight(1f), typeColor(EntryType.PURCHASE))
         }
         ui.filterLabel?.let { label ->
             Text(
@@ -100,9 +102,11 @@ fun EntriesTab(nav: NavController) {
                 modifier = Modifier.padding(horizontal = 16.dp).clickable { vm.onEvent(EntriesEvent.Filter("")) },
             )
         }
-        LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
+        val rows = rememberLazyListState()
+        TopOnNewSearch(rows, ui.shownFor)
+        LazyColumn(state = rows, contentPadding = PaddingValues(bottom = 88.dp)) {
             // Inside the list, so its button can be scrolled to on a small screen or with large text.
-            if (ui.loading) {
+            if (ui.loading && list.isEmpty()) {
                 item(key = "loading") {
                     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()

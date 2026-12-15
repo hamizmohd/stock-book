@@ -64,6 +64,12 @@ fun CashBankScreen(nav: NavController) {
     ) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 32.dp)) {
             item { AccountCards(vm, onEdit = { edit = it }) }
+            // Below zero with no starting amount: the shop's first purchases were paid from cash the app never heard of.
+            vm.accountsList.firstOrNull {
+                it.type.isMoney && it.openingBalance == Paise.ZERO && vm.balance(it) < 0
+            }?.let { a ->
+                item { NoOpeningCashHint(t(a.name)) { edit = a } }
+            }
             item { QuickMoneyButtons { type -> nav.navigate(Routes.entryEdit(type = type.name)) } }
             if (vm.loansAndAssets.isNotEmpty()) {
                 item { SectionTitle(t("Loans & fixed assets")) }
@@ -95,6 +101,20 @@ fun CashBankScreen(nav: NavController) {
         }
     }
     edit?.let { a -> AccountDialog(a, vm) { edit = null } }
+}
+
+/** An account below zero that never had a starting amount: ask for the money that was in it on day one. */
+@Composable
+private fun NoOpeningCashHint(name: String, onSet: () -> Unit) {
+    InfoCard(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()) {
+        Text(t("{0} is below zero", name), fontWeight = FontWeight.SemiBold, color = OutRed)
+        Text(
+            t("Enter how much money it had when you started using Stock Book, and the balance will be right."),
+            fontSize = 13.sp,
+            color = TextMuted,
+        )
+        TextButton(onClick = onSet) { Text(t("Set starting amount")) }
+    }
 }
 
 /** The top bar's "+": a bank account, a loan or a fixed asset. */

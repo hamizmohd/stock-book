@@ -12,6 +12,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -38,6 +39,7 @@ import com.stockbook.app.Routes
 import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.util.*
+import kotlinx.coroutines.launch
 import java.io.File
 
 @Composable
@@ -83,7 +85,9 @@ fun ItemsTab(nav: NavController) {
             color = TextMuted,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
-        LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
+        val rows = rememberLazyListState()
+        TopOnNewSearch(rows, "${ui.storeName}|${ui.query}|${ui.category}|${ui.lowOnly}|${ui.archivedOnly}|${ui.sort}")
+        LazyColumn(state = rows, contentPadding = PaddingValues(bottom = 88.dp)) {
             // Inside the list, so its button can be scrolled to on a small screen or with large text.
             if (list.isEmpty()) {
                 item(key = "empty") {
@@ -121,12 +125,14 @@ private fun ImportItemsDialog(text: String, storeName: String, vm: ItemsViewMode
         onDismiss = onDismiss,
         danger = false,
     ) {
-        val r = vm.importCsv(text)
-        toast(
-            ctx,
-            t("{0} added, {1} updated", r.added, r.updated) +
-                if (r.skipped.isNotEmpty()) ", " + t("{0} skipped", r.skipped.size) else "",
-        )
+        ctx.container.appScope.launch {
+            val r = vm.importCsv(text)
+            toast(
+                ctx,
+                t("{0} added, {1} updated", r.added, r.updated) +
+                    if (r.skipped.isNotEmpty()) ", " + t("{0} skipped", r.skipped.size) else "",
+            )
+        }
     }
 }
 
@@ -157,7 +163,7 @@ private fun MenuEntry(label: String, icon: ImageVector, close: () -> Unit, onCli
 private fun ItemsMenu(ui: ItemsUiState, onEvent: (ItemsEvent) -> Unit, a: ItemsMenuActions, close: () -> Unit) {
     listOf("Sort: Name (A-Z)", "Sort: Stock low → high", "Sort: Stock high → low", "Sort: Newest first")
         .forEachIndexed { i, s ->
-            DropdownMenuItem(text = { Text(s) }, leadingIcon = {
+            DropdownMenuItem(text = { Text(t(s)) }, leadingIcon = {
                 if (ui.sort == i) Icon(Icons.Default.Check, null)
             }, onClick = {
                 onEvent(ItemsEvent.Sort(i))
@@ -175,7 +181,7 @@ private fun ItemsMenu(ui: ItemsUiState, onEvent: (ItemsEvent) -> Unit, a: ItemsM
         }
         MenuEntry(t("Import items from Excel (CSV)"), Icons.Default.UploadFile, close, a.onImport)
         MenuEntry(t("Get import template"), Icons.Default.Description, close) {
-            shareFile(ctx, "text/csv", "Save or send template") {
+            shareFile(ctx, "text/csv", t("Save or send template")) {
                 itemTemplateCsv(ctx, ctx.container.shop.settings.fieldsOf(FieldKind.ITEM).map { it.name })
             }
         }

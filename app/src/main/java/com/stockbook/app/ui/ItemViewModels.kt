@@ -22,7 +22,8 @@ import com.stockbook.app.util.ImportResult
 import com.stockbook.app.util.Period
 import com.stockbook.app.util.Report
 import com.stockbook.app.util.buildReport
-import com.stockbook.app.util.importItemsCsv
+import com.stockbook.app.util.importItemsCsvInBackground
+import com.stockbook.app.util.sortedByName
 import com.stockbook.app.util.stockInHand
 import com.stockbook.app.util.t
 
@@ -85,10 +86,11 @@ class ItemsViewModel(
 
     private val rows by derivedStateOf {
         val stock = shop.stockMap()
+        val search = ItemSearch.Query(query)
         shop.storeItems()
             .filter { it.archived == archivedOnly }
             .filter {
-                query.isBlank() || ItemSearch.matches(it, query) ||
+                query.isBlank() || search.matches(it) ||
                     it.barcode.contains(query.trim()) || it.hsn.contains(query) ||
                     it.fields.values.any { v -> v.contains(query, true) }
             }
@@ -99,7 +101,7 @@ class ItemsViewModel(
                     1 -> l.sortedBy { stock[it.id] ?: 0.0 }
                     2 -> l.sortedByDescending { stock[it.id] ?: 0.0 }
                     3 -> l.sortedByDescending { it.createdAt }
-                    else -> l.sortedBy { it.name.lowercase() }
+                    else -> l.sortedByName { it.name }
                 }
             }
             .map { it to (stock[it.id] ?: 0.0) }
@@ -174,7 +176,7 @@ class ItemsViewModel(
     fun stockReport(): Report = buildReport(shop, "stock", Period.ALL.range(), "As of today")
 
     /** Imports items from a CSV file's text into the current store. */
-    fun importCsv(text: String): ImportResult = importItemsCsv(shop, items, text)
+    suspend fun importCsv(text: String): ImportResult = importItemsCsvInBackground(shop, items, text)
 }
 
 // ======================= Add / edit item =======================

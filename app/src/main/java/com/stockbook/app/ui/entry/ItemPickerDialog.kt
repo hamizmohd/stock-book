@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -70,7 +71,7 @@ internal fun ItemPickerDialog(
             toast(ctx, t("No item with barcode {0}", code))
         }
     }
-    val filtered = pickerMatches(all, q)
+    val filtered = remember(all, q) { pickerMatches(all, q) }
     val app = ctx.container
     val counter = app.settings.current.counterMode
     fun usual(i: Item) = defaultPrice(shop, i, type, party)
@@ -103,7 +104,9 @@ internal fun ItemPickerDialog(
             if (counter) {
                 CounterGrid(filtered, stock, ::usual, qty, Modifier.weight(1f))
             } else {
-                LazyColumn(Modifier.weight(1f)) {
+                val rows = rememberLazyListState()
+                TopOnNewSearch(rows, q)
+                LazyColumn(Modifier.weight(1f), rows) {
                     items(filtered, key = { it.id }) { i ->
                         PickerItemRow(
                             item = i,
@@ -142,13 +145,36 @@ private fun picked(all: List<Item>, qty: Map<String, String>, price: Map<String,
 /** This store's items, those used most on this kind of bill in the last 30 days first, then by name. */
 @Composable
 private fun rememberPickerItems(shop: ShopQueries, storeId: String, type: EntryType): List<Item> {
-    val used = remember(storeId, type) {
-        val since = System.currentTimeMillis() - 30 * 86_400_000L
-        shop.storeEntries().filter { it.type == type && it.date >= since }
-            .flatMap { e -> e.lines.map { it.itemId } }.groupingBy { it }.eachCount()
+    val revision = shop.dataRevision
+    return remember(revision, storeId, type) { PickerList.of(shop, revision, storeId, type) }
+}
+
+/**
+ * The list the picker opened with last, kept for the next bill: counting what sold in the last 30 days goes through
+ * every bill, so it is done again only after a change (the revision only grows while the app runs) or the next day.
+ */
+private object PickerList {
+    private var forShop = java.lang.ref.WeakReference<ShopQueries>(null)
+    private var key: List<Any> = emptyList()
+    private var items: List<Item> = emptyList()
+
+    fun of(shop: ShopQueries, revision: Int, storeId: String, type: EntryType): List<Item> {
+        val now = System.currentTimeMillis()
+        val wanted = listOf(revision, storeId, type, now / DAY_MS)
+        // Another shop (the demo, a test) counts its revisions from 0 too.
+        if (forShop.get() !== shop || wanted != key) {
+            val since = now - 30 * DAY_MS
+            val used = shop.storeEntries().filter { it.type == type && it.date >= since }
+                .flatMap { e -> e.lines.map { it.itemId } }.groupingBy { it }.eachCount()
+            items = shop.items.filter { it.storeId == storeId && !it.archived }.sortedByName { it.name }
+                .sortedByDescending { used[it.id] ?: 0 }
+            key = wanted
+            forShop = java.lang.ref.WeakReference(shop)
+        }
+        return items
     }
-    return shop.items.filter { it.storeId == storeId && !it.archived }
-        .sortedWith(compareByDescending<Item> { used[it.id] ?: 0 }.thenBy { it.name.lowercase() })
+
+    private const val DAY_MS = 86_400_000L
 }
 
 @Composable

@@ -46,12 +46,12 @@ import kotlin.math.abs
 // Adding or changing a party: short form first, "More details" for the rest; Back asks before losing changes.
 
 @Composable
-fun PartyEditScreen(nav: NavController, id: String) {
+fun PartyEditScreen(nav: NavController, id: String, type: String = "") {
     val ctx = LocalContext.current
     val app = ctx.container
     val vm = viewModel(key = "party-edit-$id") { PartyEditViewModel(app.shop, app.parties, app.policy, id) }
     val existing = vm.existing
-    val base = existing ?: Party()
+    val base = existing ?: Party(type = partyTypeNamed(type))
     // A new party shows type, name, phone and opening balance; address, GST, credit and prices open with "More details".
     val form = rememberSaveable(saver = PartyForm.saver(base)) { PartyForm(base, details = existing != null) }
     var pickState by remember { mutableStateOf(false) }
@@ -74,6 +74,13 @@ fun PartyEditScreen(nav: NavController, id: String) {
         }
         if (form.saved(vm.save(form.party(base, vm.groups)))) {
             toast(ctx, t("Saved"))
+            // A bill that opened this form picks the new party.
+            nav.previousBackStackEntry?.savedStateHandle?.set(
+                Routes.ADDED_PARTY,
+                base.id.takeIf {
+                    existing == null
+                } ?: "",
+            )
             nav.back()
         }
     }
@@ -132,7 +139,11 @@ private class PartyForm(base: Party, details: Boolean) {
     var phone by mutableStateOf(base.phone)
     var type by mutableStateOf(base.type)
     var opening by mutableStateOf(abs(base.openingBalance.rupees()).field())
-    var openingReceive by mutableStateOf(base.openingBalance.v >= 0)
+
+    // With no amount yet a supplier's opening balance is usually money to pay, a customer's money to receive.
+    var openingReceive by mutableStateOf(
+        if (base.openingBalance == Paise.ZERO) base.type != PartyType.SUPPLIER else base.openingBalance.v > 0,
+    )
     var address by mutableStateOf(base.address)
     var shipAddress by mutableStateOf(base.shipAddress)
     var gstin by mutableStateOf(base.gstin)
@@ -266,6 +277,7 @@ private fun PartyBasics(form: PartyForm, currency: String, onContacts: () -> Uni
         PartyType.entries.forEachIndexed { i, t ->
             SegmentedButton(selected = form.type == t, onClick = {
                 form.type = t
+                if (num(form.opening) == 0.0) form.openingReceive = t != PartyType.SUPPLIER
             }, shape = SegmentedButtonDefaults.itemShape(i, PartyType.entries.size)) { Text(t.label) }
         }
     }
@@ -381,3 +393,6 @@ private fun GroupInput(group: String, groups: List<String>, onChange: (String) -
         }
     }
 }
+
+/** The party type a new party's form starts with: [name] as in [PartyType], a customer when blank or unknown. */
+private fun partyTypeNamed(name: String) = PartyType.entries.firstOrNull { it.name == name } ?: PartyType.CUSTOMER

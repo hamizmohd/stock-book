@@ -6,8 +6,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import com.stockbook.app.data.cloud.CloudService
 import com.stockbook.app.data.ledger.ShopQueries
+import com.stockbook.app.data.ledger.onShopSnapshot
 import com.stockbook.app.data.repo.AccountRepository
 import com.stockbook.app.data.repo.AuditRepository
 import com.stockbook.app.data.repo.BankRepository
@@ -39,9 +41,12 @@ import com.stockbook.app.util.SyncService
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -206,10 +211,12 @@ class AppContainer(
 
     /**
      * Waits for saves still being written (the app is going to the background, where Android may stop it at any
-     * time). Each one takes a few milliseconds.
+     * time). A bill takes a few milliseconds; a whole shop being written (after a restore, or tidying up after
+     * thousands of changes) can take seconds, so the wait ends and the writing carries on by itself.
      */
     fun finishSaving() {
-        runCatching { data.flush() }
+        val waiting = kotlin.concurrent.thread(name = "finish-saving") { runCatching { data.flush() } }
+        runCatching { waiting.join(MAX_SAVE_WAIT_MS) }
     }
 
     /** Writes everything again (the warning's "Try again"). */
@@ -493,8 +500,25 @@ class AppContainer(
         }
     }
 
+    private var totalsReady: Job? = null
+
+    /**
+     * After every change, adds up stock, costs and balances again in the background. The next screen finds them
+     * ready instead of adding up years of bills while it opens.
+     */
+    private fun keepTotalsReady() {
+        totalsReady?.cancel()
+        totalsReady = appScope.launch {
+            snapshotFlow { data.revision }.drop(1).collectLatest {
+                delay(AFTER_SAVE_MS)
+                if (data.ready) runCatching { onShopSnapshot { data.warmUp() } }
+            }
+        }
+    }
+
     /** Once the data is in memory: open without a PIN if none is set, back up if due, start sync. */
     private fun afterLoad() {
+        keepTotalsReady()
         // No PIN and no staff: open straight away. Setting a PIN later takes effect on the next start or "Lock app now".
         if (!data.lockEnabled) data.session.unlocked = true
         // The demo shop is made the first time it opens (before anything below looks at its settings).
@@ -529,5 +553,11 @@ class AppContainer(
         /** A year of a busy shop opens in a few seconds; background work gives up after this. */
         const val LOAD_WAIT_MS = 120_000L
         const val LOAD_POLL_MS = 200L
+
+        /** The longest the app waits for saves when it goes to the background. */
+        const val MAX_SAVE_WAIT_MS = 1_500L
+
+        /** Lets the screen that saved open first. */
+        const val AFTER_SAVE_MS = 60L
     }
 }

@@ -1,5 +1,6 @@
 package com.stockbook.app.ui
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -20,6 +21,7 @@ import com.stockbook.app.data.repo.PartyRepository
 import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.data.rules.AccessPolicy
 import com.stockbook.app.util.Labels
+import com.stockbook.app.util.sortedByName
 
 // ======================= Barcode labels =======================
 
@@ -76,7 +78,10 @@ class LabelsViewModel(
     private val options: Labels.Options
         get() = Labels.Options(layout, showPrice, showMrp, if (showShop) shop.settings.businessName else "")
 
-    private fun shown() = shop.storeItems().filter { ItemSearch.matches(it, query) }.sortedBy { it.name.lowercase() }
+    /** The items found, A to Z: worked out again for a new search or a changed item, not for each label counted. */
+    private val shown by derivedStateOf {
+        shop.storeItems().filter(ItemSearch.Query(query)::matches).sortedByName { it.name }
+    }
 
     val state: LabelsUiState
         get() {
@@ -84,7 +89,7 @@ class LabelsViewModel(
             return LabelsUiState(
                 query,
                 showPrice,
-                shown().map { LabelRow(it, copies[it.id] ?: 0) },
+                shown.map { LabelRow(it, copies[it.id] ?: 0) },
                 total,
                 options,
                 Labels.pages(total, layout),
@@ -116,10 +121,10 @@ class LabelsViewModel(
 
             LabelsEvent.OnePerPiece -> {
                 val stock = shop.stockMap()
-                shown().forEach { copies[it.id] = maxOf(1, (stock[it.id] ?: 0.0).toInt()) }
+                shown.forEach { copies[it.id] = maxOf(1, (stock[it.id] ?: 0.0).toInt()) }
             }
 
-            LabelsEvent.OneEach -> shown().forEach { copies[it.id] = 1 }
+            LabelsEvent.OneEach -> shown.forEach { copies[it.id] = 1 }
 
             LabelsEvent.Clear -> copies.clear()
         }
@@ -129,12 +134,13 @@ class LabelsViewModel(
      * The items and label counts to print. Items without a barcode get one first (only for staff who may edit
      * items; others are left out). Empty when nothing is chosen.
      */
-    fun labelsToPrint(): List<Pair<Item, Int>> = copies.filterValues { it > 0 }
-        .mapNotNull { (id, n) -> shop.item(id)?.let { it to n } }
-        .sortedBy { it.first.name.lowercase() }
+    fun labelsToPrint(): List<Pair<Item, Int>> {
+        val wanted = copies.filterValues { it > 0 }
+        val chosen = wanted.keys.mapNotNull(shop::item).sortedByName { it.name }
         // Price tags have no barcode, so an item doesn't need one for them.
-        .map { (i, n) -> (if (layout.tag) i else Labels.ensureBarcode(items, i)) to n }
-        .filter { layout.tag || it.first.barcode.isNotBlank() }
+        val ready = if (layout.tag) chosen else Labels.ensureBarcodes(items, chosen).filter { it.barcode.isNotBlank() }
+        return ready.map { it to (wanted[it.id] ?: 0) }
+    }
 }
 
 // ======================= Price lists =======================
@@ -150,7 +156,7 @@ class PriceListsViewModel(private val shop: ShopQueries, private val parties: Pa
 
     /** The items of the current store for the price editor, filtered by [query]. */
     fun editorItems(query: String): List<Item> =
-        shop.storeItems().filter { ItemSearch.matches(it, query) }.sortedBy { it.name.lowercase() }
+        shop.storeItems().filter(ItemSearch.Query(query)::matches).sortedByName { it.name }
 
     /** Makes a new, empty price list and returns it (to open its editor). */
     fun create(name: String): PriceList = PriceList(name = name).also { parties.savePriceList(it) }
@@ -184,12 +190,15 @@ class PriceListsViewModel(private val shop: ShopQueries, private val parties: Pa
     fun save(pl: PriceList, typed: Map<String, Double>, members: Set<String>): SaveResult {
         val saved = save(pl, typed)
         if (saved != SaveResult.Ok) return saved
-        shop.parties.forEach { p ->
+        val moved = shop.parties.mapNotNull { p ->
             val on = p.id in members
-            if (on && p.priceListId != pl.id) parties.save(p.copy(priceListId = pl.id))
-            if (!on && p.priceListId == pl.id) parties.save(p.copy(priceListId = null))
+            when {
+                on && p.priceListId != pl.id -> p.copy(priceListId = pl.id)
+                !on && p.priceListId == pl.id -> p.copy(priceListId = null)
+                else -> null
+            }
         }
-        return SaveResult.Ok
+        return parties.saveAll(moved)
     }
 }
 
@@ -287,16 +296,19 @@ class StockCountViewModel(
     private var query by mutableStateOf("")
     private var filter by mutableStateOf(CountFilter.ALL)
 
-    private fun countable(): List<Item> = shop.storeItems().filter { !it.trackBatch && !it.trackSerial }
+    /** The items to count, A to Z. */
+    private val countable by derivedStateOf {
+        shop.storeItems().filter { !it.trackBatch && !it.trackSerial }.sortedByName { it.name }
+    }
 
     val state: StockCountUiState
         get() {
             val stock = shop.stockMap()
             val avg = shop.avgCostMap()
-            val all = countable().sortedBy { it.name.lowercase() }
-                .map { CountRow(it, stock[it.id] ?: 0.0, counts[it.id] ?: "") }
+            val all = countable.map { CountRow(it, stock[it.id] ?: 0.0, counts[it.id] ?: "") }
+            val search = ItemSearch.Query(query)
             val shown = all.filter {
-                ItemSearch.matches(it.item, query) &&
+                search.matches(it.item) &&
                     when (filter) {
                         CountFilter.ALL -> true
                         CountFilter.NOT_COUNTED -> it.found == null
@@ -331,7 +343,7 @@ class StockCountViewModel(
 
     /** A scanned barcode counts one more piece of its item; returns the item, or null if no counted item has it. */
     fun scanned(code: String): Item? {
-        val item = countable().firstOrNull { it.barcode == code.trim() } ?: return null
+        val item = countable.firstOrNull { it.barcode == code.trim() } ?: return null
         val now = counts[item.id]?.replace(',', '.')?.toDoubleOrNull() ?: 0.0
         setCount(item.id, (now + 1).let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() })
         return item

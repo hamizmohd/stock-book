@@ -1,6 +1,8 @@
 package com.stockbook.app.ui
 
+import android.content.Context
 import android.graphics.Bitmap
+import android.net.Uri
 import android.util.LruCache
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -8,8 +10,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import com.stockbook.app.container
 import com.stockbook.app.util.Photos
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Small, bounded thumbnails survive scrolling out of view; file reads and decoding run off Main. */
@@ -17,6 +21,21 @@ private object PhotoThumbnails {
     val worker = Dispatchers.IO.limitedParallelism(2)
     val cache = object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
+    }
+}
+
+/**
+ * Keeps the picked or taken picture [uri] under [key]: a camera's photo takes up to a second to turn and shrink, so
+ * that runs off the main thread. [done] then tells on the main thread whether it could be used.
+ */
+internal fun keepPhoto(ctx: Context, key: String, uri: Uri, done: (Boolean) -> Unit) {
+    val app = ctx.container
+    val from = ctx.applicationContext
+    val to = Photos.file(key) // of the business that is open now, even if another is opened meanwhile
+    app.appScope.launch {
+        val kept = withContext(PhotoThumbnails.worker) { Photos.save(from, to, uri) }
+        if (kept) Photos.version.intValue++
+        done(kept)
     }
 }
 

@@ -127,6 +127,7 @@ internal fun PaymentFields(
     onMode: (String) -> Unit,
     isCashAccount: Boolean,
     showAccountPicker: Boolean = true,
+    dueLabel: String = "Balance due: {0}",
 ) {
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -142,7 +143,7 @@ internal fun PaymentFields(
     }
     if (due > Paise.of(0.004)) {
         Text(
-            t("Balance due: {0}", money(due.rupees())) +
+            t(dueLabel, money(due.rupees())) +
                 if (hasParty) "" else "  " + t("(select a party to track dues)"),
             color = Amber,
             fontSize = 13.sp,

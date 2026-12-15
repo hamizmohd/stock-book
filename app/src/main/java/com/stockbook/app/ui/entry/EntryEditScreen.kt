@@ -26,7 +26,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.container
@@ -147,6 +149,7 @@ fun EntryEditScreen(
     val vm = viewModel { EntryEditViewModel(app.shop, app.entries, app.bank, app.policy) }
     val start = remember { BillStart(vm.shop, typeName, editId, fromId, bankLineId, copyId, heldId) }
     val form = remember { BillForm(vm.shop, start, partyId, itemId, preset) }
+    PickAddedParty(form)
     val save = remember { BillSave(ctx, nav, vm, start, heldId) }
     if (save.saving) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -657,7 +660,13 @@ private fun BillPaid(form: BillForm, draft: Entry, currency: String) {
             form.paid = it
             form.paidTouched = true
         },
-        label = t(if (form.type.partySign > 0) "Received now" else "Paid now"),
+        label = t(
+            when (form.type) {
+                EntryType.SALES_RETURN -> "Refunded now"
+                EntryType.PURCHASE_RETURN -> "Refund received now"
+                else -> if (form.type.partySign > 0) "Received now" else "Paid now"
+            },
+        ),
         currency = currency,
         billTotal = draft.billTotal,
         due = draft.due,
@@ -668,6 +677,13 @@ private fun BillPaid(form: BillForm, draft: Entry, currency: String) {
         onMode = { form.mode = it },
         isCashAccount = form.isCashAccount,
         showAccountPicker = form.type != EntryType.SALE || form.isEditing,
+        // What a return doesn't pay back now comes off the party's balance instead.
+        dueLabel = when {
+            form.type != EntryType.SALES_RETURN && form.type != EntryType.PURCHASE_RETURN -> "Balance due: {0}"
+            form.party == null -> "Not refunded: {0}"
+            form.type == EntryType.SALES_RETURN -> "Not refunded: {0}, taken off what the customer owes"
+            else -> "Not refunded: {0}, taken off what you owe the supplier"
+        },
     )
 }
 
@@ -733,21 +749,38 @@ private fun BillPickers(
     }
 }
 
+/** A party just added from the bill's party list ([Routes.ADDED_PARTY]) is chosen on the bill. */
+@Composable
+private fun PickAddedParty(form: BillForm) {
+    val handle = (LocalViewModelStoreOwner.current as? NavBackStackEntry)?.savedStateHandle ?: return
+    LaunchedEffect(handle) {
+        handle.getStateFlow(Routes.ADDED_PARTY, "").collect { id ->
+            if (id.isNotEmpty()) {
+                form.party = id
+                handle[Routes.ADDED_PARTY] = ""
+            }
+        }
+    }
+}
+
 /** Customers first on sale-side bills, suppliers first otherwise; a sale can be a walk-in sale. */
 @Composable
 private fun BillPartyPicker(form: BillForm, shop: ShopQueries, nav: NavController, onClose: () -> Unit) {
     val type = form.type
     val preferred = if (type.priceKind == PriceKind.SALE) PartyType.CUSTOMER else PartyType.SUPPLIER
     val walkIn = if (type == EntryType.SALE) listOf(Party(id = "", name = t("Walk-in sale"))) else emptyList()
+    val parties = remember(shop.dataRevision, preferred) {
+        shop.parties.sortedByName { it.name }.sortedBy { it.type != preferred }
+    }
     PickerDialog(
         t("Select party"),
-        walkIn + shop.parties.sortedWith(compareBy<Party> { it.type != preferred }.thenBy { it.name.lowercase() }),
+        walkIn + parties,
         { it.name },
         { p ->
             if (p.id.isEmpty()) "" else listOf(p.type.label, p.phone).filter { it.isNotBlank() }.joinToString(" • ")
         },
         onDismiss = onClose,
-        onAddNew = { nav.navigate(Routes.partyEdit()) },
+        onAddNew = { nav.navigate(Routes.partyEdit(type = preferred.name)) },
         addLabel = "Add New Party",
     ) { form.party = it.id.ifEmpty { null } }
 }

@@ -60,26 +60,9 @@ fun ItemDetailScreen(nav: NavController, id: String) {
         LaunchedEffect(Unit) { nav.back() }
         return
     }
-    val revision = vm.shop.dataRevision
-    val detail = if (vm.shop.entries.size >= 10_000) {
-        val async by produceState<ItemDetailData?>(null, vm, revision) {
-            value = null
-            val snapshot = Snapshot.takeSnapshot()
-            try {
-                val loaded = withContext(Dispatchers.Default) {
-                    snapshot.enter { ItemDetailData(vm.stock(), vm.history()) }
-                }
-                if (revision == vm.shop.dataRevision) value = loaded
-            } finally {
-                snapshot.dispose()
-            }
-        }
-        async
-    } else {
-        remember(vm, revision) { ItemDetailData(vm.stock(), vm.history()) }
-    }
+    val detail = rememberShopWork(vm.shop, vm) { ItemDetailData(vm.stock(), vm.history()) }
     if (detail == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        LoadingPage()
         return
     }
     val stock = detail.stock

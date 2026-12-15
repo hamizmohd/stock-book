@@ -20,6 +20,7 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.stockbook.app.MainActivity
 import com.stockbook.app.data.*
 import com.stockbook.app.data.ledger.ShopQueries
+import com.stockbook.app.data.ledger.onShopSnapshot
 import com.stockbook.app.data.repo.ItemRepository
 import java.io.File
 import java.util.Locale
@@ -168,29 +169,86 @@ data class ImportResult(val added: Int, val updated: Int, val skipped: List<Stri
 
 /**
  * Imports items into the current store. Matching is by item name: existing items get their
- * prices and details updated (opening stock is left alone), new ones are added.
+ * prices and details updated (opening stock is left alone), new ones are added. Saved as one change, however long
+ * the file is.
  */
-fun importItemsCsv(shop: ShopQueries, items: ItemRepository, text: String): ImportResult {
+fun importItemsCsv(shop: ShopQueries, items: ItemRepository, text: String): ImportResult =
+    saveItemsCsv(items, readItemsCsv(shop, text))
+
+/**
+ * [importItemsCsv] for the screens: thousands of rows are read off the main thread, and only saving them is done on
+ * it. Called on the main thread.
+ */
+suspend fun importItemsCsvInBackground(shop: ShopQueries, items: ItemRepository, text: String): ImportResult {
+    val revision = shop.dataRevision
+    val read = onShopSnapshot { readItemsCsv(shop, text) }
+    // Something was saved meanwhile: read the file again against the shop as it is now.
+    return saveItemsCsv(items, if (revision == shop.dataRevision) read else readItemsCsv(shop, text))
+}
+
+/** An items file read against the shop: why it can't be used, or the changes it makes. */
+private sealed interface ReadCsv {
+    data class Problem(val reason: String) : ReadCsv
+
+    class Rows(val import: ItemImport) : ReadCsv
+}
+
+private fun readItemsCsv(shop: ShopQueries, text: String): ReadCsv {
     val lines = text.removePrefix("\uFEFF").lines().filter { it.isNotBlank() }
-    if (lines.isEmpty()) return ImportResult(0, 0, listOf("The file is empty"))
+    if (lines.isEmpty()) return ReadCsv.Problem("The file is empty")
     val cols = ItemColumns(splitCsv(lines.first()).map { it.lowercase() }, shop)
-    if (cols.name < 0) return ImportResult(0, 0, listOf("No 'Item Name' column found. Use the template."))
+    if (cols.name < 0) return ReadCsv.Problem("No 'Item Name' column found. Use the template.")
+    val import = ItemImport(shop, cols)
+    val currency = shop.settings.currency.trim()
+    lines.drop(1).forEachIndexed { i, raw -> import.row(i + 2, CsvRow(splitCsv(raw), currency)) }
+    return ReadCsv.Rows(import)
+}
+
+private fun saveItemsCsv(items: ItemRepository, read: ReadCsv): ImportResult = when (read) {
+    is ReadCsv.Problem -> ImportResult(0, 0, listOf(read.reason))
+
+    is ReadCsv.Rows -> when (val saved = items.saveAll(read.import.newCategories, read.import.changed)) {
+        is SaveResult.Denied -> ImportResult(0, 0, listOf(saved.reason))
+        SaveResult.Ok -> ImportResult(read.import.added, read.import.updated, read.import.skipped)
+    }
+}
+
+/** What the rows of an items file change in the store that is open, gathered before anything is saved. */
+private class ItemImport(shop: ShopQueries, private val cols: ItemColumns) {
+    private val storeId = shop.storeId
+    private val categories = shop.categories.toList().reversed().associateByTo(HashMap()) { it.name.lowercase() }
+
+    /** By name, the first when two are the same; a file that has an item twice updates it the second time. */
+    private val byName =
+        shop.items.filter { it.storeId == storeId }.reversed().associateByTo(HashMap()) { it.name.lowercase() }
+    private val byId = LinkedHashMap<String, Item>()
+
+    val newCategories = mutableListOf<Category>()
+    val changed: List<Item> get() = byId.values.toList()
     var added = 0
+        private set
     var updated = 0
+        private set
     val skipped = mutableListOf<String>()
-    val storeId = shop.storeId
-    lines.drop(1).forEachIndexed { idx, raw ->
-        val row = CsvRow(splitCsv(raw), shop.settings.currency.trim())
+
+    fun row(line: Int, row: CsvRow) {
         val name = row.text(cols.name)
         if (name.isBlank()) {
-            skipped += "Row ${idx + 2}: no item name"
-            return@forEachIndexed
+            skipped += "Row $line: no item name"
+            return
         }
-        val existing = shop.items.firstOrNull { it.storeId == storeId && it.name.equals(name, true) }
+        val existing = byName[name.lowercase()]
+        val item = read(row, name, existing)
+        byName[name.lowercase()] = item
+        byId[item.id] = item
+        if (existing == null) added++ else updated++
+    }
+
+    private fun read(row: CsvRow, name: String, existing: Item?): Item {
         val base = existing ?: Item(storeId = storeId)
-        val item = base.copy(
+        return base.copy(
             name = name,
-            categoryId = categoryNamed(shop, items, row.text(cols.category)) ?: base.categoryId,
+            categoryId = categoryNamed(row.text(cols.category)) ?: base.categoryId,
             unit = row.text(cols.unit).uppercase().ifBlank { base.unit },
             purchasePrice = row.number(cols.purchase, base.purchasePrice),
             salePrice = row.number(cols.sale, base.salePrice),
@@ -206,10 +264,13 @@ fun importItemsCsv(shop: ShopQueries, items: ItemRepository, text: String): Impo
             fields = base.fields +
                 cols.fields.mapNotNull { (id, i) -> row.text(i).trim().takeIf { it.isNotEmpty() }?.let { id to it } },
         )
-        items.save(item)
-        if (existing == null) added++ else updated++
     }
-    return ImportResult(added, updated, skipped)
+
+    /** The category called [name] (any case), made if it doesn't exist yet; null for no name. */
+    private fun categoryNamed(name: String): String? {
+        if (name.isBlank()) return null
+        return categories.getOrPut(name.lowercase()) { Category(name = name).also { newCategories += it } }.id
+    }
 }
 
 /** Where each column of an items file is, from its heading row [head] (lower case); -1 if it has none. */
@@ -242,13 +303,4 @@ private class CsvRow(private val cells: List<String>, private val currency: Stri
     /** The number in column [i], or [old] when the file has no such column or the cell is empty. */
     fun number(i: Int, old: Double): Double =
         if (text(i).isBlank()) old else num(text(i).replace(currency, "").replace("%", ""))
-}
-
-/** The category called [name] (any case), made if it doesn't exist yet; null for no name. */
-private fun categoryNamed(shop: ShopQueries, items: ItemRepository, name: String): String? {
-    if (name.isBlank()) return null
-    return (
-        shop.categories.firstOrNull { it.name.equals(name, true) }
-            ?: Category(name = name).also { items.saveCategory(it) }
-        ).id
 }

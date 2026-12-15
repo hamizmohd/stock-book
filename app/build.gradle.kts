@@ -1,10 +1,19 @@
 import java.lang.management.ManagementFactory
+import java.security.KeyStore
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlinx.kover")
+}
+
+/** SHA-256 of a keystore's certificate, so the app can tell its own builds from changed copies (GenuineApp.kt). */
+fun certificateOf(store: File, password: String, alias: String): String {
+    val certificate = KeyStore.getInstance(store, password.toCharArray()).getCertificate(alias)
+    return MessageDigest.getInstance("SHA-256").digest(certificate.encoded)
+        .joinToString("") { "%02x".format(it) }
 }
 
 android {
@@ -50,13 +59,22 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("upload")
+            val upload = signingConfigs.findByName("upload")
+            signingConfig = upload
+            val makerKey = upload?.let { certificateOf(it.storeFile!!, it.storePassword!!, it.keyAlias!!) }
+            resValue("string", "maker_key", makerKey.orEmpty())
         }
+        debug { resValue("string", "maker_key", "any") }
         create("benchmark") {
             // A locally installable release-like app with isolated data. It must never replace the owner's app.
             initWith(getByName("release"))
             isDebuggable = false
             applicationIdSuffix = ".perf"
+            // -Pstockbook.profileCapture=true: readable names, to record the baseline profile (docs/ANDROID_PERFORMANCE.md).
+            if (providers.gradleProperty("stockbook.profileCapture").orNull == "true") {
+                isMinifyEnabled = false
+                isShrinkResources = false
+            }
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
         }
@@ -65,7 +83,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        resValues = true
+    }
     testOptions {
         unitTests {
             isIncludeAndroidResources = true

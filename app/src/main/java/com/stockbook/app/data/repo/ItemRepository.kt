@@ -9,6 +9,7 @@ import com.stockbook.app.data.mapInPlace
 import com.stockbook.app.data.newId
 import com.stockbook.app.data.rules.AccessPolicy
 import com.stockbook.app.data.upsert
+import com.stockbook.app.data.upsertAll
 import com.stockbook.app.util.tn
 import java.io.File
 
@@ -43,12 +44,12 @@ class ItemRepository(
         return SaveResult.Ok
     }
 
-    /** Adds [newCategories] and saves [list] as one change (the ready list, S2): one write, however many items. */
+    /** Adds [newCategories] and saves [list] as one change (the ready list, an imported file): one write, however many items. */
     fun saveAll(newCategories: List<Category>, list: List<Item>): SaveResult {
         refuse(policy().canManageItems, "save items")?.let { return it }
         if (list.isEmpty()) return SaveResult.Ok
-        newCategories.forEach { c -> state.categories.upsert(c) { it.id } }
-        list.forEach { i -> state.items.upsert(i) { it.id } }
+        state.categories.upsertAll(newCategories) { it.id }
+        state.items.upsertAll(list) { it.id }
         save()
         return SaveResult.Ok
     }
@@ -129,21 +130,13 @@ class ItemRepository(
     /** Copies items (with 0 opening stock) from another store into [toStore]; items it already has are skipped. */
     fun copy(ids: Collection<String>, toStore: String): Int {
         if (refuse(policy().canManageItems, "copy items") != null) return 0
-        var n = 0
-        state.items.filter { it.id in ids }.forEach { src ->
-            if (state.items.none { it.storeId == toStore && it.name.equals(src.name, true) }) {
-                state.items.add(
-                    src.copy(
-                        id = newId(),
-                        storeId = toStore,
-                        openingStock = 0.0,
-                        createdAt = System.currentTimeMillis(),
-                    ),
-                )
-                n++
-            }
+        val wanted = ids.toHashSet()
+        val there = state.items.filter { it.storeId == toStore }.mapTo(HashSet()) { it.name.lowercase() }
+        val copies = state.items.filter { it.id in wanted && there.add(it.name.lowercase()) }.map {
+            it.copy(id = newId(), storeId = toStore, openingStock = 0.0, createdAt = System.currentTimeMillis())
         }
+        state.items.addAll(copies)
         save()
-        return n
+        return copies.size
     }
 }

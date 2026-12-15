@@ -13,6 +13,8 @@ import com.stockbook.app.ui.SetupScreen
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -30,7 +32,7 @@ class SetupDetailsTest {
         rule.runOnUiThread {
             testShop.restore(JSONObject().put("items", JSONArray()).put("stores", JSONArray()).toString())
             testShop.updateSettings {
-                it.copy(language = "en", pin = "", setupComplete = false, address = "", phone = "")
+                it.copy(language = "en", pin = "", setupComplete = false, address = "", phone = "", businessName = "")
             }
             testShop.session.user = null
             testShop.session.unlocked = true
@@ -93,5 +95,39 @@ class SetupDetailsTest {
         val gstin = rule.onNode(hasSetTextAction() and hasText("GSTIN"))
         gstin.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
         rule.onNodeWithText("Next").assertIsNotEnabled()
+    }
+
+    @Test fun setupCanBeSkippedAtOnceAndIsNotAskedAgain() {
+        rule.onNodeWithText("Skip setup").performClick()
+        rule.waitForIdle()
+        val s = testShop.settings
+        assertTrue("not asked again at the next start", s.setupComplete)
+        assertEquals("nothing was chosen for the owner", "", s.shopKind)
+        assertFalse(s.simpleMode)
+    }
+
+    @Test fun skippingLaterKeepsWhatWasTyped() {
+        next()
+        type("Business name", "Sharma General Store")
+        rule.onNodeWithText("Skip setup").performClick()
+        rule.waitForIdle()
+        assertTrue(testShop.settings.setupComplete)
+        assertEquals("Sharma General Store", testShop.settings.businessName)
+    }
+
+    @Test fun everyStepCanBeSkippedOnItsOwn() {
+        next()
+        rule.onNodeWithText("Next").assertIsNotEnabled()
+        rule.onNodeWithText("Skip this step").performClick()
+        // GST: a wrong number typed and then skipped is not kept.
+        rule.onNodeWithText("Yes").performClick()
+        type("GSTIN", "23ABCDE1234F1Z0")
+        rule.onNodeWithText("Skip this step").performClick()
+        rule.onNodeWithText("I'll add items later").performClick()
+        rule.waitForIdle()
+        val s = testShop.settings
+        assertTrue(s.setupComplete)
+        assertEquals("", s.gstin)
+        assertEquals("", s.businessName)
     }
 }

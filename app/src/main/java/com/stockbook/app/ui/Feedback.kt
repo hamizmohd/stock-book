@@ -18,7 +18,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.core.net.toUri
 import com.stockbook.app.container
+import com.stockbook.app.util.GenuineApp
 import com.stockbook.app.util.t
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 fun shareText(ctx: Context, text: String, title: String) {
@@ -93,12 +96,11 @@ fun rateApp(ctx: Context) {
 @Composable
 fun CrashReportDialog() {
     val ctx = LocalContext.current
-    var report by remember { mutableStateOf(CrashLog.file(ctx).takeIf { it.exists() }?.readText()) }
+    var report by remember { mutableStateOf<String?>(null) }
+    // Read off the main thread: this runs while the first screen is being drawn.
     LaunchedEffect(Unit) {
-        if (report == null) {
-            report = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                CrashLog.lastFreeze(ctx)
-            }
+        report = withContext(Dispatchers.IO) {
+            CrashLog.file(ctx).takeIf { it.exists() }?.readText() ?: CrashLog.lastFreeze(ctx)
         }
     }
     report?.let { r ->
@@ -177,6 +179,43 @@ fun RefusalNotice() {
             com.stockbook.app.util.toast(ctx, refusal.reason)
         }
     }
+}
+
+/** Says so at each start when this isn't the maker's own app ([GenuineApp]); everything keeps working. */
+@Composable
+fun ChangedCopyNotice() {
+    val ctx = LocalContext.current
+    var changed by rememberSaveable { mutableStateOf(false) }
+    var checked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!checked) {
+            changed = !withContext(Dispatchers.Default) { GenuineApp.check(ctx) }
+            checked = true
+        }
+    }
+    if (!changed) return
+    AlertDialog(
+        onDismissRequest = { changed = false },
+        title = { Text(t("This is not the original Stock Book"), fontWeight = FontWeight.Bold) },
+        text = {
+            // A new copy has no shop to move yet: only the advice to install the original.
+            val shop = ctx.container.shop
+            val advice = if (shop.items.isNotEmpty() || shop.parties.isNotEmpty() || shop.entries.isNotEmpty()) {
+                "Someone has changed this app or copied it under another name, so it may not be safe. Your " +
+                    "shop's records are still here: make a backup, then install the original Stock Book and " +
+                    "restore it."
+            } else {
+                "Someone has changed this app or copied it under another name, so it may not be safe. Install the " +
+                    "original Stock Book instead."
+            }
+            Text(
+                t(advice),
+                fontSize = 14.sp,
+                color = TextMuted,
+            )
+        },
+        confirmButton = { TextButton(onClick = { changed = false }) { Text(t("OK")) } },
+    )
 }
 
 /** Tells the owner once when the data opened from the previous copy or with damaged records left out. */

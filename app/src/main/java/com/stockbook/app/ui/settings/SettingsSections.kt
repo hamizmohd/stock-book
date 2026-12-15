@@ -530,7 +530,7 @@ internal fun LazyListScope.helpSection(ctx: Context) {
             t(
                 "Stock Book v{0} • Your data is on this phone. Keep a verified backup off the phone.",
                 appVersion(ctx),
-            ),
+            ) + "\n© 2026 Stock Book. " + t("All rights reserved."),
             fontSize = 12.sp,
             color = TextMuted,
             textAlign = TextAlign.Center,
