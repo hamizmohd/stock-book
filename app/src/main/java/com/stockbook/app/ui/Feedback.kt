@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.core.net.toUri
 import com.stockbook.app.container
@@ -113,7 +112,7 @@ fun CrashReportDialog() {
             text = {
                 Text(
                     t("An error report was saved. Sending it helps fix the problem. It contains no business data."),
-                    fontSize = 14.sp,
+                    style = SbType.BodySmall,
                     color = TextMuted,
                 )
             },
@@ -154,9 +153,9 @@ fun SaveErrorDialog() {
                     t(
                         "The phone's storage is full or can't be written. New bills are kept only until the app closes. Free up space on the phone, then tap Try again.",
                     ),
-                    fontSize = 14.sp,
+                    style = SbType.BodySmall,
                 )
-                Text(error, fontSize = 12.sp, color = TextMuted)
+                Text(error, style = SbType.Caption, color = TextMuted)
             }
         },
         confirmButton = { TextButton(onClick = { app.retrySave() }) { Text(t("Try again")) } },
@@ -172,10 +171,12 @@ fun SaveErrorDialog() {
 fun RefusalNotice() {
     val ctx = LocalContext.current
     val refusal = ctx.container.lastRefusal
+    val haptics = rememberHaptics()
     var shown by rememberSaveable { mutableIntStateOf(refusal?.seq ?: 0) }
     LaunchedEffect(refusal?.seq) {
         if (refusal != null && refusal.seq > shown) {
             shown = refusal.seq
+            haptics.reject()
             com.stockbook.app.util.toast(ctx, refusal.reason)
         }
     }
@@ -210,7 +211,7 @@ fun ChangedCopyNotice() {
             }
             Text(
                 t(advice),
-                fontSize = 14.sp,
+                style = SbType.BodySmall,
                 color = TextMuted,
             )
         },
@@ -240,15 +241,15 @@ fun MakingFileNotice() {
             shape = Corners.Panel,
             color = NoticeDark,
             shadowElevation = 6.dp,
-            modifier = Modifier.padding(bottom = 96.dp),
+            modifier = Modifier.padding(bottom = Space.UnderFab),
         ) {
             Row(
-                Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                Modifier.padding(horizontal = Space.L, vertical = Space.M),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
-                Spacer(Modifier.width(12.dp))
-                Text(t("Making the file…"), color = Color.White, fontSize = 14.sp)
+                Spacer(Modifier.width(Space.M))
+                Text(t("Making the file…"), color = Color.White, style = SbType.BodySmall)
             }
         }
     }

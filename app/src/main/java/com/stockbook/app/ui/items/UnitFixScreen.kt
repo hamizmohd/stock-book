@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.container
 import com.stockbook.app.data.Item
@@ -51,7 +50,7 @@ fun UnitFixScreen(nav: NavController, id: String) {
     Scaffold(
         topBar = { BackBar(t("Fix units"), { nav.back() }, subtitle = item.name) },
         bottomBar = {
-            Row(Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().imePadding().padding(12.dp)) {
+            Row(Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().imePadding().padding(Space.M)) {
                 Button(
                     onClick = { confirm = true },
                     Modifier.fillMaxWidth().height(52.dp),
@@ -61,8 +60,8 @@ fun UnitFixScreen(nav: NavController, id: String) {
         },
     ) { pad ->
         Column(
-            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(Space.L),
+            verticalArrangement = Arrangement.spacedBy(Space.M),
         ) {
             HowItWorks(
                 "unit-fix",
@@ -72,7 +71,7 @@ fun UnitFixScreen(nav: NavController, id: String) {
             NowCard(item, app.shop.stockOf(id), app.items.billsWith(id))
             SectionTitle(t("The right main unit"))
             UnitField(unit, { unit = it }, t("Main unit"))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
                 FilterChip(!sameSize, { sameSize = false }, { Text(t("A different size")) })
                 FilterChip(sameSize, { sameSize = true }, { Text(t("Only the name was wrong")) })
             }
@@ -83,7 +82,7 @@ fun UnitFixScreen(nav: NavController, id: String) {
                 AfterCard(plan, app.policy().canSeeCost)
             } else if (newUnit.isNotEmpty() && (sameSize || n > 0)) {
                 // Only once something has been typed: an empty form isn't an error.
-                Text(t((result as UnitFix.Result.Refused).reason), color = OutRed, fontSize = 14.sp)
+                Text(t((result as UnitFix.Result.Refused).reason), color = OutRed, style = SbType.BodySmall)
             }
         }
     }
@@ -129,7 +128,7 @@ private fun FixConfirm(name: String, plan: UnitFix.Plan, onDismiss: () -> Unit, 
 private fun NowCard(item: Item, stock: Double, bills: Int) {
     InfoCard(Modifier.fillMaxWidth()) {
         Text(t("Now"), fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(Space.Xs))
         Text(t("Main unit: {0}", item.unit))
         if (item.hasSecUnit) Text("1 ${item.unit} = ${item.conversion.q()} ${item.secUnit}")
         Text(t("Stock: {0}", "${stock.q()} ${item.unit}"))
@@ -149,14 +148,14 @@ private fun SizeRow(
 ) {
     val shownNew = newUnit.ifEmpty { t("new unit") }
     val (left, right) = if (newIsBigger) shownNew to oldUnit else oldUnit to shownNew
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.S), verticalAlignment = Alignment.CenterVertically) {
         Text("1 $left =", fontWeight = FontWeight.Medium)
         Field(count, onCount, t("How many"), Modifier.weight(1f), number = true)
         Text(right, fontWeight = FontWeight.Medium)
     }
     TextButton(onClick = onSwap) {
         Icon(Icons.Default.SwapHoriz, null)
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(Space.Xs))
         Text(t("The other way round"))
     }
 }
@@ -169,7 +168,7 @@ private fun AfterCard(plan: UnitFix.Plan, canSeeCost: Boolean) {
     val stock = ctx.container.shop.stockOf(i.id) / plan.factor
     InfoCard(Modifier.fillMaxWidth()) {
         Text(t("After the change"), fontWeight = FontWeight.Bold, color = InGreen)
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(Space.Xs))
         val inSecond = if (i.hasSecUnit) " (${(stock * i.conversion).q()} ${i.secUnit})" else ""
         Text(t("Stock: {0}", "${stock.q()} ${i.unit}") + inSecond)
         Text(if (i.hasSecUnit) "1 ${i.unit} = ${i.conversion.q()} ${i.secUnit}" else t("No second unit"))

@@ -14,7 +14,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import com.stockbook.app.container
 import com.stockbook.app.data.Settings
@@ -65,8 +64,8 @@ private fun LocalBackupOptions(vm: SettingsViewModel, ctx: Context, a: SettingsA
         Text(
             t("Copies on this phone are lost with it. Keep a checked backup elsewhere."),
             color = TextMuted,
-            fontSize = 13.sp,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            style = SbType.BodySmall,
+            modifier = Modifier.padding(horizontal = Space.Xl, vertical = Space.S),
         )
     }
     SettingRow(

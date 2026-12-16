@@ -25,7 +25,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
@@ -150,7 +149,8 @@ fun EntryEditScreen(
     val start = remember { BillStart(vm.shop, typeName, editId, fromId, bankLineId, copyId, heldId) }
     val form = remember { BillForm(vm.shop, start, partyId, itemId, preset) }
     PickAddedParty(form)
-    val save = remember { BillSave(ctx, nav, vm, start, heldId) }
+    val haptics = rememberHaptics()
+    val save = remember { BillSave(ctx, nav, vm, start, heldId, haptics) }
     if (save.saving) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
@@ -206,8 +206,8 @@ fun EntryEditScreen(
     ) { pad ->
         LazyColumn(
             Modifier.padding(pad),
-            contentPadding = PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(Space.M),
+            verticalArrangement = Arrangement.spacedBy(Space.S),
         ) {
             if (type == EntryType.SALE && start.editing == null) {
                 item {
@@ -309,7 +309,7 @@ private fun EntryEditTopBar(
         if (holdable && draft.lines.isNotEmpty()) {
             TextButton(onClick = onHold) {
                 Icon(Icons.Default.PauseCircle, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(Space.Xs))
                 Text(t("Hold"))
             }
         }
@@ -329,18 +329,18 @@ private fun EntryEditBottomBar(
         HorizontalDivider()
         if (!type.noItems) {
             if (showHint) FirstSaleHint(4, "Check the total, then tap Save & View Bill.")
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Row(Modifier.padding(horizontal = Space.L, vertical = Space.S)) {
                 Text(
                     tn(draft.lines.size, "Total ({0} item, qty {1})", "Total ({0} items, qty {1})", draft.totalQty.q()),
                     Modifier.weight(1f),
                     color = TextMuted,
                 )
-                Text(money(draft.billTotal.rupees()), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text(money(draft.billTotal.rupees()), fontWeight = FontWeight.Bold, style = SbType.Title)
             }
         }
         Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.padding(horizontal = Space.M, vertical = Space.S),
+            horizontalArrangement = Arrangement.spacedBy(Space.S),
         ) {
             // At least 52 dp high; with large text or a long translation the label wraps and the button grows.
             OutlinedButton(onClick = { onSave(false) }, Modifier.weight(1f).heightIn(min = 52.dp)) {
@@ -396,7 +396,7 @@ private fun PartyDateCard(
     val type = start.type
     InfoCard(Modifier.fillMaxWidth()) {
         // Party (or target store) first and full width: names are long; the date is short.
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
             if (type.usesParty) {
                 PickField(
                     t(if (type.isPayment) "Party *" else "Party"),
@@ -431,7 +431,7 @@ private fun MoneyEntryCard(form: BillForm, vm: EntryEditViewModel) {
     InfoCard(Modifier.fillMaxWidth()) {
         if (type.usesCategory) {
             CategoryChips(form, vm.shop)
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.S))
         }
         val amountLabel = when (type) {
             EntryType.PAYMENT_IN, EntryType.INCOME -> t("Amount received *")
@@ -439,14 +439,14 @@ private fun MoneyEntryCard(form: BillForm, vm: EntryEditViewModel) {
             else -> t("Amount paid *")
         }
         Field(form.paid, { form.paid = it }, amountLabel, number = true, prefix = vm.shop.settings.currency)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.S))
         if (type == EntryType.CONTRA) {
-            Text(t("From"), fontSize = 13.sp, color = TextMuted)
+            Text(t("From"), style = SbType.BodySmall, color = TextMuted)
             AccountChips(form.account, all = true) { form.account = it }
-            Text(t("To"), fontSize = 13.sp, color = TextMuted)
+            Text(t("To"), style = SbType.BodySmall, color = TextMuted)
             AccountChips(form.toAccount, all = true) { form.toAccount = it }
         } else {
-            Text(t(if (type.cashSign > 0) "Received in" else "Paid from"), fontSize = 13.sp, color = TextMuted)
+            Text(t(if (type.cashSign > 0) "Received in" else "Paid from"), style = SbType.BodySmall, color = TextMuted)
             AccountChips(form.account) { form.account = it }
             if (!form.isCashAccount) ModeChips(form.mode) { form.mode = it }
         }
@@ -456,13 +456,13 @@ private fun MoneyEntryCard(form: BillForm, vm: EntryEditViewModel) {
 /** The usual categories and the ones used before on this kind of entry, or a new one typed. */
 @Composable
 private fun CategoryChips(form: BillForm, shop: ShopQueries) {
-    Text(t("Category"), fontSize = 13.sp, color = TextMuted)
+    Text(t("Category"), style = SbType.BodySmall, color = TextMuted)
     val usual = if (form.type == EntryType.EXPENSE) EXPENSE_CATEGORIES else INCOME_CATEGORIES
     val cats = (usual + shop.entries.filter { it.type == form.type }.map { it.category })
         .filter { it.isNotBlank() }.distinct()
     Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier.horizontalScroll(rememberScrollState()).padding(vertical = Space.Xs),
+        horizontalArrangement = Arrangement.spacedBy(Space.Xs),
     ) {
         cats.forEach { c ->
             FilterChip(selected = form.category == c, onClick = { form.category = c }, label = { Text(t(c)) })
@@ -490,7 +490,7 @@ private fun LazyListScope.billItems(
                 Text(t("No items added"), fontWeight = FontWeight.Medium)
                 Text(
                     t("Tap Add items, search or scan a barcode to add items to this entry"),
-                    fontSize = 13.sp,
+                    style = SbType.BodySmall,
                     color = TextMuted,
                 )
             }
@@ -512,10 +512,12 @@ private fun LazyListScope.billItems(
         } else {
             null
         }
-        LineCard(
-            item, ls, stock[item.id] ?: 0.0, type, onRemove = { form.lines.removeAt(idx) },
-            past = past, partyName = form.partyObj?.name,
-        )
+        Box(movingRow()) {
+            LineCard(
+                item, ls, stock[item.id] ?: 0.0, type, onRemove = { form.lines.removeAt(idx) },
+                past = past, partyName = form.partyObj?.name,
+            )
+        }
     }
 }
 
@@ -534,7 +536,7 @@ private fun ItemsHeader(scan: () -> Unit, onPickItems: () -> Unit) {
         }
         Button(onClick = onPickItems) {
             Icon(Icons.Default.Add, null)
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(Space.Xs))
             Text(t("Add items"))
         }
     }
@@ -548,9 +550,9 @@ private fun LazyListScope.quickItems(form: BillForm, vm: EntryEditViewModel, sto
         Text(
             t("Most used"),
             color = TextMuted,
-            fontSize = 14.sp,
+            style = SbType.BodySmall,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = Modifier.padding(top = Space.Xs),
         )
     }
     items(quick, key = { "q" + it.id }) { i ->
@@ -558,7 +560,7 @@ private fun LazyListScope.quickItems(form: BillForm, vm: EntryEditViewModel, sto
             Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(Corners.Small)
                 .background(CardGray)
                 .clickable { form.addOne(i) }
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .padding(horizontal = Space.M, vertical = Space.S),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -566,7 +568,7 @@ private fun LazyListScope.quickItems(form: BillForm, vm: EntryEditViewModel, sto
                 Text(
                     t("Stock {0}", "${(stock[i.id] ?: 0.0).q()} ${i.unit}") +
                         " • ${money(defaultPrice(vm.shop, i, form.type, form.partyObj))}",
-                    fontSize = 12.sp,
+                    style = SbType.Caption,
                     color = TextMuted,
                 )
             }
@@ -582,8 +584,8 @@ private fun BillTotalsCard(form: BillForm, draft: Entry, vm: EntryEditViewModel)
     val currency = vm.shop.settings.currency
     InfoCard(Modifier.fillMaxWidth()) {
         TaxRows(form, draft)
-        Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Spacer(Modifier.height(Space.Xs))
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
             Field(form.discount, {
                 form.discount = it
             }, t("Discount"), Modifier.weight(1f), number = true, prefix = currency)
@@ -597,7 +599,7 @@ private fun BillTotalsCard(form: BillForm, draft: Entry, vm: EntryEditViewModel)
         }
         if (form.showAtSource) TcsField(form, draft, currency)
         RoundOffRow(draft.roundOff)
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(Space.Xs))
         Row {
             Text(t("Grand Total"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
             Text(money(draft.billTotal.rupees()), fontWeight = FontWeight.Bold)
@@ -639,7 +641,7 @@ private fun TaxRows(form: BillForm, draft: Entry) {
 private fun BillTransport(form: BillForm, draft: Entry) {
     val d = TransportDraft(form.vehicleNo, form.distance, form.transporter, form.lrNo)
     val eway = form.type == EntryType.SALE && draft.billTotal >= Paise(5000000L)
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(Space.Xs))
     if (eway || form.showTransport || !d.isEmpty) {
         TransportFields(d, {
             form.vehicleNo = it.vehicleNo
@@ -707,7 +709,7 @@ private fun LazyListScope.billExtras(form: BillForm, settings: Settings, attachI
             AttachmentPicker(attachId, form.photos) { form.photos = it }
         }
     }
-    item { Spacer(Modifier.height(24.dp)) }
+    item { Spacer(Modifier.height(Space.Xxl)) }
 }
 
 /** The party list, the item picker, the calendar or the store list, whichever [pick] says is open. */
@@ -869,14 +871,15 @@ private val PROFIT_TYPES = setOf(EntryType.SALE, EntryType.QUOTATION, EntryType.
 @Composable
 private fun FirstSaleHint(step: Int, message: String, onSkip: (() -> Unit)? = null) {
     Row(
-        Modifier.padding(horizontal = 12.dp, vertical = 4.dp).banner(BrandSoft).padding(start = 14.dp, end = 4.dp),
+        Modifier.padding(horizontal = Space.M, vertical = Space.Xs).banner(BrandSoft)
+            .padding(start = Space.M, end = Space.Xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             "$step/4 · ${t(message)}",
             Modifier.weight(1f),
             color = Brand,
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
             fontWeight = FontWeight.Medium,
         )
         if (onSkip != null) TextButton(onClick = onSkip) { Text(t("Skip tips")) }

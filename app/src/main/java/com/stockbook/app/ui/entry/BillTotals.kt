@@ -9,7 +9,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Paise
 import com.stockbook.app.data.Party
@@ -22,8 +21,8 @@ import com.stockbook.app.util.*
 /** "Use loyalty points (has N)" and what the points typed are worth. */
 @Composable
 internal fun PointsField(text: String, onChange: (String) -> Unit, available: Double, worth: Double) {
-    Spacer(Modifier.height(6.dp))
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Spacer(Modifier.height(Space.Xs))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.S)) {
         Field(text, onChange, t("Use loyalty points (has {0})", available.q()), Modifier.weight(1f), number = true)
         Text("= " + money(worth), color = TextMuted)
     }
@@ -33,16 +32,20 @@ internal fun PointsField(text: String, onChange: (String) -> Unit, available: Do
 @Composable
 internal fun BillProfitRow(p: com.stockbook.app.data.ledger.BillProfit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(t("Profit on this bill"), Modifier.weight(1f), fontSize = 13.sp, color = TextMuted)
+        Text(t("Profit on this bill"), Modifier.weight(1f), style = SbType.BodySmall, color = TextMuted)
         Text(
             money(p.amount) + " (" + onePlace(p.percent) + "%)",
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
             color = if (p.amount < 0) OutRed else InGreen,
             fontWeight = FontWeight.SemiBold,
         )
     }
     if (!p.costKnown) {
-        Text(t("Some items have no purchase price yet, so the profit shows too high."), fontSize = 11.sp, color = Amber)
+        Text(
+            t("Some items have no purchase price yet, so the profit shows too high."),
+            style = SbType.Caption,
+            color = Amber,
+        )
     }
 }
 
@@ -76,10 +79,10 @@ internal class TransportDraft(val vehicleNo: String, val distance: String, val t
 internal fun TransportFields(d: TransportDraft, onChange: (TransportDraft) -> Unit, ewayNeeded: Boolean) {
     Text(
         t(if (ewayNeeded) "E-way bill details (needed above ₹50,000)" else "Transport details"),
-        fontSize = 13.sp,
+        style = SbType.BodySmall,
         color = TextMuted,
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
         Field(
             d.transporter,
             { onChange(TransportDraft(d.vehicleNo, d.distance, it, d.lrNo)) },
@@ -94,7 +97,7 @@ internal fun TransportFields(d: TransportDraft, onChange: (TransportDraft) -> Un
             capitals = true,
         )
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
         Field(
             d.vehicleNo,
             { onChange(TransportDraft(it, d.distance, d.transporter, d.lrNo)) },
@@ -129,8 +132,8 @@ internal fun PaymentFields(
     showAccountPicker: Boolean = true,
     dueLabel: String = "Balance due: {0}",
 ) {
-    Spacer(Modifier.height(8.dp))
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Spacer(Modifier.height(Space.S))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.S)) {
         Field(paid, onPaid, label, Modifier.weight(1f), number = true, prefix = currency)
         // Always a dot as the decimal mark: "12,50" would be read back as 1250 on comma-decimal phones.
         TextButton(onClick = {
@@ -146,7 +149,7 @@ internal fun PaymentFields(
             t(dueLabel, money(due.rupees())) +
                 if (hasParty) "" else "  " + t("(select a party to track dues)"),
             color = Amber,
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
         )
     }
 }
@@ -168,9 +171,9 @@ internal fun PartyNotes(
     val sale = type.priceKind == PriceKind.SALE
     Text(
         t("Current balance: ") + balanceLabel(balance),
-        fontSize = 12.sp,
+        style = SbType.Caption,
         color = TextMuted,
-        modifier = Modifier.padding(top = 6.dp),
+        modifier = Modifier.padding(top = Space.Xs),
     )
     if (igst) Note(t("Party in another state ({0}): GST is charged as IGST instead of CGST + SGST", p.state))
     if (p.wholesale && sale) Note(t("Wholesale party: wholesale prices are used"))
@@ -189,7 +192,7 @@ internal fun PartyNotes(
         Text(
             t("Credit limit: {0}", money(p.creditLimit.rupees())) +
                 if (over > 0.004) " · " + t("crossed by {0}", money(over)) else "",
-            fontSize = 12.sp,
+            style = SbType.Caption,
             color = if (over > 0.004) OutRed else TextMuted,
         )
     }
@@ -199,4 +202,4 @@ internal fun PartyNotes(
 }
 
 @Composable
-private fun Note(text: String) = Text(text, fontSize = 12.sp, color = TextMuted)
+private fun Note(text: String) = Text(text, style = SbType.Caption, color = TextMuted)

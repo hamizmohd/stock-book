@@ -18,7 +18,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.stockbook.app.container
 import com.stockbook.app.util.t
 
@@ -35,18 +34,18 @@ fun HowItWorks(key: String, vararg lines: String, modifier: Modifier = Modifier)
     if (!open) {
         TextButton(onClick = { open = true }, modifier) {
             Icon(Icons.AutoMirrored.Outlined.HelpOutline, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(Space.Xs))
             Text(t("How this works"))
         }
         return
     }
     Column(
         modifier.banner(BrandSoft).bannerPadding(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.Xs),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Lightbulb, null, tint = BrandDark, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(Space.S))
             Text(
                 t("How this works"),
                 Modifier.semantics { heading() },
@@ -56,8 +55,8 @@ fun HowItWorks(key: String, vararg lines: String, modifier: Modifier = Modifier)
         }
         lines.forEach { line ->
             Row {
-                Text("•", Modifier.width(16.dp), color = BrandDark, fontSize = 14.sp)
-                Text(t(line), color = BrandDark, fontSize = 14.sp, lineHeight = 20.sp)
+                Text("•", Modifier.width(16.dp), color = BrandDark, style = SbType.BodySmall)
+                Text(t(line), color = BrandDark, style = SbType.BodySmall)
             }
         }
         TextButton(

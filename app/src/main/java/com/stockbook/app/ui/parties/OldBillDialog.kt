@@ -108,7 +108,7 @@ private fun OldBillFields(form: OldBillForm, availableOpening: Double) {
     if (duePicker) DatePick(form.dueDate, { duePicker = false }) { form.dueDate = it }
     Column(
         Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.M),
     ) {
         Text(t("Record an unpaid bill from before StockBook. It will not change sales, tax, stock or cash."))
         Field(form.reference, {

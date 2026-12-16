@@ -71,7 +71,7 @@ internal fun OverdueRemindersDialog(onDismiss: () -> Unit) {
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Column(Modifier.fillMaxSize().background(Surface2).statusBarsPadding().navigationBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(Space.S), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { if (missingPhone != null) missingPhone = null else onDismiss() }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Back"))
                 }
@@ -79,15 +79,15 @@ internal fun OverdueRemindersDialog(onDismiss: () -> Unit) {
             }
             Text(
                 t("Opening WhatsApp does not confirm the message was sent."),
-                Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier.padding(horizontal = Space.L, vertical = Space.S),
                 color = TextMuted,
             )
             val pending = missingPhone
             if (pending != null) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.padding(Space.L), verticalArrangement = Arrangement.spacedBy(Space.M)) {
                     Text(pending.party.name, fontWeight = FontWeight.SemiBold)
                     Field(phone, { phone = it }, t("Phone"), number = true)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
                         OutlinedButton(onClick = { missingPhone = null }) { Text(t("Cancel")) }
                         Button(onClick = {
                             if (!validReminderPhone(phone)) {
@@ -105,8 +105,8 @@ internal fun OverdueRemindersDialog(onDismiss: () -> Unit) {
             } else {
                 LazyColumn(
                     Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(Space.L),
+                    verticalArrangement = Arrangement.spacedBy(Space.S),
                 ) {
                     items(rows, key = { it.party.id }) { row ->
                         InfoCard(Modifier.fillMaxWidth()) {

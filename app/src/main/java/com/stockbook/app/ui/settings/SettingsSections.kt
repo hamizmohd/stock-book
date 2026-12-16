@@ -41,7 +41,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
@@ -531,10 +530,10 @@ internal fun LazyListScope.helpSection(ctx: Context) {
                 "Stock Book v{0} • Your data is on this phone. Keep a verified backup off the phone.",
                 appVersion(ctx),
             ) + "\n© 2026 Stock Book. " + t("All rights reserved."),
-            fontSize = 12.sp,
+            style = SbType.Caption,
             color = TextMuted,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            modifier = Modifier.fillMaxWidth().padding(Space.Xxl),
         )
     }
 }

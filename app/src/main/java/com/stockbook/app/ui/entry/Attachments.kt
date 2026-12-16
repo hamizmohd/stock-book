@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.stockbook.app.data.newId
 import com.stockbook.app.util.Photos
@@ -56,14 +55,14 @@ internal fun AttachmentPicker(entryId: String, photos: List<String>, onChange: (
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         camUri?.takeIf { ok }?.let(::keep)
     }
-    Text(t("Photos (bill, receipt, delivery note)"), fontSize = 13.sp, color = TextMuted)
+    Text(t("Photos (bill, receipt, delivery note)"), style = SbType.BodySmall, color = TextMuted)
     if (photos.isNotEmpty()) {
         Thumbnails(photos, onRemove = { id -> onChange(photos - id) })
     }
     if (adding) {
-        CircularProgressIndicator(Modifier.padding(8.dp).size(24.dp), strokeWidth = 2.dp)
+        CircularProgressIndicator(Modifier.padding(Space.S).size(24.dp), strokeWidth = 2.dp)
     } else if (photos.size < MAX_ATTACHMENTS) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
             OutlinedButton(onClick = {
                 runCatching {
                     FileProvider.getUriForFile(ctx, ctx.packageName + ".provider", File(ctx.cacheDir, "camera_tmp.jpg"))
@@ -73,14 +72,14 @@ internal fun AttachmentPicker(entryId: String, photos: List<String>, onChange: (
                 }.onFailure { toast(ctx, t("Camera not available, use Gallery")) }
             }) {
                 Icon(Icons.Default.PhotoCamera, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(Space.Xs))
                 Text(t("Camera"))
             }
             OutlinedButton(onClick = {
                 gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }) {
                 Icon(Icons.Default.Image, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(Space.Xs))
                 Text(t("Gallery"))
             }
         }
@@ -94,7 +93,7 @@ internal fun AttachmentPicker(entryId: String, photos: List<String>, onChange: (
 @Composable
 internal fun Thumbnails(photos: List<String>, onRemove: ((String) -> Unit)? = null) {
     val ctx = LocalContext.current
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.S)) {
         photos.forEach { id ->
             val photo = rememberPhotoPreview(id, 300)
             val bmp = photo.bitmap
@@ -108,9 +107,9 @@ internal fun Thumbnails(photos: List<String>, onRemove: ((String) -> Unit)? = nu
                 } else {
                     Text(
                         t(if (photo.loading) "Photo" else "On another phone"),
-                        fontSize = 10.sp,
+                        style = SbType.Caption,
                         color = TextMuted,
-                        modifier = Modifier.padding(4.dp),
+                        modifier = Modifier.padding(Space.Xs),
                     )
                 }
                 if (onRemove != null) {

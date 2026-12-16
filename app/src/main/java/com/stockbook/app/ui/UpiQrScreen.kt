@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.stockbook.app.util.money
@@ -45,36 +44,36 @@ internal fun UpiQrScreen(ui: EntryUiState, amount: Double, link: String, onClose
         Surface(Modifier.fillMaxSize(), color = PAPER) {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 32.dp),
+                    .padding(horizontal = Space.Xxl, vertical = Space.Xxxl),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
                     ui.settings.businessName.ifBlank { t("Pay by UPI") },
-                    fontSize = 20.sp,
+                    style = SbType.H2,
                     fontWeight = FontWeight.Bold,
                     color = PRINT,
                     textAlign = TextAlign.Center,
                 )
-                Text(t("Bill {0}", ui.entry.numberStr), fontSize = 14.sp, color = GREYTEXT)
-                Spacer(Modifier.height(12.dp))
-                Text(money(amount), fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = PRINT)
-                Spacer(Modifier.height(16.dp))
+                Text(t("Bill {0}", ui.entry.numberStr), style = SbType.BodySmall, color = GREYTEXT)
+                Spacer(Modifier.height(Space.M))
+                Text(money(amount), style = SbType.Display, fontWeight = FontWeight.ExtraBold, color = PRINT)
+                Spacer(Modifier.height(Space.L))
                 Image(qr, t("UPI QR code"), Modifier.fillMaxWidth(0.82f).aspectRatio(1f))
-                Spacer(Modifier.height(12.dp))
-                Text(t("Scan with any UPI app to pay {0}", money(amount)), fontSize = 15.sp, color = PRINT)
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(Space.M))
+                Text(t("Scan with any UPI app to pay {0}", money(amount)), style = SbType.Body, color = PRINT)
+                Spacer(Modifier.height(Space.Xxl))
                 ToneButton(onClick = onPaid, HeroBlue, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                    Text(t("Money received"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(t("Money received"), style = SbType.Title, fontWeight = FontWeight.Bold)
                 }
                 Text(
                     t("Tap Money received only after your UPI app shows the money has arrived."),
-                    fontSize = 13.sp,
+                    style = SbType.BodySmall,
                     color = GREYTEXT,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = Modifier.padding(top = Space.S),
                 )
-                TextButton(onClick = onClose, modifier = Modifier.padding(top = 8.dp)) {
+                TextButton(onClick = onClose, modifier = Modifier.padding(top = Space.S)) {
                     Text(t("Close"), color = HeroBlue)
                 }
             }

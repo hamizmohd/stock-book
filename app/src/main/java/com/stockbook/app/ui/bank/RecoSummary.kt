@@ -27,7 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
@@ -44,16 +43,16 @@ import kotlin.math.abs
 /** Four steps from downloading the statement to creating what is missing, shown until a statement is imported. */
 @Composable
 internal fun RecoHowTo(accountName: String) {
-    InfoCard(Modifier.padding(16.dp).fillMaxWidth()) {
-        Text(t("Match your bank statement with your books"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
-        Spacer(Modifier.height(6.dp))
+    InfoCard(Modifier.padding(Space.L).fillMaxWidth()) {
+        Text(t("Match your bank statement with your books"), fontWeight = FontWeight.Bold, style = SbType.Title)
+        Spacer(Modifier.height(Space.Xs))
         listOf(
             "1. In net banking, download the statement for $accountName: PDF, Excel (.xls / .xlsx) or CSV all work.",
             "2. Tap Import statement and pick the file. Check the columns once; the app remembers them for this bank.",
             "3. Lines that match your entries (same amount, within 7 days) are ticked automatically.",
             "4. For the rest, tap a suggestion, or create the missing Payment / Expense / Transfer in one tap.",
         ).forEach {
-            Text(it, fontSize = 14.sp, color = TextMuted, modifier = Modifier.padding(vertical = 2.dp))
+            Text(it, style = SbType.BodySmall, color = TextMuted, modifier = Modifier.padding(vertical = 2.dp))
         }
     }
 }
@@ -71,7 +70,7 @@ internal fun RecoSummary(
     matchedCount: Int,
     allMatched: Boolean,
 ) {
-    Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.padding(Space.L), horizontalArrangement = Arrangement.spacedBy(Space.S)) {
         StatBox(t("Balance in books"), money(bookBalance), Modifier.weight(1f))
         StatBox(
             t("Balance in bank"),
@@ -82,16 +81,16 @@ internal fun RecoSummary(
     }
     Text(
         "Statement $period · $lineCount lines · $matchedCount matched",
-        fontSize = 13.sp,
+        style = SbType.BodySmall,
         color = TextMuted,
-        modifier = Modifier.padding(horizontal = 20.dp),
+        modifier = Modifier.padding(horizontal = Space.Xl),
     )
     if (allMatched) {
         Text(
             t("Everything is matched ✓"),
             color = InGreen,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(20.dp, 8.dp),
+            modifier = Modifier.padding(Space.Xl, Space.S),
         )
     }
 }

@@ -37,7 +37,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
@@ -65,7 +64,7 @@ fun BusinessScreen(nav: NavController) {
             BackBar(t("Business & bill settings"), { nav.back() }) {
                 TextButton(onClick = { showPreview = !showPreview }) {
                     Icon(if (showPreview) Icons.Default.VisibilityOff else Icons.Default.Visibility, null)
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(Space.Xs))
                     Text(t(if (showPreview) "Hide preview" else "Preview"))
                 }
             }
@@ -78,7 +77,7 @@ fun BusinessScreen(nav: NavController) {
                 } else {
                     toast(ctx, vm.gstinProblem ?: vm.numberProblem.orEmpty())
                 }
-            }, modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(12.dp).height(48.dp)) {
+            }, modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(Space.M).height(48.dp)) {
                 Text(t("Save"))
             }
         },
@@ -86,8 +85,8 @@ fun BusinessScreen(nav: NavController) {
         Column(Modifier.padding(pad)) {
             if (showPreview) BillPreviewPanel(f)
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Space.L),
+                verticalArrangement = Arrangement.spacedBy(Space.S),
             ) {
                 BusinessInfoSection(f, vm.gstinProblem, ::edit, onPickKind = { pickKind = true }) { pickState = true }
                 PaymentSection(f, bankAccounts, ::edit) { pickUpiBank = true }
@@ -136,7 +135,7 @@ private fun BusinessInfoSection(
         error = gstinProblem?.let(::t),
     )
     PickField(t("State (sets which GST applies)"), f.state.ifBlank { t("Select state") }, onClick = onPickState)
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
         Field(f.city, { edit { c -> c.copy(city = it) } }, t("City"), Modifier.weight(1f))
         Field(f.pincode, { v ->
             if (v.length <= 6 && v.all(Char::isDigit)) {
@@ -154,7 +153,7 @@ private fun PaymentSection(
     edit: ((BusinessForm) -> BusinessForm) -> Unit,
     onPickUpiBank: () -> Unit,
 ) {
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(Space.Xs))
     Text(t("Payment details on bill"), fontWeight = FontWeight.SemiBold)
     Field(f.upi, { edit { c -> c.copy(upi = it) } }, t("UPI ID"))
     PickField(
@@ -173,10 +172,10 @@ private fun PaymentSection(
 /** Design, logo, signature and what the bill shows. */
 @Composable
 private fun BillDesignSection(f: BusinessForm, edit: ((BusinessForm) -> BusinessForm) -> Unit) {
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(Space.Xs))
     Text(t("Bill design"), fontWeight = FontWeight.SemiBold)
     BillDesignPicker(f, edit)
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
         BrandImage(LOGO, t("Logo"), Modifier.weight(1f))
         SignatureBox(Modifier.weight(1f))
     }
@@ -200,7 +199,7 @@ private fun BillNumbersSection(
     numberProblem: String?,
     edit: ((BusinessForm) -> BusinessForm) -> Unit,
 ) {
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(Space.Xs))
     Text(t("Bill numbers"), fontWeight = FontWeight.SemiBold)
     Field(
         f.salePrefix,
@@ -218,16 +217,16 @@ private fun BillNumbersSection(
     )
     Text(
         t("Next sale bill: {0}", nextSaleNumber) + " · " + t("Bills already made keep their numbers."),
-        fontSize = 13.sp,
+        style = SbType.BodySmall,
         color = TextMuted,
     )
-    numberProblem?.let { Text(it, fontSize = 13.sp, color = OutRed) }
+    numberProblem?.let { Text(it, style = SbType.BodySmall, color = OutRed) }
 }
 
 /** Composition scheme and loyalty points. */
 @Composable
 private fun SchemeAndLoyaltySection(f: BusinessForm, edit: ((BusinessForm) -> BusinessForm) -> Unit) {
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(Space.Xs))
     Text(t("GST scheme"), fontWeight = FontWeight.SemiBold)
     CheckRow(
         f.composition,
@@ -241,7 +240,7 @@ private fun SchemeAndLoyaltySection(f: BusinessForm, edit: ((BusinessForm) -> Bu
         }, t("Composition rate % (traders 1%, restaurants 5%)"), number = true)
     }
 
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(Space.Xs))
     Text(t("Loyalty points"), fontWeight = FontWeight.SemiBold)
     CheckRow(
         f.loyalty,
@@ -250,7 +249,7 @@ private fun SchemeAndLoyaltySection(f: BusinessForm, edit: ((BusinessForm) -> Bu
         t("Customers earn points on sales and use them as a discount"),
     )
     if (f.loyalty) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
             Field(f.per100, {
                 edit { c -> c.copy(per100 = it) }
             }, t("Points per ₹100"), Modifier.weight(1f), number = true)
@@ -279,11 +278,14 @@ private fun UpiBankPicker(open: Boolean, accounts: List<Account>, onDismiss: () 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BillDesignPicker(f: BusinessForm, edit: ((BusinessForm) -> BusinessForm) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
         BILL_DESIGNS.forEach { (k, l) -> FilterChip(f.theme == k, { edit { c -> c.copy(theme = k) } }, { Text(t(l)) }) }
     }
-    Text(t("Bill colour"), fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Text(t("Bill colour"), style = SbType.BodySmall, modifier = Modifier.padding(top = Space.Xs))
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(Space.S),
+        verticalArrangement = Arrangement.spacedBy(Space.S),
+    ) {
         BILL_COLORS.forEach { rgb ->
             val picked = f.color == rgb || (rgb == DEFAULT_BILL_COLOR && f.color == 0)
             Box(
@@ -342,10 +344,10 @@ private fun BillLayoutOptions(f: BusinessForm, edit: ((BusinessForm) -> Business
         t("MRP column on bills"),
         t("For items that have an MRP"),
     )
-    Text(t("Copies of each sale bill"), fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text(t("Copies of each sale bill"), style = SbType.BodySmall, modifier = Modifier.padding(top = Space.Xs))
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
         listOf(1 to "1", 2 to "2 (Original + Duplicate)", 3 to "3 (+ Triplicate)").forEach { (n, l) ->
-            FilterChip(f.copies == n, { edit { c -> c.copy(copies = n) } }, { Text(t(l), fontSize = 12.sp) })
+            FilterChip(f.copies == n, { edit { c -> c.copy(copies = n) } }, { Text(t(l), style = SbType.Caption) })
         }
     }
     Field(f.terms, {
@@ -373,7 +375,7 @@ fun StoresScreen(nav: NavController) {
                     "stores",
                     "Keep separate stock for each shop, godown or warehouse. Tap a store to switch to it.",
                     "Move goods from one store to another with a Stock Transfer.",
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(Space.L),
                 )
             }
             items(ui.rows, key = { it.store.id }) { row ->
@@ -416,7 +418,7 @@ private fun StoreEditDialog(s: Store, onSave: (Store) -> Unit, onDismiss: () -> 
         onDismissRequest = onDismiss,
         title = { Text(t(if (s.name.isEmpty()) "Add Store" else "Edit Store")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
                 Field(name, { name = it }, t("Store or godown name *"))
                 Field(address, { address = it }, t("Store address & city"))
             }
@@ -447,7 +449,7 @@ private fun StoreDeleteDialog(s: Store, onDelete: () -> Unit, onDismiss: () -> U
                 )
                 Row(Modifier.checkRow(agree) { agree = it }, verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(agree, null)
-                    Text(t("I agree to delete the store and its data permanently"), fontSize = 13.sp)
+                    Text(t("I agree to delete the store and its data permanently"), style = SbType.BodySmall)
                 }
             }
         },
@@ -473,7 +475,7 @@ private fun BrandImage(key: String, label: String, modifier: Modifier = Modifier
         if (uri != null) keepPhoto(ctx, key, uri) { if (!it) toast(ctx, t("Couldn't read this picture")) }
     }
     Column(
-        modifier.background(CardGray, Corners.Small).clickable { pick.launch("image/*") }.padding(10.dp),
+        modifier.background(CardGray, Corners.Small).clickable { pick.launch("image/*") }.padding(Space.S),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.height(64.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -483,18 +485,18 @@ private fun BrandImage(key: String, label: String, modifier: Modifier = Modifier
                 Icon(Icons.Default.AddPhotoAlternate, null, tint = TextMuted)
             }
         }
-        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Text(label, style = SbType.BodySmall, fontWeight = FontWeight.Medium)
         if (bmp != null) {
             Text(
                 t("Remove"),
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 color = OutRed,
                 modifier = Modifier.clickable {
                     Photos.delete(key)
                 }.padding(2.dp),
             )
         } else {
-            Text(t("Tap to add"), fontSize = 12.sp, color = TextMuted)
+            Text(t("Tap to add"), style = SbType.Caption, color = TextMuted)
         }
     }
 }
@@ -520,7 +522,7 @@ private fun BillPreviewPanel(f: BusinessForm) {
     }
     Box(
         Modifier.fillMaxWidth().height(300.dp).background(Surface2).verticalScroll(rememberScrollState())
-            .padding(12.dp),
+            .padding(Space.M),
         contentAlignment = Alignment.TopCenter,
     ) {
         val image = preview
@@ -532,9 +534,9 @@ private fun BillPreviewPanel(f: BusinessForm) {
                 contentScale = ContentScale.FillWidth,
             )
 
-            failed -> Text(t("Preview not available"), color = TextMuted, modifier = Modifier.padding(24.dp))
+            failed -> Text(t("Preview not available"), color = TextMuted, modifier = Modifier.padding(Space.Xxl))
 
-            else -> CircularProgressIndicator(Modifier.padding(24.dp), color = Brand)
+            else -> CircularProgressIndicator(Modifier.padding(Space.Xxl), color = Brand)
         }
     }
     HorizontalDivider()
@@ -550,7 +552,7 @@ private fun SignatureBox(modifier: Modifier = Modifier) {
         if (uri != null) keepPhoto(ctx, SIGNATURE, uri) { if (!it) toast(ctx, t("Couldn't read this picture")) }
     }
     Column(
-        modifier.background(CardGray, Corners.Small).padding(10.dp),
+        modifier.background(CardGray, Corners.Small).padding(Space.S),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.height(64.dp).fillMaxWidth().clickable { drawing = true }, contentAlignment = Alignment.Center) {
@@ -560,26 +562,26 @@ private fun SignatureBox(modifier: Modifier = Modifier) {
                 Icon(Icons.Default.Draw, t("Signature / stamp"), tint = TextMuted)
             }
         }
-        Text(t("Signature / stamp"), fontSize = 13.sp, fontWeight = FontWeight.Medium)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(t("Signature / stamp"), style = SbType.BodySmall, fontWeight = FontWeight.Medium)
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
             Text(
-                t("Draw"), fontSize = 12.sp, color = Brand,
+                t("Draw"), style = SbType.Caption, color = Brand,
                 modifier = Modifier.clickable {
                     drawing = true
-                }.padding(4.dp),
+                }.padding(Space.Xs),
             )
             Text(
-                t("Photo"), fontSize = 12.sp, color = Brand,
+                t("Photo"), style = SbType.Caption, color = Brand,
                 modifier = Modifier.clickable {
                     pick.launch("image/*")
-                }.padding(4.dp),
+                }.padding(Space.Xs),
             )
             if (bmp != null) {
                 Text(
-                    t("Remove"), fontSize = 12.sp, color = OutRed,
+                    t("Remove"), style = SbType.Caption, color = OutRed,
                     modifier = Modifier.clickable {
                         Photos.delete(SIGNATURE)
-                    }.padding(4.dp),
+                    }.padding(Space.Xs),
                 )
             }
         }
@@ -602,7 +604,7 @@ fun CheckRow(checked: Boolean, onChange: (Boolean) -> Unit, title: String, sub: 
         Checkbox(checked, null)
         Column(Modifier.weight(1f)) {
             Text(title, fontWeight = FontWeight.Medium)
-            if (sub.isNotBlank()) Text(sub, fontSize = 12.sp, color = TextMuted)
+            if (sub.isNotBlank()) Text(sub, style = SbType.Caption, color = TextMuted)
         }
     }
 }

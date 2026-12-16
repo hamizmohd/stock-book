@@ -26,7 +26,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -60,7 +59,7 @@ fun PriceListsScreen(nav: NavController) {
                     "price-lists",
                     "Give some customers special rates (e.g. Retailers, Hotels). Set a price list on the party; their bills use these prices.",
                     "An item left empty in a list is billed at its normal sale price.",
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(Space.L),
                 )
             }
             if (rows.isEmpty()) item { EmptyState(Icons.Default.Sell, t("No price lists yet")) }
@@ -111,7 +110,7 @@ private fun PriceListEditor(vm: PriceListsViewModel, pl: PriceList, onCustomers:
                     Button(onClick = {
                         vm.save(pl, prices.mapValues { num(it.value) }, chosen.filterValues { it }.keys)
                         onClose()
-                    }, Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(12.dp).height(52.dp)) {
+                    }, Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(Space.M).height(52.dp)) {
                         Text(t("Save"))
                     }
                 },
@@ -132,7 +131,7 @@ private fun PriceListEditor(vm: PriceListsViewModel, pl: PriceList, onCustomers:
                     item { SearchBox(q, { q = it }, t("Search items")) }
                     items(items, key = { it.id }) { i ->
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                            Modifier.fillMaxWidth().padding(horizontal = Space.L, vertical = Space.Xs),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(Modifier.weight(1f)) {
@@ -142,7 +141,7 @@ private fun PriceListEditor(vm: PriceListsViewModel, pl: PriceList, onCustomers:
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
-                                Text(t("Normal: {0}", money(i.salePrice)), fontSize = 12.sp, color = TextMuted)
+                                Text(t("Normal: {0}", money(i.salePrice)), style = SbType.Caption, color = TextMuted)
                             }
                             Field(prices[i.id] ?: "", {
                                 prices[i.id] = it
@@ -211,7 +210,7 @@ private fun NewCustomerDialog(onDismiss: () -> Unit, onAdd: (name: String, phone
         onDismissRequest = onDismiss,
         title = { Text(t("Add new customer")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
                 Field(name, { name = it }, t("Customer name *"))
                 Field(phone, { phone = it }, t("Phone"), phone = true)
             }

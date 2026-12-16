@@ -59,6 +59,6 @@ fun NoticeHost() {
         // Just below the title bar: screens keep their buttons at the bottom (Save, Receive payment, the tabs) and
         // in the title bar (Edit, the menu), so a message at the bottom covered Receive payment, and one over the
         // title covered Edit right after saving.
-        SnackbarHost(host, Modifier.statusBarsPadding().padding(top = 72.dp))
+        SnackbarHost(host, Modifier.statusBarsPadding().padding(top = Space.BelowTopBar))
     }
 }

@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.container
 import com.stockbook.app.data.CustomField
@@ -92,26 +91,26 @@ fun CustomFieldsScreen(nav: NavController) {
     var editing by remember { mutableStateOf<CustomField?>(null) }
     fun store(list: List<CustomField>) = vm.update { it.copy(customFields = list) }
     Scaffold(topBar = { BackBar(t("Custom fields"), { nav.back() }) }, containerColor = Surface2) { pad ->
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = Space.Xxl)) {
             item {
                 HowItWorks(
                     "custom-fields",
                     "Keep your own details on items, parties and bills: a brand, a licence number, a PO number.",
                     "The field is hidden from forms and bills. What was typed in it stays on the records.",
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = Space.L, vertical = Space.S),
                 )
             }
             KINDS.forEach { k ->
                 val mine = fields.filter { it.kind == k.kind }
                 item(key = "head-${k.kind}") {
-                    SectionTitle(t(k.title), Modifier.padding(top = 8.dp)) {
-                        Text("${mine.size} / ${CustomField.MAX_PER_KIND}", fontSize = 13.sp, color = TextMuted)
+                    SectionTitle(t(k.title), Modifier.padding(top = Space.S)) {
+                        Text("${mine.size} / ${CustomField.MAX_PER_KIND}", style = SbType.BodySmall, color = TextMuted)
                     }
                     Text(
                         t(k.where),
-                        fontSize = 12.sp,
+                        style = SbType.Caption,
                         color = TextMuted,
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier.padding(horizontal = Space.L),
                     )
                 }
                 mine.forEachIndexed { i, f ->
@@ -166,19 +165,19 @@ private fun FieldCard(
 ) {
     Row(Modifier.listCard(onOpen), verticalAlignment = Alignment.CenterVertically) {
         IconChip(typeIcon(f.type))
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(Space.M))
         Column(Modifier.weight(1f)) {
-            Text(f.name, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            Text(f.name, fontWeight = FontWeight.SemiBold, style = SbType.Body)
             val tags = listOfNotNull(
                 t(typeName(f.type)),
                 t("Required").takeIf { f.required },
                 t("On bills").takeIf { f.onBill },
             )
-            Text(tags.joinToString(" · "), fontSize = 12.sp, color = TextMuted)
+            Text(tags.joinToString(" · "), style = SbType.Caption, color = TextMuted)
             if (f.type == FieldType.CHOICE && f.options.isNotEmpty()) {
-                Text(f.options.joinToString(", "), fontSize = 12.sp, color = TextMuted, maxLines = 1)
+                Text(f.options.joinToString(", "), style = SbType.Caption, color = TextMuted, maxLines = 1)
             }
-            Text(t("Filled on {0} of {1}", filled.first, filled.second), fontSize = 12.sp, color = TextMuted)
+            Text(t("Filled on {0} of {1}", filled.first, filled.second), style = SbType.Caption, color = TextMuted)
         }
         Column {
             IconButton(onClick = { onMove(-1) }, enabled = canUp) { Icon(Icons.Default.KeyboardArrowUp, t("Move up")) }
@@ -193,16 +192,16 @@ private fun FieldCard(
 @Composable
 private fun AddIdeas(k: KindInfo, mine: List<CustomField>, onAdd: (String, FieldType) -> Unit) {
     val ideas = k.ideas.filter { (n, _) -> mine.none { it.name.equals(t(n), true) } }
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+    Column(Modifier.padding(horizontal = Space.L, vertical = Space.Xs)) {
         OutlinedButton(onClick = { onAdd("", FieldType.TEXT) }, modifier = Modifier.heightIn(min = 48.dp)) {
             Icon(Icons.Default.Add, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(Space.Xs))
             Text(t("Add field"))
         }
         if (ideas.isNotEmpty()) {
             Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Modifier.horizontalScroll(rememberScrollState()).padding(top = Space.Xs),
+                horizontalArrangement = Arrangement.spacedBy(Space.Xs),
             ) {
                 ideas.forEach { (n, type) ->
                     AssistChip(
@@ -239,7 +238,10 @@ private fun FieldEditor(
         onDismissRequest = onDismiss,
         title = { Text(if (isNew) t("New field") else t("Change field")) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Space.S),
+            ) {
                 Field(name, { name = it.take(30) }, t("Field name"))
                 TypePicker(type) { type = it }
                 if (type == FieldType.CHOICE) {
@@ -250,11 +252,13 @@ private fun FieldEditor(
                 if (!isNew) {
                     TextButton(onClick = { confirmDelete = true }) {
                         Icon(Icons.Default.Delete, null, tint = OutRed)
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(Space.Xs))
                         Text(t("Delete field"), color = OutRed)
                     }
                 }
-                problem?.takeIf { name.isNotEmpty() || !isNew }?.let { Text(it, color = OutRed, fontSize = 12.sp) }
+                problem?.takeIf {
+                    name.isNotEmpty() || !isNew
+                }?.let { Text(it, color = OutRed, style = SbType.Caption) }
             }
         },
         confirmButton = {
@@ -292,8 +296,8 @@ private fun fieldProblem(name: String, clash: Boolean, type: FieldType, choices:
 
 @Composable
 private fun TypePicker(type: FieldType, onPick: (FieldType) -> Unit) {
-    Text(t("Type"), fontSize = 13.sp, color = TextMuted)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Text(t("Type"), style = SbType.BodySmall, color = TextMuted)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Xs)) {
         TYPES.forEach { (ty, label, icon) ->
             FilterChip(
                 type == ty,
@@ -310,12 +314,12 @@ private fun SwitchLine(title: String, sub: String, on: Boolean, onChange: (Boole
     Row(
         Modifier.fillMaxWidth().clickable {
             onChange(!on)
-        }.padding(vertical = 4.dp),
+        }.padding(vertical = Space.Xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 15.sp)
-            Text(sub, fontSize = 12.sp, color = TextMuted)
+            Text(title, style = SbType.Body)
+            Text(sub, style = SbType.Caption, color = TextMuted)
         }
         Switch(on, onChange)
     }
@@ -353,16 +357,16 @@ private const val NO = "No"
 @Composable
 private fun DateValue(label: String, v: String, onSet: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().clickable { open = true }.padding(vertical = 4.dp)) {
-        Text(label, fontSize = 13.sp, color = TextMuted)
+    Column(Modifier.fillMaxWidth().clickable { open = true }.padding(vertical = Space.Xs)) {
+        Text(label, style = SbType.BodySmall, color = TextMuted)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Event, null, tint = Brand, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(Space.S))
             Text(
                 v.ifBlank {
                     t("Pick a date")
                 },
-                fontSize = 16.sp, color = if (v.isBlank()) TextMuted else Ink, modifier = Modifier.weight(1f),
+                style = SbType.Body, color = if (v.isBlank()) TextMuted else Ink, modifier = Modifier.weight(1f),
             )
             if (v.isNotBlank()) IconButton(onClick = { onSet("") }) { Icon(Icons.Default.Close, t("Clear")) }
         }
@@ -375,9 +379,9 @@ private fun DateValue(label: String, v: String, onSet: (String) -> Unit) {
 /** A list-of-choices field: its choices side by side; tap one to pick it, again to clear. */
 @Composable
 private fun ChoiceValue(label: String, options: List<String>, v: String, onSet: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(label, fontSize = 13.sp, color = TextMuted)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = Space.Xs)) {
+        Text(label, style = SbType.BodySmall, color = TextMuted)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Xs)) {
             // A value typed before the field became a list still shows, so nothing is lost.
             (options + listOfNotNull(v.takeIf { it.isNotBlank() && it !in options })).forEach { o ->
                 FilterChip(v == o, { onSet(if (v == o) "" else o) }, label = { Text(o) })

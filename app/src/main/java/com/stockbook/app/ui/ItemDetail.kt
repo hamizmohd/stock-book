@@ -32,7 +32,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -91,8 +90,8 @@ fun ItemDetailScreen(nav: NavController, id: String) {
     ) { pad ->
         LazyColumn(
             Modifier.padding(pad),
-            contentPadding = PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(Space.M),
+            verticalArrangement = Arrangement.spacedBy(Space.S),
         ) {
             if (Photos.has(i.id)) {
                 item {
@@ -106,7 +105,7 @@ fun ItemDetailScreen(nav: NavController, id: String) {
                 Text(
                     t("Entries ({0})", history.size),
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(4.dp),
+                    modifier = Modifier.padding(Space.Xs),
                 )
             }
             if (history.isEmpty()) item { EmptyState(Icons.Default.Receipt, t("No entries for this item yet")) }
@@ -206,8 +205,8 @@ private fun ItemManageButtons(vm: ItemDetailViewModel, i: Item, onEdit: () -> Un
 @Composable
 private fun StockInOutBar(canIn: Boolean, onSheet: (String) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(Space.M),
+        horizontalArrangement = Arrangement.spacedBy(Space.S),
     ) {
         if (canIn) {
             ToneButton(onClick = { onSheet("in") }, InGreen, Modifier.weight(1f).height(52.dp)) { Text(t("Stock In")) }
@@ -222,10 +221,10 @@ private fun StockCard(i: Item, stock: Double, moves: ItemMoves) {
     // Never stocked (no opening stock, nothing in or out): not a warning yet.
     val low = isLow(i, stock) && (i.openingStock != 0.0 || moves.inQ != 0.0 || moves.outQ != 0.0)
     InfoCard(Modifier.fillMaxWidth()) {
-        Text(t("Remaining stock"), color = TextMuted, fontSize = 12.sp)
+        Text(t("Remaining stock"), color = TextMuted, style = SbType.Caption)
         Text(
             "${stock.q()} ${i.unit}",
-            fontSize = 26.sp,
+            style = SbType.H1,
             fontWeight = FontWeight.Bold,
             color = if (low) OutRed else Color.Unspecified,
         )
@@ -233,17 +232,17 @@ private fun StockCard(i: Item, stock: Double, moves: ItemMoves) {
             Text(
                 "= ${(stock * i.conversion).q()} ${i.secUnit}  (1 ${i.unit} = ${i.conversion.q()} ${i.secUnit})",
                 color = TextMuted,
-                fontSize = 13.sp,
+                style = SbType.BodySmall,
             )
         }
         if (low) {
             Text(
                 t("Low stock! Alert level: {0}", "${i.lowStock.q()} ${i.unit}"),
                 color = OutRed,
-                fontSize = 13.sp,
+                style = SbType.BodySmall,
             )
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(Space.S))
         Row {
             Kv(t("Opening"), i.openingStock.q(), Modifier.weight(1f))
             Kv(t("Total in"), moves.inQ.q(), Modifier.weight(1f), InGreen)
@@ -259,8 +258,8 @@ private fun PricesCard(i: Item, vm: ItemDetailViewModel, stock: Double, onEditPr
     val priceTap = if (vm.canChangePrices) Modifier.clickable(onClick = onEditPrices) else Modifier
     InfoCard(Modifier.fillMaxWidth().then(priceTap)) {
         if (vm.canChangePrices) {
-            Text(t("Tap to change prices"), fontSize = 12.sp, color = Brand)
-            Spacer(Modifier.height(6.dp))
+            Text(t("Tap to change prices"), style = SbType.Caption, color = Brand)
+            Spacer(Modifier.height(Space.Xs))
         }
         Row {
             if (vm.access.canSeeCost) Kv(t("Purchase price"), money(i.purchasePrice), Modifier.weight(1f))
@@ -269,7 +268,7 @@ private fun PricesCard(i: Item, vm: ItemDetailViewModel, stock: Double, onEditPr
         }
         if (vm.access.canSeeCost) {
             val avg = vm.averageCost()
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.S))
             Row {
                 Kv(t("Avg. purchase price"), money(avg), Modifier.weight(1f))
                 Kv(t("Stock value"), money(stockInHand(stock) * avg), Modifier.weight(1f))
@@ -277,13 +276,13 @@ private fun PricesCard(i: Item, vm: ItemDetailViewModel, stock: Double, onEditPr
         }
         val extra = itemFacts(i, vm.shop)
         if (extra.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.S))
             HorizontalDivider()
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.S))
             extra.forEach { (k, v) ->
-                Row(Modifier.padding(vertical = 3.dp)) {
-                    Text(k, fontSize = 14.sp, color = TextMuted, modifier = Modifier.weight(1f))
-                    Text(v, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Row(Modifier.padding(vertical = Space.Xs)) {
+                    Text(k, style = SbType.BodySmall, color = TextMuted, modifier = Modifier.weight(1f))
+                    Text(v, style = SbType.BodySmall, fontWeight = FontWeight.Medium)
                 }
             }
         }
@@ -310,19 +309,19 @@ private fun ItemEntryRow(e: Entry, i: Item, who: String, hidePrice: Boolean, onC
     val l = e.lines.filter { it.itemId == i.id }
     val q = l.sumOf { it.moved }
     Row(
-        Modifier.fillMaxWidth().softCard().clickable(onClick = onClick).padding(12.dp),
+        Modifier.fillMaxWidth().softCard().clickable(onClick = onClick).padding(Space.M),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Row {
                 TagBadge(e.type.label, typeColor(e.type))
-                Spacer(Modifier.width(6.dp))
-                Text(e.numberStr, fontSize = 12.sp, color = TextMuted)
+                Spacer(Modifier.width(Space.Xs))
+                Text(e.numberStr, style = SbType.Caption, color = TextMuted)
             }
             Text(who, fontWeight = FontWeight.Medium)
             Text(
                 e.date.dateStr() + (l.firstOrNull()?.takeIf { !hidePrice }?.let { " • @ ${money(it.price)}" } ?: ""),
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 color = TextMuted,
             )
         }
@@ -343,7 +342,7 @@ private fun ItemEntryRow(e: Entry, i: Item, who: String, hidePrice: Boolean, onC
 @Composable
 fun Kv(k: String, v: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
     Column(modifier) {
-        Text(k, fontSize = 12.sp, color = TextMuted)
+        Text(k, style = SbType.Caption, color = TextMuted)
         Text(v, fontWeight = FontWeight.SemiBold, color = color)
     }
 }
@@ -363,11 +362,11 @@ internal fun PriceDialog(
         onDismissRequest = onDismiss,
         title = { Text(t("Change prices")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
                 Text(i.name, fontWeight = FontWeight.SemiBold)
                 Field(sale, { sale = it }, t("Sale price"), number = true, prefix = currency)
                 if (showCost) Field(buy, { buy = it }, t("Purchase price"), number = true, prefix = currency)
-                Text(t("Bills already saved keep their prices."), fontSize = 12.sp, color = TextMuted)
+                Text(t("Bills already saved keep their prices."), style = SbType.Caption, color = TextMuted)
             }
         },
         confirmButton = {

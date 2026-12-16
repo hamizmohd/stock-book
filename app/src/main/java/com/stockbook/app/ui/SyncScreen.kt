@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.container
@@ -25,8 +24,8 @@ fun SyncScreen(nav: NavController) {
 
     Scaffold(topBar = { BackBar(t("Sync shop phones"), { nav.back() }) }) { pad ->
         Column(
-            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(Space.L),
+            verticalArrangement = Arrangement.spacedBy(Space.S),
         ) {
             Text(
                 t(
@@ -42,12 +41,12 @@ fun SyncScreen(nav: NavController) {
             ConnectCard(ui, vm::onEvent)
             SyncWarnings(ui)
             if (ui.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if (ui.message.isNotBlank()) Text(ui.message, fontSize = 13.sp)
+            if (ui.message.isNotBlank()) Text(ui.message, style = SbType.BodySmall)
             Text(
                 t(
                     "Works only inside the shop's Wi-Fi. To check the shop from home you still need a cloud service; this app keeps data on your phones only.",
                 ),
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 color = TextMuted,
             )
         }
@@ -62,13 +61,13 @@ private fun MainPhoneCard(ui: SyncUiState, onEvent: (SyncEvent) -> Unit) {
         if (ui.isMain) {
             Text(
                 t("Address: {0}", ui.address ?: t("connect to Wi-Fi")),
-                fontSize = 18.sp,
+                style = SbType.Title,
                 fontWeight = FontWeight.SemiBold,
             )
-            Text(t("Pairing code: {0}", ui.pairingCode), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(t("Pairing code: {0}", ui.pairingCode), style = SbType.Title, fontWeight = FontWeight.SemiBold)
             Text(
                 t("Enter these on the other phones. Keep Stock Book open on this phone while others sync."),
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 color = TextMuted,
             )
             TextButton(onClick = { onEvent(SyncEvent.StopMain) }) { Text(t("Stop syncing")) }
@@ -88,7 +87,7 @@ private fun ConnectCard(ui: SyncUiState, onEvent: (SyncEvent) -> Unit) {
         Text(t("Connect to the main phone"), fontWeight = FontWeight.Bold)
         Field(ui.host, { onEvent(SyncEvent.HostChanged(it)) }, t("Main phone address (e.g. 192.168.1.23)"))
         Field(ui.code, { onEvent(SyncEvent.CodeChanged(it)) }, t("Pairing code"))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
             Button(onClick = { onEvent(SyncEvent.SyncNow) }, enabled = ui.canSync) { Text(t("Sync now")) }
             if (ui.isOther) {
                 TextButton(onClick = { onEvent(SyncEvent.Disconnect) }) { Text(t("Disconnect")) }
@@ -97,7 +96,7 @@ private fun ConnectCard(ui: SyncUiState, onEvent: (SyncEvent) -> Unit) {
         if (ui.isOther) {
             Text(
                 t("Syncs every minute while the app is open. Last sync: {0}", ui.lastSync),
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 color = TextMuted,
             )
         }
@@ -113,7 +112,7 @@ private fun SyncWarnings(ui: SyncUiState) {
                 "The two phones' clocks differ by about {0} minutes. Turn on automatic date and time on both phones; otherwise an older change can replace a newer one.",
                 minutes,
             ),
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
             color = OutRed,
             fontWeight = FontWeight.Medium,
         )
@@ -129,7 +128,7 @@ private fun SyncWarnings(ui: SyncUiState) {
                 "{0} change from the other phone was ignored: it was dated more than two days ahead. Check the date and time on both phones.",
                 "{0} changes from the other phone were ignored: they were dated more than two days ahead. Check the date and time on both phones.",
             ),
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
             color = OutRed,
             fontWeight = FontWeight.Medium,
         )

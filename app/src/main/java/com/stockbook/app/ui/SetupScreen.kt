@@ -40,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.container
@@ -174,8 +173,8 @@ fun SetupScreen(nav: NavController) {
             // Each step opens at its top, however far down the one before was scrolled.
             state = rememberSaveable(step, saver = LazyListState.Saver) { LazyListState() },
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(Space.Xl),
+            verticalArrangement = Arrangement.spacedBy(Space.M),
         ) {
             item {
                 Text(t("Step {0} of 4", step + 1), fontWeight = FontWeight.Bold)
@@ -230,7 +229,7 @@ private const val LAST_STEP = 3
 /** The step's main button and, under it, the way past it without answering. */
 @Composable
 private fun SetupButtons(step: Int, a: SetupAnswers, onNext: () -> Unit, onSkip: () -> Unit) {
-    Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(Space.L)) {
         Button(onClick = onNext, enabled = canContinueSetup(step, a), modifier = Modifier.fillMaxWidth()) {
             Text(t(setupActionLabel(step, a.itemPath)))
         }
@@ -353,7 +352,7 @@ private fun LanguageStep(selected: String, onSelect: (String) -> Unit) {
         LANGUAGES.forEach { (code, label) ->
             TextButton(onClick = { onSelect(code) }, modifier = Modifier.fillMaxWidth()) {
                 RadioButton(selected = selected == code, onClick = null)
-                Text(label, modifier = Modifier.fillMaxWidth().padding(start = 8.dp))
+                Text(label, modifier = Modifier.fillMaxWidth().padding(start = Space.S))
             }
         }
     }
@@ -362,11 +361,11 @@ private fun LanguageStep(selected: String, onSelect: (String) -> Unit) {
 /** Name, phone and address as printed at the top of every bill, and the kind of shop. */
 @Composable
 private fun ShopStep(a: SetupAnswers) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
         Field(a.name, { a.name = it }, t("Business name"))
         Field(a.phone, { a.phone = it }, t("Phone number (shown on bill)"), phone = true)
         AddressField(a)
-        Text(t("Shop type"), modifier = Modifier.padding(top = 8.dp))
+        Text(t("Shop type"), modifier = Modifier.padding(top = Space.S))
         shopKinds.forEach { (code, label) ->
             FilterChip(
                 selected = a.kind == code,
@@ -388,7 +387,7 @@ private fun AddressField(a: SetupAnswers) =
 private fun GstStep(a: SetupAnswers) {
     // Decided once, so the field doesn't vanish with the first letter typed into it.
     val askAddress = remember { a.address.isBlank() }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
         Text(t("Do you have a GSTIN?"))
         FilterChip(selected = !a.hasGst, onClick = { a.hasGst = false }, label = { Text(t("No")) })
         FilterChip(selected = a.hasGst, onClick = { a.hasGst = true }, label = { Text(t("Yes")) })
@@ -400,7 +399,7 @@ private fun GstStep(a: SetupAnswers) {
             if (a.gstin.isBlank()) Text(t("Enter your 15-character GSTIN."))
             // Skipped on the step before: asked here, where the bill needs it.
             if (askAddress) {
-                Text(t("A GST bill must show your shop's address."), modifier = Modifier.padding(top = 8.dp))
+                Text(t("A GST bill must show your shop's address."), modifier = Modifier.padding(top = Space.S))
                 AddressField(a)
             }
         }
@@ -415,10 +414,10 @@ private fun RestoreOffer(fromDrive: () -> Unit, fromFile: () -> Unit) {
         Text(t("Already use Stock Book?"), fontWeight = FontWeight.Bold)
         Text(
             t("Get your shop back on this phone: bills, stock, parties and photos."),
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
             color = TextMuted,
         )
-        Button(onClick = fromDrive, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Button(onClick = fromDrive, modifier = Modifier.fillMaxWidth().padding(top = Space.S)) {
             Text(t("Get my shop back from Google Drive"))
         }
         TextButton(onClick = fromFile, modifier = Modifier.fillMaxWidth()) { Text(t("From a backup file")) }
@@ -432,12 +431,12 @@ private fun RestoreOffer(fromDrive: () -> Unit, fromFile: () -> Unit) {
 @Composable
 private fun DemoShopOffer(open: () -> Unit) {
     val activity = LocalActivity.current
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = Space.S)) {
         HorizontalDivider()
-        Text(t("Just looking?"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
+        Text(t("Just looking?"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = Space.L))
         Text(
             t("Open a demo shop with a month of bills to explore. Your own shop stays empty until you start it."),
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
             color = TextMuted,
         )
         OutlinedButton(
@@ -448,7 +447,7 @@ private fun DemoShopOffer(open: () -> Unit) {
                     it.startActivity(it.intent)
                 }
             },
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = Space.S),
         ) { Text(t("Try a demo shop")) }
     }
 }

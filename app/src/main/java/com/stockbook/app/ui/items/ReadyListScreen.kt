@@ -14,7 +14,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.container
@@ -75,26 +74,26 @@ fun ReadyListScreen(nav: NavController) {
                     nav.back()
                 },
                 enabled = picks.prices.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(12.dp).height(52.dp),
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(Space.M).height(52.dp),
             ) { Text(tn(picks.prices.size, "Add {0} item", "Add {0} items")) }
         },
     ) { pad ->
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 16.dp)) {
+        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = Space.L)) {
             item {
                 HowItWorks(
                     "ready-list",
                     "Tick the items you sell. Type a price now (with GST, as you sell it) or leave it for later.",
                     "Each item comes with its unit, HSN code and GST rate. Stock starts at zero.",
                     "Loose grain, flour and dal have no GST; the same packed and labelled has 5%.",
-                    modifier = Modifier.padding(16.dp, 8.dp),
+                    modifier = Modifier.padding(Space.L, Space.S),
                 )
                 Text(
                     t("GST rates as of {0}. Check with your accountant if unsure.", ReadyItems.RATES_AS_OF),
-                    Modifier.padding(horizontal = 16.dp),
-                    fontSize = 12.sp,
+                    Modifier.padding(horizontal = Space.L),
+                    style = SbType.Caption,
                     color = TextMuted,
                 )
-                SearchBox(query, { query = it }, t("Search items"), Modifier.fillMaxWidth().padding(12.dp))
+                SearchBox(query, { query = it }, t("Search items"), Modifier.fillMaxWidth().padding(Space.M))
             }
             readyGroups(shown, here, picks)
             if (shown.isEmpty()) {
@@ -111,9 +110,9 @@ fun ReadyListScreen(nav: NavController) {
 @Composable
 private fun NotOnTheList(query: String, onAdd: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(24.dp),
+        Modifier.fillMaxWidth().padding(Space.Xxl),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.M),
     ) {
         Text(t("{0} is not on the ready list", query.trim()), color = TextMuted, textAlign = TextAlign.Center)
         OutlinedButton(onClick = onAdd) { Text(t("Add {0} as a new item", query.trim())) }
@@ -126,7 +125,7 @@ private fun LazyListScope.readyGroups(shown: List<ReadyItem>, here: Set<String>,
         val free = inGroup.map { it.name }.filter { it.lowercase() !in here }
         item(key = "g:$group") {
             Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp),
+                Modifier.fillMaxWidth().padding(start = Space.L, end = Space.S, top = Space.M),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(group, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = Brand)
@@ -144,15 +143,17 @@ private fun LazyListScope.readyGroups(shown: List<ReadyItem>, here: Set<String>,
 private fun ReadyRow(r: ReadyItem, exists: Boolean, picks: ReadyListPicks) {
     val ticked = picks.ticked(r.name)
     Column(
-        Modifier.fillMaxWidth().checkRow(ticked, enabled = !exists) { picks.toggle(r.name) }.padding(horizontal = 8.dp),
+        Modifier.fillMaxWidth().checkRow(ticked, enabled = !exists) {
+            picks.toggle(r.name)
+        }.padding(horizontal = Space.S),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(ticked, null, enabled = !exists)
-            Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+            Column(Modifier.weight(1f).padding(vertical = Space.Xs)) {
                 Text(r.name)
                 Text(
                     if (exists) t("Already added") else "${r.unit} · HSN ${r.hsn} · GST ${r.gst.q()}%",
-                    fontSize = 12.sp,
+                    style = SbType.Caption,
                     color = TextMuted,
                 )
             }
@@ -162,7 +163,7 @@ private fun ReadyRow(r: ReadyItem, exists: Boolean, picks: ReadyListPicks) {
                 picks.prices[r.name].orEmpty(),
                 { picks.prices[r.name] = it },
                 t("Sale price per {0} (optional)", r.unit),
-                Modifier.fillMaxWidth().padding(start = 48.dp, end = 8.dp, bottom = 8.dp),
+                Modifier.fillMaxWidth().padding(start = Space.Indent, end = Space.S, bottom = Space.S),
                 number = true,
             )
         }

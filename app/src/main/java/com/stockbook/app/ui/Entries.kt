@@ -29,7 +29,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
@@ -46,41 +45,17 @@ fun EntriesTab(nav: NavController) {
     val ui = vm.state
     val list = ui.entries
     val typeFilter = ui.typeFilter
-    var typeMenu by remember { mutableStateOf(false) }
-
     Column(Modifier.fillMaxSize()) {
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(Space.S))
         PeriodBar(ui.period, ui.from, ui.to, { p, f, t -> vm.onEvent(EntriesEvent.ChangePeriod(p, f, t)) })
-        Row(Modifier.padding(start = 12.dp, end = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.padding(start = Space.M, end = Space.Xs, top = Space.Xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             SearchBox(ui.query, {
                 vm.onEvent(EntriesEvent.Search(it))
             }, t("Search no., party, item"), Modifier.weight(1f))
-            Box {
-                IconButton(onClick = {
-                    typeMenu = true
-                }) {
-                    Icon(
-                        Icons.Default.FilterList,
-                        t("Filter"),
-                        tint = if (typeFilter.isNotEmpty()) Brand else TextMuted,
-                    )
-                }
-                DropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
-                    (
-                        listOf("" to t("All entries"), "IN" to t("All stock in"), "OUT" to t("All stock out")) +
-                            EntryType.entries.map { it.name to it.label }
-                        ).forEach { (k, v) ->
-                        DropdownMenuItem(text = { Text(v) }, leadingIcon = {
-                            if (typeFilter == k) {
-                                Icon(Icons.Default.Check, null)
-                            }
-                        }, onClick = {
-                            vm.onEvent(EntriesEvent.Filter(k))
-                            typeMenu = false
-                        })
-                    }
-                }
-            }
+            EntryTypeFilter(typeFilter) { vm.onEvent(EntriesEvent.Filter(it)) }
             if (ctx.container.policy().canSeeCost) {
                 IconButton(enabled = !ui.loading, onClick = {
                     openFile(ctx, "application/pdf") { reportPdf(ctx.container.shop, ctx, vm.report()) }
@@ -88,7 +63,10 @@ fun EntriesTab(nav: NavController) {
             }
         }
         HeldBillsRow(nav)
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.padding(horizontal = Space.M, vertical = Space.Xs),
+            horizontalArrangement = Arrangement.spacedBy(Space.S),
+        ) {
             // The bills' own totals, before returns: Home's "Sales today" takes returns off, so the names differ.
             StatBox(t("Sale bills"), money(ui.sales), Modifier.weight(1f), typeColor(EntryType.SALE))
             val purchases = if (ctx.container.policy().canSeeCost) money(ui.purchases) else t("Hidden")
@@ -98,17 +76,17 @@ fun EntriesTab(nav: NavController) {
             Text(
                 t("Filter: {0}", t(label)) + "  ✕",
                 color = Brand,
-                fontSize = 13.sp,
-                modifier = Modifier.padding(horizontal = 16.dp).clickable { vm.onEvent(EntriesEvent.Filter("")) },
+                style = SbType.BodySmall,
+                modifier = Modifier.padding(horizontal = Space.L).clickable { vm.onEvent(EntriesEvent.Filter("")) },
             )
         }
         val rows = rememberLazyListState()
         TopOnNewSearch(rows, ui.shownFor)
-        LazyColumn(state = rows, contentPadding = PaddingValues(bottom = 88.dp)) {
+        LazyColumn(state = rows, contentPadding = PaddingValues(bottom = Space.UnderFab)) {
             // Inside the list, so its button can be scrolled to on a small screen or with large text.
             if (ui.loading && list.isEmpty()) {
                 item(key = "loading") {
-                    Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().padding(Space.Xxxl), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }
                 }
@@ -116,6 +94,38 @@ fun EntriesTab(nav: NavController) {
                 item(key = "empty") { EntriesEmpty(ui) { vm.onEvent(it) } }
             }
             items(list, key = { it.id }) { e -> EntryRow(e) { nav.navigate(Routes.entryView(e.id)) } }
+        }
+    }
+}
+
+/** The filter button of the Entries tab and its list of entry kinds; [typeFilter] is the one now shown. */
+@Composable
+private fun EntryTypeFilter(typeFilter: String, onPick: (String) -> Unit) {
+    var typeMenu by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = {
+            typeMenu = true
+        }) {
+            Icon(
+                Icons.Default.FilterList,
+                t("Filter"),
+                tint = if (typeFilter.isNotEmpty()) Brand else TextMuted,
+            )
+        }
+        DropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
+            (
+                listOf("" to t("All entries"), "IN" to t("All stock in"), "OUT" to t("All stock out")) +
+                    EntryType.entries.map { it.name to it.label }
+                ).forEach { (k, v) ->
+                DropdownMenuItem(text = { Text(v) }, leadingIcon = {
+                    if (typeFilter == k) {
+                        Icon(Icons.Default.Check, null)
+                    }
+                }, onClick = {
+                    onPick(k)
+                    typeMenu = false
+                })
+            }
         }
     }
 }
@@ -160,13 +170,13 @@ private fun HeldBillsRow(nav: NavController) {
     if (held.isEmpty()) return
     var open by remember { mutableStateOf(false) }
     Row(
-        Modifier.padding(horizontal = 12.dp, vertical = 4.dp).banner(MarigoldSoft).clickable {
+        Modifier.padding(horizontal = Space.M, vertical = Space.Xs).banner(MarigoldSoft).clickable {
             open = true
         }.bannerPadding(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Default.PauseCircle, null, tint = Amber)
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(Space.S))
         Text(
             tn(held.size, "{0} bill on hold", "{0} bills on hold"),
             Modifier.weight(1f),
@@ -192,7 +202,7 @@ private fun HeldBillsDialog(held: List<Entry>, nav: NavController, onClose: () -
                         Modifier.fillMaxWidth().clickable {
                             onClose()
                             nav.navigate(Routes.entryHeld(e.type.name, e.id))
-                        }.padding(vertical = 8.dp),
+                        }.padding(vertical = Space.S),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
@@ -203,13 +213,13 @@ private fun HeldBillsDialog(held: List<Entry>, nav: NavController, onClose: () -
                             // The time on a line of its own: on a narrow dialog it would wrap into the amount.
                             Text(
                                 e.kindLabel + " · " + tn(e.lines.size, "{0} item", "{0} items"),
-                                fontSize = 12.sp,
+                                style = SbType.Caption,
                                 color = TextMuted,
                             )
-                            Text(e.createdAt.dateTimeStr(), fontSize = 12.sp, color = TextMuted)
+                            Text(e.createdAt.dateTimeStr(), style = SbType.Caption, color = TextMuted)
                         }
-                        Spacer(Modifier.width(8.dp))
-                        AmountText(money(e.billTotal.rupees()), fontSize = 15.sp)
+                        Spacer(Modifier.width(Space.S))
+                        AmountText(money(e.billTotal.rupees()), style = SbType.Body)
                         IconButton(onClick = {
                             discarding = e
                         }) { Icon(Icons.Default.Delete, t("Discard"), tint = TextMuted) }

@@ -43,7 +43,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.container
@@ -110,7 +109,7 @@ fun HomeScreen(nav: NavController) {
                     if (vm.access.canSeeReports) {
                         IconButton(
                             onClick = { nav.navigate(Routes.REPORTS) },
-                            modifier = Modifier.padding(end = 12.dp).size(48.dp).background(BrandSoft, CircleShape),
+                            modifier = Modifier.padding(end = Space.M).size(48.dp).background(BrandSoft, CircleShape),
                         ) { Icon(Icons.Default.BarChart, t("Reports"), tint = Brand) }
                     }
                 },
@@ -128,13 +127,16 @@ fun HomeScreen(nav: NavController) {
             if (ctx.container.inDemo) DemoShopBanner()
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 // Each tab keeps how far it was scrolled and the period it showed while another one is open.
-                tabs.SaveableStateProvider(tab) {
-                    when (tab) {
-                        0 -> StockTab(nav, { sheet = it }, showEntries = { tab = 3 }, showItems = { tab = 1 })
-                        1 -> ItemsTab(nav)
-                        2 -> PartiesTab(nav)
-                        3 -> EntriesTab(nav)
-                        else -> SettingsTab(nav)
+                // A3: the new tab brightens in (drawing only, so a tab change costs no extra frames of work).
+                FadeInOnChange(tab) {
+                    tabs.SaveableStateProvider(tab) {
+                        when (tab) {
+                            0 -> StockTab(nav, { sheet = it }, showEntries = { tab = 3 }, showItems = { tab = 1 })
+                            1 -> ItemsTab(nav)
+                            2 -> PartiesTab(nav)
+                            3 -> EntriesTab(nav)
+                            else -> SettingsTab(nav)
+                        }
                     }
                 }
             }
@@ -162,7 +164,7 @@ private val HOME_TABS = listOf(
 /** Greeting or business on top; below it the business on Home, else the open tab's name. */
 @Composable
 private fun HomeTitle(vm: HomeViewModel, tab: Int, onStores: () -> Unit) {
-    Column(Modifier.padding(start = 4.dp)) {
+    Column(Modifier.padding(start = Space.Xs)) {
         // One store: a friendly greeting. Several: the store switcher takes that line (the bar has room for two).
         // Home shows the business; the other tabs say which tab is open, with the business above it.
         val business = vm.businessName.ifBlank { "Stock Book" }
@@ -171,7 +173,7 @@ private fun HomeTitle(vm: HomeViewModel, tab: Int, onStores: () -> Unit) {
         } else {
             Text(
                 if (tab == 0) greeting(vm.isOwner, vm.ownerFirstName) else business,
-                fontSize = 13.sp,
+                style = SbType.BodySmall,
                 color = TextMuted,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
@@ -183,8 +185,7 @@ private fun HomeTitle(vm: HomeViewModel, tab: Int, onStores: () -> Unit) {
         Text(
             if (tab == 0) business else t(HOME_TABS[tab].first),
             fontWeight = FontWeight.ExtraBold,
-            fontSize = 26.sp,
-            letterSpacing = (-0.6).sp,
+            style = SbType.H1,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth(),
@@ -204,11 +205,12 @@ private fun HomeNavBar(tab: Int, onTab: (Int) -> Unit) {
                     selected = sel,
                     onClick = { onTab(i) },
                     icon = { Icon(if (sel) filled else outlined, null) },
-                    // Long words (Tamil, Malayalam…) shrink instead of wrapping to two lines.
+                    // Long words (Tamil, Malayalam…) shrink to fit instead of wrapping to two lines.
                     label = {
                         Text(
                             t(label),
-                            fontSize = if (t(label).length > 8) 10.sp else 12.sp,
+                            style = SbType.Caption,
+                            autoSize = SbType.fit(SbType.Caption),
                             fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1,
                             softWrap = false,
@@ -239,7 +241,7 @@ private fun HomeFab(vm: HomeViewModel, tab: Int, nav: NavController, onMore: () 
             icon = {
                 Icon(icon, null)
             },
-            text = { Text(text, fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+            text = { Text(text, fontWeight = FontWeight.Bold, style = SbType.Body) },
             containerColor = Brand,
             contentColor = OnBrand,
             shape = CircleShape,
@@ -276,18 +278,20 @@ fun EntryTypeSheet(mode: String, onDismiss: () -> Unit, onPick: (String) -> Unit
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = Corners.Sheet,
         dragHandle = {
-            Box(Modifier.padding(top = 10.dp, bottom = 6.dp).size(40.dp, 4.dp).background(HandleGray, CircleShape))
+            Box(
+                Modifier.padding(top = Space.S, bottom = Space.Xs).size(40.dp, 4.dp)
+                    .background(HandleGray, CircleShape),
+            )
         },
     ) {
         SheetBarsFollowLook()
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Space.Xxl)) {
             Text(
                 t("What would you like to add?"),
                 fontWeight = FontWeight.Bold,
-                fontSize = 24.sp,
-                letterSpacing = (-0.5).sp,
+                style = SbType.H1,
                 color = Ink,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = Space.Xl, vertical = Space.S),
             )
             // The four a shop uses all day, big and first, so they never need scrolling to.
             val quick = listOf(EntryType.SALE, EntryType.PURCHASE, EntryType.PAYMENT_IN, EntryType.EXPENSE)
@@ -297,9 +301,9 @@ fun EntryTypeSheet(mode: String, onDismiss: () -> Unit, onPick: (String) -> Unit
                 Text(
                     t(g),
                     color = TextMuted,
-                    fontSize = 14.sp,
+                    style = SbType.BodySmall,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp),
+                    modifier = Modifier.padding(start = Space.Xl, top = Space.L, bottom = Space.Xs),
                 )
                 types.forEach { t ->
                     if (t == EntryType.TRANSFER_OUT && !vm.multiStore) return@forEach
@@ -349,27 +353,27 @@ private fun MostUsed(quick: List<EntryType>, onPick: (EntryType) -> Unit) {
     Text(
         t("Most used"),
         color = TextMuted,
-        fontSize = 14.sp,
+        style = SbType.BodySmall,
         fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 4.dp),
+        modifier = Modifier.padding(start = Space.Xl, top = Space.S, bottom = Space.Xs),
     )
     quick.chunked(2).forEach { pair ->
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxWidth().padding(horizontal = Space.L, vertical = Space.Xs),
+            horizontalArrangement = Arrangement.spacedBy(Space.S),
         ) {
             pair.forEach { t ->
                 Row(
                     Modifier.weight(1f).heightIn(min = 64.dp).clip(Corners.Card)
-                        .background(CardGray).clickable { onPick(t) }.padding(12.dp),
+                        .background(CardGray).clickable { onPick(t) }.padding(Space.M),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconChip(typeIcon(t), typeColor(t), size = 36)
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(Space.S))
                     Text(
                         t.label,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 16.sp,
+                        style = SbType.Body,
                         color = Ink,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -385,14 +389,14 @@ private fun MostUsed(quick: List<EntryType>, onPick: (EntryType) -> Unit) {
 @Composable
 private fun KindRow(icon: EntryType, label: String, hint: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = Space.Xl, vertical = Space.M),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconChip(typeIcon(icon), typeColor(icon), size = 46)
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(Space.L))
         Column(Modifier.weight(1f)) {
-            Text(label, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = Ink)
-            Text(hint, fontSize = 13.sp, color = TextMuted)
+            Text(label, fontWeight = FontWeight.SemiBold, style = SbType.Body, color = Ink)
+            Text(hint, style = SbType.BodySmall, color = TextMuted)
         }
         Icon(Icons.Default.ChevronRight, null, tint = IconMuted)
     }
@@ -418,12 +422,12 @@ fun EntryRow(
     val dueAmount = if (hidden) 0.0 else rowDueAmount(shop, e, remainingDue)
     Row(Modifier.listCard(onClick), verticalAlignment = Alignment.CenterVertically) {
         IconChip(typeIcon(e.type), typeColor(e.type), size = 44)
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(Space.M))
         Column(Modifier.weight(1f)) {
             Text(
                 who,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 16.sp,
+                style = SbType.Body,
                 color = Ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -434,13 +438,13 @@ fun EntryRow(
                 (if (showParty || e.type.isOldDue) e.numberStr + " · " else "") + e.date.dateStr() +
                     (if (showItemCount) " · " + tn(e.lines.size, "{0} item", "{0} items") else "") +
                     (if (showStore) " · ${shop.store(e.storeId)?.name?.let(::t) ?: ""}" else ""),
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 color = TextMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(Space.S))
         EntryRowAmounts(e, hidden, showItemCount, dueAmount)
     }
 }
@@ -450,14 +454,14 @@ fun EntryRow(
 private fun EntryRowAmounts(e: Entry, hidden: Boolean, showItemCount: Boolean, dueAmount: Double) {
     Column(Modifier.widthIn(max = 140.dp), horizontalAlignment = Alignment.End) {
         if (hidden) {
-            Text(t("Amount hidden"), fontSize = 13.sp, color = TextMuted, textAlign = TextAlign.End)
+            Text(t("Amount hidden"), style = SbType.BodySmall, color = TextMuted, textAlign = TextAlign.End)
         } else {
-            AmountText(money(e.amount.rupees()), fontSize = 16.sp, textAlign = TextAlign.End)
+            AmountText(money(e.amount.rupees()), style = SbType.Body, textAlign = TextAlign.End)
         }
         if (showItemCount) {
             Text(
                 t("Qty {0}", e.totalQty.q()),
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 color = typeColor(e.type),
                 fontWeight = FontWeight.Medium,
             )
@@ -465,7 +469,7 @@ private fun EntryRowAmounts(e: Entry, hidden: Boolean, showItemCount: Boolean, d
         if (dueAmount > 0.004) {
             Text(
                 t("Due {0}", money(dueAmount)),
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 color = Amber,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -510,8 +514,8 @@ private fun EntryQuickActions(
 ) {
     // The bar shares the screen's width, so long words (Tamil, Malayalam) shorten with "…" instead of being cut.
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        Modifier.fillMaxWidth().padding(horizontal = Space.L),
+        horizontalArrangement = Arrangement.spacedBy(Space.S, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (canSale) {
@@ -549,13 +553,19 @@ private fun QuickActionButton(text: String, icon: ImageVector, color: Color, mod
         elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
     ) {
         Row(
-            Modifier.padding(horizontal = 12.dp),
+            Modifier.padding(horizontal = Space.M),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(icon, null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(text, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.width(Space.Xs))
+            Text(
+                text,
+                fontWeight = FontWeight.Bold,
+                style = SbType.Body,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -598,12 +608,13 @@ private fun DemoShopBanner() {
     val activity = LocalActivity.current
     var confirm by remember { mutableStateOf(false) }
     Row(
-        Modifier.padding(horizontal = 12.dp, vertical = 4.dp).banner(MarigoldSoft).padding(start = 14.dp, end = 4.dp),
+        Modifier.padding(horizontal = Space.M, vertical = Space.Xs).banner(MarigoldSoft)
+            .padding(start = Space.M, end = Space.Xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(t("Demo shop"), fontWeight = FontWeight.Bold, color = Ink)
-            Text(t("Made-up data to explore"), fontSize = 12.sp, color = TextMuted)
+            Text(t("Made-up data to explore"), style = SbType.Caption, color = TextMuted)
         }
         TextButton(onClick = { confirm = true }) {
             Text(t("Start my own shop"), color = Amber, fontWeight = FontWeight.SemiBold)

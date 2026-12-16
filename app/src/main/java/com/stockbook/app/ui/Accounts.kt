@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.container
@@ -53,7 +52,12 @@ fun AccountsScreen(nav: NavController) {
                 "A check that all account totals balance",
                 "Every change in each account",
             )
-            Text(t(explanation[tab]), color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(16.dp, 8.dp))
+            Text(
+                t(explanation[tab]),
+                color = TextMuted,
+                style = SbType.BodySmall,
+                modifier = Modifier.padding(Space.L, Space.S),
+            )
             if (tab == 0) {
                 BalanceSheetList(ui.sheet, Modifier.weight(1f))
             } else if (tab < 3) {
@@ -67,9 +71,9 @@ fun AccountsScreen(nav: NavController) {
                 if (tab == 0) BalanceTally(ui.sheet)
                 Text(
                     t("Stock is valued at average purchase cost. Figures are as on today, from the first entry."),
-                    fontSize = 12.sp,
+                    style = SbType.Caption,
                     color = TextMuted,
-                    modifier = Modifier.padding(16.dp, 4.dp, 16.dp, 16.dp),
+                    modifier = Modifier.padding(Space.L, Space.Xs, Space.L, Space.L),
                 )
             } else {
                 LedgerList(ui.trialBalance) { vm.onEvent(AccountsEvent.OpenLedger(it)) }
@@ -92,7 +96,7 @@ private fun BalanceSheetList(bs: Books.Sheet, modifier: Modifier) {
         item { ReportRow(listOf(t("Liabilities"), t("Amount")), w, 1, header = true) }
         items(bs.liabilities) { l -> ReportRow(listOf(t(l.first), f2(Books.shown(l))), w, 1) }
         item { ReportRow(listOf(t("Total"), f2(bs.totalLiabilities)), w, 1, header = true) }
-        item { Spacer(Modifier.height(12.dp)) }
+        item { Spacer(Modifier.height(Space.M)) }
         item { ReportRow(listOf(t("Assets"), t("Amount")), w, 1, header = true) }
         items(bs.assets) { (k, v) -> ReportRow(listOf(t(k), f2(v)), w, 1) }
         item { ReportRow(listOf(t("Total"), f2(bs.totalAssets)), w, 1, header = true) }
@@ -110,8 +114,8 @@ private fun BalanceTally(sheet: Books.Sheet) {
             t("Difference: {0}", f2(sheet.totalAssets - sheet.totalLiabilities))
         },
         color = if (ok) InGreen else OutRed,
-        fontSize = 13.sp,
-        modifier = Modifier.padding(16.dp, 8.dp),
+        style = SbType.BodySmall,
+        modifier = Modifier.padding(Space.L, Space.S),
     )
 }
 
@@ -141,15 +145,15 @@ private fun LedgerDialog(
         text = {
             LazyColumn(Modifier.heightIn(max = 460.dp)) {
                 items(rows) { (p, run) ->
-                    Column(Modifier.padding(vertical = 4.dp)) {
+                    Column(Modifier.padding(vertical = Space.Xs)) {
                         Row {
                             Text(
                                 if (p.date == 0L) t("Opening") else p.date.dateStr(),
                                 Modifier.weight(1f),
-                                fontSize = 12.sp,
+                                style = SbType.Caption,
                                 color = TextMuted,
                             )
-                            Text(Books.drCr(p.amount), fontSize = 13.sp)
+                            Text(Books.drCr(p.amount), style = SbType.BodySmall)
                         }
                         Row {
                             Text(
@@ -157,9 +161,9 @@ private fun LedgerDialog(
                                     it.isNotBlank()
                                 }.joinToString(" "),
                                 Modifier.weight(1f),
-                                fontSize = 13.sp,
+                                style = SbType.BodySmall,
                             )
-                            Text(Books.drCr(run), fontSize = 12.sp, color = TextMuted)
+                            Text(Books.drCr(run), style = SbType.Caption, color = TextMuted)
                         }
                     }
                 }

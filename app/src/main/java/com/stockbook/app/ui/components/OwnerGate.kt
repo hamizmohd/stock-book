@@ -32,7 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
 import com.stockbook.app.container
 import com.stockbook.app.data.OwnerConfirm
@@ -105,8 +104,8 @@ fun ConfirmOwnerDialog(
         onDismissRequest = onDismiss,
         title = { Text(t("Confirm it's you"), fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(t("Enter your owner PIN to continue."), fontSize = 13.sp)
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
+                Text(t("Enter your owner PIN to continue."), style = SbType.BodySmall)
                 OutlinedTextField(
                     pin,
                     { typed ->
@@ -145,7 +144,7 @@ fun ConfirmOwnerDialog(
                         }
                     }) {
                         Icon(Icons.Default.Fingerprint, null)
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(Space.Xs))
                         Text(t("Use fingerprint"))
                     }
                 }

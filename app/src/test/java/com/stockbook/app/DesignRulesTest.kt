@@ -12,7 +12,7 @@ import java.io.File
  */
 class DesignRulesTest {
     private val ui = File("src/main/java/com/stockbook/app/ui")
-    private val shared = setOf("Theme.kt", "Design.kt")
+    private val shared = setOf("Theme.kt", "Design.kt", "Type.kt", "Motion.kt")
 
     /** Lines outside the shared files that match [rule], as "file:line: text". */
     private fun offenders(rule: Regex, allowed: Map<String, String> = emptyMap()): List<String> =
@@ -98,4 +98,17 @@ class DesignRulesTest {
 
     @Test fun chipIconsAreOneSize() =
         assertNone("Chip icons are 16 dp", Regex("""leadingIcon = \{ Icon\([^)]*Modifier\.size\((?!16\.dp)\d+\.dp\)"""))
+
+    @Test fun textSizesComeFromTheTypeScale() = assertNone(
+        "Use a style of SbType (Type.kt), not a text size of your own",
+        Regex("""[0-9)]\.sp\b"""),
+    )
+
+    @Test fun spacesComeFromTheGrid() = assertNone(
+        "Use a Space token (Type.kt) for padding and gaps above 2 dp, not a number of your own",
+        Regex(
+            """\b(padding|spacedBy|PaddingValues)\([^)]*\b([3-9]|[1-9][0-9]+)\.dp|""" +
+                """Spacer\(Modifier\.(height|width)\(([3-9]|[1-9][0-9]+)\.dp""",
+        ),
+    )
 }

@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.util.Trends
 import com.stockbook.app.util.money
@@ -66,13 +65,13 @@ fun BarChart(
                 drawRoundRect(fill, Offset(x, top), Size(barW, h), CornerRadius(6.dp.toPx(), 6.dp.toPx()))
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(Space.Xs))
         Row(Modifier.fillMaxWidth()) {
             bars.forEachIndexed { i, b ->
                 Text(
                     b.label,
                     Modifier.weight(1f),
-                    fontSize = 11.sp,
+                    style = SbType.Caption,
                     textAlign = TextAlign.Center,
                     color = if (i == selected) Ink else TextMuted,
                     fontWeight = if (i == selected) FontWeight.SemiBold else FontWeight.Normal,
@@ -117,15 +116,15 @@ fun TrendsCard(
     val selected = state.selected
     val chosen = bars.getOrNull(selected)
     val measures = Trends.Measure.entries.filter { it != Trends.Measure.PROFIT || showProfit }
-    Column(modifier.fillMaxWidth().softCard(Corners.Panel).padding(16.dp)) {
+    Column(modifier.fillMaxWidth().softCard(Corners.Panel).padding(Space.L)) {
         Text(
             t(if (monthly) "Last 6 months" else "Last 7 days"),
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
             color = TextMuted,
         )
         Row(
-            Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.horizontalScroll(rememberScrollState()).padding(vertical = Space.Xs),
+            horizontalArrangement = Arrangement.spacedBy(Space.S),
         ) {
             measures.forEach { m ->
                 FilterChip(measure == m, { state.selectMeasure(m) }, { Text(t(m.title)) })
@@ -134,15 +133,15 @@ fun TrendsCard(
         if (chosen != null) {
             Text(
                 (if (monthly) chosen.label else t("Day {0}", chosen.label)) + " · " + t(measure.title),
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 color = TextMuted,
             )
             AmountText(
                 money(chosen.value),
-                fontSize = 22.sp,
+                style = SbType.H2,
                 color = if (chosen.value < 0) OutRed else Ink,
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(Space.S))
         }
         val color = when (measure) {
             Trends.Measure.SALES -> Brand

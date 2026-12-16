@@ -39,7 +39,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.data.*
@@ -100,14 +99,14 @@ internal fun GettingStartedCard(steps: List<SetupStep>, onHide: () -> Unit) {
     var open by rememberSaveable { mutableStateOf(done * 2 < steps.size) }
     if (!open) {
         Row(
-            Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().clip(Corners.Panel)
-                .background(BrandSoft).clickable { open = true }.padding(horizontal = 16.dp, vertical = 6.dp),
+            Modifier.padding(start = Space.L, end = Space.L, top = Space.S).fillMaxWidth().clip(Corners.Panel)
+                .background(BrandSoft).clickable { open = true }.padding(horizontal = Space.L, vertical = Space.Xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // The count under the title: side by side they don't fit in Tamil or Malayalam with large text.
             Column(Modifier.weight(1f)) {
                 Text(t("Get started"), fontWeight = FontWeight.Bold, color = Ink)
-                Text(t("{0} of {1} done", done, steps.size), fontSize = 13.sp, color = TextMuted)
+                Text(t("{0} of {1} done", done, steps.size), style = SbType.BodySmall, color = TextMuted)
             }
             Icon(Icons.Default.ExpandMore, null, tint = TextMuted)
             TextButton(onClick = onHide, modifier = Modifier.heightIn(min = 48.dp)) { Text(t("Hide")) }
@@ -115,13 +114,13 @@ internal fun GettingStartedCard(steps: List<SetupStep>, onHide: () -> Unit) {
         return
     }
     Column(
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().clip(Corners.Panel)
-            .background(BrandSoft).padding(16.dp),
+        Modifier.padding(start = Space.L, end = Space.L, top = Space.S).fillMaxWidth().clip(Corners.Panel)
+            .background(BrandSoft).padding(Space.L),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(t("Get started"), fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Ink)
-                Text(t("{0} of {1} done", done, steps.size), fontSize = 13.sp, color = TextMuted)
+                Text(t("Get started"), fontWeight = FontWeight.Bold, style = SbType.Title, color = Ink)
+                Text(t("{0} of {1} done", done, steps.size), style = SbType.BodySmall, color = TextMuted)
             }
             TextButton(onClick = onHide) { Text(t("Hide")) }
         }
@@ -129,13 +128,13 @@ internal fun GettingStartedCard(steps: List<SetupStep>, onHide: () -> Unit) {
             progress = { done / steps.size.toFloat() },
             color = Brand,
             trackColor = Surface2,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).height(6.dp).clip(CircleShape),
+            modifier = Modifier.fillMaxWidth().padding(vertical = Space.S).height(6.dp).clip(CircleShape),
         )
         steps.forEach { s ->
             Row(
                 Modifier.fillMaxWidth().clip(
                     Corners.Small,
-                ).clickable(enabled = !s.done, onClick = s.open).padding(vertical = 8.dp),
+                ).clickable(enabled = !s.done, onClick = s.open).padding(vertical = Space.S),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -144,7 +143,7 @@ internal fun GettingStartedCard(steps: List<SetupStep>, onHide: () -> Unit) {
                     tint = if (s.done) InGreen else TextMuted,
                     modifier = Modifier.size(22.dp),
                 )
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(Space.M))
                 Column(Modifier.weight(1f)) {
                     Text(
                         s.title,
@@ -152,7 +151,7 @@ internal fun GettingStartedCard(steps: List<SetupStep>, onHide: () -> Unit) {
                         color = if (s.done) TextMuted else Ink,
                         textDecoration = if (s.done) TextDecoration.LineThrough else null,
                     )
-                    if (!s.done) Text(s.hint, fontSize = 12.sp, color = TextMuted)
+                    if (!s.done) Text(s.hint, style = SbType.Caption, color = TextMuted)
                 }
                 if (!s.done) Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
             }

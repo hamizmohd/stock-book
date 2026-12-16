@@ -28,7 +28,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.stockbook.app.container
@@ -98,7 +97,7 @@ internal fun ItemPickerDialog(
                 Text(
                     t("No items available. Please add items in this store."),
                     color = TextMuted,
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(Space.L),
                 )
             }
             if (counter) {
@@ -187,8 +186,11 @@ private fun PickerTopBar(
     counter: Boolean,
     onCounter: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().background(Brand).statusBarsPadding().padding(bottom = 4.dp)) {
-        Row(Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxWidth().background(Brand).statusBarsPadding().padding(bottom = Space.Xs)) {
+        Row(
+            Modifier.padding(start = Space.Xs, end = Space.Xs, top = Space.S),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Back"), tint = OnBrand)
             }
@@ -203,7 +205,7 @@ private fun PickerTopBar(
         }
     }
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth().padding(horizontal = Space.L, vertical = Space.Xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(t("Select items"), fontWeight = FontWeight.SemiBold, color = Ink, modifier = Modifier.weight(1f))
@@ -234,12 +236,12 @@ private fun PickerItemRow(
     onPrice: (String) -> Unit,
 ) {
     val per = "/ ${item.unit}"
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Space.L, vertical = Space.M)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 item.name,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 17.sp,
+                style = SbType.Title,
                 color = Ink,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -247,25 +249,32 @@ private fun PickerItemRow(
             )
             if (inBill) {
                 Icon(Icons.Default.CheckCircle, null, tint = InGreen, modifier = Modifier.size(16.dp))
-                Text(" " + t("In bill"), fontSize = 12.sp, color = InGreen)
+                Text(" " + t("In bill"), style = SbType.Caption, color = InGreen)
             }
         }
         Text(
             t("Stock: {0}", "${stock.q()} ${item.unit}"),
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
             color = if (stock <= 0.0) OutRed else TextMuted,
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(Space.Xs))
+        val haptics = rememberHaptics()
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onQty((num(qty) - 1).coerceAtLeast(0.0).q()) }, Modifier.size(48.dp)) {
+            IconButton(onClick = {
+                haptics.tick()
+                onQty((num(qty) - 1).coerceAtLeast(0.0).q())
+            }, Modifier.size(48.dp)) {
                 Icon(Icons.Default.Remove, t("Less"))
             }
             PickerNumberField(qty, { onQty(decimal(it)) }, t("Quantity"), per, null, Modifier.weight(1f))
-            IconButton(onClick = { onQty((num(qty) + 1).q()) }, Modifier.size(48.dp).testTag("add-${item.id}")) {
+            IconButton(onClick = {
+                haptics.tick()
+                onQty((num(qty) + 1).q())
+            }, Modifier.size(48.dp).testTag("add-${item.id}")) {
                 Icon(Icons.Default.Add, t("More"))
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(Space.Xs))
         PickerNumberField(
             price,
             { onPrice(decimal(it)) },
@@ -292,7 +301,7 @@ private fun PickerNumberField(
         onChange,
         label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         placeholder = placeholder?.let { { Text(it, color = TextMuted) } },
-        suffix = { Text(suffix, color = TextMuted, fontSize = 12.sp) },
+        suffix = { Text(suffix, color = TextMuted, style = SbType.Caption) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         shape = Corners.Small,
@@ -303,12 +312,12 @@ private fun PickerNumberField(
 
 @Composable
 private fun PickerTotalBar(total: Double, count: Int, onAdd: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(BrandSoft).navigationBarsPadding().padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().background(BrandSoft).navigationBarsPadding().padding(Space.L)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(t("Total amount"), fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.weight(1f))
-            AmountText(money(total), fontSize = 18.sp, color = Ink)
+            AmountText(money(total), style = SbType.Title, color = Ink)
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(Space.S))
         Button(onClick = onAdd, enabled = count > 0, modifier = Modifier.fillMaxWidth().height(50.dp)) {
             Text(tn(count, "Add {0} item", "Add {0} items"), fontWeight = FontWeight.Bold)
         }
@@ -330,9 +339,9 @@ private fun CounterGrid(
     LazyVerticalGrid(
         GridCells.Adaptive(112.dp),
         modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(Space.S),
+        horizontalArrangement = Arrangement.spacedBy(Space.S),
+        verticalArrangement = Arrangement.spacedBy(Space.S),
     ) {
         gridItems(items, key = { it.id }) { i ->
             val n = num(qty[i.id] ?: "")
@@ -363,7 +372,7 @@ private fun CounterTile(
             .background(if (picked) BrandSoft else MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClickLabel = t("Add one")) { onAdd() }
             .testTag("tile-${item.id}")
-            .padding(10.dp),
+            .padding(Space.S),
     ) {
         Row(verticalAlignment = Alignment.Top) {
             ItemThumb(item, 40)
@@ -372,28 +381,28 @@ private fun CounterTile(
                 Text(
                     count.q(),
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 18.sp,
+                    style = SbType.Title,
                     color = OnBrand,
-                    modifier = Modifier.background(Brand, Corners.Small).padding(horizontal = 8.dp),
+                    modifier = Modifier.background(Brand, Corners.Small).padding(horizontal = Space.S),
                 )
             } else if (item.code.isNotBlank()) {
-                Text(item.code, fontSize = 12.sp, color = TextMuted, fontWeight = FontWeight.SemiBold)
+                Text(item.code, style = SbType.Caption, color = TextMuted, fontWeight = FontWeight.SemiBold)
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(Space.Xs))
         Text(
             item.name,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 15.sp,
+            style = SbType.Body,
             color = Ink,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             minLines = 2,
         )
-        Text(money(price), fontSize = 13.sp, color = Ink)
+        Text(money(price), style = SbType.BodySmall, color = Ink)
         Text(
             t("Stock: {0}", "${stock.q()} ${item.unit}"),
-            fontSize = 11.sp,
+            style = SbType.Caption,
             color = if (stock <= 0.0) OutRed else TextMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -401,7 +410,7 @@ private fun CounterTile(
         if (picked) {
             FilledTonalButton(
                 onClick = onLess,
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(44.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = Space.Xs).height(44.dp),
                 contentPadding = PaddingValues(0.dp),
             ) { Icon(Icons.Default.Remove, t("Less")) }
         }

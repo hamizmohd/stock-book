@@ -30,7 +30,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -78,17 +77,17 @@ fun PartyDetailScreen(nav: NavController, id: String) {
         },
         containerColor = Surface2,
     ) { pad ->
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(vertical = 8.dp)) {
+        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(vertical = Space.S)) {
             // The bill rows below bring their own 16 dp edge (listCard); the cards above them line up with it.
             fun LazyListScope.edge(content: @Composable () -> Unit) =
-                item { Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { content() } }
+                item { Box(Modifier.padding(horizontal = Space.L, vertical = Space.Xs)) { content() } }
             edge { PartyBalanceCard(p, balance) { vm.reminderText() } }
             edge { PartyActions(ui.actions) { t -> nav.navigate(Routes.entryEdit(type = t.name, party = p.id)) } }
             if (ctx.container.policy().canCreate(oldBillType)) {
                 edge {
                     OutlinedButton(onClick = { addOldBill = true }, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Default.History, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(Space.S))
                         Text(t("Add old unpaid bill"))
                     }
                 }
@@ -129,8 +128,8 @@ private fun PartyBalanceCard(p: Party, balance: Double, reminder: () -> String) 
     val ctx = LocalContext.current
     if (ctx.container.policy().hidesBalance(p)) {
         InfoCard(Modifier.fillMaxWidth()) {
-            Text(t("Balance"), color = TextMuted, fontSize = 12.sp)
-            Text(t("Purchase amounts are hidden for your role."), fontSize = 15.sp, color = TextMuted)
+            Text(t("Balance"), color = TextMuted, style = SbType.Caption)
+            Text(t("Purchase amounts are hidden for your role."), style = SbType.Body, color = TextMuted)
         }
         return
     }
@@ -144,11 +143,11 @@ private fun PartyBalanceCard(p: Party, balance: Double, reminder: () -> String) 
                 },
             ),
             color = TextMuted,
-            fontSize = 12.sp,
+            style = SbType.Caption,
         )
         Text(
             moneyAbs(balance),
-            fontSize = 26.sp,
+            style = SbType.H1,
             fontWeight = FontWeight.Bold,
             color = when {
                 balance > 0.004 -> InGreen
@@ -156,10 +155,10 @@ private fun PartyBalanceCard(p: Party, balance: Double, reminder: () -> String) 
                 else -> Color.Unspecified
             },
         )
-        if (p.address.isNotBlank()) Text(p.address, fontSize = 13.sp, color = TextMuted)
-        if (p.gstin.isNotBlank()) Text("GSTIN: ${p.gstin}", fontSize = 13.sp, color = TextMuted)
+        if (p.address.isNotBlank()) Text(p.address, style = SbType.BodySmall, color = TextMuted)
+        if (p.gstin.isNotBlank()) Text("GSTIN: ${p.gstin}", style = SbType.BodySmall, color = TextMuted)
         fieldLines(ctx.container.shop.settings.fieldsOf(FieldKind.PARTY), p.fields).forEach {
-            Text(it, fontSize = 13.sp, color = TextMuted)
+            Text(it, style = SbType.BodySmall, color = TextMuted)
         }
         if (p.phone.isNotBlank()) ContactChips(p.phone, owes = abs(balance) > 0.004, reminder)
     }
@@ -169,7 +168,7 @@ private fun PartyBalanceCard(p: Party, balance: Double, reminder: () -> String) 
 @Composable
 private fun ContactChips(phone: String, owes: Boolean, reminder: () -> String) {
     val ctx = LocalContext.current
-    FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(Modifier.padding(top = Space.S), horizontalArrangement = Arrangement.spacedBy(Space.S)) {
         // Tablets without a phone or SMS app have nothing to open these: do nothing instead of crashing.
         AssistChip(onClick = {
             runCatching {
@@ -201,14 +200,14 @@ private fun ContactChips(phone: String, owes: Boolean, reminder: () -> String) {
 /** One button per kind of entry that can be made for this party. */
 @Composable
 private fun PartyActions(actions: List<EntryType>, onNew: (EntryType) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
         actions.forEach { t ->
             OutlinedButton(
                 onClick = { onNew(t) },
                 Modifier.weight(1f),
-                contentPadding = PaddingValues(4.dp),
+                contentPadding = PaddingValues(Space.Xs),
             ) {
-                Text(t.label, color = typeColor(t), fontSize = 13.sp, maxLines = 1)
+                Text(t.label, color = typeColor(t), style = SbType.BodySmall, maxLines = 1)
             }
         }
     }
@@ -233,7 +232,7 @@ private fun OverdueCard(overdue: List<Pair<Entry, Double>>, onOpen: (Entry) -> U
         overdue.forEach { (b, o) ->
             Text(
                 "${b.numberStr} · " + t("due {0}", b.dueDate.dateStr()) + " · ${money(o)}",
-                fontSize = 13.sp,
+                style = SbType.BodySmall,
                 color = TextMuted,
                 modifier = Modifier.clickable { onOpen(b) },
             )

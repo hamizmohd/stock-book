@@ -8,7 +8,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.stockbook.app.container
 import com.stockbook.app.util.Catalog
 import com.stockbook.app.util.t
@@ -24,16 +23,16 @@ internal fun CatalogDialog(onDismiss: () -> Unit, onMake: (Catalog.Options) -> U
         onDismissRequest = onDismiss,
         title = { Text(t("Share catalogue")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
                 Text(
                     t("Your items with photos and prices as a PDF, to send on WhatsApp or e-mail."),
-                    fontSize = 13.sp,
+                    style = SbType.BodySmall,
                     color = TextMuted,
                 )
                 if (shop.categories.isNotEmpty()) {
                     Row(
                         Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Space.Xs),
                     ) {
                         FilterChip(category == null, { category = null }, label = { Text(t("All")) })
                         shop.categories.forEach { c ->

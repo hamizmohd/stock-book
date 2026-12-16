@@ -119,7 +119,7 @@ private fun ReadingBackupDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(t("Restore backup?"), fontWeight = FontWeight.Bold) },
         text = {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.M), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 Text(t("Checking the backup…"))
             }
@@ -139,7 +139,7 @@ private fun ConfirmRestoreDialog(backup: AutoBackup.Contents, onDismiss: () -> U
         onDismissRequest = onDismiss,
         title = { Text(t("Restore backup?"), fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
                 Text(t("In the backup: {0}", sizeText(backup)), fontWeight = FontWeight.SemiBold)
                 if (hasData) {
                     Text(t("Your shop now: {0}", sizeText(AutoBackup.Contents(shop.items.size, shop.entries.size))))

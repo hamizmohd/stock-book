@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -87,9 +86,9 @@ private fun LabelsBar(
     onPrint: (thermal: Boolean) -> Unit,
 ) {
     val o = ui.options
-    Column(Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(12.dp)) {
+    Column(Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(Space.M)) {
         PickField(t("Label paper"), t(o.layout.title)) { onPaper() }
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.S)) {
             if (!o.layout.tag) {
                 FilterChip(o.showPrice, { vm.onEvent(LabelsEvent.ShowPrice(!o.showPrice)) }, { Text(t("Price")) })
             }
@@ -100,17 +99,17 @@ private fun LabelsBar(
                 { Text(t("Shop name")) },
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
             if (vm.printerSet) {
                 OutlinedButton(onClick = { onPrint(true) }, Modifier.weight(1f).height(52.dp)) {
                     Icon(Icons.Default.Print, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(Space.Xs))
                     Text(t("Print"))
                 }
             }
             Button(onClick = { onPrint(false) }, Modifier.weight(1f).height(52.dp)) {
                 Icon(Icons.Default.PictureAsPdf, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(Space.Xs))
                 Text(t("Make PDF"))
             }
         }
@@ -126,12 +125,12 @@ private fun LabelsList(ui: LabelsUiState, vm: LabelsViewModel, modifier: Modifie
                 "labels",
                 "Choose items and how many labels of each, then print them or make a PDF for label paper.",
                 "Items without a barcode get a new code automatically.",
-                modifier = Modifier.padding(16.dp, 8.dp),
+                modifier = Modifier.padding(Space.L, Space.S),
             )
             SearchBox(ui.query, { vm.onEvent(LabelsEvent.Search(it)) }, t("Search items"))
             Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Space.L),
+                horizontalArrangement = Arrangement.spacedBy(Space.S),
             ) {
                 AssistChip(
                     onClick = { vm.onEvent(LabelsEvent.OnePerPiece) },
@@ -142,16 +141,16 @@ private fun LabelsList(ui: LabelsUiState, vm: LabelsViewModel, modifier: Modifie
             }
             Text(
                 t("Items without a barcode get a new code automatically."),
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 color = TextMuted,
-                modifier = Modifier.padding(16.dp, 6.dp),
+                modifier = Modifier.padding(Space.L, Space.Xs),
             )
         }
         items(ui.rows, key = { it.item.id }) { row ->
             val i = row.item
             val n = row.copies
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                Modifier.fillMaxWidth().padding(horizontal = Space.L, vertical = Space.Xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
@@ -160,7 +159,7 @@ private fun LabelsList(ui: LabelsUiState, vm: LabelsViewModel, modifier: Modifie
                         i.barcode.ifBlank {
                             t("No barcode yet")
                         } + " · " + money(i.salePrice),
-                        fontSize = 12.sp,
+                        style = SbType.Caption,
                         color = TextMuted,
                     )
                 }

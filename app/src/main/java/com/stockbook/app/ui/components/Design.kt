@@ -33,7 +33,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 // P4 "one design": the single set of corners, rows, banners and buttons every screen uses. A screen never picks its own
 // corner size, colour or button style; DesignRulesTest fails the build when one does.
@@ -58,7 +57,7 @@ fun ListRow(
     Row(modifier.listCard(onClick), verticalAlignment = Alignment.CenterVertically) {
         if (leading != null) {
             leading()
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Space.M))
         }
         Column(Modifier.weight(1f)) {
             Text(
@@ -68,11 +67,14 @@ fun ListRow(
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (!supporting.isNullOrBlank()) Text(supporting, fontSize = 12.sp, color = TextMuted)
+            if (!supporting.isNullOrBlank()) Text(supporting, style = SbType.Caption, color = TextMuted)
         }
         if (trailing != null) {
-            Spacer(Modifier.width(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Spacer(Modifier.width(Space.S))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.Xs),
+            ) {
                 trailing()
             }
         }
@@ -134,4 +136,4 @@ fun Modifier.checkRow(checked: Boolean, enabled: Boolean = true, onChange: (Bool
     toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange)
 
 /** Space between the edge of a [banner] and what is inside it. */
-fun Modifier.bannerPadding(): Modifier = padding(horizontal = 14.dp, vertical = 12.dp)
+fun Modifier.bannerPadding(): Modifier = padding(horizontal = Space.M, vertical = Space.M)

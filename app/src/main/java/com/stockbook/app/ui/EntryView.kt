@@ -29,7 +29,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
@@ -85,7 +84,7 @@ fun EntryViewScreen(nav: NavController, id: String) {
         bottomBar = { EntryViewBottomBar(ui, vm, nav) },
         containerColor = Surface2,
     ) { pad ->
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(12.dp)) {
+        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(Space.M)) {
             item { BillCard(ui, vm, repeat, onRoute = nav::navigate) }
         }
     }
@@ -130,9 +129,9 @@ private fun EntryViewTopBar(
 @Composable
 private fun BillCard(ui: EntryUiState, vm: EntryViewModel, repeat: RepeatBill?, onRoute: (String) -> Unit) {
     val e = ui.entry
-    Column(Modifier.fillMaxWidth().softCard().padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().softCard().padding(Space.L)) {
         BillHeader(ui, billTitle(vm.shop, e)) { onRoute(Routes.partyDetail(it)) }
-        HorizontalDivider(Modifier.padding(vertical = 10.dp))
+        HorizontalDivider(Modifier.padding(vertical = Space.S))
         when {
             ui.amountsHidden -> HiddenAmounts(e, vm::accountName) { onRoute(Routes.itemDetail(it)) }
 
@@ -143,14 +142,14 @@ private fun BillCard(ui: EntryUiState, vm: EntryViewModel, repeat: RepeatBill?, 
             else -> {
                 // Each item on two lines (name + amount, then the details) reads well at any screen width.
                 e.lines.forEach { l -> BillLineRow(l) { onRoute(Routes.itemDetail(l.itemId)) } }
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                HorizontalDivider(Modifier.padding(vertical = Space.S))
                 BillTotals(e)
                 if (e.type.tracksPayment) BillPayment(ui, vm::accountName)
             }
         }
         BillNotes(ui, repeat)
         BillQr(ui, vm)
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(Space.Xs))
         BillStamp(ui)
     }
 }
@@ -215,8 +214,8 @@ private fun EntryMenu(ui: EntryUiState, onRoute: (String) -> Unit, onRepeat: () 
 private fun EntryViewBottomBar(ui: EntryUiState, vm: EntryViewModel, nav: NavController) {
     val e = ui.entry
     Column(
-        Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(Space.M),
+        verticalArrangement = Arrangement.spacedBy(Space.S),
     ) {
         if (ui.convertTo != null) {
             ToneButton(
@@ -247,7 +246,7 @@ private fun EntryViewBottomBar(ui: EntryUiState, vm: EntryViewModel, nav: NavCon
 @Composable
 private fun BillShareRow(e: Entry, shop: com.stockbook.app.data.ledger.ShopQueries, printerSet: Boolean) {
     val ctx = LocalContext.current
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
         OutlinedButton(onClick = {
             if (!printerSet) {
                 toast(ctx, t("Set up your printer in Settings → Thermal printer"))
@@ -257,27 +256,27 @@ private fun BillShareRow(e: Entry, shop: com.stockbook.app.data.ledger.ShopQueri
                     toast(ctx, t(err ?: "Printed"))
                 }
             }
-        }, Modifier.weight(1f).height(52.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
+        }, Modifier.weight(1f).height(52.dp), contentPadding = PaddingValues(horizontal = Space.S)) {
             Icon(Icons.Default.Print, null, Modifier.size(20.dp))
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(Space.Xs))
             Text(t("Print"), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         OutlinedButton(
             onClick = { openFile(ctx, "application/pdf") { billPdf(shop, ctx, e) } },
             Modifier.weight(1f).height(52.dp),
-            contentPadding = PaddingValues(horizontal = 8.dp),
+            contentPadding = PaddingValues(horizontal = Space.S),
         ) {
             Icon(Icons.Default.PictureAsPdf, null, Modifier.size(20.dp))
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(Space.Xs))
             Text(t("PDF"), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Button(
             onClick = { shareFile(ctx, "application/pdf", t("Share bill")) { billPdf(shop, ctx, e) } },
             Modifier.weight(1f).height(52.dp),
-            contentPadding = PaddingValues(horizontal = 8.dp),
+            contentPadding = PaddingValues(horizontal = Space.S),
         ) {
             Icon(Icons.Default.Share, null, Modifier.size(20.dp))
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(Space.Xs))
             Text(t("Share"), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -288,42 +287,42 @@ private fun BillShareRow(e: Entry, shop: com.stockbook.app.data.ledger.ShopQueri
 private fun ColumnScope.BillHeader(ui: EntryUiState, title: String, onParty: (String) -> Unit) {
     val e = ui.entry
     val s = ui.settings
-    Text(s.businessName.ifBlank { t("My business") }, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-    if (s.address.isNotBlank()) Text(s.address, fontSize = 12.sp, color = TextMuted)
-    if (s.phone.isNotBlank()) Text(s.phone, fontSize = 12.sp, color = TextMuted)
-    if (s.gstin.isNotBlank()) Text("GSTIN: ${s.gstin}", fontSize = 12.sp, color = TextMuted)
-    HorizontalDivider(Modifier.padding(vertical = 10.dp))
+    Text(s.businessName.ifBlank { t("My business") }, fontWeight = FontWeight.Bold, style = SbType.Title)
+    if (s.address.isNotBlank()) Text(s.address, style = SbType.Caption, color = TextMuted)
+    if (s.phone.isNotBlank()) Text(s.phone, style = SbType.Caption, color = TextMuted)
+    if (s.gstin.isNotBlank()) Text("GSTIN: ${s.gstin}", style = SbType.Caption, color = TextMuted)
+    HorizontalDivider(Modifier.padding(vertical = Space.S))
     Text(
         t(title),
         fontWeight = FontWeight.Bold,
         color = typeColor(e.type),
         modifier = Modifier.align(Alignment.CenterHorizontally),
     )
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(Space.S))
     Row {
         Text(t("No: {0}", e.numberStr), Modifier.weight(1f))
         Text(e.date.dateStr())
     }
-    Text(t("Store: {0}", ui.storeName), fontSize = 13.sp, color = TextMuted)
+    Text(t("Store: {0}", ui.storeName), style = SbType.BodySmall, color = TextMuted)
     e.otherStoreId?.let {
         Text(
             t(
                 if (e.type == EntryType.TRANSFER_OUT) "Transferred to: {0}" else "Received from: {0}",
                 ui.otherStoreName.orEmpty(),
             ),
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
             fontWeight = FontWeight.Medium,
         )
     }
     ui.linked?.let {
-        Text(t("Against {0}", "${it.type.label} ${it.numberStr}"), fontSize = 12.sp, color = TextMuted)
+        Text(t("Against {0}", "${it.type.label} ${it.numberStr}"), style = SbType.Caption, color = TextMuted)
     }
     ui.party?.let { p -> BillParty(p) { onParty(p.id) } }
     if (e.dueDate > 0 && ui.stillDue > 0.004) {
         val overdue = e.dueDate < startOfDay(System.currentTimeMillis())
         Text(
             t("Payment due by {0}", e.dueDate.dateStr()) + if (overdue) "  " + t("(overdue)") else "",
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
             color = if (overdue) OutRed else TextMuted,
         )
     }
@@ -332,11 +331,11 @@ private fun ColumnScope.BillHeader(ui: EntryUiState, title: String, onParty: (St
 /** The party's name (tap to open them), phone and GSTIN. */
 @Composable
 private fun BillParty(p: Party, onOpen: () -> Unit) {
-    Spacer(Modifier.height(8.dp))
-    Text(t("Party"), fontSize = 12.sp, color = TextMuted)
+    Spacer(Modifier.height(Space.S))
+    Text(t("Party"), style = SbType.Caption, color = TextMuted)
     Text(p.name, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onOpen))
-    if (p.phone.isNotBlank()) Text(p.phone, fontSize = 13.sp)
-    if (p.gstin.isNotBlank()) Text("GSTIN: ${p.gstin}", fontSize = 12.sp, color = TextMuted)
+    if (p.phone.isNotBlank()) Text(p.phone, style = SbType.BodySmall)
+    if (p.gstin.isNotBlank()) Text("GSTIN: ${p.gstin}", style = SbType.Caption, color = TextMuted)
 }
 
 /** A label on the left and its value on the right. */
@@ -358,7 +357,7 @@ private fun BillRow(label: String, value: String, strong: Boolean = false, value
 private fun OldDueTotals(e: Entry, stillDue: Double) {
     Row {
         Text(t("Grand Total"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
-        Text(money(e.oldDueAmount.rupees()), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text(money(e.oldDueAmount.rupees()), fontWeight = FontWeight.Bold, style = SbType.Title)
     }
     val dueColor = if (stillDue > 0.004) Amber else Color.Unspecified
     BillRow(t("Balance due"), money(stillDue), strong = true, valueColor = dueColor)
@@ -381,7 +380,7 @@ private fun MoneyEntryDetails(e: Entry, accountName: (String?) -> String?) {
             },
             Modifier.weight(1f),
         )
-        Text(money(e.paid.rupees()), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text(money(e.paid.rupees()), fontWeight = FontWeight.Bold, style = SbType.Title)
     }
     if (e.type == EntryType.CONTRA) {
         BillRow(t("From"), accountName(e.accountId) ?: "")
@@ -410,8 +409,8 @@ private fun HiddenAmounts(e: Entry, accountName: (String?) -> String?, onItem: (
 
         else -> e.lines.forEach { l -> BillLineRow(l, hidePrice = true) { onItem(l.itemId) } }
     }
-    HorizontalDivider(Modifier.padding(vertical = 8.dp))
-    Text(t("Amounts on this entry are hidden for your role."), fontSize = 13.sp, color = TextMuted)
+    HorizontalDivider(Modifier.padding(vertical = Space.S))
+    Text(t("Amounts on this entry are hidden for your role."), style = SbType.BodySmall, color = TextMuted)
 }
 
 /** Quantity, taxable amount, each tax, discount, charges, round off and the grand total. */
@@ -429,9 +428,9 @@ private fun BillTotals(e: Entry) {
             (if (e.roundOff > Paise.ZERO) "+ " else "- ") + money(kotlin.math.abs(e.roundOff.rupees())),
         )
     }
-    Row(Modifier.padding(top = 6.dp)) {
+    Row(Modifier.padding(top = Space.Xs)) {
         Text(t("Grand Total"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
-        Text(money(e.billTotal.rupees()), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text(money(e.billTotal.rupees()), fontWeight = FontWeight.Bold, style = SbType.Title)
     }
 }
 
@@ -478,7 +477,7 @@ private fun BillPayment(ui: EntryUiState, accountName: (String?) -> String?) {
     ui.billBalance?.let { b ->
         // What was owed before this bill and in all with it, so nobody has to add it up. Once anything changed
         // since, the total carries the bill's date (today's balance is under the bill).
-        Row(Modifier.padding(top = 6.dp)) {
+        Row(Modifier.padding(top = Space.Xs)) {
             Text(t("Previous balance"), Modifier.weight(1f), color = TextMuted)
             Text(dueText(b.before), color = TextMuted)
         }
@@ -503,34 +502,34 @@ private fun BillPayment(ui: EntryUiState, accountName: (String?) -> String?) {
 private fun BillNotes(ui: EntryUiState, repeat: RepeatBill?) {
     val e = ui.entry
     fieldLines(ui.settings.fieldsOf(FieldKind.BILL), e.fields).takeIf { it.isNotEmpty() }?.let { lines ->
-        Spacer(Modifier.height(8.dp))
-        lines.forEach { Text(it, fontSize = 13.sp) }
+        Spacer(Modifier.height(Space.S))
+        lines.forEach { Text(it, style = SbType.BodySmall) }
     }
     if (e.remark.isNotBlank()) {
-        Spacer(Modifier.height(8.dp))
-        Text(t("Remark: {0}", e.remark), fontSize = 13.sp)
+        Spacer(Modifier.height(Space.S))
+        Text(t("Remark: {0}", e.remark), style = SbType.BodySmall)
     }
     repeat?.let { r ->
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.S))
         Text(
             if (r.monthly) {
                 t("Repeats every month · next {0}", r.next.dateStr())
             } else {
                 t("Repeats every week · next {0}", r.next.dateStr())
             },
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
             color = Brand,
         )
     }
     if (e.attachments.isNotEmpty()) {
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.S))
         Thumbnails(e.attachments)
     }
     ui.partyBalance?.let { balance ->
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.S))
         Text(
             t("Party balance now: ") + balanceLabel(balance),
-            fontSize = 12.sp,
+            style = SbType.Caption,
             color = TextMuted,
         )
     }
@@ -549,13 +548,13 @@ private fun BillQr(ui: EntryUiState, vm: EntryViewModel) {
     upiLink(vm.shop, payable, e.numberStr)?.let { link ->
         val qr = remember(link) { qrBitmap(link, 400).asImageBitmap() }
         Column(
-            Modifier.fillMaxWidth().padding(top = 12.dp),
+            Modifier.fillMaxWidth().padding(top = Space.M),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Image(qr, "UPI QR code", Modifier.size(150.dp))
             Text(
                 t("Scan with any UPI app to pay {0}", money(payable)),
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 color = TextMuted,
             )
         }
@@ -573,15 +572,15 @@ private fun BillStamp(ui: EntryUiState) {
                 ui.bankAccountName ?: t("bank"),
                 bl.date.dateStr(),
             ),
-            fontSize = 12.sp,
+            style = SbType.Caption,
             color = InGreen,
-            modifier = Modifier.padding(top = 6.dp),
+            modifier = Modifier.padding(top = Space.Xs),
         )
     }
     Text(
         t("Added on {0}", e.createdAt.dateTimeStr()) +
             (if (e.createdBy.isNotBlank()) " · ${e.createdBy}" else ""),
-        fontSize = 11.sp,
+        style = SbType.Caption,
         color = TextMuted,
     )
 }
@@ -618,10 +617,10 @@ private fun BillLineRow(l: EntryLine, hidePrice: Boolean = false, onClick: () ->
         }
         if (l.serials.isNotBlank()) add("IMEI: " + l.serialList.joinToString(", "))
     }
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 7.dp)) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = Space.S)) {
         Row(verticalAlignment = Alignment.Top) {
             Text(l.name, Modifier.weight(1f), fontWeight = FontWeight.Medium, color = Ink)
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Space.M))
             if (!hidePrice) {
                 Text(
                     money(l.amount.rupees() + l.tax.rupees() + l.cessAmt.rupees()),
@@ -630,7 +629,7 @@ private fun BillLineRow(l: EntryLine, hidePrice: Boolean = false, onClick: () ->
                 )
             }
         }
-        Text(details.joinToString("  ·  "), fontSize = 12.sp, color = TextMuted, lineHeight = 17.sp)
+        Text(details.joinToString("  ·  "), style = SbType.Caption, color = TextMuted)
     }
 }
 
@@ -649,7 +648,7 @@ private fun RepeatDialog(current: Boolean?, onDismiss: () -> Unit, onPick: (Bool
                 val choices = listOf(false to t("Every week"), true to t("Every month"), null to t("Don't repeat"))
                 choices.forEach { (v, label) ->
                     Row(
-                        Modifier.fillMaxWidth().clickable { pick = v }.padding(vertical = 4.dp),
+                        Modifier.fillMaxWidth().clickable { pick = v }.padding(vertical = Space.Xs),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = pick == v, onClick = { pick = v })
@@ -658,7 +657,7 @@ private fun RepeatDialog(current: Boolean?, onDismiss: () -> Unit, onPick: (Bool
                 }
                 Text(
                     t("Made on each day when the app opens on this phone. Sales and purchases start unpaid."),
-                    fontSize = 12.sp,
+                    style = SbType.Caption,
                     color = TextMuted,
                 )
             }
@@ -682,14 +681,14 @@ private fun SettleRow(ui: EntryUiState, vm: EntryViewModel, nav: NavController) 
         t("{0} still due on this bill", money(ui.stillDue)),
         color = OutRed,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
+        style = SbType.BodySmall,
     )
     val upi = vm.upiForDue()
     var showQr by remember { mutableStateOf(false) }
     // Side by side on a narrow phone: a label that doesn't fit wraps to a second line (the button grows) instead of
     // being cut to "Receive pay…".
-    val pad = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val pad = PaddingValues(horizontal = Space.M, vertical = Space.S)
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.S)) {
         ToneButton(
             // Made from this bill: against it, for what is still due on it.
             onClick = { nav.navigate(Routes.entryEdit(type = with.name, party = party.id, from = ui.entry.id)) },
@@ -698,7 +697,7 @@ private fun SettleRow(ui: EntryUiState, vm: EntryViewModel, nav: NavController) 
             contentPadding = pad,
         ) {
             Icon(Icons.Default.Payments, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(Space.Xs))
             Text(
                 t(if (with == EntryType.PAYMENT_IN) "Receive payment" else "Pay supplier"),
                 maxLines = 2,
@@ -713,7 +712,7 @@ private fun SettleRow(ui: EntryUiState, vm: EntryViewModel, nav: NavController) 
                 contentPadding = pad,
             ) {
                 Icon(Icons.Default.QrCode2, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(Space.Xs))
                 Text(t("Show UPI QR"), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             }
         }
@@ -724,7 +723,7 @@ private fun SettleRow(ui: EntryUiState, vm: EntryViewModel, nav: NavController) 
             Modifier.fillMaxWidth().height(48.dp),
         ) {
             Icon(Icons.AutoMirrored.Filled.Chat, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(Space.Xs))
             Text(t("Remind"), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }

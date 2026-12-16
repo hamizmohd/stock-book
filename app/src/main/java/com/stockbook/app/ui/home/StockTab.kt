@@ -40,7 +40,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.container
@@ -98,7 +97,7 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
     val expiring = data.expiring
     val trends = remember(vm.shop) { TrendsState(vm.shop, monthly = false) }
 
-    LazyColumn(contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(contentPadding = PaddingValues(bottom = Space.Xxxl)) {
         // ----- first-run checklist (owner only, hides itself when done) -----
         if (vm.isOwner && !vm.hideGettingStarted) {
             val progress = vm.setup(driveOn = drive.account.isNotBlank())
@@ -132,7 +131,7 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
                     monthly = false,
                     showProfit = vm.access.canSeeCost,
                     state = trends,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                    modifier = Modifier.padding(start = Space.L, end = Space.L, top = Space.M),
                 )
             }
         }
@@ -144,7 +143,7 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
                 from = f
                 to = t
             })
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.M))
         }
         if (vm.access.canSeeCost) {
             // One compact card: sales, purchase and profit; the rest one tap away.
@@ -178,25 +177,25 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
 @Composable
 private fun StockValueCard(stockValue: Double, saleValue: Double, itemCount: Int, onOpen: () -> Unit) {
     Row(
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().softCard(Corners.Panel)
-            .clickable(onClick = onOpen).padding(18.dp),
+        Modifier.padding(start = Space.L, end = Space.L, top = Space.M).fillMaxWidth().softCard(Corners.Panel)
+            .clickable(onClick = onOpen).padding(Space.L),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(t("Stock value"), fontSize = 13.sp, color = TextMuted)
-            AmountText(money(stockValue), fontSize = 24.sp, color = Ink)
+            Text(t("Stock value"), style = SbType.BodySmall, color = TextMuted)
+            AmountText(money(stockValue), style = SbType.H1, color = Ink)
             Text(
                 t(
                     "Selling value {0}",
                     money(saleValue),
                 ) + "  ·  " + tn(itemCount, "{0} item", "{0} items"),
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 color = TextMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(Space.M))
         Box(Modifier.size(40.dp).background(BrandSoft, CircleShape), contentAlignment = Alignment.Center) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowForward,
@@ -215,12 +214,12 @@ fun ItemRow(i: Item, stock: Double, trailingExtra: String? = null, onClick: () -
     val low = !fresh && isLow(i, stock)
     Row(Modifier.listCard(onClick), verticalAlignment = Alignment.CenterVertically) {
         ItemThumb(i)
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(Space.M))
         Column(Modifier.weight(1f)) {
             Text(
                 i.name,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 16.sp,
+                style = SbType.Body,
                 color = Ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -234,26 +233,33 @@ fun ItemRow(i: Item, stock: Double, trailingExtra: String? = null, onClick: () -
             if (sub.isNotEmpty()) {
                 Text(
                     sub,
-                    fontSize = 13.sp,
+                    style = SbType.BodySmall,
                     color = TextMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(Space.S))
         Column(horizontalAlignment = Alignment.End) {
             Text(
                 "${stock.q()} ${i.unit}",
                 fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
+                style = SbType.Body,
                 color = if (low) OutRed else Ink,
             )
             when {
-                trailingExtra != null -> Text(trailingExtra, fontSize = 12.sp, color = TextMuted)
+                trailingExtra != null -> Text(trailingExtra, style = SbType.Caption, color = TextMuted)
+
                 low -> TagBadge(t("Low stock"), OutRed)
+
                 fresh -> TagBadge(t("No stock yet"), TextMuted)
-                i.hasSecUnit -> Text("${(stock * i.conversion).q()} ${i.secUnit}", fontSize = 12.sp, color = TextMuted)
+
+                i.hasSecUnit -> Text(
+                    "${(stock * i.conversion).q()} ${i.secUnit}",
+                    style = SbType.Caption,
+                    color = TextMuted,
+                )
             }
         }
     }

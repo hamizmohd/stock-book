@@ -33,7 +33,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -97,14 +96,14 @@ fun PartyEditScreen(nav: NavController, id: String, type: String = "") {
         bottomBar = {
             Button(onClick = {
                 save()
-            }, modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(12.dp).height(52.dp)) {
+            }, modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(Space.M).height(52.dp)) {
                 Text(t("Save"))
             }
         },
     ) { pad ->
         Column(
-            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(Space.L),
+            verticalArrangement = Arrangement.spacedBy(Space.S),
         ) {
             PartyBasics(form, vm.currency) {
                 contactPicker.launch(
@@ -288,13 +287,13 @@ private fun PartyBasics(form: PartyForm, currency: String, onContacts: () -> Uni
     Field(form.phone, { form.phone = it }, t("Mobile number"), phone = true, trailing = {
         IconButton(onClick = onContacts) { Icon(Icons.Default.Contacts, t("Add from contacts")) }
     })
-    Text(t("Opening balance"), fontSize = 13.sp, color = TextMuted)
+    Text(t("Opening balance"), style = SbType.BodySmall, color = TextMuted)
     Text(
         t("Money owed before you started using Stock Book"),
-        fontSize = 12.sp,
+        style = SbType.Caption,
         color = TextMuted,
     )
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.S)) {
         Field(form.opening, {
             form.opening = it
         }, t("Amount"), Modifier.weight(1f), number = true, prefix = currency)
@@ -326,7 +325,7 @@ private fun PartyMoreDetails(form: PartyForm, vm: PartyEditViewModel, onPickStat
         Text(t("State and PAN will be filled from GSTIN when saved."), color = TextMuted)
     }
     PickField(t("State"), form.state.ifBlank { t("Select state (sets which GST applies)") }, onClick = onPickState)
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
         Field(form.city, { form.city = it }, t("City"), Modifier.weight(1f))
         Field(form.pincode, { v ->
             if (v.length <= 6 && v.all(Char::isDigit)) {
@@ -372,7 +371,7 @@ private fun WholesaleRow(on: Boolean, onChange: (Boolean) -> Unit) {
         Checkbox(on, null)
         Column {
             Text(t("Wholesale party"), fontWeight = FontWeight.Medium)
-            Text(t("Use item wholesale prices on this party's bills"), fontSize = 12.sp, color = TextMuted)
+            Text(t("Use item wholesale prices on this party's bills"), style = SbType.Caption, color = TextMuted)
         }
     }
 }
@@ -386,7 +385,7 @@ private fun GroupInput(group: String, groups: List<String>, onChange: (String) -
     Field(group, onChange, t("Group (optional, e.g. Retailers, North area)"))
     val offered = groups.filter { it != group && (group.isBlank() || it.contains(group.trim(), true)) }.take(8)
     if (offered.isNotEmpty()) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
             offered.forEach { g ->
                 AssistChip(onClick = { onChange(g) }, label = { Text(g) })
             }

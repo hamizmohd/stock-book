@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.stockbook.app.util.t
@@ -164,7 +163,7 @@ fun SignaturePadDialog(onDismiss: () -> Unit, onSave: (Bitmap) -> Unit) {
     val widthPx = with(LocalDensity.current) { widthDp.dp.toPx() }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = Color.White) {
-            Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxSize().padding(Space.L), verticalArrangement = Arrangement.spacedBy(Space.M)) {
                 PadTopBar(
                     canUndo = strokes.isNotEmpty(),
                     onClose = onDismiss,
@@ -201,7 +200,7 @@ fun SignaturePadDialog(onDismiss: () -> Unit, onSave: (Bitmap) -> Unit) {
 private fun PadTopBar(canUndo: Boolean, onClose: () -> Unit, onUndo: () -> Unit, onClear: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onClose) { Icon(Icons.Default.Close, t("Cancel")) }
-        Text(t("Draw your signature"), Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text(t("Draw your signature"), Modifier.weight(1f), fontWeight = FontWeight.Bold, style = SbType.Title)
         IconButton(onClick = onUndo, enabled = canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, t("Undo")) }
         TextButton(onClick = onClear, enabled = canUndo) { Text(t("Clear")) }
     }
@@ -210,17 +209,22 @@ private fun PadTopBar(canUndo: Boolean, onClose: () -> Unit, onUndo: () -> Unit,
 /** Where to sign: a line near the bottom of the pad, as on paper. */
 @Composable
 private fun SignLine(modifier: Modifier) {
-    Column(modifier.fillMaxWidth().padding(24.dp)) {
+    Column(modifier.fillMaxWidth().padding(Space.Xxl)) {
         HorizontalDivider(color = Color(0xFFB0B6C0))
-        Text(t("Sign above the line"), fontSize = 12.sp, color = TextMuted, modifier = Modifier.padding(top = 4.dp))
+        Text(
+            t("Sign above the line"),
+            style = SbType.Caption,
+            color = TextMuted,
+            modifier = Modifier.padding(top = Space.Xs),
+        )
     }
 }
 
 /** Pen thickness (thin, medium, bold) and ink colour (black, blue). */
 @Composable
 private fun PenOptions(widthDp: Float, onWidth: (Float) -> Unit, ink: Color, onInk: (Color) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(t("Pen"), fontSize = 13.sp, color = TextMuted)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.S)) {
+        Text(t("Pen"), style = SbType.BodySmall, color = TextMuted)
         listOf(2f to t("Thin"), 3f to t("Medium"), 5f to t("Bold")).forEach { (w, label) ->
             FilterChip(widthDp == w, { onWidth(w) }, { Text(label) })
         }

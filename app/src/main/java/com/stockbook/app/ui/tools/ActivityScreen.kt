@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -110,7 +109,7 @@ fun ActivityScreen(nav: NavController) {
                         HowItWorks(
                             "recycle-bin",
                             "Deleted bills stay here. Restore puts the bill back with its stock and balances.",
-                            modifier = Modifier.padding(16.dp),
+                            modifier = Modifier.padding(Space.L),
                         )
                     }
                     if (bin.isEmpty()) item { EmptyState(Icons.Default.DeleteOutline, t("Recycle bin is empty")) }

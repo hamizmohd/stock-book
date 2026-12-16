@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.stockbook.app.container
@@ -63,8 +62,8 @@ fun StaffJoinScreen(onExit: () -> Unit) {
     val hasShopRecords = hasOwnShop(shop)
     Scaffold(topBar = { BackBar(t("Use this as a staff phone"), onExit) }) { pad ->
         Column(
-            Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.padding(pad).padding(Space.L).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(Space.M),
         ) {
             if (hasShopRecords) {
                 // Linking replaces this phone's records with the shop's: never on a phone that has its own shop.
@@ -74,13 +73,13 @@ fun StaffJoinScreen(onExit: () -> Unit) {
                 return@Column
             }
             InfoCard(Modifier.fillMaxWidth()) {
-                Text(t("Link to your shop"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Spacer(Modifier.height(4.dp))
+                Text(t("Link to your shop"), fontWeight = FontWeight.Bold, style = SbType.Title)
+                Spacer(Modifier.height(Space.Xs))
                 Text(
                     t("Ask the owner for a staff phone QR code (Staff & roles → Staff phones), then scan it."),
                     color = TextMuted,
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.M))
                 Button(onClick = {
                     scanner.launch(
                         ScanOptions().setPrompt(t("Scan the owner's staff QR code")).setBeepEnabled(true)
@@ -92,9 +91,9 @@ fun StaffJoinScreen(onExit: () -> Unit) {
                 }
                 if (showManual) {
                     Field(address, { address = it }, t("Owner phone address"))
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(Space.S))
                     Field(invitation, { invitation = it }, t("Invitation"))
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(Space.S))
                     Button(
                         onClick = { join(address, invitation) },
                         enabled = !busy && address.isNotBlank() && invitation.isNotBlank(),
@@ -159,16 +158,16 @@ fun LinkedShopCard() {
                     t("the shop")
                 },
             ),
-            fontWeight = FontWeight.Bold, fontSize = 18.sp,
+            fontWeight = FontWeight.Bold, style = SbType.Title,
         )
         Text(
             if (link.lastOkAt > 0) t("Last synced {0}", link.lastOkAt.dateTimeStr()) else t("Not synced yet"),
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
             color = TextMuted,
         )
         val problem = message ?: app.staffLink.lastError?.let { staffLinkMessage(IllegalStateException(it)) }
-        if (problem != null) Text(problem, fontSize = 13.sp, color = OutRed)
-        Spacer(Modifier.height(8.dp))
+        if (problem != null) Text(problem, style = SbType.BodySmall, color = OutRed)
+        Spacer(Modifier.height(Space.S))
         OutlinedButton(onClick = {
             scope.launch {
                 busy = true

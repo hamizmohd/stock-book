@@ -32,7 +32,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -48,21 +47,21 @@ import kotlinx.coroutines.delay
 /** What staff PINs and roles are for, and a warning while the owner has no PIN of their own. */
 @Composable
 private fun StaffIntro(hasOwnerPin: Boolean) {
-    InfoCard(Modifier.padding(16.dp).fillMaxWidth()) {
+    InfoCard(Modifier.padding(Space.L).fillMaxWidth()) {
         Text(t("Staff share this phone"), fontWeight = FontWeight.Bold)
         Text(
             t(
                 "Each staff member gets a 4-digit PIN. When the app opens they enter their PIN and only see what their role allows. Entries show who added them.",
             ),
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
             color = TextMuted,
         )
         if (!hasOwnerPin) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.S))
             Text(
                 t("First set your own Owner PIN in Settings → App Lock, so staff can't open the owner account."),
                 color = OutRed,
-                fontSize = 13.sp,
+                style = SbType.BodySmall,
             )
         }
     }
@@ -72,10 +71,10 @@ private fun StaffIntro(hasOwnerPin: Boolean) {
 private fun StaffRow(s: Staff, onOpen: () -> Unit, onRemove: () -> Unit) {
     Row(Modifier.listCard(onOpen), verticalAlignment = Alignment.CenterVertically) {
         LetterChip(s.name)
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(Space.M))
         Column(Modifier.weight(1f)) {
             Text(s.name, fontWeight = FontWeight.SemiBold)
-            Text(s.role.label, fontSize = 13.sp, color = TextMuted)
+            Text(s.role.label, style = SbType.BodySmall, color = TextMuted)
         }
         IconButton(onClick = onRemove) { Icon(Icons.Default.Delete, t("Remove"), tint = TextMuted) }
     }
@@ -99,19 +98,19 @@ fun StaffScreen(nav: NavController) {
         },
         containerColor = Surface2,
     ) { pad ->
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 96.dp)) {
+        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = Space.UnderFab)) {
             item { StaffIntro(hasOwnerPin) }
             item { SectionTitle(t("Roles")) }
             item {
-                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.padding(Space.L), horizontalArrangement = Arrangement.spacedBy(Space.S)) {
                     Button(onClick = { nav.navigate("staffDevices") }) { Text(t("Staff phones")) }
                     OutlinedButton(onClick = { nav.navigate(Routes.ATTENDANCE) }) { Text(t("Attendance & salary")) }
                 }
             }
             items(Role.entries.filter { it != Role.OWNER }) { r ->
-                Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                Column(Modifier.padding(horizontal = Space.Xl, vertical = Space.Xs)) {
                     Text(r.label, fontWeight = FontWeight.SemiBold)
-                    Text(r.description, fontSize = 13.sp, color = TextMuted)
+                    Text(r.description, style = SbType.BodySmall, color = TextMuted)
                 }
             }
             item { SectionTitle(t("Staff ({0})", vm.list.size)) }
@@ -176,7 +175,10 @@ private fun StaffDialog(s: Staff, vm: StaffViewModel, gate: OwnerGate, onDismiss
         onDismissRequest = onDismiss,
         title = { Text(t(if (s.name.isEmpty()) "Add Staff" else "Edit Staff"), fontWeight = FontWeight.Bold) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Space.S),
+            ) {
                 Field(name, { name = it }, t("Staff name *"))
                 StaffPinField(pin, { pin = it }, keeps = Pins.isHashed(s.pin), taken = pinTaken, easy = easy)
                 Field(
@@ -191,13 +193,13 @@ private fun StaffDialog(s: Staff, vm: StaffViewModel, gate: OwnerGate, onDismiss
                     Row(
                         Modifier.fillMaxWidth().selectable(role == r) {
                             role = r
-                        }.padding(vertical = 4.dp),
+                        }.padding(vertical = Space.Xs),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(role == r, { role = r })
                         Column {
                             Text(r.label, fontWeight = FontWeight.Medium)
-                            Text(r.description, fontSize = 12.sp, color = TextMuted)
+                            Text(r.description, style = SbType.Caption, color = TextMuted)
                         }
                     }
                 }

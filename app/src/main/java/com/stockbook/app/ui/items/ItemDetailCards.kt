@@ -31,7 +31,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -51,9 +50,9 @@ internal fun SerialsCard(serials: Collection<String>) {
     InfoCard(Modifier.fillMaxWidth()) {
         Text(t("Serial no. / IMEI in stock ({0})", serials.size), fontWeight = FontWeight.SemiBold)
         if (serials.isEmpty()) {
-            Text(t("None"), color = TextMuted, fontSize = 13.sp)
+            Text(t("None"), color = TextMuted, style = SbType.BodySmall)
         } else {
-            Text(serials.joinToString(", "), fontSize = 13.sp)
+            Text(serials.joinToString(", "), style = SbType.BodySmall)
         }
     }
 }
@@ -67,7 +66,7 @@ internal fun VariantsCard(item: Item, siblings: List<Item>, stock: Map<String, D
             Row(
                 Modifier.fillMaxWidth().clickable(enabled = v.id != item.id) {
                     onOpen(v.id)
-                }.padding(vertical = 4.dp),
+                }.padding(vertical = Space.Xs),
             ) {
                 Text(
                     listOf(v.size, v.color).filter { it.isNotBlank() }.joinToString(" / ").ifBlank { v.name },
@@ -91,7 +90,7 @@ internal fun ProductionCard(item: Item, shop: ShopQueries, canMake: Boolean, onM
     val st = shop.stockMap()
     InfoCard(Modifier.fillMaxWidth()) {
         Text(t("Make / Production"), fontWeight = FontWeight.SemiBold)
-        Text(t("Raw materials for 1 {0}:", item.unit), fontSize = 13.sp, color = TextMuted)
+        Text(t("Raw materials for 1 {0}:", item.unit), style = SbType.BodySmall, color = TextMuted)
         item.bom.forEach { b ->
             val r = shop.item(b.itemId) ?: return@forEach
             val need = b.qty * num(makeQty)
@@ -101,12 +100,12 @@ internal fun ProductionCard(item: Item, shop: ShopQueries, canMake: Boolean, onM
                 Text(
                     "${need.q()} / ${have.q()} ${r.unit}",
                     color = if (need > have + 1e-9) OutRed else TextMuted,
-                    fontSize = 13.sp,
+                    style = SbType.BodySmall,
                 )
             }
         }
         if (canMake) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.S)) {
                 Field(makeQty, { makeQty = it }, t("Quantity to make"), Modifier.weight(1f), number = true)
                 Button(onClick = { onMake(num(makeQty)) }) { Text(t("Make")) }
             }
@@ -121,16 +120,16 @@ internal fun BatchesCard(item: Item, batches: List<Batch>) {
     InfoCard(Modifier.fillMaxWidth()) {
         Text(t("Batches"), fontWeight = FontWeight.SemiBold)
         val bs = batches.filter { kotlin.math.abs(it.qty) > 0.0001 }
-        if (bs.isEmpty()) Text(t("No batch in stock"), color = TextMuted, fontSize = 13.sp)
+        if (bs.isEmpty()) Text(t("No batch in stock"), color = TextMuted, style = SbType.BodySmall)
         bs.forEach { b ->
             val soon = b.expiry in 1..(now + 30L * 86_400_000L)
-            Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(vertical = Space.Xs), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(b.name.ifBlank { "No batch" }, fontWeight = FontWeight.Medium)
                     if (b.expiry > 0) {
                         Text(
                             (if (b.expiry < now) "Expired " else "Expires ") + b.expiry.dateStr(),
-                            fontSize = 12.sp,
+                            style = SbType.Caption,
                             color = when {
                                 b.expiry < now -> OutRed
                                 soon -> Amber

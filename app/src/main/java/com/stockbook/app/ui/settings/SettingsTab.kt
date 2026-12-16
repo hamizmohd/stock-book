@@ -41,7 +41,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
@@ -135,7 +134,7 @@ private fun SettingsList(vm: SettingsViewModel, nav: NavController, actions: Set
     }
     CompositionLocalProvider(LocalSettingsSearch provides search.trim(), LocalSettingsMatches provides shown) {
         Column(Modifier.fillMaxSize().background(Surface2)) {
-            SearchBox(search, { search = it }, t("Search settings"), Modifier.padding(12.dp))
+            SearchBox(search, { search = it }, t("Search settings"), Modifier.padding(Space.M))
             LazyColumn(Modifier.weight(1f)) {
                 if (search.isBlank()) {
                     item { BusinessCard(vm.settings) { nav.navigate(Routes.BUSINESS) } }
@@ -186,8 +185,8 @@ internal fun rememberBackupPicker(
 @Composable
 private fun BusinessCard(s: Settings, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(12.dp).softCard(Corners.Panel)
-            .clickable(onClick = onClick).padding(16.dp),
+        Modifier.fillMaxWidth().padding(Space.M).softCard(Corners.Panel)
+            .clickable(onClick = onClick).padding(Space.L),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -200,24 +199,24 @@ private fun BusinessCard(s: Settings, onClick: () -> Unit) {
                 }.take(1).uppercase(),
                 color = OnBrand,
                 fontWeight = FontWeight.Bold,
-                fontSize = 22.sp,
+                style = SbType.H2,
             )
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(Space.M))
         Column(Modifier.weight(1f)) {
             Text(
                 s.businessName.ifBlank {
                     t("Add business name")
                 },
                 fontWeight = FontWeight.Bold,
-                fontSize = 17.sp,
+                style = SbType.Title,
             )
             Text(
                 listOf(s.ownerName, s.phone).filter {
                     it.isNotBlank()
                 }.joinToString(" • ").ifBlank { t("Tap to add your business details for bills") },
                 color = TextMuted,
-                fontSize = 13.sp,
+                style = SbType.BodySmall,
             )
         }
         Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
@@ -258,22 +257,22 @@ internal fun switchEncryptionInBackground(ctx: android.content.Context, on: Bool
 private fun StaffSettingsTab() {
     val vm = settingsViewModel()
     Column(
-        Modifier.fillMaxSize().background(Surface2).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxSize().background(Surface2).padding(Space.L),
+        verticalArrangement = Arrangement.spacedBy(Space.M),
     ) {
         LinkedShopCard()
         InfoCard(Modifier.fillMaxWidth()) {
-            Text(t("Logged in as"), fontSize = 13.sp, color = TextMuted)
-            Text(vm.userName, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Text(t("Logged in as"), style = SbType.BodySmall, color = TextMuted)
+            Text(vm.userName, fontWeight = FontWeight.Bold, style = SbType.H2)
             Text(vm.access.role.label, color = Brand, fontWeight = FontWeight.SemiBold)
-            Text(vm.access.role.description, fontSize = 13.sp, color = TextMuted)
+            Text(vm.access.role.description, style = SbType.BodySmall, color = TextMuted)
         }
         Button(onClick = { vm.lock() }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
             Icon(Icons.AutoMirrored.Filled.Logout, null)
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(Space.S))
             Text(t("Lock app / switch user"))
         }
-        Text(t("Ask the owner for settings, reports or backup."), fontSize = 13.sp, color = TextMuted)
+        Text(t("Ask the owner for settings, reports or backup."), style = SbType.BodySmall, color = TextMuted)
     }
 }
 

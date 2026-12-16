@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.stockbook.app.util.t
 
 /**
@@ -22,25 +21,25 @@ import com.stockbook.app.util.t
 @Composable
 fun NotEnoughMemoryScreen(retry: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().background(Surface2).padding(32.dp),
+        Modifier.fillMaxSize().background(Surface2).padding(Space.Xxxl),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(Icons.Default.Memory, null, tint = Brand, modifier = Modifier.size(56.dp))
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Space.L))
         Text(
             t("Not enough memory to open your shop"),
             fontWeight = FontWeight.Bold,
-            fontSize = 20.sp,
+            style = SbType.H2,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.S))
         Text(
             t("Your data is safe on this phone and nothing was changed. Close other apps, then try again."),
             textAlign = TextAlign.Center,
             color = TextMuted,
         )
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(Space.Xxl))
         Button(onClick = retry, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(t("Try again")) }
     }
 }

@@ -27,7 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.data.*
@@ -51,11 +50,11 @@ internal fun LineHeader(l: BankLine, modifier: Modifier, trailing: @Composable (
             )
             Text(
                 l.date.dateStr() + (if (l.ref.isNotBlank()) " · Ref ${l.ref}" else ""),
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 color = TextMuted,
             )
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(Space.S))
         Column(horizontalAlignment = Alignment.End) {
             Text(
                 (
@@ -82,15 +81,15 @@ internal fun UnmatchedCard(
     onIgnore: () -> Unit,
     onCreate: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).softCard().padding(14.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Space.L, vertical = Space.Xs).softCard().padding(Space.M)) {
         LineHeader(l, Modifier.fillMaxWidth())
         if (cands.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
-            Text(t("Possible match"), fontSize = 12.sp, color = TextMuted)
+            Spacer(Modifier.height(Space.S))
+            Text(t("Possible match"), style = SbType.Caption, color = TextMuted)
             cands.forEach { e ->
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 4.dp).clip(Corners.Small).background(Surface2)
-                        .clickable { onMatch(e) }.padding(10.dp),
+                    Modifier.fillMaxWidth().padding(top = Space.Xs).clip(Corners.Small).background(Surface2)
+                        .clickable { onMatch(e) }.padding(Space.S),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
@@ -102,19 +101,19 @@ internal fun UnmatchedCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Text(e.date.dateStr(), fontSize = 12.sp, color = TextMuted)
+                        Text(e.date.dateStr(), style = SbType.Caption, color = TextMuted)
                     }
                     Text(t("Match"), color = Brand, fontWeight = FontWeight.Bold)
                 }
             }
         }
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(top = Space.S), horizontalArrangement = Arrangement.spacedBy(Space.S)) {
             Button(
                 onClick = onCreate,
-                contentPadding = PaddingValues(horizontal = 14.dp),
+                contentPadding = PaddingValues(horizontal = Space.M),
             ) {
                 Icon(Icons.Default.Add, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(Space.Xs))
                 Text(t("Add to books"))
             }
             OutlinedButton(onClick = onIgnore) { Text(t("Ignore")) }
@@ -130,11 +129,11 @@ internal fun MatchedCard(
     onUnmatch: () -> Unit,
     nav: NavController,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).softCard().padding(14.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Space.L, vertical = Space.Xs).softCard().padding(Space.M)) {
         LineHeader(l, Modifier.fillMaxWidth())
-        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(top = Space.Xs), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.CheckCircle, null, tint = InGreen, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(Space.Xs))
             Text(
                 if (e == null) {
                     t("Entry deleted")
@@ -142,7 +141,7 @@ internal fun MatchedCard(
                     "${e.type.label} ${e.numberStr} · ${partyName(e) ?: t(e.category)}" +
                         if (l.auto) " " + t("(auto)") else ""
                 },
-                fontSize = 13.sp,
+                style = SbType.BodySmall,
                 modifier = Modifier.weight(1f).clickable(enabled = e != null) {
                     e?.let { nav.navigate(Routes.entryView(it.id)) }
                 },

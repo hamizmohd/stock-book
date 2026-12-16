@@ -31,7 +31,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -119,8 +118,8 @@ private fun ItemFormFields(
     onScan: () -> Unit,
 ) {
     Column(
-        modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier.verticalScroll(rememberScrollState()).padding(Space.L),
+        verticalArrangement = Arrangement.spacedBy(Space.S),
     ) {
         PhotoPicker(itemId)
         Field(form.name, {
@@ -139,7 +138,7 @@ private fun ItemFormFields(
             CodeFields(form, onScan = onScan)
         }
         TaxFields(form, vm.currency)
-        Spacer(Modifier.height(40.dp))
+        Spacer(Modifier.height(Space.Huge))
     }
 }
 
@@ -333,8 +332,8 @@ private class ItemForm(base: Item, scannedBarcode: String, val isNew: Boolean) {
 @Composable
 private fun ItemSaveBar(isNew: Boolean, onSave: (andNew: Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().imePadding().padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().imePadding().padding(Space.M),
+        horizontalArrangement = Arrangement.spacedBy(Space.S),
     ) {
         if (isNew) {
             OutlinedButton(onClick = { onSave(true) }, Modifier.weight(1f).height(52.dp)) { Text(t("Save & new")) }
@@ -346,7 +345,7 @@ private fun ItemSaveBar(isNew: Boolean, onSave: (andNew: Boolean) -> Unit) {
 /** Main unit and opening stock, the optional second unit, and (for a saved item) "Fix units". */
 @Composable
 private fun UnitFields(form: ItemForm, onFixUnits: (() -> Unit)?) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
         if (form.isNew) {
             UnitField(form.unit, { form.unit = it }, t("Primary unit *"), Modifier.weight(1f))
         } else {
@@ -380,7 +379,7 @@ private fun UnitFields(form: ItemForm, onFixUnits: (() -> Unit)?) {
 /** "1 BOX = 12 PCS", with a warning (and, on a new item, a swap) when it reads the wrong way round. */
 @Composable
 private fun SecondUnitFields(form: ItemForm) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.S), verticalAlignment = Alignment.CenterVertically) {
         Text("1 ${form.unit.ifBlank { t("unit") }} =", fontWeight = FontWeight.Medium)
         Field(form.conversion, { form.conversion = it }, t("Rate"), Modifier.weight(1f), number = true)
         UnitField(form.secUnit, { form.secUnit = it }, t("Secondary unit"), Modifier.weight(1.3f))
@@ -395,7 +394,7 @@ private fun SecondUnitFields(form: ItemForm) {
                 form.unit,
                 form.secUnit,
             ),
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
             color = Amber,
         )
         if (form.isNew) {
@@ -412,7 +411,7 @@ private fun SecondUnitFields(form: ItemForm) {
 /** Purchase and sale price side by side. */
 @Composable
 private fun PriceFields(form: ItemForm, currency: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
         Field(form.purchase, {
             form.purchase = it
         }, t("Purchase price"), Modifier.weight(1f), number = true, prefix = currency)
@@ -436,7 +435,7 @@ private fun StockOptions(form: ItemForm, currency: String) {
         form.trackBatch = it
     }, t("Track batch & expiry"), t("For medicines, food, cosmetics. Stock is kept per batch."))
     if (form.trackBatch && num(form.opening) > 0) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
             Field(form.openingBatch, { form.openingBatch = it }, t("Opening stock batch"), Modifier.weight(1f))
             PickField(
                 t("Expiry"),
@@ -480,10 +479,14 @@ private fun VariantFields(form: ItemForm) {
         val n = maxOf(1, form.sizes.split(',').count { it.isNotBlank() }) *
             maxOf(1, form.colors.split(',').count { it.isNotBlank() })
         if (form.sizes.isNotBlank() || form.colors.isNotBlank()) {
-            Text(t("{0} items will be made, one for each size and colour", n), fontSize = 12.sp, color = TextMuted)
+            Text(
+                t("{0} items will be made, one for each size and colour", n),
+                style = SbType.Caption,
+                color = TextMuted,
+            )
         }
     } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
             Field(form.size, { form.size = it }, t("Size"), Modifier.weight(1f))
             Field(form.color, { form.color = it }, t("Colour"), Modifier.weight(1f))
         }
@@ -500,7 +503,7 @@ private fun BomFields(form: ItemForm, vm: ItemEditViewModel, itemId: String) {
         val bom = form.bom
         bom.forEachIndexed { idx, b ->
             val r = vm.item(b.itemId)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.S)) {
                 Text(r?.name ?: "?", Modifier.weight(1.4f))
                 Field(b.qty.field(), { v ->
                     bom[idx] = b.copy(qty = num(v))
@@ -558,13 +561,13 @@ private fun TaxFields(form: ItemForm, currency: String) {
         form.showMore = !form.showMore
     }) { Text(t(if (form.showMore) "Hide HSN, GST & MRP" else "Add HSN, GST & MRP ›")) }
     if (!form.showMore) return
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
         Field(form.hsn, { form.hsn = it }, t("HSN code"), Modifier.weight(1f))
         Field(form.mrp, { form.mrp = it }, t("MRP"), Modifier.weight(1f), number = true, prefix = currency)
     }
-    Text(t("HSN code: the item's tax code, printed on GST bills."), fontSize = 12.sp, color = TextMuted)
-    Text(t("GST rate"), fontSize = 13.sp, color = TextMuted)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text(t("HSN code: the item's tax code, printed on GST bills."), style = SbType.Caption, color = TextMuted)
+    Text(t("GST rate"), style = SbType.BodySmall, color = TextMuted)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.S)) {
         // An item saved at a rate GST 2.0 dropped (12%, 28%) keeps it on show until the owner picks another.
         (GST_RATES + form.gst).distinct().sorted().forEach { r ->
             FilterChip(selected = form.gst == r, onClick = { form.gst = r }, label = {

@@ -31,7 +31,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -72,9 +71,9 @@ fun CategoriesScreen(nav: NavController) {
                 if (vm.categories.isNotEmpty()) {
                     Text(
                         t("Tap a category to add or remove items in it"),
-                        fontSize = 12.sp,
+                        style = SbType.Caption,
                         color = TextMuted,
-                        modifier = Modifier.padding(16.dp, 8.dp),
+                        modifier = Modifier.padding(Space.L, Space.S),
                     )
                 }
             }
@@ -132,7 +131,7 @@ private fun CategoryItemsDialog(c: Category, items: List<Item>, vm: CategoriesVi
                             Text(i.name)
                             vm.shop.category(i.categoryId)?.takeIf {
                                 it.id != c.id
-                            }?.let { Text(t("Now in {0}", it.name), fontSize = 11.sp, color = TextMuted) }
+                            }?.let { Text(t("Now in {0}", it.name), style = SbType.Caption, color = TextMuted) }
                         }
                     }
                 }

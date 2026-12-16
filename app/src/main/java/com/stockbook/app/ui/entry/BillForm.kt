@@ -374,6 +374,7 @@ internal class BillSave(
     private val vm: EntryEditViewModel,
     private val start: BillStart,
     private val heldId: String,
+    private val haptics: Haptics,
 ) {
     var saving by mutableStateOf(false)
         private set
@@ -426,6 +427,7 @@ internal class BillSave(
             saving = false
             return
         }
+        haptics.confirm() // A3: a confirm pulse; a refused save buzzes from RefusalNotice instead
         val app = ctx.container
         if (heldId.isNotBlank()) HeldBills.release(app.settings, heldId)
         if (start.type == EntryType.SALE && start.editing == null && vm.shop.settings.shopKind == "grocery") {

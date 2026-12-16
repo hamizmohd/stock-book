@@ -26,7 +26,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.container
@@ -42,7 +41,7 @@ internal fun upiBankAccount(settings: Settings, accounts: List<Account>): String
 /** Payment type appears before bill items so a counter sale needs only one choice. */
 @Composable
 internal fun BillPaymentTypeChips(selected: String, onChange: (String) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.Xs)) {
         listOf("Cash", "UPI", "Card", "Credit").forEach { method ->
             FilterChip(selected = selected == method, onClick = { onChange(method) }, label = { Text(t(method)) })
         }
@@ -52,7 +51,7 @@ internal fun BillPaymentTypeChips(selected: String, onChange: (String) -> Unit) 
 /** Payment method for bank accounts (UPI, cheque, ...). */
 @Composable
 internal fun ModeChips(mode: String, onChange: (String) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.Xs)) {
         PAYMENT_MODES.filter {
             it != "Cash"
         }.forEach { m -> FilterChip(selected = mode == m, onClick = { onChange(m) }, label = { Text(m) }) }
@@ -67,7 +66,7 @@ internal fun ModeChips(mode: String, onChange: (String) -> Unit) {
 fun AccountChips(selected: String, all: Boolean = false, onChange: (String) -> Unit) {
     Row(
         Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.Xs),
     ) {
         val accounts = LocalContext.current.container.shop.accounts
         accounts.filter { all || it.type.isMoney || it.id == selected }.forEach { a ->

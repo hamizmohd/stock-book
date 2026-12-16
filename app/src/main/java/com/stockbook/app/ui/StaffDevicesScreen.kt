@@ -13,7 +13,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.container
 import com.stockbook.app.data.LinkedDevice
@@ -44,8 +43,8 @@ fun StaffDevicesScreen(nav: NavController) {
     val address = remember { Sync.localIp() }
     Scaffold(topBar = { BackBar(t("Staff phones"), { nav.back() }) }) { pad ->
         Column(
-            Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.padding(pad).padding(Space.L).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(Space.M),
         ) {
             StaffPhonesIntro()
             if (app.shop.settings.pin.isBlank()) {
@@ -116,7 +115,7 @@ private fun StaffPhonesIntro() {
 @Composable
 private fun LinkedPhonesList(linked: List<LinkedDevice>, remove: (LinkedDevice) -> Unit) {
     val app = LocalContext.current.container
-    Text(t("Linked phones"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    Text(t("Linked phones"), fontWeight = FontWeight.Bold, style = SbType.Title)
     if (linked.isEmpty()) Text(t("No phones linked yet"), color = TextMuted)
     linked.forEach { d ->
         val staff = app.shop.staff.firstOrNull { it.id == d.staffId }
@@ -128,7 +127,11 @@ private fun LinkedPhonesList(linked: List<LinkedDevice>, remove: (LinkedDevice) 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("${d.name} — ${staff?.name ?: t("removed staff")}", fontWeight = FontWeight.Medium)
-                Text(listOfNotNull(staff?.role?.label, synced).joinToString(" · "), fontSize = 12.sp, color = TextMuted)
+                Text(
+                    listOfNotNull(staff?.role?.label, synced).joinToString(" · "),
+                    style = SbType.Caption,
+                    color = TextMuted,
+                )
             }
             TextButton(onClick = { remove(d) }) { Text(t("Remove")) }
         }
@@ -139,12 +142,15 @@ private fun LinkedPhonesList(linked: List<LinkedDevice>, remove: (LinkedDevice) 
 private fun StaffInvitationCard(address: String?, invitation: String, showManualCode: Boolean, toggleCode: () -> Unit) {
     InfoCard(Modifier.fillMaxWidth()) {
         Text(t("Scan on the staff phone"), style = MaterialTheme.typography.titleMedium)
-        Text(t("On the staff phone: Settings → Sync shop phones → Use this as a staff phone."), fontSize = 13.sp)
+        Text(
+            t("On the staff phone: Settings → Sync shop phones → Use this as a staff phone."),
+            style = SbType.BodySmall,
+        )
         if (address != null) {
             val qr = remember(address, invitation) {
                 qrBitmap(StaffInvite.encode(address, invitation)).asImageBitmap()
             }
-            Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().padding(vertical = Space.M), contentAlignment = Alignment.Center) {
                 Image(qr, t("Staff phone invitation QR code"), Modifier.size(220.dp))
             }
         }

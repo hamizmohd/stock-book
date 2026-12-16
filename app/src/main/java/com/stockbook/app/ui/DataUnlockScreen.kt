@@ -13,7 +13,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.stockbook.app.container
 import com.stockbook.app.loadShop
 import com.stockbook.app.util.t
@@ -35,12 +34,12 @@ fun DataUnlockScreen(dir: File) {
     var busy by remember { mutableStateOf(false) }
     var wrong by remember { mutableStateOf(false) }
     var giveUp by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().background(Surface2).padding(24.dp), contentAlignment = Alignment.Center) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(t("Your shop's data is locked"), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    Box(Modifier.fillMaxSize().background(Surface2).padding(Space.Xxl), contentAlignment = Alignment.Center) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.M)) {
+            Text(t("Your shop's data is locked"), style = SbType.H2, fontWeight = FontWeight.Bold)
             Text(
                 t("It was copied from another phone. Type the backup password to open it on this phone."),
-                fontSize = 14.sp,
+                style = SbType.BodySmall,
             )
             OutlinedTextField(
                 pw,
@@ -56,7 +55,7 @@ fun DataUnlockScreen(dir: File) {
                 modifier = Modifier.fillMaxWidth(),
                 colors = fieldColors(),
             )
-            if (wrong) Text(t("Wrong backup password"), color = OutRed, fontSize = 12.sp)
+            if (wrong) Text(t("Wrong backup password"), color = OutRed, style = SbType.Caption)
             Button(
                 enabled = pw.isNotEmpty() && !busy,
                 onClick = {

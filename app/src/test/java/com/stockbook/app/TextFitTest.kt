@@ -8,9 +8,13 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import com.stockbook.app.data.*
+import com.stockbook.app.util.GUJARATI
 import com.stockbook.app.util.HINDI
+import com.stockbook.app.util.KANNADA
 import com.stockbook.app.util.MALAYALAM
+import com.stockbook.app.util.MARATHI
 import com.stockbook.app.util.TAMIL
+import com.stockbook.app.util.TELUGU
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertTrue
@@ -24,7 +28,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * No text is cut off on the main screens: on a small phone (360 dp wide) with the phone's text size at 130%, in
- * English and in the languages with the longest words (Hindi, Tamil, Malayalam). A text that doesn't fit must wrap
+ * English and in every Indian language of the app (A2: titles never cut). A text that doesn't fit must wrap
  * or end in "…"; one that is simply clipped fails, with the screen, the language and the words that were cut.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -36,7 +40,11 @@ class TextFitTest(private val language: String) {
 
     private val book: Map<String, String> = when (language) {
         "hi" -> HINDI
+        "mr" -> MARATHI
+        "gu" -> GUJARATI
         "ta" -> TAMIL
+        "te" -> TELUGU
+        "kn" -> KANNADA
         "ml" -> MALAYALAM
         else -> emptyMap()
     }
@@ -122,6 +130,6 @@ class TextFitTest(private val language: String) {
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
-        fun languages() = listOf("en", "hi", "ta", "ml")
+        fun languages() = listOf("en", "hi", "mr", "gu", "ta", "te", "kn", "ml")
     }
 }

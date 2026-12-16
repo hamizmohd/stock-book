@@ -28,7 +28,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -64,8 +63,8 @@ internal fun PhotoPicker(itemId: String) {
                 Icon(Icons.Default.AddAPhoto, null, tint = TextMuted, modifier = Modifier.size(32.dp))
             }
         }
-        Spacer(Modifier.width(12.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Spacer(Modifier.width(Space.M))
+        Column(verticalArrangement = Arrangement.spacedBy(Space.Xs)) {
             run {
                 OutlinedButton(onClick = {
                     runCatching {
@@ -77,14 +76,14 @@ internal fun PhotoPicker(itemId: String) {
                     }.onFailure { toast(ctx, t("Camera not available, use Gallery")) }
                 }, Modifier.widthIn(min = 150.dp)) {
                     Icon(Icons.Default.PhotoCamera, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(Space.Xs))
                     Text(t("Camera"), maxLines = 1)
                 }
                 OutlinedButton(onClick = {
                     gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }, Modifier.widthIn(min = 150.dp)) {
                     Icon(Icons.Default.Image, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(Space.Xs))
                     Text(t("Gallery"), maxLines = 1)
                 }
             }

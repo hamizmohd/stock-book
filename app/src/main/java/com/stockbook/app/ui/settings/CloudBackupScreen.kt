@@ -49,7 +49,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.google.android.gms.auth.api.identity.Identity
@@ -88,15 +87,15 @@ fun CloudBackupScreen(nav: NavController) {
     CloudDialogs(vm, gate)
     Scaffold(topBar = { BackBar(t("Google Drive backup"), { nav.back() }) }) { pad ->
         LazyColumn(
-            Modifier.padding(pad).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.padding(pad).padding(horizontal = Space.L),
+            verticalArrangement = Arrangement.spacedBy(Space.S),
         ) {
             item {
                 HowItWorks(
                     "cloud-backup",
                     "A locked copy of your shop goes to your own Google Drive by itself, with the item photos.",
                     "On a new phone, install Stock Book and choose “Get my shop back”: sign in with the same Google account.",
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = Modifier.padding(top = Space.S),
                 )
             }
             if (!vm.on) {
@@ -155,21 +154,21 @@ private fun TurnOnCard(vm: CloudBackupViewModel, onTurnOn: () -> Unit) {
     InfoCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.CloudOff, null, tint = TextMuted)
-            Spacer(Modifier.width(12.dp))
-            Text(t("Off"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Spacer(Modifier.width(Space.M))
+            Text(t("Off"), fontWeight = FontWeight.Bold, style = SbType.Title)
         }
         Text(
             t(
                 "Keep a copy in your Google Drive, ready for a new phone. Only Stock Book can see it, and it is locked with your backup password.",
             ),
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
             color = TextMuted,
-            modifier = Modifier.padding(vertical = 8.dp),
+            modifier = Modifier.padding(vertical = Space.S),
         )
         if (!vm.hasPassword) {
-            Text(t("First you'll set a backup password."), fontSize = 13.sp, color = Marigold)
+            Text(t("First you'll set a backup password."), style = SbType.BodySmall, color = Marigold)
         }
-        Button(onClick = onTurnOn, enabled = !vm.busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Button(onClick = onTurnOn, enabled = !vm.busy, modifier = Modifier.fillMaxWidth().padding(top = Space.S)) {
             if (vm.busy) CircularProgressIndicator(Modifier.width(18.dp), strokeWidth = 2.dp) else Text(t("Turn on"))
         }
     }
@@ -189,31 +188,31 @@ private fun StatusCard(vm: CloudBackupViewModel, signInAgain: () -> Unit) {
                 null,
                 tint = if (checked) InGreen else Marigold,
             )
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Space.M))
             Column(Modifier.weight(1f)) {
-                Text(t("On"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Text(vm.account, fontSize = 13.sp, color = TextMuted)
+                Text(t("On"), fontWeight = FontWeight.Bold, style = SbType.Title)
+                Text(vm.account, style = SbType.BodySmall, color = TextMuted)
             }
         }
         Text(
             if (last > 0) t("Last checked upload: {0}", last.dateTimeStr()) else t("No checked upload yet"),
-            fontSize = 14.sp,
-            modifier = Modifier.padding(top = 8.dp),
+            style = SbType.BodySmall,
+            modifier = Modifier.padding(top = Space.S),
         )
         if (isCloudCopyOld(seen)) {
-            Text(t("Backup needs updating. Back up now when online."), fontSize = 13.sp, color = Marigold)
+            Text(t("Backup needs updating. Back up now when online."), style = SbType.BodySmall, color = Marigold)
         }
-        if (problem.isNotEmpty()) Text(problemText(problem), fontSize = 13.sp, color = OutRed)
+        if (problem.isNotEmpty()) Text(problemText(problem), style = SbType.BodySmall, color = OutRed)
         vm.progress?.let { p ->
             Text(
                 progressText(p, restoring = false),
-                fontSize = 13.sp,
+                style = SbType.BodySmall,
                 color = TextMuted,
-                modifier = Modifier.padding(top = 6.dp),
+                modifier = Modifier.padding(top = Space.Xs),
             )
             ProgressLine(p)
         }
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(top = Space.S), horizontalArrangement = Arrangement.spacedBy(Space.S)) {
             if (problem == CloudError.Kind.SIGN_IN.name) {
                 Button(onClick = signInAgain, enabled = !vm.busy) { Text(t("Sign in again")) }
             }
@@ -227,10 +226,10 @@ private fun ProgressLine(p: CloudBackup.Progress) {
     if (p.total > 0) {
         LinearProgressIndicator(
             progress = { (p.done.toFloat() / p.total).coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = Space.Xs),
         )
     } else {
-        LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
+        LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = Space.Xs))
     }
 }
 
@@ -303,24 +302,28 @@ private fun RecoveryCodeDialog(code: String, first: Boolean, onDone: () -> Unit)
         onDismissRequest = {},
         title = { Text(t("Your recovery code"), fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
                 Text(
                     t(
                         "If the backup password is ever forgotten, this code gets your shop back. Write it down and keep it safe: it is shown only now.",
                     ),
-                    fontSize = 13.sp,
+                    style = SbType.BodySmall,
                 )
                 SelectionContainer {
                     Text(
                         code,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
+                        style = SbType.H2,
                         color = Brand,
                     )
                 }
                 if (!first) {
-                    Text(t("The old code stops working after the next copy."), fontSize = 12.sp, color = TextMuted)
+                    Text(
+                        t("The old code stops working after the next copy."),
+                        style = SbType.Caption,
+                        color = TextMuted,
+                    )
                 }
                 TextButton(onClick = {
                     shareText(ctx, t("Stock Book recovery code: {0}", code), t("Share to myself"))
@@ -357,12 +360,12 @@ private fun CopiesDialog(s: CloudBackupViewModel.Step.Copies, onDismiss: () -> U
 
                 else -> LazyColumn(Modifier.heightIn(max = 400.dp)) {
                     items(list, key = { it.file.id }) { c ->
-                        Column(Modifier.fillMaxWidth().clickable { picked = c }.padding(vertical = 10.dp)) {
+                        Column(Modifier.fillMaxWidth().clickable { picked = c }.padding(vertical = Space.S)) {
                             Text(c.at.dateTimeStr(), fontWeight = FontWeight.SemiBold)
                             val bills = tn(c.bills, "{0} bill", "{0} bills")
                             Text(
                                 if (c.biz == s.biz) bills else t("Another business") + " · " + bills,
-                                fontSize = 13.sp,
+                                style = SbType.BodySmall,
                                 color = if (c.biz == s.biz) TextMuted else Marigold,
                             )
                         }
@@ -383,8 +386,11 @@ private fun CopyPasswordDialog(s: CloudBackupViewModel.Step.Password, onDismiss:
         onDismissRequest = onDismiss,
         title = { Text(t("Backup password"), fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(t("This copy was made with another backup password. Type that password."), fontSize = 13.sp)
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
+                Text(
+                    t("This copy was made with another backup password. Type that password."),
+                    style = SbType.BodySmall,
+                )
                 OutlinedTextField(
                     password,
                     { password = it },
@@ -394,7 +400,7 @@ private fun CopyPasswordDialog(s: CloudBackupViewModel.Step.Password, onDismiss:
                     modifier = Modifier.fillMaxWidth(),
                     colors = fieldColors(),
                 )
-                if (s.wrong) Text(t("Wrong backup password"), color = OutRed, fontSize = 13.sp)
+                if (s.wrong) Text(t("Wrong backup password"), color = OutRed, style = SbType.BodySmall)
             }
         },
         confirmButton = { Button(onClick = { onOpen(password) }, enabled = password.isNotEmpty()) { Text(t("Open")) } },
@@ -408,8 +414,13 @@ private fun RestoringDialog(p: CloudBackup.Progress?) {
         onDismissRequest = {},
         title = { Text(t("Getting the copy back"), fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(p?.let { progressText(it, restoring = true) } ?: t("Downloading the copy…"), fontSize = 13.sp)
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
+                Text(
+                    p?.let {
+                        progressText(it, restoring = true)
+                    } ?: t("Downloading the copy…"),
+                    style = SbType.BodySmall,
+                )
                 ProgressLine(p ?: CloudBackup.Progress(CloudBackup.Stage.DATA))
             }
         },
@@ -423,8 +434,8 @@ private fun TurnOffDialog(onDismiss: () -> Unit, onTurnOff: (deleteCopies: Boole
         onDismissRequest = onDismiss,
         title = { Text(t("Turn off Google Drive backup?"), fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(t("No more copies from this phone"), fontSize = 13.sp)
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
+                Text(t("No more copies from this phone"), style = SbType.BodySmall)
                 Button(onClick = { onTurnOff(false) }, Modifier.fillMaxWidth()) { Text(t("Turn off, keep the copies")) }
                 OutlinedButton(onClick = { onTurnOff(true) }, Modifier.fillMaxWidth()) {
                     Text(t("Turn off and delete the copies"), color = OutRed)

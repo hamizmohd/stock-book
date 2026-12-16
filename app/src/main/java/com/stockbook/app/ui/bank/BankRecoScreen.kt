@@ -31,7 +31,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
@@ -80,7 +79,7 @@ fun BankRecoScreen(nav: NavController, accountId: String) {
         },
         containerColor = Surface2,
     ) { pad ->
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 96.dp)) {
+        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = Space.UnderFab)) {
             if (ui.lines.isEmpty()) {
                 item { RecoHowTo(account.name) }
             } else {
@@ -192,8 +191,8 @@ private fun ImportStatementFab(reading: Boolean, onClick: () -> Unit) {
 @Composable
 private fun RecoFilterChips(ui: BankRecoUiState, filter: Int, onFilter: (Int) -> Unit) {
     Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Space.L, vertical = Space.S),
+        horizontalArrangement = Arrangement.spacedBy(Space.S),
     ) {
         listOf(
             "To check (${ui.toCheck.size})",
@@ -267,9 +266,9 @@ private fun LazyListScope.booksOnlyItems(booksOnly: List<Entry>, onOpen: (Entry)
             t(
                 "Entries in your books for this account that are not on the statement (e.g. cheques not yet cleared, or wrong account chosen).",
             ),
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
             color = TextMuted,
-            modifier = Modifier.padding(horizontal = 20.dp),
+            modifier = Modifier.padding(horizontal = Space.Xl),
         )
     }
     if (booksOnly.isEmpty()) {
@@ -289,12 +288,12 @@ private fun PdfPasswordDialog(onDismiss: () -> Unit, onOpen: (String) -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(t("PDF is password protected"), fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
                 Text(
                     t(
                         "Banks usually lock statements with your customer ID, date of birth (DDMMYYYY) or part of your name and mobile number. The bank's email says which.",
                     ),
-                    fontSize = 13.sp,
+                    style = SbType.BodySmall,
                     color = TextMuted,
                 )
                 OutlinedTextField(
@@ -331,19 +330,25 @@ private fun AddToBooksDialog(l: BankLine, types: List<EntryType>, onDismiss: () 
                     ),
                     color = TextMuted,
                 )
-                Text(l.desc, fontSize = 13.sp, color = TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(8.dp))
+                Text(
+                    l.desc,
+                    style = SbType.BodySmall,
+                    color = TextMuted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(Space.S))
                 types.forEach { t ->
                     Row(
                         Modifier.fillMaxWidth().clip(Corners.Small).clickable { onPick(t) }
-                            .padding(vertical = 10.dp),
+                            .padding(vertical = Space.S),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         IconChip(typeIcon(t), typeColor(t), size = 36)
-                        Spacer(Modifier.width(12.dp))
+                        Spacer(Modifier.width(Space.M))
                         Column {
                             Text(bankEntryLabel(t, l.amount.isPositive), fontWeight = FontWeight.SemiBold)
-                            Text(bankEntryHint(t), fontSize = 12.sp, color = TextMuted)
+                            Text(bankEntryHint(t), style = SbType.Caption, color = TextMuted)
                         }
                     }
                 }

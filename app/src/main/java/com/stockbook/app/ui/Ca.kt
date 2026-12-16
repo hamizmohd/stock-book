@@ -17,7 +17,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
@@ -36,7 +35,7 @@ fun CaExportScreen(nav: NavController) {
     Scaffold(topBar = {
         BackBar(t("Send to CA / Tally"), { nav.back() }, subtitle = ui.businessName)
     }, containerColor = Surface2) { pad ->
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 32.dp)) {
+        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = Space.Xxxl)) {
             item { CaPeriodHeader(vm) }
             item {
                 ExportCard(
@@ -108,28 +107,28 @@ private fun CaPeriodHeader(vm: CaViewModel) {
         "ca-export",
         "Choose the period, then make the file you need: reports for your CA, a Tally import, e-invoices or e-way bills.",
         "Files are made on this phone and go only where you share them.",
-        modifier = Modifier.padding(16.dp, 8.dp),
+        modifier = Modifier.padding(Space.L, Space.S),
     )
     PeriodBar(ui.period, ui.from, ui.to, { p, f, t -> vm.onEvent(CaEvent.ChangePeriod(p, f, t)) })
     Text(
         ui.label,
-        fontSize = 13.sp,
+        style = SbType.BodySmall,
         color = TextMuted,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+        modifier = Modifier.padding(horizontal = Space.Xl, vertical = Space.Xs),
     )
 }
 
 @Composable
 private fun ExportCard(icon: ImageVector, title: String, text: String, button: String, onClick: () -> Unit) {
-    InfoCard(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth()) {
+    InfoCard(Modifier.padding(horizontal = Space.L, vertical = Space.Xs).fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconChip(icon, Brand, size = 40)
-            Spacer(Modifier.width(12.dp))
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Spacer(Modifier.width(Space.M))
+            Text(title, fontWeight = FontWeight.Bold, style = SbType.Body)
         }
-        Spacer(Modifier.height(6.dp))
-        Text(text, fontSize = 13.sp, color = TextMuted)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(Space.Xs))
+        Text(text, style = SbType.BodySmall, color = TextMuted)
+        Spacer(Modifier.height(Space.S))
         Button(onClick = onClick) { Text(button) }
     }
 }
@@ -137,9 +136,9 @@ private fun ExportCard(icon: ImageVector, title: String, text: String, button: S
 /** The invoices that cannot be exported until their details are filled in (first 20). */
 @Composable
 private fun MissingDetailsCard(missing: List<String>, onOpenSettings: () -> Unit) {
-    InfoCard(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()) {
+    InfoCard(Modifier.padding(horizontal = Space.L, vertical = Space.Xs).fillMaxWidth()) {
         Text(t("These invoices need details first"), fontWeight = FontWeight.Bold, color = OutRed)
-        missing.take(20).forEach { Text(it, fontSize = 13.sp, color = TextMuted) }
+        missing.take(20).forEach { Text(it, style = SbType.BodySmall, color = TextMuted) }
         TextButton(onClick = onOpenSettings) { Text(t("Open Bill Settings")) }
     }
 }
@@ -147,10 +146,10 @@ private fun MissingDetailsCard(missing: List<String>, onOpenSettings: () -> Unit
 /** The composition-scheme tax for the period (CMP-08), split into CGST and SGST. */
 @Composable
 private fun CompositionCard(c: Composition.Summary) {
-    InfoCard(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth()) {
-        Text(t("Composition scheme – CMP-08"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        Text(t("Pay this by the 18th after each quarter"), fontSize = 13.sp, color = TextMuted)
-        Spacer(Modifier.height(6.dp))
+    InfoCard(Modifier.padding(horizontal = Space.L, vertical = Space.Xs).fillMaxWidth()) {
+        Text(t("Composition scheme – CMP-08"), fontWeight = FontWeight.Bold, style = SbType.Body)
+        Text(t("Pay this by the 18th after each quarter"), style = SbType.BodySmall, color = TextMuted)
+        Spacer(Modifier.height(Space.Xs))
         Row {
             Text(t("Outward turnover"), Modifier.weight(1f))
             Text(money(c.turnover))

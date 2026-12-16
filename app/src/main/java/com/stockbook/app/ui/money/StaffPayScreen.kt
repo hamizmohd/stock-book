@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
@@ -72,7 +71,7 @@ fun StaffPayScreen(nav: NavController, staffId: String, yearMonth: Int) {
             if (vm.canMark) PayButtons(m, { paying = false }, { paying = true })
         },
     ) { pad ->
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = Space.Xxl)) {
             item { MonthBar(year, month) { y, mo -> ym = y * 100 + mo } }
             item {
                 MonthCalendar(year, month, vm.dayMarks(s, year, month), vm.canMark) { d, p ->
@@ -88,14 +87,14 @@ fun StaffPayScreen(nav: NavController, staffId: String, yearMonth: Int) {
                 }
             }
             item {
-                SectionTitle(t("Payments this month"), Modifier.padding(top = 8.dp)) {
+                SectionTitle(t("Payments this month"), Modifier.padding(top = Space.S)) {
                     TextButton(onClick = {
                         shareFile(ctx, "application/pdf", t("Share payslip")) {
                             payslipPdf(app.shop, ctx, m, monthEnglish(year, month))
                         }
                     }) {
                         Icon(Icons.Default.PictureAsPdf, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(Space.Xs))
                         Text(t("Payslip"))
                     }
                 }
@@ -105,8 +104,8 @@ fun StaffPayScreen(nav: NavController, staffId: String, yearMonth: Int) {
                     Text(
                         t("Nothing paid this month yet"),
                         color = TextMuted,
-                        fontSize = 14.sp,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        style = SbType.BodySmall,
+                        modifier = Modifier.padding(horizontal = Space.L, vertical = Space.S),
                     )
                 }
             }
@@ -195,8 +194,8 @@ private fun StaffPayDialogs(
 @Composable
 private fun PayButtons(m: Payroll.Month, onPay: () -> Unit, onAdvance: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(Space.M),
+        horizontalArrangement = Arrangement.spacedBy(Space.S),
     ) {
         OutlinedButton(onClick = onAdvance, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
             Text(t("Give advance"))
@@ -227,22 +226,22 @@ private fun MonthCalendar(
     val days = Payroll.daysIn(year, month)
     val today = Payroll.dayOf(System.currentTimeMillis())
     val names = java.text.DateFormatSymbols(Locale(Display.settings().language)).shortWeekdays
-    InfoCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+    InfoCard(Modifier.fillMaxWidth().padding(horizontal = Space.M, vertical = Space.Xs)) {
         Row(Modifier.fillMaxWidth()) {
             for (i in 0 until 7) {
                 Text(
                     names[(first.firstDayOfWeek - 1 + i) % 7 + 1],
                     Modifier.weight(1f),
-                    fontSize = 12.sp,
+                    style = SbType.Caption,
                     color = TextMuted,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                 )
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(Space.Xs))
         for (week in 0 until (lead + days + 6) / 7) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Xs)) {
                 for (col in 0 until 7) {
                     val d = week * 7 + col - lead + 1
                     Box(Modifier.weight(1f).aspectRatio(1f).padding(vertical = 2.dp)) {
@@ -254,7 +253,7 @@ private fun MonthCalendar(
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.S))
         Legend()
     }
 }
@@ -275,7 +274,7 @@ private fun DayCell(d: Int, mark: Presence?, today: Boolean, canMark: Boolean, o
     ) {
         Text(
             "$d",
-            fontSize = 15.sp,
+            style = SbType.Body,
             fontWeight = if (mark != null || today) FontWeight.Bold else FontWeight.Normal,
             color = mark?.let { presenceColor(it) } ?: if (canMark) Ink else TextMuted,
         )
@@ -311,12 +310,12 @@ private fun DayMenu(open: Boolean, mark: Presence?, onClose: () -> Unit, onMark:
 
 @Composable
 private fun Legend() {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.M)) {
         PRESENCE_LABELS.forEach { (p, name) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).background(presenceColor(p), CircleShape))
-                Spacer(Modifier.width(6.dp))
-                Text(t(name), fontSize = 12.sp, color = TextMuted)
+                Spacer(Modifier.width(Space.Xs))
+                Text(t(name), style = SbType.Caption, color = TextMuted)
             }
         }
     }
@@ -325,15 +324,18 @@ private fun Legend() {
 /** The month's marks as four figures. */
 @Composable
 private fun MarkCounts(m: Payroll.Month) {
-    Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(
+        Modifier.padding(horizontal = Space.M, vertical = Space.Xs),
+        horizontalArrangement = Arrangement.spacedBy(Space.Xs),
+    ) {
         listOf(m.present, m.half, m.absent, m.leave).zip(PRESENCE_LABELS).forEach { (n, pl) ->
             Column(
                 Modifier.weight(1f).clip(Corners.Small).background(presenceSoft(pl.first))
-                    .padding(vertical = 8.dp),
+                    .padding(vertical = Space.S),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("$n", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = presenceColor(pl.first))
-                Text(t(pl.second), fontSize = 11.sp, color = presenceColor(pl.first), maxLines = 1)
+                Text("$n", fontWeight = FontWeight.Bold, style = SbType.Title, color = presenceColor(pl.first))
+                Text(t(pl.second), style = SbType.Caption, color = presenceColor(pl.first), maxLines = 1)
             }
         }
     }
@@ -342,9 +344,9 @@ private fun MarkCounts(m: Payroll.Month) {
 /** How the month's pay is worked out, line by line, ending in what is still to pay. */
 @Composable
 private fun SalaryWorkedOut(m: Payroll.Month, canEdit: Boolean, onEdit: () -> Unit) {
-    InfoCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+    InfoCard(Modifier.fillMaxWidth().padding(horizontal = Space.M, vertical = Space.Xs)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(t("Salary"), fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            Text(t("Salary"), fontWeight = FontWeight.Bold, style = SbType.Body, modifier = Modifier.weight(1f))
             if (canEdit) TextButton(onClick = onEdit) { Text(t("Change")) }
         }
         PayLine(if (m.staff.dailyWage) t("Daily wage") else t("Monthly salary"), money(m.staff.salary))
@@ -357,29 +359,29 @@ private fun SalaryWorkedOut(m: Payroll.Month, canEdit: Boolean, onEdit: () -> Un
         if (m.carried > 0) PayLine(t("Still owed from earlier months"), "+ " + money(m.carried))
         if (m.carried < 0) PayLine(t("Advance from earlier months"), "− " + money(-m.carried))
         if (m.paid > 0) PayLine(t("Paid this month"), "− " + money(m.paid))
-        HorizontalDivider(Modifier.padding(vertical = 8.dp), color = Hairline)
+        HorizontalDivider(Modifier.padding(vertical = Space.S), color = Hairline)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (m.due >= 0) t("Balance to pay") else t("Paid ahead"),
                 fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
+                style = SbType.Body,
                 modifier = Modifier.weight(1f),
             )
-            AmountText(money(kotlin.math.abs(m.due)), fontSize = 20.sp, color = if (m.due > 0) OutRed else InGreen)
+            AmountText(money(kotlin.math.abs(m.due)), style = SbType.H2, color = if (m.due > 0) OutRed else InGreen)
         }
         if (!m.staff.dailyWage) {
             Text(
                 t("A monthly salary pays every day except absences; half days count half."),
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 color = TextMuted,
-                modifier = Modifier.padding(top = 6.dp),
+                modifier = Modifier.padding(top = Space.Xs),
             )
         } else {
             Text(
                 t("A daily wage pays the days marked present or on paid leave; half days count half."),
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 color = TextMuted,
-                modifier = Modifier.padding(top = 6.dp),
+                modifier = Modifier.padding(top = Space.Xs),
             )
         }
     }
@@ -387,27 +389,27 @@ private fun SalaryWorkedOut(m: Payroll.Month, canEdit: Boolean, onEdit: () -> Un
 
 @Composable
 private fun PayLine(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        Text(label, fontSize = 14.sp, color = TextMuted, modifier = Modifier.weight(1f))
-        Text(value, fontSize = 14.sp, color = Ink, fontWeight = FontWeight.Medium)
+    Row(Modifier.fillMaxWidth().padding(vertical = Space.Xs)) {
+        Text(label, style = SbType.BodySmall, color = TextMuted, modifier = Modifier.weight(1f))
+        Text(value, style = SbType.BodySmall, color = Ink, fontWeight = FontWeight.Medium)
     }
 }
 
 @Composable
 private fun NoSalaryCard(canEdit: Boolean, onSet: () -> Unit) {
-    InfoCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-        Text(t("No salary set"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+    InfoCard(Modifier.fillMaxWidth().padding(horizontal = Space.M, vertical = Space.Xs)) {
+        Text(t("No salary set"), fontWeight = FontWeight.Bold, style = SbType.Body)
         Text(
             t("Set a monthly salary or a daily wage, and the app works out their pay from the attendance."),
-            fontSize = 14.sp,
+            style = SbType.BodySmall,
             color = TextMuted,
         )
         if (canEdit) {
-            Button(onClick = onSet, modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) {
+            Button(onClick = onSet, modifier = Modifier.padding(top = Space.S).heightIn(min = 48.dp)) {
                 Text(t("Set salary"))
             }
         } else {
-            Text(t("Only the owner can set a salary."), fontSize = 12.sp, color = Amber)
+            Text(t("Only the owner can set a salary."), style = SbType.Caption, color = Amber)
         }
     }
 }
@@ -419,7 +421,7 @@ private fun PaymentRow(e: Entry, onOpen: () -> Unit) {
     val advance = e.category == Payroll.ADVANCE
     Row(Modifier.listCard(onOpen), verticalAlignment = Alignment.CenterVertically) {
         IconChip(if (advance) Icons.Default.Savings else Icons.Default.Payments, if (advance) Amber else Brand)
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(Space.M))
         Column(Modifier.weight(1f)) {
             Text(t(if (advance) "Advance" else "Salary"), fontWeight = FontWeight.SemiBold)
             Text(
@@ -428,11 +430,11 @@ private fun PaymentRow(e: Entry, onOpen: () -> Unit) {
                         it.id == e.accountId
                     }?.name ?: "Cash in Hand",
                 ),
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 color = TextMuted,
             )
         }
-        AmountText(money(e.paid.rupees()), fontSize = 16.sp)
+        AmountText(money(e.paid.rupees()), style = SbType.Body)
     }
 }
 
@@ -447,12 +449,12 @@ private fun PayDialog(m: Payroll.Month, advance: Boolean, onDismiss: () -> Unit,
         onDismissRequest = onDismiss,
         title = { Text(if (advance) t("Give {0} an advance", m.staff.name) else t("Pay {0}", m.staff.name)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
                 Field(amount, { amount = it }, t("Amount"), number = true, prefix = shop.settings.currency)
-                Text(t("Paid from"), fontSize = 13.sp, color = TextMuted)
+                Text(t("Paid from"), style = SbType.BodySmall, color = TextMuted)
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Space.Xs),
                 ) {
                     accounts.forEach { a ->
                         FilterChip(account == a.id, { account = a.id }, label = { Text(t(a.name)) })
@@ -464,7 +466,7 @@ private fun PayDialog(m: Payroll.Month, advance: Boolean, onDismiss: () -> Unit,
                     } else {
                         t("Saved as a Salary expense paid to them.")
                     },
-                    fontSize = 12.sp,
+                    style = SbType.Caption,
                     color = TextMuted,
                 )
             }
@@ -495,16 +497,16 @@ internal fun SalaryDialog(s: Staff, onDismiss: () -> Unit, onSave: (Staff) -> Un
         onDismissRequest = onDismiss,
         title = { Text(if (isNew) t("Add worker") else t("Salary of {0}", s.name)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
                 if (!s.usesApp) Field(name, { name = it.take(40) }, t("Name"))
                 if (isNew) {
                     Text(
                         t("For attendance and salary only: no PIN, they don't use the app."),
-                        fontSize = 12.sp,
+                        style = SbType.Caption,
                         color = TextMuted,
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
                     FilterChip(!daily, { daily = false }, label = { Text(t("Monthly salary")) })
                     FilterChip(daily, { daily = true }, label = { Text(t("Daily wage")) })
                 }
@@ -517,10 +519,10 @@ internal fun SalaryDialog(s: Staff, onDismiss: () -> Unit, onSave: (Staff) -> Un
                 )
                 OutlinedButton(onClick = { pickJoin = true }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.Event, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(Space.S))
                     Text(if (joined > 0) t("Joined on {0}", dayMillis(joined).dateStr()) else t("Joined on: not set"))
                 }
-                Text(t("No pay is worked out before the day they joined."), fontSize = 12.sp, color = TextMuted)
+                Text(t("No pay is worked out before the day they joined."), style = SbType.Caption, color = TextMuted)
             }
         },
         confirmButton = {

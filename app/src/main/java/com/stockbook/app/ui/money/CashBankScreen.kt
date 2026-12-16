@@ -32,7 +32,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -62,7 +61,7 @@ fun CashBankScreen(nav: NavController) {
         },
         containerColor = Surface2,
     ) { pad ->
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 32.dp)) {
+        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = Space.Xxxl)) {
             item { AccountCards(vm, onEdit = { edit = it }) }
             // Below zero with no starting amount: the shop's first purchases were paid from cash the app never heard of.
             vm.accountsList.firstOrNull {
@@ -79,9 +78,9 @@ fun CashBankScreen(nav: NavController) {
             }
             item { BankMatchCard(vm.banksToReconcile()) { nav.navigate(Routes.bankReco(it.id)) } }
             item {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.S))
                 PeriodBar(vm.period, vm.from, vm.to, { p, f, t -> vm.onEvent(CashBankEvent.ChangePeriod(p, f, t)) })
-                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.padding(Space.L), horizontalArrangement = Arrangement.spacedBy(Space.S)) {
                     StatBox(t("Money in"), money(totalIn), Modifier.weight(1f), InGreen)
                     StatBox(t("Money out"), money(totalOut), Modifier.weight(1f), OutRed)
                 }
@@ -106,11 +105,11 @@ fun CashBankScreen(nav: NavController) {
 /** An account below zero that never had a starting amount: ask for the money that was in it on day one. */
 @Composable
 private fun NoOpeningCashHint(name: String, onSet: () -> Unit) {
-    InfoCard(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()) {
+    InfoCard(Modifier.padding(horizontal = Space.L, vertical = Space.Xs).fillMaxWidth()) {
         Text(t("{0} is below zero", name), fontWeight = FontWeight.SemiBold, color = OutRed)
         Text(
             t("Enter how much money it had when you started using Stock Book, and the balance will be right."),
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
             color = TextMuted,
         )
         TextButton(onClick = onSet) { Text(t("Set starting amount")) }
@@ -153,28 +152,28 @@ private fun LoanOrAssetRow(a: Account, balance: Double, onEdit: () -> Unit, open
     Column(Modifier.listCard(onEdit)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconChip(accountIcon(a.type), if (loan) OutRed else Brand, size = 40)
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Space.M))
             Column(Modifier.weight(1f)) {
                 Text(a.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     listOf(t(a.type.label), a.details).filter { it.isNotBlank() }.joinToString(" · "),
-                    fontSize = 12.sp,
+                    style = SbType.Caption,
                     color = TextMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(if (loan) t("To repay") else t("Value"), fontSize = 12.sp, color = TextMuted)
+                Text(if (loan) t("To repay") else t("Value"), style = SbType.Caption, color = TextMuted)
                 AmountText(
                     moneyAbs(balance),
-                    fontSize = 16.sp,
+                    style = SbType.Body,
                     color = if (loan && balance < -0.004) OutRed else Ink,
                 )
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Spacer(Modifier.height(Space.S))
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
             val contra = EntryType.CONTRA.name
             if (loan) {
                 OutlinedButton(onClick = { open(Routes.moneyEntry(contra, a.id, BANK_ACCOUNT)) }, Modifier.weight(1f)) {
@@ -216,7 +215,7 @@ private fun AccountCard(
             } else {
                 Modifier.background(Surface2).border(1.dp, Hairline, Corners.Card)
             },
-        ).clickable(onClick = onClick).padding(14.dp),
+        ).clickable(onClick = onClick).padding(Space.M),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = if (selected) OnBrand else Brand, modifier = Modifier.size(20.dp))
@@ -230,7 +229,7 @@ private fun AccountCard(
                 )
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.S))
         Text(
             name,
             fontWeight = FontWeight.SemiBold,
@@ -238,12 +237,12 @@ private fun AccountCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(sub, fontSize = 12.sp, color = if (selected) OnBrand.copy(alpha = .8f) else TextMuted)
-        Spacer(Modifier.height(6.dp))
+        Text(sub, style = SbType.Caption, color = if (selected) OnBrand.copy(alpha = .8f) else TextMuted)
+        Spacer(Modifier.height(Space.Xs))
         Text(
             money(balance),
             fontWeight = FontWeight.Bold,
-            fontSize = 18.sp,
+            style = SbType.Title,
             color = when {
                 selected -> OnBrand
                 balance < 0 -> OutRed
@@ -269,7 +268,7 @@ private fun AccountDialog(a: Account, vm: CashBankViewModel, onDismiss: () -> Un
         onDismissRequest = onDismiss,
         title = { Text(accountDialogTitle(a.type, isNew), fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
                 Field(name, { name = it }, t(if (loan) "Lender (bank or person) *" else "Account name *"))
                 Field(opening, { opening = it }, t(openingLabel(a.type)), number = true, prefix = vm.currency)
                 accountDetailsHint(a.type)?.let { hint ->
@@ -284,7 +283,7 @@ private fun AccountDialog(a: Account, vm: CashBankViewModel, onDismiss: () -> Un
                                 "Buy it with Bought / added; record its loss of value each year with Depreciation."
                             },
                         ),
-                        fontSize = 12.sp,
+                        style = SbType.Caption,
                         color = TextMuted,
                     )
                 }
@@ -343,8 +342,8 @@ private fun accountDetailsHint(type: AccountType): String? = when (type) {
 @Composable
 private fun AccountCards(vm: CashBankViewModel, onEdit: (Account) -> Unit) {
     Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Space.L, vertical = Space.S),
+        horizontalArrangement = Arrangement.spacedBy(Space.S),
     ) {
         val total = vm.total
         AccountCard(
@@ -374,17 +373,17 @@ private fun AccountCards(vm: CashBankViewModel, onEdit: (Account) -> Unit) {
 @Composable
 private fun QuickMoneyButtons(onNew: (EntryType) -> Unit) {
     Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.padding(horizontal = Space.L, vertical = Space.Xs),
+        horizontalArrangement = Arrangement.spacedBy(Space.S),
     ) {
         listOf(
             EntryType.EXPENSE to "Expense",
             EntryType.INCOME to "Income",
             EntryType.CONTRA to "Transfer",
         ).forEach { (t, l) ->
-            OutlinedButton(onClick = { onNew(t) }, Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) {
+            OutlinedButton(onClick = { onNew(t) }, Modifier.weight(1f), contentPadding = PaddingValues(Space.Xs)) {
                 Icon(typeIcon(t), null, Modifier.size(16.dp), tint = typeColor(t))
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(Space.Xs))
                 Text(t(l), color = Ink)
             }
         }
@@ -396,22 +395,22 @@ private fun QuickMoneyButtons(onNew: (EntryType) -> Unit) {
 private fun BankMatchCard(banks: List<Pair<Account, Int>>, onOpen: (Account) -> Unit) {
     if (banks.isNotEmpty()) {
         Column(
-            Modifier.padding(horizontal = 16.dp, vertical = 6.dp).banner(BrandSoft).bannerPadding(),
+            Modifier.padding(horizontal = Space.L, vertical = Space.Xs).banner(BrandSoft).bannerPadding(),
         ) {
             Text(t("Match with bank statement"), fontWeight = FontWeight.SemiBold)
             Text(
                 t("Import your bank statement (PDF, Excel or CSV) and tick off entries automatically"),
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 color = TextMuted,
             )
             Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.horizontalScroll(rememberScrollState()).padding(top = Space.Xs),
+                horizontalArrangement = Arrangement.spacedBy(Space.S),
             ) {
                 banks.forEach { (b, open) ->
                     Button(onClick = { onOpen(b) }) {
                         Icon(Icons.Default.AccountBalance, null, Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(Space.Xs))
                         Text(t("Match {0} statement", t(b.name)) + if (open > 0) " ($open)" else "")
                     }
                 }
@@ -428,7 +427,7 @@ private fun MoneyMoveRow(e: Entry, d: Double, shop: com.stockbook.app.data.ledge
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconChip(typeIcon(e.type), typeColor(e.type), size = 40)
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(Space.M))
         Column(Modifier.weight(1f)) {
             Text(
                 shop.party(e.partyId)?.name ?: e.category.ifBlank { null }?.let(::t)
@@ -445,14 +444,14 @@ private fun MoneyMoveRow(e: Entry, d: Double, shop: com.stockbook.app.data.ledge
             )
             Text(
                 "${e.type.label} · ${e.numberStr}",
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 color = TextMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(e.date.dateStr(), fontSize = 12.sp, color = TextMuted)
+            Text(e.date.dateStr(), style = SbType.Caption, color = TextMuted)
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(Space.S))
         AmountText(
             if (d == 0.0) {
                 money(e.paid.rupees())
@@ -466,7 +465,7 @@ private fun MoneyMoveRow(e: Entry, d: Double, shop: com.stockbook.app.data.ledge
                     ) + moneyAbs(d)
             },
             Modifier.widthIn(max = 140.dp),
-            fontSize = 16.sp,
+            style = SbType.Body,
             color = when {
                 d > 0 -> InGreen
                 d < 0 -> OutRed

@@ -176,6 +176,9 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     testImplementation(bom)
     testImplementation("androidx.compose.ui:ui-test-junit4")
+    // B3: screenshot tests of the main screens (ScreenshotTest), compared with the pictures in src/test/screenshots.
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.82.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.82.0")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
@@ -353,7 +356,13 @@ val robolectricJars = tasks.register<Sync>("robolectricJars") {
     from(robolectricAndroid)
     into(robolectricJarsDir)
 }
+// B3: the screenshot tests compare each screen with its saved picture; a screen that looks different fails. After a
+// change meant to alter the look, `gradlew testDebugUnitTest --tests *ScreenshotTest -Pscreenshots=record` saves the
+// new pictures (look at them before committing).
+val recordScreenshots = providers.gradleProperty("screenshots").orNull == "record"
 tasks.withType<Test>().configureEach {
+    systemProperty("roborazzi.test.record", recordScreenshots.toString())
+    systemProperty("roborazzi.test.verify", (!recordScreenshots).toString())
     dependsOn(robolectricJars)
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", robolectricJarsDir.get().asFile.absolutePath)

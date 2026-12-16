@@ -39,7 +39,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.stockbook.app.container
@@ -64,15 +63,15 @@ fun PeriodBar(
     var pickFrom by remember { mutableStateOf(false) }
     var pickTo by remember { mutableStateOf<Long?>(null) }
     Row(
-        Modifier.fillMaxWidth().horizontalScrollCompat().padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxWidth().horizontalScrollCompat().padding(horizontal = Space.L),
+        horizontalArrangement = Arrangement.spacedBy(Space.S),
     ) {
         options.forEach { p ->
             val selected = p == period
             Row(
                 Modifier.height(40.dp).clip(CircleShape).background(if (selected) Brand else ChipGray)
                     .clickable { if (p == Period.CUSTOM) pickFrom = true else onChange(p, from, to) }
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = Space.L),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (p == Period.CUSTOM) {
@@ -82,7 +81,7 @@ fun PeriodBar(
                         Modifier.size(15.dp),
                         tint = if (selected) OnBrand else Ink,
                     )
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(Space.Xs))
                 }
                 Text(
                     if (p == Period.CUSTOM && period == Period.CUSTOM) {
@@ -91,7 +90,7 @@ fun PeriodBar(
                         p.label
                     },
                     color = if (selected) OnBrand else Ink,
-                    fontSize = 14.sp,
+                    style = SbType.BodySmall,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -124,14 +123,14 @@ fun SettingRow(
         }
     }
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = Space.Xl, vertical = Space.M),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconChip(icon, Brand, size = 42)
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(Space.L))
         Column(Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = Ink)
-            if (sub.isNotEmpty()) Text(sub, fontSize = 13.sp, color = TextMuted)
+            Text(title, fontWeight = FontWeight.SemiBold, style = SbType.Body, color = Ink)
+            if (sub.isNotEmpty()) Text(sub, style = SbType.BodySmall, color = TextMuted)
         }
         trailing()
     }
@@ -144,15 +143,15 @@ fun StoreSwitcher(onManage: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         Row(
-            Modifier.padding(top = 4.dp).clip(CircleShape).background(BrandSoft).clickable { open = true }
-                .padding(start = 10.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
+            Modifier.padding(top = Space.Xs).clip(CircleShape).background(BrandSoft).clickable { open = true }
+                .padding(start = Space.S, end = Space.Xs, top = Space.Xs, bottom = Space.Xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Default.Store, null, Modifier.size(15.dp), tint = Brand)
-            Spacer(Modifier.width(5.dp))
+            Spacer(Modifier.width(Space.Xs))
             Text(
                 t(shop.currentStore.name),
-                fontSize = 13.sp,
+                style = SbType.BodySmall,
                 color = BrandDark,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,

@@ -159,7 +159,7 @@ fun App() {
                     com.stockbook.app.util.t(
                         "Restore recovery needs attention. Keep app data and backups; check free storage and restart the app.",
                     ),
-                    modifier = Modifier.padding(24.dp),
+                    modifier = Modifier.padding(Space.Xxl),
                 )
             }
         }
@@ -216,8 +216,16 @@ private fun Screens(app: AppContainer) {
         }
     }
 
+    val still = LocalReducedMotion.current
     ReadableWidth {
-        NavHost(nav, startDestination = firstRoute) {
+        NavHost(
+            nav,
+            startDestination = firstRoute,
+            enterTransition = { screenEnter(still) },
+            exitTransition = { screenExit(still) },
+            popEnterTransition = { screenPopEnter(still) },
+            popExitTransition = { screenPopExit(still) },
+        ) {
             composable("home") { HomeScreen(nav) }
             composable(Routes.SETUP) { SetupScreen(nav) }
             composable("itemEdit?id={id}&barcode={barcode}&name={name}", strArgs("id", "barcode", "name")) {

@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -40,7 +41,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.container
@@ -100,7 +100,7 @@ internal fun TodayCard(nav: NavController, f: TodayFigures) {
     val moneyOut = f.moneyOut
     val cash = f.cashInHand
     Column(
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().clip(Corners.Panel)
+        Modifier.padding(start = Space.L, end = Space.L, top = Space.S).fillMaxWidth().clip(Corners.Panel)
             .background(Brush.linearGradient(listOf(HeroBlue, HeroBlueDeep)))
             .drawBehind {
                 val rule = 26.dp.toPx()
@@ -114,13 +114,13 @@ internal fun TodayCard(nav: NavController, f: TodayFigures) {
                 drawLine(Marigold.copy(alpha = .55f), Offset(margin, 0f), Offset(margin, size.height), 2.dp.toPx())
             }
             .clickable(enabled = vm.access.canSeeReports) { nav.navigate(Routes.report("daybook")) }
-            .padding(start = 28.dp, end = 20.dp, top = 18.dp, bottom = 20.dp),
+            .padding(start = Space.Xxl, end = Space.Xl, top = Space.L, bottom = Space.Xl),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 t("Today") + "  ·  " + System.currentTimeMillis().dateStr().substringBeforeLast(" "),
                 color = Color.White.copy(alpha = .78f),
-                fontSize = 13.sp,
+                style = SbType.BodySmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -130,30 +130,30 @@ internal fun TodayCard(nav: NavController, f: TodayFigures) {
                     Modifier.background(
                         Color.White.copy(alpha = .14f),
                         CircleShape,
-                    ).padding(start = 12.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
+                    ).padding(start = Space.M, end = Space.S, top = Space.Xs, bottom = Space.Xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(t("Day book"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(t("Day book"), color = Color.White, style = SbType.Caption, fontWeight = FontWeight.SemiBold)
                     Icon(Icons.Default.ChevronRight, null, tint = Color.White, modifier = Modifier.size(16.dp))
                 }
             }
         }
-        Spacer(Modifier.height(10.dp))
-        Text(t("Sales today"), color = Color.White.copy(alpha = .78f), fontSize = 13.sp)
-        AmountText(money(sales), fontSize = 34.sp, color = Color.White, fontWeight = FontWeight.ExtraBold)
+        Spacer(Modifier.height(Space.S))
+        Text(t("Sales today"), color = Color.White.copy(alpha = .78f), style = SbType.BodySmall)
+        AmountText(money(sales), style = SbType.Display, color = Color.White, fontWeight = FontWeight.ExtraBold)
         Text(
             if (bills == 0) t("No bills yet today") else tn(bills, "{0} bill", "{0} bills"),
             color = Marigold,
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
             fontWeight = FontWeight.SemiBold,
         )
         if (vm.access.canSeeMoney) {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Space.L))
             Row(
                 Modifier.fillMaxWidth().background(
                     Color.White.copy(alpha = .10f),
                     Corners.Card,
-                ).padding(12.dp),
+                ).padding(Space.M),
             ) {
                 TodayFigure(t("Money in"), money(moneyIn), OnHeroIn, Modifier.weight(1f))
                 TodayFigure(t("Money out"), money(moneyOut), OnHeroOut, Modifier.weight(1f))
@@ -165,23 +165,22 @@ internal fun TodayCard(nav: NavController, f: TodayFigures) {
 
 @Composable
 private fun TodayFigure(label: String, value: String, color: Color, modifier: Modifier) {
-    Column(modifier.padding(horizontal = 4.dp)) {
-        AmountText(label, color = Color.White.copy(alpha = .72f), fontSize = 12.sp, fontWeight = FontWeight.Normal)
-        AmountText(value, fontSize = 15.sp, color = color)
+    Column(modifier.padding(horizontal = Space.Xs)) {
+        AmountText(
+            label,
+            color = Color.White.copy(alpha = .72f),
+            style = SbType.Caption,
+            fontWeight = FontWeight.Normal,
+        )
+        AmountText(value, style = SbType.Body, color = color)
     }
 }
 
-internal class QuickAction(
-    val label: String,
-    val icon: ImageVector,
-    val color: Color,
-    val soft: Color,
-    val onClick: () -> Unit,
-) {
-    /** An action that makes an entry of [type], in that kind's colours ([typeColor]). */
-    constructor(label: String, icon: ImageVector, type: EntryType, onClick: () -> Unit) :
-        this(label, icon, typeColor(type), typeSoftColor(type), onClick)
-}
+/**
+ * One quick-action tile. A4: every tile has the same brand tint (four unrelated colours read as a template); the icon
+ * and the words say what it does.
+ */
+internal class QuickAction(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
 /** Eight one-tap actions in a 4 × 2 grid: the things a shop does all day. */
 @Composable
@@ -195,54 +194,53 @@ internal fun QuickActions(nav: NavController, openSheet: (String) -> Unit, showI
     fun bill(type: EntryType) = { nav.navigate(Routes.entryEdit(type.name)) }
     val actions = buildList {
         if (vm.access.canCreate(EntryType.SALE)) {
-            add(QuickAction(t("Sale"), Icons.Default.PointOfSale, EntryType.SALE, bill(EntryType.SALE)))
+            add(QuickAction(t("Sale"), Icons.Default.PointOfSale, bill(EntryType.SALE)))
         }
         if (vm.access.canCreate(EntryType.PURCHASE)) {
-            add(QuickAction(t("Purchase"), Icons.Default.LocalShipping, EntryType.PURCHASE, bill(EntryType.PURCHASE)))
+            add(QuickAction(t("Purchase"), Icons.Default.LocalShipping, bill(EntryType.PURCHASE)))
         }
         if (vm.access.canCreate(EntryType.PAYMENT_IN)) {
-            add(QuickAction(t("Payment In"), Icons.Default.Payments, EntryType.PAYMENT_IN, bill(EntryType.PAYMENT_IN)))
+            add(QuickAction(t("Payment In"), Icons.Default.Payments, bill(EntryType.PAYMENT_IN)))
         }
         if (vm.access.canCreate(EntryType.EXPENSE)) {
-            add(QuickAction(t("Expense"), Icons.Default.MoneyOff, EntryType.EXPENSE, bill(EntryType.EXPENSE)))
+            add(QuickAction(t("Expense"), Icons.Default.MoneyOff, bill(EntryType.EXPENSE)))
         }
         if (vm.access.canManageItems) {
             add(
-                QuickAction(t("Add item"), Icons.Default.AddBox, Brand, BrandSoft) {
+                QuickAction(t("Add item"), Icons.Default.AddBox) {
                     nav.navigate(Routes.itemEdit())
                 },
             )
         }
-        add(QuickAction(t("Scan"), Icons.Default.QrCodeScanner, Marigold, MarigoldSoft, scan))
-        add(QuickAction(t("Stock"), Icons.Default.Inventory2, Brand, BrandSoft, showItems))
-        add(QuickAction(t("More"), Icons.Default.GridView, IconMuted, ChipGray) { openSheet("all") })
+        add(QuickAction(t("Scan"), Icons.Default.QrCodeScanner, scan))
+        add(QuickAction(t("Stock"), Icons.Default.Inventory2, showItems))
+        add(QuickAction(t("More"), Icons.Default.GridView) { openSheet("all") })
     }.take(8)
-    Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 16.dp)) {
+    Column(Modifier.testTag("quick-actions").padding(start = Space.M, end = Space.M, top = Space.L)) {
         actions.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { a ->
                     Column(
                         Modifier.weight(
                             1f,
-                        ).clip(Corners.Card).clickable(onClick = a.onClick).padding(vertical = 8.dp),
+                        ).clip(Corners.Card).tappable(onClick = a.onClick).padding(vertical = Space.S),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Box(
-                            Modifier.size(52.dp).background(a.soft, Corners.Card),
+                            Modifier.size(52.dp).background(BrandSoft, Corners.Card),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(a.icon, null, tint = a.color, modifier = Modifier.size(26.dp))
+                            Icon(a.icon, null, tint = Brand, modifier = Modifier.size(IconSize.Large))
                         }
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(Space.Xs))
                         Text(
                             a.label,
-                            fontSize = 12.sp,
+                            style = SbType.Caption,
                             fontWeight = FontWeight.Medium,
                             color = Ink,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            lineHeight = 15.sp,
                         )
                     }
                 }
@@ -269,15 +267,15 @@ internal fun ActivitySummary(
 ) {
     var more by rememberSaveable { mutableStateOf(false) }
     Column(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().softCard(Corners.Panel)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.padding(horizontal = Space.L).fillMaxWidth().softCard(Corners.Panel).growing()
+            .padding(horizontal = Space.L, vertical = Space.S),
     ) {
         SummaryLine(Icons.Default.ShoppingCart, t("Total sales"), money(sales), Ink)
         SummaryLine(Icons.Default.LocalShipping, t("Total purchase"), money(purchase), Ink)
         val profitColor = if (profit >= 0) InGreen else OutRed
         SummaryLine(Icons.AutoMirrored.Filled.TrendingUp, t("Profit"), money(profit), profitColor)
         if (more) {
-            HorizontalDivider(Modifier.padding(vertical = 4.dp), color = Surface2)
+            HorizontalDivider(Modifier.padding(vertical = Space.Xs), color = Surface2)
             SummaryLine(Icons.Default.Receipt, t("Entries"), entries.toString(), Ink)
             SummaryLine(Icons.Default.SouthWest, t("Total stock in"), inQty.q(), InGreen)
             SummaryLine(Icons.Default.NorthEast, t("Total stock out"), outQty.q(), OutRed)
@@ -290,19 +288,19 @@ internal fun ActivitySummary(
 
 @Composable
 private fun SummaryLine(icon: ImageVector, label: String, value: String, color: Color) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(vertical = Space.Xs), verticalAlignment = Alignment.CenterVertically) {
         IconChip(icon, if (color == Ink) Brand else color, size = 28)
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(Space.S))
         Text(
             label,
             Modifier.weight(1f),
-            fontSize = 14.sp,
+            style = SbType.BodySmall,
             color = TextMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Spacer(Modifier.width(8.dp))
-        AmountText(value, fontSize = 17.sp, color = color)
+        Spacer(Modifier.width(Space.S))
+        AmountText(value, style = SbType.Title, color = color)
     }
 }
 
@@ -353,25 +351,26 @@ internal fun AttentionCard(
         }
     }
     Column(
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().softCard(Corners.Panel)
-            .padding(vertical = 6.dp),
+        Modifier.padding(start = Space.L, end = Space.L, top = Space.S).fillMaxWidth().softCard(Corners.Panel)
+            .padding(vertical = Space.Xs),
     ) {
         Text(
             t("Needs attention"),
             fontWeight = FontWeight.Bold,
             color = Ink,
-            modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 4.dp),
+            modifier = Modifier.padding(start = Space.L, top = Space.S, bottom = Space.Xs),
         )
         if (rows.isEmpty()) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(Space.L), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.CheckCircle, null, tint = InGreen, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(Space.M))
                 Text(t("All clear. Nothing needs you right now."), color = TextMuted)
             }
         }
         rows.forEach { r ->
             Row(
-                Modifier.fillMaxWidth().clickable(onClick = r.onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().clickable(onClick = r.onClick)
+                    .padding(horizontal = Space.L, vertical = Space.M),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
@@ -380,7 +379,7 @@ internal fun AttentionCard(
                 ) {
                     Icon(r.icon, null, tint = r.color, modifier = Modifier.size(20.dp))
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(Space.M))
                 Text(r.text, Modifier.weight(1f), color = Ink, fontWeight = FontWeight.Medium)
                 Icon(Icons.Default.ChevronRight, null, tint = IconMuted)
             }

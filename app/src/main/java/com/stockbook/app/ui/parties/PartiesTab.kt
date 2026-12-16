@@ -31,7 +31,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -57,12 +56,12 @@ fun PartiesTab(nav: NavController) {
     var importRequested by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(Space.M), horizontalArrangement = Arrangement.spacedBy(Space.S)) {
             StatBox(t("Total to receive"), money(ui.toReceive), Modifier.weight(1f), InGreen)
             val toPay = if (LocalContext.current.container.policy().canSeeCost) money(ui.toPay) else t("Hidden")
             StatBox(t("Total to pay"), toPay, Modifier.weight(1f), OutRed)
         }
-        Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = Space.M, end = Space.Xs), verticalAlignment = Alignment.CenterVertically) {
             SearchBox(ui.query, {
                 vm.onEvent(PartiesEvent.Search(it))
             }, t("Search party name / phone"), Modifier.weight(1f))
@@ -99,8 +98,8 @@ fun PartiesTab(nav: NavController) {
             }
         }
         Row(
-            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Space.M, vertical = Space.Xs),
+            horizontalArrangement = Arrangement.spacedBy(Space.S),
         ) {
             listOf("All", "Customers", "Suppliers", "To receive", "To pay").map { t(it) }.forEachIndexed { i, s ->
                 FilterChip(selected = ui.filter == i, onClick = {
@@ -111,7 +110,7 @@ fun PartiesTab(nav: NavController) {
         }
         val rows = rememberLazyListState()
         TopOnNewSearch(rows, "${ui.query}|${ui.filter}|${ui.group}")
-        LazyColumn(state = rows, contentPadding = PaddingValues(bottom = 88.dp)) {
+        LazyColumn(state = rows, contentPadding = PaddingValues(bottom = Space.UnderFab)) {
             // Inside the list, so its button can be scrolled to on a small screen or with large text.
             if (ui.rows.isEmpty()) {
                 item(key = "empty") {
@@ -219,10 +218,10 @@ private fun PartyImportPreview(result: PartyImport.Preview, onDismiss: () -> Uni
                     },
                     color = if (result.problem.isNotBlank()) OutRed else Ink,
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.S))
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(result.rows) { row ->
-                        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(vertical = Space.Xs)) {
                             val p = row.party
                             Text(
                                 if (p == null) {
@@ -287,21 +286,21 @@ fun PartyRow(p: Party, balance: Double, onClick: () -> Unit) {
         else -> TextMuted
     }
     Row(Modifier.listCard(onClick), verticalAlignment = Alignment.CenterVertically) {
-        LetterChip(p.name, if (p.type == PartyType.SUPPLIER) Amber else Brand, CircleShape)
-        Spacer(Modifier.width(12.dp))
+        PartyAvatar(p.name, p.type)
+        Spacer(Modifier.width(Space.M))
         Column(Modifier.weight(1f)) {
             Text(p.name, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 listOf(p.type.label, p.group, p.phone).filter {
                     it.isNotBlank()
                 }.joinToString(" • "),
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 color = TextMuted,
             )
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(Space.S))
         if (LocalContext.current.container.policy().hidesBalance(p)) {
-            Text(t("Hidden"), fontSize = 13.sp, color = TextMuted)
+            Text(t("Hidden"), style = SbType.BodySmall, color = TextMuted)
             return@Row
         }
         Column(horizontalAlignment = Alignment.End) {

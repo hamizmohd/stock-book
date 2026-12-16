@@ -3,7 +3,6 @@ package com.stockbook.app.ui
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.sp
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Paise
@@ -30,7 +29,11 @@ internal fun TcsField(form: BillForm, draft: Entry, currency: String) {
             TextButton(onClick = { form.tcsTxt = TaxAtSource.goodsTcs(draft).rupees().field() }) { Text("2%") }
         },
     )
-    Text(t("Only on scrap, alcoholic liquor and tendu leaves: 2% of the bill."), fontSize = 12.sp, color = TextMuted)
+    Text(
+        t("Only on scrap, alcoholic liquor and tendu leaves: 2% of the bill."),
+        style = SbType.Caption,
+        color = TextMuted,
+    )
 }
 
 /**
@@ -58,7 +61,7 @@ internal fun TdsField(form: BillForm, draft: Entry, shop: ShopQueries, currency:
             }
         },
     )
-    Text(tdsHint(sale, suggested, form.partyObj?.pan.isNullOrBlank()), fontSize = 12.sp, color = TextMuted)
+    Text(tdsHint(sale, suggested, form.partyObj?.pan.isNullOrBlank()), style = SbType.Caption, color = TextMuted)
 }
 
 private fun tdsHint(sale: Boolean, suggested: Paise, noPan: Boolean): String {

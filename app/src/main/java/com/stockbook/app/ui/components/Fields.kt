@@ -38,7 +38,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.stockbook.app.data.EntryType
@@ -146,7 +145,7 @@ fun SearchBox(
         },
         shape = Corners.Pill,
         colors = fieldColors(),
-        textStyle = TextStyle(fontSize = 16.sp, color = Ink, fontWeight = FontWeight.Medium),
+        textStyle = SbType.Body.copy(color = Ink, fontWeight = FontWeight.Medium),
         modifier = modifier.fillMaxWidth(),
     )
 }

@@ -9,7 +9,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.stockbook.app.container
 import com.stockbook.app.util.sendDaySummary
 import com.stockbook.app.util.t
@@ -38,10 +37,10 @@ fun DaySummaryDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(t("Day-end summary on WhatsApp")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
                 Text(
                     t("At closing time, Home offers to send today's sales and money to this number on WhatsApp."),
-                    fontSize = 14.sp,
+                    style = SbType.BodySmall,
                     color = TextMuted,
                 )
                 Field(
@@ -51,10 +50,10 @@ fun DaySummaryDialog(onDismiss: () -> Unit) {
                     phone = true,
                     error = if (valid) null else t("Enter a valid phone number"),
                 )
-                Text(t("Closing time"), fontSize = 13.sp, color = TextMuted)
+                Text(t("Closing time"), style = SbType.BodySmall, color = TextMuted)
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Space.S),
                 ) {
                     CLOSING_HOURS.forEach { h ->
                         FilterChip(selected = hour == h, onClick = { hour = h }, label = { Text(closingHourLabel(h)) })
@@ -62,7 +61,7 @@ fun DaySummaryDialog(onDismiss: () -> Unit) {
                 }
                 Text(
                     t("Nothing is sent by itself: WhatsApp opens with the message and you tap Send."),
-                    fontSize = 12.sp,
+                    style = SbType.Caption,
                     color = TextMuted,
                 )
             }

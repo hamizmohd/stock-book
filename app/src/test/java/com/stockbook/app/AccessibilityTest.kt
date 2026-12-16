@@ -179,6 +179,14 @@ class AccessibilityTest {
         assertTrue("Marigold on the dark card", contrast(Marigold, BrandDark) >= 4.5)
     }
 
+    /** A4: every avatar letter is readable on its own soft tone, in both looks. */
+    @Test fun avatarLettersAreEasyToRead() {
+        avatarPairsForTest().forEach { (ink, soft) ->
+            val r = contrast(ink, soft)
+            assertTrue("avatar letter %s on %s is %.2f:1, needs 4.5:1".format(ink, soft, r), r >= 4.5)
+        }
+    }
+
     /** C17: the dark look keeps the same 4.5:1 for text on its page, cards and brand buttons. */
     @Test fun theDarkLookIsAsEasyToRead() {
         rule.runOnUiThread { testShop.updateSettings { it.copy(theme = THEME_DARK) } }

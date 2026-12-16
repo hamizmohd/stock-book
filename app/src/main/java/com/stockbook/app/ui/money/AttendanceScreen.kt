@@ -27,7 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
@@ -113,7 +112,7 @@ fun AttendanceScreen(nav: NavController) {
             }
         },
     ) { pad ->
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 96.dp)) {
+        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = Space.UnderFab)) {
             item { MonthBar(year, month) { y, m -> dayMs = dayInMonth(dayMs, y, m) } }
             if (vm.list.isEmpty()) {
                 item {
@@ -132,7 +131,7 @@ fun AttendanceScreen(nav: NavController) {
                     "Set a monthly salary or a daily wage, and the app works out their pay from the attendance.",
                     "A monthly salary pays every day except absences; half days count half.",
                     "A daily wage pays the days marked present or on paid leave; half days count half.",
-                    modifier = Modifier.padding(16.dp, 8.dp),
+                    modifier = Modifier.padding(Space.L, Space.S),
                 )
             }
             item { PayrollSummary(months) }
@@ -186,13 +185,13 @@ internal fun MonthBar(year: Int, month: Int, onMove: (Int, Int) -> Unit) {
         val i = year * 12 + (month - 1) + by
         onMove(i / 12, i % 12 + 1)
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = Space.S), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { move(-1) }) { Icon(Icons.Default.ChevronLeft, t("Previous month")) }
         Text(
             monthTitle(year, month),
             Modifier.weight(1f),
             fontWeight = FontWeight.Bold,
-            fontSize = 18.sp,
+            style = SbType.Title,
             textAlign = TextAlign.Center,
         )
         IconButton(onClick = { move(1) }, enabled = !atNow) { Icon(Icons.Default.ChevronRight, t("Next month")) }
@@ -205,7 +204,10 @@ private fun PayrollSummary(months: List<Payroll.Month>) {
     val toPay = months.sumOf { it.due.coerceAtLeast(0.0) }
     val paid = months.sumOf { it.paid }
     val unset = months.count { it.staff.salary <= 0 }
-    Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(
+        Modifier.padding(horizontal = Space.M, vertical = Space.Xs),
+        horizontalArrangement = Arrangement.spacedBy(Space.S),
+    ) {
         StatBox(t("Salary to pay"), money(toPay), Modifier.weight(1f), if (toPay > 0) OutRed else InGreen)
         StatBox(t("Paid this month"), money(paid), Modifier.weight(1f), Ink)
     }
@@ -216,9 +218,9 @@ private fun PayrollSummary(months: List<Payroll.Month>) {
                 "{0} staff member has no salary set: tap them to set it",
                 "{0} staff have no salary set: tap them to set it",
             ),
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
             color = Amber,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = Space.L, vertical = Space.Xs),
         )
     }
 }
@@ -233,16 +235,16 @@ private fun DayBar(dayMs: Long, marked: Int, total: Int, canMark: Boolean, onDay
         }.timeInMillis,
     )
     val today = Payroll.dayOf(dayMs) == Payroll.dayOf(System.currentTimeMillis())
-    SectionTitle(t("Attendance"), Modifier.padding(top = 8.dp))
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    SectionTitle(t("Attendance"), Modifier.padding(top = Space.S))
+    Row(Modifier.fillMaxWidth().padding(horizontal = Space.S), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { move(-1) }) { Icon(Icons.Default.ChevronLeft, t("Previous day")) }
         Column(Modifier.weight(1f)) {
             Text(
                 if (today) t("Today") + ", " + dayMs.dateStr() else dayMs.dateStr(),
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 16.sp,
+                style = SbType.Body,
             )
-            Text(t("{0} of {1} marked", marked, total), fontSize = 12.sp, color = TextMuted)
+            Text(t("{0} of {1} marked", marked, total), style = SbType.Caption, color = TextMuted)
         }
         if (!today) TextButton(onClick = { onDay(System.currentTimeMillis()) }) { Text(t("Today")) }
         IconButton(onClick = { move(1) }, enabled = !today) { Icon(Icons.Default.ChevronRight, t("Next day")) }
@@ -250,10 +252,10 @@ private fun DayBar(dayMs: Long, marked: Int, total: Int, canMark: Boolean, onDay
     if (canMark && marked < total) {
         OutlinedButton(
             onClick = onAll,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).heightIn(min = 48.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Space.L, vertical = Space.Xs).heightIn(min = 48.dp),
         ) {
             Icon(Icons.Default.DoneAll, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(Space.S))
             Text(t("Mark the rest present"))
         }
     }
@@ -271,25 +273,25 @@ private fun StaffDayRow(
     Column(Modifier.listCard(onOpen)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             LetterChip(m.staff.name)
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Space.M))
             Column(Modifier.weight(1f)) {
                 Text(
                     m.staff.name,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 16.sp,
+                    style = SbType.Body,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     payBasis(m.staff) + if (m.staff.usesApp) "" else " · " + t("no app access"),
-                    fontSize = 12.sp,
+                    style = SbType.Caption,
                     color = if (m.staff.salary <= 0) Amber else TextMuted,
                 )
             }
             if (m.staff.salary > 0 || m.paid > 0) DueFigure(m)
             Icon(Icons.Default.ChevronRight, null, tint = IconMuted)
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(Space.S))
         PresencePicker(now, canMark, onMark)
     }
 }
@@ -300,7 +302,7 @@ internal fun DueFigure(m: Payroll.Month) {
     Column(horizontalAlignment = Alignment.End) {
         AmountText(
             money(kotlin.math.abs(m.due)),
-            fontSize = 16.sp,
+            style = SbType.Body,
             color = if (m.due > 0) {
                 OutRed
             } else if (m.due < 0) {
@@ -315,7 +317,7 @@ internal fun DueFigure(m: Payroll.Month) {
                 m.due < 0 -> t("paid ahead")
                 else -> t("settled")
             },
-            fontSize = 12.sp,
+            style = SbType.Caption,
             color = TextMuted,
         )
     }
@@ -324,7 +326,7 @@ internal fun DueFigure(m: Payroll.Month) {
 /** Present / Half day / Absent / Paid leave side by side; the chosen one filled in its colour. */
 @Composable
 internal fun PresencePicker(now: Presence?, enabled: Boolean, onPick: (Presence?) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Xs)) {
         PRESENCE_LABELS.forEach { (p, label) ->
             val on = now == p
             val shape = Corners.Small
@@ -337,12 +339,12 @@ internal fun PresencePicker(now: Presence?, enabled: Boolean, onPick: (Presence?
                         role = Role.RadioButton
                         selected = on
                     }
-                    .padding(horizontal = 4.dp, vertical = 8.dp),
+                    .padding(horizontal = Space.Xs, vertical = Space.S),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     t(label),
-                    fontSize = 13.sp,
+                    style = SbType.BodySmall,
                     fontWeight = FontWeight.SemiBold,
                     color = if (on) Surface2 else presenceColor(p),
                     maxLines = 1,

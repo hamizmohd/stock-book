@@ -31,7 +31,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
@@ -51,10 +50,10 @@ fun CloudRestoreScreen(nav: NavController) {
     val signIn = rememberGoogleSignIn(vm::connected, vm::notConnected)
     Scaffold(topBar = { BackBar(t("Get my shop back"), { nav.back() }) }) { pad ->
         Column(
-            Modifier.padding(pad).padding(16.dp).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.padding(pad).padding(Space.L).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Space.M),
         ) {
-            vm.error?.let { Text(it, color = OutRed, fontSize = 14.sp) }
+            vm.error?.let { Text(it, color = OutRed, style = SbType.BodySmall) }
             when (val p = vm.phase) {
                 CloudRestoreViewModel.Phase.SignIn -> SignInStep { signIn(null) }
 
@@ -79,12 +78,12 @@ fun CloudRestoreScreen(nav: NavController) {
 
 @Composable
 private fun SignInStep(signIn: () -> Unit) {
-    Text(t("Sign in with the Google account your old phone backed up to."), fontSize = 15.sp)
+    Text(t("Sign in with the Google account your old phone backed up to."), style = SbType.Body)
     Text(
         t(
             "Stock Book looks only in its own folder in that Google Drive. You'll need the backup password (or the recovery code).",
         ),
-        fontSize = 13.sp,
+        style = SbType.BodySmall,
         color = TextMuted,
     )
     Button(onClick = signIn, modifier = Modifier.fillMaxWidth()) { Text(t("Choose Google account")) }
@@ -92,7 +91,7 @@ private fun SignInStep(signIn: () -> Unit) {
 
 @Composable
 private fun Busy(text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.M)) {
         CircularProgressIndicator()
         Text(text)
     }
@@ -103,7 +102,7 @@ private fun NothingFound(account: String, again: () -> Unit) {
     Text(t("No Stock Book copies in the Google Drive of {0}.", account), fontWeight = FontWeight.SemiBold)
     Text(
         t("Try the Google account the old phone used (Settings → Google Drive backup showed it), or start a new shop."),
-        fontSize = 13.sp,
+        style = SbType.BodySmall,
         color = TextMuted,
     )
     Button(onClick = again, modifier = Modifier.fillMaxWidth()) { Text(t("Try another Google account")) }
@@ -117,11 +116,11 @@ internal fun ColumnScope.CloudRestoreChoices(
     val chosen = p.chosen
     var secret by remember { mutableStateOf("") }
     val recovery = p.recovery
-    Text(t("Found in {0}:", p.account), fontSize = 13.sp, color = TextMuted)
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f, fill = false)) {
+    Text(t("Found in {0}:", p.account), style = SbType.BodySmall, color = TextMuted)
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.Xs), modifier = Modifier.weight(1f, fill = false)) {
         items(p.copies, key = { it.file.id }) { c ->
             Row(
-                Modifier.fillMaxWidth().clickable { p.chosen = c }.padding(vertical = 4.dp),
+                Modifier.fillMaxWidth().clickable { p.chosen = c }.padding(vertical = Space.Xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RadioButton(selected = c == chosen, onClick = { p.chosen = c })
@@ -132,7 +131,7 @@ internal fun ColumnScope.CloudRestoreChoices(
                     )
                     Text(
                         t("Copy of {0}", c.at.dateTimeStr()) + " · " + tn(c.bills, "{0} bill", "{0} bills"),
-                        fontSize = 13.sp,
+                        style = SbType.BodySmall,
                         color = TextMuted,
                     )
                 }
@@ -160,12 +159,12 @@ internal fun ColumnScope.CloudRestoreChoices(
 
 @Composable
 private fun DoneStep(p: CloudRestoreViewModel.Phase.Done, open: () -> Unit) {
-    Text(t("Your shop is back"), fontWeight = FontWeight.Bold, fontSize = 20.sp, color = InGreen)
+    Text(t("Your shop is back"), fontWeight = FontWeight.Bold, style = SbType.H2, color = InGreen)
     Text(t("Copy of {0}", p.copy.at.dateTimeStr()))
-    Text(t("Google Drive backup goes on from this phone."), fontSize = 13.sp, color = TextMuted)
+    Text(t("Google Drive backup goes on from this phone."), style = SbType.BodySmall, color = TextMuted)
     if (p.missingPhotos > 0) {
         val missing = tn(p.missingPhotos, "{0} photo was missing", "{0} photos were missing")
-        Text(missing, fontSize = 13.sp, color = Marigold)
+        Text(missing, style = SbType.BodySmall, color = Marigold)
     }
     if (p.others > 0) {
         Text(
@@ -174,7 +173,7 @@ private fun DoneStep(p: CloudRestoreViewModel.Phase.Done, open: () -> Unit) {
                 "{0} more business is in Google Drive: add a business in Settings → Businesses, open it, then get it back from Google Drive backup → Older copies.",
                 "{0} more businesses are in Google Drive: add a business in Settings → Businesses, open it, then get it back from Google Drive backup → Older copies.",
             ),
-            fontSize = 13.sp,
+            style = SbType.BodySmall,
         )
     }
     Button(onClick = open, modifier = Modifier.fillMaxWidth()) { Text(t("Open my shop")) }

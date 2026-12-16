@@ -37,7 +37,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.stockbook.app.data.EntryType
@@ -81,15 +80,14 @@ fun BackBar(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp,
-                    letterSpacing = (-0.3).sp,
+                    style = SbType.H2,
                 )
                 // Two lines, so a store name with a date range isn't cut off.
-                subtitle?.let { Text(it, fontSize = 13.sp, color = TextMuted, maxLines = 2, lineHeight = 16.sp) }
+                subtitle?.let { Text(it, style = SbType.BodySmall, color = TextMuted, maxLines = 2) }
             }
         },
         navigationIcon = {
-            IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp)) {
+            IconButton(onClick = onBack, modifier = Modifier.padding(start = Space.Xs)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Back"))
             }
         },

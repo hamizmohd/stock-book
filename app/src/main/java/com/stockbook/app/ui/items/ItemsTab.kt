@@ -31,7 +31,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -63,7 +62,10 @@ fun ItemsTab(nav: NavController) {
     val list = ui.rows
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.padding(start = 12.dp, top = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.padding(start = Space.M, top = Space.S, end = Space.Xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             SearchBox(ui.query, {
                 vm.onEvent(ItemsEvent.Search(it))
             }, t("Search item name, barcode"), Modifier.weight(1f), onScan = scan)
@@ -81,13 +83,13 @@ fun ItemsTab(nav: NavController) {
         ItemFilters(ui, vm::onEvent) { nav.navigate(Routes.CATEGORIES) }
         Text(
             tn(list.size, "{0} item", "{0} items") + "  •  " + t("Stock value {0}", money(ui.listValue)),
-            fontSize = 12.sp,
+            style = SbType.Caption,
             color = TextMuted,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = Space.L, vertical = Space.Xs),
         )
         val rows = rememberLazyListState()
         TopOnNewSearch(rows, "${ui.storeName}|${ui.query}|${ui.category}|${ui.lowOnly}|${ui.archivedOnly}|${ui.sort}")
-        LazyColumn(state = rows, contentPadding = PaddingValues(bottom = 88.dp)) {
+        LazyColumn(state = rows, contentPadding = PaddingValues(bottom = Space.UnderFab)) {
             // Inside the list, so its button can be scrolled to on a small screen or with large text.
             if (list.isEmpty()) {
                 item(key = "empty") {
@@ -205,8 +207,8 @@ private fun ItemsMenu(ui: ItemsUiState, onEvent: (ItemsEvent) -> Unit, a: ItemsM
 @Composable
 private fun ItemFilters(ui: ItemsUiState, onEvent: (ItemsEvent) -> Unit, onAddCategory: () -> Unit) {
     Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Space.M, vertical = Space.Xs),
+        horizontalArrangement = Arrangement.spacedBy(Space.S),
     ) {
         FilterChip(selected = ui.category.isEmpty() && !ui.lowOnly && !ui.archivedOnly, onClick = {
             onEvent(ItemsEvent.ShowAll)
@@ -270,15 +272,17 @@ private fun shareCatalog(
     }
 }
 
-/** Item photo, or the first letter of its name when there is no photo. */
+/** Item photo; without one, an icon for its category (A4); else the first letter of its name. */
 @Composable
-fun ItemThumb(i: Item, size: Int = 44) {
+fun ItemThumb(i: Item, size: Int = AVATAR) {
     val bmp = rememberPhoto(i.id, size * 3)
     if (bmp != null) {
         Image(bmp, i.name, Modifier.size(size.dp).clip(Corners.Small), contentScale = ContentScale.Crop)
-    } else {
-        LetterChip(i.name)
+        return
     }
+    val category = LocalContext.current.container.shop.category(i.categoryId)?.name
+    val icon = categoryIcon(category)
+    if (icon != null) ToneIcon(category.orEmpty(), icon, size) else LetterChip(i.name, Corners.Small)
 }
 
 @Composable

@@ -27,7 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
 import com.stockbook.app.data.*
@@ -57,7 +56,10 @@ internal fun MappingDialog(
         onDismissRequest = onDismiss,
         title = { Text(t("Check statement columns"), fontWeight = FontWeight.Bold) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Space.Xs),
+            ) {
                 Text(
                     tn(
                         p.rows.size,
@@ -65,7 +67,7 @@ internal fun MappingDialog(
                         "{0} rows found. Fix any column that is wrong; this is remembered for {1}.",
                         account.name,
                     ),
-                    fontSize = 13.sp,
+                    style = SbType.BodySmall,
                     color = TextMuted,
                 )
                 columnsOf(m).forEach { (label, idx) -> PickField(label, name(idx)) { pick = label } }
@@ -138,16 +140,16 @@ private fun importedMessage(read: Int, added: Int, auto: Int): String =
 /** The first few lines as they will be imported, and how many rows will be skipped. */
 @Composable
 private fun MappingPreview(preview: Pair<List<BankLine>, Int>) {
-    HorizontalDivider(Modifier.padding(vertical = 6.dp))
+    HorizontalDivider(Modifier.padding(vertical = Space.Xs))
     Text(t("Preview"), fontWeight = FontWeight.SemiBold)
     val (pl, skipped) = preview
-    if (pl.isEmpty()) Text(t("No rows could be read with these columns."), color = OutRed, fontSize = 13.sp)
+    if (pl.isEmpty()) Text(t("No rows could be read with these columns."), color = OutRed, style = SbType.BodySmall)
     pl.take(4).forEach { l ->
         Row {
-            Text(l.date.dateStr(), fontSize = 12.sp, modifier = Modifier.width(84.dp))
+            Text(l.date.dateStr(), style = SbType.Caption, modifier = Modifier.width(84.dp))
             Text(
                 l.desc,
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -160,7 +162,7 @@ private fun MappingPreview(preview: Pair<List<BankLine>, Int>) {
                         ""
                     }
                     ) + inr(l.amount.rupees()),
-                fontSize = 12.sp,
+                style = SbType.Caption,
                 color = if (l.amount.isPositive) InGreen else OutRed,
             )
         }
@@ -168,7 +170,7 @@ private fun MappingPreview(preview: Pair<List<BankLine>, Int>) {
     if (skipped > 0) {
         Text(
             t("{0} rows without a date or amount will be skipped (headers, totals, blank lines).", skipped),
-            fontSize = 12.sp,
+            style = SbType.Caption,
             color = TextMuted,
         )
     }

@@ -41,7 +41,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
@@ -62,8 +61,8 @@ fun ReportsScreen(nav: NavController) {
     }, containerColor = Surface2) { pad ->
         LazyColumn(
             Modifier.padding(pad),
-            contentPadding = PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(Space.M),
+            verticalArrangement = Arrangement.spacedBy(Space.S),
         ) {
             // How the business is going, before the detailed reports (backlog 14).
             item { TrendsCard(ctx.container.shop, monthly = true, showProfit = ctx.container.policy().canSeeCost) }
@@ -89,9 +88,9 @@ fun ReportsScreen(nav: NavController) {
                     Text(
                         t(group),
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
+                        style = SbType.Body,
                         color = Ink,
-                        modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 2.dp),
+                        modifier = Modifier.padding(start = Space.Xs, top = Space.M, bottom = 2.dp),
                     )
                 }
                 val shown = REPORT_KINDS.filter { it.group == group && it.shownFor(ctx.container.shop) }
@@ -107,10 +106,10 @@ private fun ReportLink(icon: ImageVector, title: String, hint: String, onClick: 
     InfoCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = Brand)
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Space.M))
             Column(Modifier.weight(1f)) {
                 Text(t(title), fontWeight = FontWeight.SemiBold)
-                Text(t(hint), fontSize = 12.sp, color = TextMuted)
+                Text(t(hint), style = SbType.Caption, color = TextMuted)
             }
             Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
         }
@@ -123,10 +122,10 @@ private fun ReportCard(k: ReportKind, nav: NavController) {
     InfoCard(Modifier.fillMaxWidth().clickable { nav.navigate(Routes.report(k.key)) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconChip(reportIcon(k.key), Brand, size = 40)
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Space.M))
             Column(Modifier.weight(1f)) {
                 Text(t(k.title), fontWeight = FontWeight.SemiBold)
-                Text(t(k.description), fontSize = 12.sp, color = TextMuted)
+                Text(t(k.description), style = SbType.Caption, color = TextMuted)
             }
             Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
         }
@@ -194,9 +193,9 @@ fun ReportScreen(nav: NavController, key: String) {
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
             if (kind.usesPeriod) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.S))
                 PeriodBar(ui.period, ui.from, ui.to, { p, f, t -> vm.onEvent(ReportEvent.ChangePeriod(p, f, t)) })
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.S))
             }
             if (r == null) {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -207,7 +206,7 @@ fun ReportScreen(nav: NavController, key: String) {
             // A new period is being added up: the last report stays until the new one is ready.
             if (ui.loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Brand)
             if (key == "overdue" && r.rows.isNotEmpty() && ctx.container.policy().canSeeMoney) {
-                Button(onClick = { showReminders = true }, Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                Button(onClick = { showReminders = true }, Modifier.fillMaxWidth().padding(horizontal = Space.M)) {
                     Text(t("Remind overdue parties"))
                 }
             }
@@ -225,7 +224,7 @@ fun ReportScreen(nav: NavController, key: String) {
     if (showReminders) OverdueRemindersDialog { showReminders = false }
 }
 
-private val NUMBER_FIT = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 13.sp, stepSize = 0.5.sp)
+private val NUMBER_FIT get() = SbType.fit(SbType.BodySmall)
 
 @Composable
 fun ReportRow(
@@ -242,14 +241,14 @@ fun ReportRow(
                 strong -> CardGray
                 else -> Surface2
             },
-        ).padding(horizontal = 10.dp, vertical = if (header) 12.dp else 10.dp),
+        ).padding(horizontal = Space.S, vertical = if (header) Space.M else Space.S),
     ) {
         cells.forEachIndexed { i, c ->
             val number = i >= rightFrom
             Text(
                 c,
                 Modifier.weight(weights[i]).padding(horizontal = 2.dp),
-                fontSize = 13.sp,
+                style = SbType.BodySmall,
                 color = Ink,
                 fontWeight = if (header || strong) FontWeight.SemiBold else FontWeight.Normal,
                 textAlign = if (number) TextAlign.End else TextAlign.Start,
@@ -286,7 +285,7 @@ fun ReportTable(r: Report, modifier: Modifier = Modifier, empty: @Composable () 
             r.footer?.let { row -> ReportRow(row.map(::tLine), r.weights, r.rightFrom, header = true) }
         }
         if (r.rows.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(top = 48.dp), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.fillMaxSize().padding(top = Space.Huge), contentAlignment = Alignment.TopCenter) {
                 empty()
             }
         }
@@ -308,7 +307,7 @@ private fun MoreColumnsHint(state: ScrollState, modifier: Modifier) {
     ) {
         Box(
             // Kept off the screen's edge: some phones ignore touches right at it.
-            Modifier.padding(end = 20.dp).size(28.dp).clip(CircleShape).background(Brand)
+            Modifier.padding(end = Space.Xl).size(28.dp).clip(CircleShape).background(Brand)
                 .clickable(onClickLabel = t("Show more columns")) {
                     scope.launch { state.animateScrollTo(state.maxValue) }
                 },

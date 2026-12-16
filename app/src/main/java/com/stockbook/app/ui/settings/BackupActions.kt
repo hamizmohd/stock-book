@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.stockbook.app.container
 import com.stockbook.app.util.AutoBackup
 import com.stockbook.app.util.CapturedBackup
@@ -98,12 +97,12 @@ fun KeepShopSafeDialog(backup: BackupActions, gate: OwnerGate, drive: () -> Unit
         onDismissRequest = onDismiss,
         title = { Text(t("Keep your shop safe"), fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
                 Text(
                     t(
                         "Your bills and stock are kept on this phone. If it is lost or broken they go with it, so keep a copy somewhere else.",
                     ),
-                    fontSize = 13.sp,
+                    style = SbType.BodySmall,
                 )
                 Button(onClick = {
                     onDismiss()
@@ -111,7 +110,7 @@ fun KeepShopSafeDialog(backup: BackupActions, gate: OwnerGate, drive: () -> Unit
                 }, Modifier.fillMaxWidth()) { Text(t("Back up to Google Drive")) }
                 Text(
                     t("A copy goes to your Google Drive by itself, with the photos, ready for a new phone."),
-                    fontSize = 12.sp,
+                    style = SbType.Caption,
                     color = TextMuted,
                 )
                 OutlinedButton(onClick = {

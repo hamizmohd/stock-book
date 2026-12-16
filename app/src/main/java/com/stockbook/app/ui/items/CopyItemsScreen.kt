@@ -31,7 +31,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -63,15 +62,15 @@ fun CopyItemsScreen(nav: NavController) {
                     nav.back()
                 },
                 enabled = selected.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp).height(52.dp),
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Space.M).height(52.dp),
             ) { Text(tn(selected.size, "Copy {0} item", "Copy {0} items")) }
         },
     ) { pad ->
         Column(Modifier.padding(pad)) {
-            Text(t("Copy from store"), Modifier.padding(16.dp, 8.dp), color = TextMuted)
+            Text(t("Copy from store"), Modifier.padding(Space.L, Space.S), color = TextMuted)
             Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Space.M),
+                horizontalArrangement = Arrangement.spacedBy(Space.S),
             ) {
                 sources.forEach { s ->
                     FilterChip(selected = src == s.id, onClick = {
@@ -84,7 +83,7 @@ fun CopyItemsScreen(nav: NavController) {
                 "copy-items",
                 "Copy items from another store into this one, with their prices and details.",
                 "Copied items start with 0 stock; items this store already has are skipped.",
-                modifier = Modifier.padding(16.dp, 8.dp),
+                modifier = Modifier.padding(Space.L, Space.S),
             )
             val copyable = list.filter { it.name.lowercase() !in existing }
             val all = copyable.isNotEmpty() && selected.size == copyable.size
@@ -92,7 +91,7 @@ fun CopyItemsScreen(nav: NavController) {
                 Modifier.fillMaxWidth().checkRow(all, enabled = copyable.isNotEmpty()) { c ->
                     selected.clear()
                     if (c) selected.addAll(copyable.map { it.id })
-                }.padding(horizontal = 8.dp),
+                }.padding(horizontal = Space.S),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Checkbox(all, null, enabled = copyable.isNotEmpty())
@@ -104,13 +103,13 @@ fun CopyItemsScreen(nav: NavController) {
                     Row(
                         Modifier.fillMaxWidth().checkRow(i.id in selected, enabled = !exists) {
                             if (it) selected.add(i.id) else selected.remove(i.id)
-                        }.padding(horizontal = 8.dp),
+                        }.padding(horizontal = Space.S),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(i.id in selected, null, enabled = !exists)
                         Column {
                             Text(i.name)
-                            if (exists) Text(t("Already added"), fontSize = 11.sp, color = TextMuted)
+                            if (exists) Text(t("Already added"), style = SbType.Caption, color = TextMuted)
                         }
                     }
                 }

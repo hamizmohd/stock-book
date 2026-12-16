@@ -38,7 +38,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.stockbook.app.data.EntryType
@@ -118,7 +117,7 @@ fun <T> PickerDialog(
                         it()
                     }) {
                         Icon(Icons.Default.Add, null)
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(Space.Xs))
                         Text(t(addLabel))
                     }
                 }
@@ -132,16 +131,22 @@ fun <T> PickerDialog(
                                 onPick(o)
                                 onDismiss()
                             }
-                                .padding(vertical = 12.dp, horizontal = 8.dp),
+                                .padding(vertical = Space.M, horizontal = Space.S),
                         ) {
                             Text(label(o), fontWeight = FontWeight.SemiBold, color = Ink)
                             val s = sub(o)
-                            if (s.isNotEmpty()) Text(s, fontSize = 13.sp, color = TextMuted)
+                            if (s.isNotEmpty()) Text(s, style = SbType.BodySmall, color = TextMuted)
                         }
                         HorizontalDivider(color = Hairline)
                     }
                 }
-                if (filtered.isEmpty()) Text(t("Nothing found"), color = TextMuted, modifier = Modifier.padding(8.dp))
+                if (filtered.isEmpty()) {
+                    Text(
+                        t("Nothing found"),
+                        color = TextMuted,
+                        modifier = Modifier.padding(Space.S),
+                    )
+                }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(t("Close")) } },

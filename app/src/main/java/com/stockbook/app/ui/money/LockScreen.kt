@@ -34,7 +34,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
@@ -122,15 +121,15 @@ fun LockScreen(onUnlock: () -> Unit) {
         val screenHeight = maxHeight
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Column(
-                Modifier.fillMaxWidth().heightIn(min = screenHeight).padding(32.dp),
+                Modifier.fillMaxWidth().heightIn(min = screenHeight).padding(Space.Xxxl),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
                 LockHeader(vm.businessName, askWho = vm.hasStaff && !vm.isStaffPhone)
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(Space.Xl))
                 PinDots(entry)
                 PinMessage(waitSec, entry, vm)
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(Space.Xxl))
                 PinKeypad(bio, waitSec, vm) { k ->
                     entry.wrong = false
                     when (k) {
@@ -140,7 +139,7 @@ fun LockScreen(onUnlock: () -> Unit) {
                     }
                 }
                 if (vm.canResetPin) {
-                    TextButton(onClick = { forgot = true }, modifier = Modifier.padding(top = 8.dp)) {
+                    TextButton(onClick = { forgot = true }, modifier = Modifier.padding(top = Space.S)) {
                         Text(t("Forgot PIN?"), color = Color.White)
                     }
                 }
@@ -210,8 +209,8 @@ private fun rememberPinWait(vm: LockViewModel): State<Int> {
 @Composable
 private fun LockHeader(businessName: String, askWho: Boolean) {
     Icon(Icons.Default.Lock, null, tint = Color.White, modifier = Modifier.size(48.dp))
-    Spacer(Modifier.height(12.dp))
-    Text(businessName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    Spacer(Modifier.height(Space.M))
+    Text(businessName, color = Color.White, style = SbType.H2, fontWeight = FontWeight.Bold)
     Text(
         t(if (askWho) "Owner or staff: enter your PIN" else "Enter your PIN"),
         color = Color.White.copy(alpha = .8f),
@@ -233,7 +232,7 @@ private fun ForgotPinFlow(confirm: OwnerConfirm, onDismiss: () -> Unit, onNewPin
 @Composable
 private fun PinDots(entry: PinEntry) {
     val typed = entry.pin.length
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.M)) {
         repeat(4) { i ->
             Box(Modifier.size(16.dp).background(Color.White.copy(alpha = if (i < typed) 1f else .3f), CircleShape))
         }
@@ -249,16 +248,16 @@ private fun PinMessage(waitSec: Int, entry: PinEntry, vm: LockViewModel) {
         CircularProgressIndicator(
             color = Color.White,
             strokeWidth = 2.dp,
-            modifier = Modifier.padding(top = 10.dp).size(20.dp).semantics { contentDescription = t("Opening…") },
+            modifier = Modifier.padding(top = Space.S).size(20.dp).semantics { contentDescription = t("Opening…") },
         )
     } else if (waitSec > 0) {
         Text(
             t("Too many wrong PINs. Try again in {0} s", waitSec),
             color = OnBrandError,
-            modifier = Modifier.padding(top = 10.dp),
+            modifier = Modifier.padding(top = Space.S),
         )
     } else if (wrong) {
-        Text(t("Wrong PIN"), color = OnBrandError, modifier = Modifier.padding(top = 10.dp))
+        Text(t("Wrong PIN"), color = OnBrandError, modifier = Modifier.padding(top = Space.S))
     }
 }
 
@@ -274,7 +273,7 @@ private fun PinKeypad(bio: Boolean, waitSec: Int, vm: LockViewModel, onKey: (Str
         Row {
             row.forEach { k ->
                 Box(
-                    Modifier.size(78.dp).padding(6.dp).clip(CircleShape)
+                    Modifier.size(78.dp).padding(Space.Xs).clip(CircleShape)
                         .background(if (k.isEmpty()) Color.Transparent else Color.White.copy(alpha = .12f))
                         .clickable(enabled = k.isNotEmpty() && ((waitSec <= 0 && !busy) || k == "☝")) { onKey(k) },
                     contentAlignment = Alignment.Center,
@@ -287,7 +286,7 @@ private fun PinKeypad(bio: Boolean, waitSec: Int, vm: LockViewModel, onKey: (Str
                             modifier = Modifier.size(30.dp),
                         )
                     } else {
-                        Text(k, color = Color.White, fontSize = 24.sp)
+                        Text(k, color = Color.White, style = SbType.H1)
                     }
                 }
             }
@@ -315,8 +314,8 @@ private fun ForgotPinDialog(confirm: OwnerConfirm, onDismiss: () -> Unit, onOk: 
         onDismissRequest = onDismiss,
         title = { Text(t("Forgot PIN?"), fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(t("Type your backup password to set a new PIN."), fontSize = 13.sp)
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
+                Text(t("Type your backup password to set a new PIN."), style = SbType.BodySmall)
                 OutlinedTextField(
                     pw,
                     {
@@ -368,7 +367,7 @@ private fun NewPinDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(t("Set a new PIN"), fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
                 listOf(t("New PIN") to pin, t("Confirm PIN") to again).forEachIndexed { i, (label, v) ->
                     OutlinedTextField(
                         v,

@@ -38,7 +38,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.navigation.NavController
 import com.stockbook.app.Routes
@@ -63,12 +62,15 @@ internal fun PrinterDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(t("Thermal printer"), fontWeight = FontWeight.Bold) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Space.Xs),
+            ) {
                 Text(
                     t(
                         "Pair the printer in your phone's Bluetooth settings first (PIN is often 0000 or 1234), then choose it here.",
                     ),
-                    fontSize = 13.sp,
+                    style = SbType.BodySmall,
                     color = TextMuted,
                 )
                 if (!ThermalPrinter.hasPermission(ctx)) {
@@ -76,13 +78,13 @@ internal fun PrinterDialog(onDismiss: () -> Unit) {
                         ThermalPrinter.permission?.let { perm.launch(it) }
                     }) { Text(t("Allow Bluetooth access")) }
                 } else if (devices.isEmpty()) {
-                    Text(t("No paired Bluetooth devices found"), color = OutRed, fontSize = 13.sp)
+                    Text(t("No paired Bluetooth devices found"), color = OutRed, style = SbType.BodySmall)
                 }
                 devices.forEach { d ->
                     Row(
                         Modifier.fillMaxWidth().clickable {
                             vm.update { it.copy(printerAddress = d.address, printerName = d.name) }
-                        }.padding(vertical = 4.dp),
+                        }.padding(vertical = Space.Xs),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(s.printerAddress == d.address, {
@@ -90,12 +92,12 @@ internal fun PrinterDialog(onDismiss: () -> Unit) {
                         })
                         Column {
                             Text(d.name, fontWeight = FontWeight.Medium)
-                            Text(d.address, fontSize = 11.sp, color = TextMuted)
+                            Text(d.address, style = SbType.Caption, color = TextMuted)
                         }
                     }
                 }
                 Text(t("Paper width"), fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
                     FilterChip(selected = s.printerChars < 48, onClick = {
                         vm.update { it.copy(printerChars = 32) }
                     }, label = { Text(t("58 mm (2 inch)")) })
@@ -159,7 +161,7 @@ private fun NewBackupPasswordFields(pw: String, onPw: (String) -> Unit, again: S
         isError = mismatch,
         colors = fieldColors(),
     )
-    if (mismatch) Text(t("Passwords don't match"), color = OutRed, fontSize = 12.sp)
+    if (mismatch) Text(t("Passwords don't match"), color = OutRed, style = SbType.Caption)
 }
 
 /**
@@ -207,10 +209,10 @@ internal fun BackupPasswordDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(t("Backup password")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
                 Text(
                     t("New backups are locked with this password. Without it they can't be restored, so keep it safe."),
-                    fontSize = 13.sp,
+                    style = SbType.BodySmall,
                 )
                 if (hasKey) {
                     CurrentBackupPasswordField(current, currentWrong) {
@@ -266,7 +268,7 @@ internal fun LockedRestoreDialog(open: () -> java.io.InputStream, onRestored: ()
         onDismissRequest = onDismiss,
         title = { Text(t("Restore backup?")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
                 Text(replacedText(ctx.container.backup.hasData))
                 Text(t("This backup is locked. Type its backup password."), fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
@@ -282,7 +284,7 @@ internal fun LockedRestoreDialog(open: () -> java.io.InputStream, onRestored: ()
                     isError = wrong,
                     colors = fieldColors(),
                 )
-                if (wrong) Text(t("Wrong backup password"), color = OutRed, fontSize = 12.sp)
+                if (wrong) Text(t("Wrong backup password"), color = OutRed, style = SbType.Caption)
             }
         },
         confirmButton = {
@@ -313,7 +315,7 @@ internal fun PinSetupDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(t(if (hasPin) "App Lock" else "Set PIN Lock")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
                 Text(
                     t(
                         if (hasPin) {

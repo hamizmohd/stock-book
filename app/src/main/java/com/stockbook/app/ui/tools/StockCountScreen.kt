@@ -19,7 +19,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -55,8 +54,8 @@ fun StockCountScreen(nav: NavController) {
             item {
                 SearchBox(ui.query, vm::search, t("Search items"))
                 Row(
-                    Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Space.L),
+                    horizontalArrangement = Arrangement.spacedBy(Space.S),
                 ) {
                     listOf(
                         CountFilter.ALL to t("All"),
@@ -70,14 +69,14 @@ fun StockCountScreen(nav: NavController) {
                     "stock-count",
                     "Type what is on the shelf, or scan each piece. The stock changes only when you apply.",
                     "Applying saves the differences as a Stock In and a Stock Out, so they show in each item's history.",
-                    modifier = Modifier.padding(16.dp, 6.dp),
+                    modifier = Modifier.padding(Space.L, Space.Xs),
                 )
                 if (ui.leftOut > 0) {
                     Text(
                         t("{0} batch or serial items aren't listed: adjust them on the item's page.", ui.leftOut),
-                        fontSize = 12.sp,
+                        style = SbType.Caption,
                         color = Amber,
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier.padding(horizontal = Space.L),
                     )
                 }
             }
@@ -109,16 +108,16 @@ fun StockCountScreen(nav: NavController) {
 private fun CountRowView(row: CountRow, onCount: (String) -> Unit) {
     val i = row.item
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth().padding(horizontal = Space.L, vertical = Space.Xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(i.name, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(t("In app: {0}", "${row.inApp.q()} ${i.unit}"), fontSize = 12.sp, color = TextMuted)
+            Text(t("In app: {0}", "${row.inApp.q()} ${i.unit}"), style = SbType.Caption, color = TextMuted)
             if (row.differs) {
                 Text(
                     (if (row.diff > 0) "+" else "") + row.diff.q() + " " + i.unit,
-                    fontSize = 12.sp,
+                    style = SbType.Caption,
                     fontWeight = FontWeight.SemiBold,
                     color = if (row.diff > 0) InGreen else OutRed,
                 )
@@ -131,17 +130,21 @@ private fun CountRowView(row: CountRow, onCount: (String) -> Unit) {
 @Composable
 private fun CountSummary(ui: StockCountUiState, onApply: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(Space.M),
+        verticalArrangement = Arrangement.spacedBy(Space.Xs),
     ) {
         Row {
             Text(
                 t("More than in app: {0}", ui.more) + " · " + money(ui.moreValue),
                 Modifier.weight(1f),
-                fontSize = 13.sp,
+                style = SbType.BodySmall,
                 color = InGreen,
             )
-            Text(t("Less than in app: {0}", ui.less) + " · " + money(ui.lessValue), fontSize = 13.sp, color = OutRed)
+            Text(
+                t("Less than in app: {0}", ui.less) + " · " + money(ui.lessValue),
+                style = SbType.BodySmall,
+                color = OutRed,
+            )
         }
         Button(
             onClick = onApply,
@@ -149,7 +152,7 @@ private fun CountSummary(ui: StockCountUiState, onApply: () -> Unit) {
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) { Text(t("Apply count")) }
         if (!ui.canApply) {
-            Text(t("Only the owner or an admin can change stock"), fontSize = 12.sp, color = TextMuted)
+            Text(t("Only the owner or an admin can change stock"), style = SbType.Caption, color = TextMuted)
         }
     }
 }

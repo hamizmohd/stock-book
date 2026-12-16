@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.stockbook.app.container
 import com.stockbook.app.data.DemoShop
@@ -53,21 +52,21 @@ fun BusinessesScreen(nav: NavController) {
     }
     Scaffold(topBar = { BackBar(t("Businesses"), { nav.back() }) }) { pad ->
         LazyColumn(
-            Modifier.padding(pad).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.padding(pad).padding(horizontal = Space.L),
+            verticalArrangement = Arrangement.spacedBy(Space.S),
         ) {
             item {
                 HowItWorks(
                     "businesses",
                     "Each business has its own items, parties, bills, PIN and backups. One is open at a time.",
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = Modifier.padding(top = Space.S),
                 )
             }
             items(list, key = { it.id }) { b ->
                 InfoCard(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Storefront, null, tint = Brand)
-                        Spacer(Modifier.width(12.dp))
+                        Spacer(Modifier.width(Space.M))
                         Text(
                             b.name.ifBlank {
                                 t("Unnamed business")
@@ -75,7 +74,7 @@ fun BusinessesScreen(nav: NavController) {
                             Modifier.weight(1f), fontWeight = FontWeight.SemiBold,
                         )
                         if (b.id == current) {
-                            Text(t("Open now"), color = InGreen, fontSize = 13.sp)
+                            Text(t("Open now"), color = InGreen, style = SbType.BodySmall)
                         } else {
                             TextButton(onClick = { opening = b }) { Text(t("Open")) }
                         }
@@ -85,7 +84,7 @@ fun BusinessesScreen(nav: NavController) {
             item {
                 OutlinedButton(onClick = { adding = true }, Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.Add, null)
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(Space.Xs))
                     Text(t("Add a business"))
                 }
             }
@@ -117,11 +116,11 @@ private fun AddBusinessDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(t("Add a business")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
                 Field(name, { name = it.take(60) }, t("Business name *"))
                 Text(
                     t("It starts empty and opens now. You can come back here any time."),
-                    fontSize = 12.sp,
+                    style = SbType.Caption,
                     color = TextMuted,
                 )
             }

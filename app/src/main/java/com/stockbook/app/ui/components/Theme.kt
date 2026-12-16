@@ -45,7 +45,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.stockbook.app.data.EntryType
@@ -171,6 +170,38 @@ val HandleGray: Color get() = Tone.HANDLE_GRAY.color
 
 // The big blue areas (the Today card, the PIN screen) keep their deep indigo in both looks, with white text on them.
 
+/**
+ * A4: eight soft tones for letter avatars. A name always gets the same one (from a hash of the name), so
+ * "Balaji Distributors" and "Basmati Rice" no longer look alike. Letters meet 4.5:1 on their tone in both looks.
+ */
+private enum class AvatarTone(val ink: Tone2, val soft: Tone2) {
+    INDIGO(Tone2(0xFF3730A3, 0xFFA5ADFF), Tone2(0xFFEEF0FF, 0xFF262A4D)),
+    TEAL(Tone2(0xFF0F766E, 0xFF5EEAD4), Tone2(0xFFE0F5F2, 0xFF0F2F2C)),
+    GREEN(Tone2(0xFF166534, 0xFF86EFAC), Tone2(0xFFE5F6EA, 0xFF12301F)),
+    AMBER(Tone2(0xFF9A4A07, 0xFFFCD34D), Tone2(0xFFFFF1DC, 0xFF3A2E12)),
+    ROSE(Tone2(0xFFBE123C, 0xFFFDA4AF), Tone2(0xFFFDE7EC, 0xFF3B1A22)),
+    VIOLET(Tone2(0xFF6D28D9, 0xFFC4B5FD), Tone2(0xFFF0E9FE, 0xFF2A1F45)),
+    SKY(Tone2(0xFF0369A1, 0xFF7DD3FC), Tone2(0xFFE2F2FB, 0xFF0F2A3A)),
+    SLATE(Tone2(0xFF475569, 0xFFCBD5E1), Tone2(0xFFEDF0F4, 0xFF262B33)),
+}
+
+/** A colour in its light and dark look (for sets of colours, such as [AvatarTone]). */
+private class Tone2(val light: Long, val dark: Long) {
+    fun of(dark: Boolean) = Color(if (dark) this.dark else light)
+}
+
+/** The letter colour and background of [name]'s avatar: always the same pair for the same name. */
+fun avatarColors(name: String): Pair<Color, Color> {
+    val tones = AvatarTone.entries
+    val tone = tones[Math.floorMod(name.trim().lowercase().hashCode(), tones.size)]
+    val dark = darkLook()
+    return tone.ink.of(dark) to tone.soft.of(dark)
+}
+
+/** Every avatar letter colour on its background, light and dark, for AccessibilityTest. */
+internal fun avatarPairsForTest(): List<Pair<Color, Color>> =
+    AvatarTone.entries.flatMap { listOf(it.ink.of(false) to it.soft.of(false), it.ink.of(true) to it.soft.of(true)) }
+
 /** Background of the PIN screen and the start of the Today card. */
 val HeroBlue = Color(0xFF3730A3)
 
@@ -226,25 +257,28 @@ private fun scheme(dark: Boolean): ColorScheme {
 private val lightScheme = scheme(false)
 private val darkScheme = scheme(true)
 
-/** P4: the corner sizes. Everything rounded in the app uses one of these (or a full circle). */
+/**
+ * P4 and A1: the corner sizes. Everything rounded in the app uses one of three radii (8, 14 and 22 dp) or a full
+ * circle.
+ */
 object Corners {
     /** Small badges such as "To pay". */
-    val Tag = RoundedCornerShape(4.dp)
+    val Tag = RoundedCornerShape(8.dp)
 
-    /** Text boxes, menus, photos, banners and small tiles. */
-    val Small = RoundedCornerShape(12.dp)
+    /** Chips, text boxes, menus, photos, banners and small tiles. */
+    val Small = RoundedCornerShape(8.dp)
 
     /** Cards and list rows. */
-    val Card = RoundedCornerShape(16.dp)
+    val Card = RoundedCornerShape(14.dp)
 
-    /** Dialogs, the big cards on Home, and the top of a bottom sheet. */
-    val Panel = RoundedCornerShape(20.dp)
+    /** Dialogs, the hero card on Home, and the top of a bottom sheet. */
+    val Panel = RoundedCornerShape(22.dp)
 
     /** Fully round ends: the search box. */
     val Pill: Shape = CircleShape
 
     /** A bottom sheet: rounded on top only. */
-    val Sheet = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+    val Sheet = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
 }
 
 // Material's own parts take their corners from here, so text boxes, menus, dialogs and sheets match [Corners].
@@ -259,26 +293,6 @@ private val shapes = Shapes(
 /** A white card with a hairline border: the standard surface for grouped content ([Corners.Panel] for Home's). */
 fun Modifier.softCard(shape: Shape = Corners.Card): Modifier =
     clip(shape).background(Surface2).border(1.dp, Hairline, shape)
-
-private val typography = Typography().let { t ->
-    // "tnum": every digit has the same width, so money and quantities line up in lists and bills.
-    fun TextStyle.ledger() = copy(fontFeatureSettings = "tnum")
-    t.copy(
-        displaySmall = t.displaySmall.ledger(),
-        headlineLarge = t.headlineLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp).ledger(),
-        headlineMedium = t.headlineMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp).ledger(),
-        headlineSmall = t.headlineSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp).ledger(),
-        titleLarge = t.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp).ledger(),
-        titleMedium = t.titleMedium.copy(fontWeight = FontWeight.SemiBold).ledger(),
-        titleSmall = t.titleSmall.ledger(),
-        bodyLarge = t.bodyLarge.ledger(),
-        bodyMedium = t.bodyMedium.ledger(),
-        bodySmall = t.bodySmall.ledger(),
-        labelLarge = t.labelLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp).ledger(),
-        labelMedium = t.labelMedium.ledger(),
-        labelSmall = t.labelSmall.ledger(),
-    )
-}
 
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
@@ -299,8 +313,14 @@ fun AppTheme(content: @Composable () -> Unit) {
         }
         onDispose {}
     }
-    MaterialTheme(colorScheme = if (dark) darkScheme else lightScheme, shapes = shapes, typography = typography) {
-        content()
+    // Read once per screen start: the phone's "Remove animations" setting (A3), so every animation can keep still.
+    val still = remember(view) { reducedMotion(view.context) }
+    MaterialTheme(
+        colorScheme = if (dark) darkScheme else lightScheme,
+        shapes = shapes,
+        typography = SbType.material(),
+    ) {
+        CompositionLocalProvider(LocalReducedMotion provides still, content = content)
     }
 }
 
@@ -321,14 +341,6 @@ fun typeColor(t: EntryType): Color = when (t) {
     EntryType.EXPENSE, EntryType.SALES_RETURN, EntryType.STOCK_OUT -> OutRed
 
     EntryType.TRANSFER_IN, EntryType.TRANSFER_OUT, EntryType.CONTRA -> Brand
-}
-
-/** The light background behind an entry kind's icon ([typeColor]). */
-fun typeSoftColor(t: EntryType): Color = when (typeColor(t)) {
-    InGreen -> InGreenSoft
-    Amber -> MarigoldSoft
-    OutRed -> OutRedSoft
-    else -> BrandSoft
 }
 
 fun typeIcon(t: EntryType): ImageVector = when {
