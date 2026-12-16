@@ -173,7 +173,7 @@ dependencies {
     testImplementation("org.json:json:20260814")
     testImplementation("org.robolectric:robolectric:4.18")
     testImplementation("androidx.test:core-ktx:1.7.0")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation(bom)
     testImplementation("androidx.compose.ui:ui-test-junit4")
     // B3: screenshot tests of the main screens (ScreenshotTest), compared with the pictures in src/test/screenshots.
