@@ -177,8 +177,8 @@ dependencies {
     testImplementation(bom)
     testImplementation("androidx.compose.ui:ui-test-junit4")
     // B3: screenshot tests of the main screens (ScreenshotTest), compared with the pictures in src/test/screenshots.
-    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.82.0")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.82.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.81.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.81.0")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
