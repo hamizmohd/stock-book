@@ -155,7 +155,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
     implementation("androidx.core:core-ktx:1.19.1")
     // Reports, exports, sync and loading run in coroutines (A14); the version the AndroidX libraries already use.
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     // Google Drive backup (docs/CLOUD_BACKUP.md): Google's account chooser and consent for the app's own Drive folder,
     // and copies made in the background even when the app isn't opened.
