@@ -16,11 +16,21 @@ class BankRepository(
 ) {
     val all: List<BankLine> get() = state.bankLines
 
-    /** Adds statement lines, skipping ones already imported. Returns how many were new (0 if not allowed). */
+    /**
+     * Adds statement lines, skipping ones already imported. Returns how many were new (0 if not allowed). Two equal
+     * lines on one statement (two ₹20 tea payments on the same day) are both kept: a line is skipped only while the
+     * shop already holds as many like it as this statement has so far, so importing it again, or a statement that
+     * overlaps it, adds nothing twice.
+     */
     fun add(lines: List<BankLine>): Int {
         if (refuse(policy().canSeeMoney, "import statement") != null) return 0
-        val seen = state.bankLines.map { it.dupKey }.toHashSet()
-        val fresh = lines.filter { seen.add(it.dupKey) }
+        val held = state.bankLines.groupingBy { it.dupKey }.eachCount()
+        val inFile = HashMap<String, Int>()
+        val fresh = lines.filter { l ->
+            val nth = (inFile[l.dupKey] ?: 0) + 1
+            inFile[l.dupKey] = nth
+            nth > (held[l.dupKey] ?: 0)
+        }
         state.bankLines.addAll(fresh)
         save()
         return fresh.size

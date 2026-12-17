@@ -92,4 +92,29 @@ class FingerprintWarningTest {
         rule.waitForIdle()
         assertEquals(11, ran)
     }
+
+    /**
+     * ECC review #2: "Forgot PIN?" accepts the backup password, so setting it is as sensitive as the PIN. A staff
+     * member's fingerprint could set one and then reset the owner PIN with it.
+     */
+    @Test fun theBackupPasswordAsksForThePin() {
+        rule.runOnUiThread { testShop.updateSettings { it.copy(bioUnlock = true) } }
+        rule.setContent {
+            AppTheme {
+                val nav = rememberNavController()
+                NavHost(nav, "x") { composable("x") { SettingsTab(nav) } }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Backup password"))
+        rule.onNodeWithText("Backup password").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Use fingerprint").assertDoesNotExist()
+        rule.onAllNodesWithText("New backups are locked", substring = true).assertCountEquals(0)
+        rule.onNode(hasSetTextAction() and hasText("Owner PIN")).performTextInput("1234")
+        // The PIN is checked off the screen's thread (deliberately slow).
+        rule.waitUntil(10_000) {
+            rule.onAllNodesWithText("New backups are locked", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
 }

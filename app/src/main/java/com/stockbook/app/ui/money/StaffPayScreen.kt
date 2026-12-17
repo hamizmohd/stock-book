@@ -349,11 +349,11 @@ private fun SalaryWorkedOut(m: Payroll.Month, canEdit: Boolean, onEdit: () -> Un
             Text(t("Salary"), fontWeight = FontWeight.Bold, style = SbType.Body, modifier = Modifier.weight(1f))
             if (canEdit) TextButton(onClick = onEdit) { Text(t("Change")) }
         }
-        PayLine(if (m.staff.dailyWage) t("Daily wage") else t("Monthly salary"), money(m.staff.salary))
+        PayLine(if (m.dailyWage) t("Daily wage") else t("Monthly salary"), money(m.salary))
         if (m.staff.joinedOn > 0 && m.firstDay > 1) PayLine(t("Joined on"), dayMillis(m.staff.joinedOn).dateStr())
         PayLine(
             t("Days paid"),
-            if (m.staff.dailyWage) m.paidDays.q() else t("{0} of {1}", m.paidDays.q(), m.days),
+            if (m.dailyWage) m.paidDays.q() else t("{0} of {1}", m.paidDays.q(), m.days),
         )
         PayLine(t("Earned this month"), money(m.earned))
         if (m.carried > 0) PayLine(t("Still owed from earlier months"), "+ " + money(m.carried))
@@ -369,7 +369,7 @@ private fun SalaryWorkedOut(m: Payroll.Month, canEdit: Boolean, onEdit: () -> Un
             )
             AmountText(money(kotlin.math.abs(m.due)), style = SbType.H2, color = if (m.due > 0) OutRed else InGreen)
         }
-        if (!m.staff.dailyWage) {
+        if (!m.dailyWage) {
             Text(
                 t("A monthly salary pays every day except absences; half days count half."),
                 style = SbType.Caption,

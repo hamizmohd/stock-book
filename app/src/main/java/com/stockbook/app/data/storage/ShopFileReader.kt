@@ -31,6 +31,13 @@ object ShopFileReader {
         /** Journal lines set aside because they belong to an older snapshot (a power cut, [JournalEpoch]). */
         val staleJournal: Int = 0,
     ) {
+        /**
+         * The journal on disk still names an older snapshot (even with no changes in it). New changes must not go
+         * after that line, or the next start would set them aside too: the shop is written again in full at once.
+         */
+        var journalFromOlderSnapshot: Boolean = staleJournal > 0
+            internal set
+
         /** Counted off the UI thread while loading, so opening a shop never rereads the journal on it. */
         var journalLines: Int = 0
             internal set
@@ -90,6 +97,7 @@ object ShopFileReader {
         /** The snapshot's epoch ([JournalEpoch]), or null for an older snapshot. */
         var epoch: String? = null
         var staleJournal = 0
+        var journalFromOlderSnapshot = false
 
         fun clear() {
             tables.values.forEach { it.clear() }
@@ -139,7 +147,10 @@ object ShopFileReader {
             r.skipped,
             fromBackup,
             r.staleJournal,
-        ).also { it.journalLines = runCatching { s.journalLineCount() }.getOrDefault(0) }
+        ).also {
+            it.journalLines = runCatching { s.journalLineCount() }.getOrDefault(0)
+            it.journalFromOlderSnapshot = r.journalFromOlderSnapshot
+        }
     }
 
     /**
@@ -314,6 +325,7 @@ object ShopFileReader {
             }
             applyJournalLine(op, byName, r)
         }
+        r.journalFromOlderSnapshot = isStale
         if (stale.isNotEmpty()) {
             r.staleJournal = stale.size
             s.keepSkipped(stale)

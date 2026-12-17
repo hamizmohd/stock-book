@@ -4,29 +4,34 @@ The ECC reviewers read the whole app, one area at a time. This was read-only: no
 
 **Plan (the owner's choice):** once UI batch 2 is pushed, fix these in groups of 5, worst first. Each group gets one full check, a test on a QA phone and the owner's go-ahead to push. Tick each item ☑ as it is fixed and give the commit.
 
-**Not reviewed yet:** `ui/entry/EntryEditScreen.kt`, `ui/entry/ItemPickerDialog.kt` and `ui/ReportsUi.kt`, which batch 2 was rewriting. Review them after batch 2 is pushed.
+**Batch 2's files** (`ui/entry/EntryEditScreen.kt`, `ui/entry/ItemPickerDialog.kt`, `ui/ReportsUi.kt`) were reviewed on 17 Dec after batch 2. What batch 2 itself brought in was fixed before it was pushed (commit 8aba853); what was there before is listed under "Found in the batch 2 review" below.
 
 File paths are under `app/src/main/java/com/stockbook/app/`. Line numbers are as of commit 5b87522.
 
 ## Most serious, fix first
 
-- ☐ **1. Bills can go missing after a badly timed power cut (saving data).**
+- ☑ **1. Bills can go missing after a badly timed power cut (saving data).**
   - About every 4,000 saved changes, and after a restore, the whole data file is rewritten. If the phone dies during that rewrite, the next start leaves an old change log in place. Bills saved after that go into the old log, and the restart after that sets them aside.
   - Where: `data/ShopData.kt:455-460` never clears a stale log (`staleJournal > 0`). `data/storage/ShopFileReader.kt:298-321`.
   - Fix: when `staleJournal > 0`, call `journal.compactNext()` and `save()` in `apply`.
-- ☐ **2. A staff member's fingerprint can take over the owner's PIN (security).**
+  - Fixed (group 1): any left-over journal from an older snapshot, even one holding only its first line, now makes the shop be written again in full at once (`ShopData.writeAgainInFull`). Tests: `JournalEpochTest`.
+- ☑ **2. A staff member's fingerprint can take over the owner's PIN (security).**
   - Fingerprint unlock opens the app as the owner for any fingerprint on the phone. Setting a backup password only asks for a fingerprint. "Forgot PIN?" accepts that password.
   - Where: `ui/money/LockScreen.kt:111-114` and `ui/settings/SettingsTab.kt:93` (`gate.then`).
   - Fix: use `gate.thenWithPin` for setting, changing or removing the backup password.
-- ☐ **3. Daily backups without a password are readable by other apps and from a PC (security).**
+  - Fixed (group 1): setting, changing or removing the backup password takes the owner PIN in Settings, on the Home reminder and in Google Drive backup's "Turn on" (which asked for nothing before). Test: `FingerprintWarningTest`.
+- ☑ **3. Daily backups without a password are readable by other apps and from a PC (security).**
   - Where: `util/AutoBackup.kt:77` (`getExternalFilesDir`) and `:314`.
   - Fix: keep the phone's own copies in private storage (`filesDir`), and move the existing ones.
-- ☐ **4. A salary raise makes past months look unpaid (staff pay).**
+  - Fixed (group 1): daily backups are kept in `filesDir/backups`; an older version's are moved there once at start (copied, synced and size-checked before the old one is deleted). Test: `BackupRestoreSafetyTest`.
+- ☑ **4. A salary raise makes past months look unpaid (staff pay).**
   - Where: `data/Payroll.kt:55-56` and `:142-160`. The salary dialog in `StaffPayScreen.kt:530` doesn't reset `payFrom`.
   - Fix: keep a salary history (or, as a quick fix, set `payFrom` to this month when the salary changes).
-- ☐ **5. Two identical bank lines on the same day become one (bank matching).**
+  - Fixed (group 1): staff keep their earlier pay rates (`Staff.earlierPay`); a new salary counts from the month it is saved, and each month is worked out, shown and printed at its own rate. Tests: `PayrollTest`.
+- ☑ **5. Two identical bank lines on the same day become one (bank matching).**
   - Where: `data/repo/BankRepository.kt:22-23`.
   - Fix: compare only against lines imported earlier, or number repeats within the file.
+  - Fixed (group 1): a line is skipped only while the shop already holds as many like it as the statement has so far. Test: `BankRepositoryTest`.
 - ☐ **6. A full return gives back more than was paid when the bill had a discount (billing).**
   - Where: `ui/entry/BillForm.kt:169`. A return always starts with no discount.
   - Fix: carry over the bill's discount, in proportion for a partial return.
@@ -85,3 +90,9 @@ File paths are under `app/src/main/java/com/stockbook/app/`. Line numbers are as
 ## Left out
 
 - Sales staff can change a customer's opening balance. This is an owner's choice, not a bug (the owner's phone allows it too).
+
+## Found in the batch 2 review (there before batch 2)
+
+- ☐ **Turning the phone loses a half-made bill (most serious of these).** `ui/entry/EntryEditScreen.kt:159-186`: `BillStart`, `BillForm` and the open dialogs are kept with plain `remember`, and the app turns with the phone, so the screen is made again from nothing. The item picker's typed quantities too (`ItemPickerDialog.kt:62-64`). Fix: keep the bill being made across the screen being made again (a saver, or the ViewModel).
+- ☐ Speed: the first picker opened after a bill is saved counts the last 30 days of bills on the main thread (`ItemPickerDialog.kt` `PickerList`, and `EntryEditViewModel.quickItems`). Work it out in the background, once for both.
+- ☐ Speed: report number cells each fit their text size (`ReportsUi.kt:350`, `NUMBER_FIT` is a getter). Measured on the vivo it is smooth (report scroll 1.4% slow frames); check again on a slower phone.

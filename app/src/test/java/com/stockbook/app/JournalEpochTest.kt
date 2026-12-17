@@ -57,6 +57,35 @@ class JournalEpochTest {
         aLeftOverJournalIsSetAside { EncryptedShopStorage(it, key) }
     }
 
+    /**
+     * ECC review #1: the old journal stayed on disk after it was set aside, so every bill saved after that went in
+     * behind its line and was set aside at the next start. The shop is now written again in full straight away.
+     */
+    @Test fun billsSavedAfterAPowerCutSurviveTheNextStart() {
+        val (dir, oldJournal) = shop { FileShopStorage(it) }
+        journalFile(dir).writeBytes(oldJournal)
+        testShop.reopen(FileShopStorage(dir))
+        testShop.saveItem(Item(id = "oil", storeId = testShop.storeId, name = "Oil"))
+        testShop.flush()
+        testShop.reopen(FileShopStorage(dir))
+        assertEquals(setOf("Rice v2", "Oil"), testShop.items.map { it.name }.toSet())
+        assertNull("the power cut is told once, not at every start", testShop.loadNotice)
+    }
+
+    /** As above, when the left-over journal held only its first line: nothing is set aside, but it still names the
+     *  older snapshot. */
+    @Test fun aLeftOverJournalWithNoChangesIsReplacedToo() {
+        val (dir, oldJournal) = shop { FileShopStorage(it) }
+        val firstLine = String(oldJournal).lineSequence().first()
+        assertTrue(firstLine.contains("\"epoch\""))
+        journalFile(dir).writeText(firstLine + "\n")
+        testShop.reopen(FileShopStorage(dir))
+        testShop.saveItem(Item(id = "oil", storeId = testShop.storeId, name = "Oil"))
+        testShop.flush()
+        testShop.reopen(FileShopStorage(dir))
+        assertEquals(setOf("Rice v2", "Oil"), testShop.items.map { it.name }.toSet())
+    }
+
     @Test fun theJournalOfTheSnapshotIsStillPlayed() {
         val (dir, _) = shop { FileShopStorage(it) }
         testShop.saveItem(Item(id = "oil", storeId = testShop.storeId, name = "Oil"))

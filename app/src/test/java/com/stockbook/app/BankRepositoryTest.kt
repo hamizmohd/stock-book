@@ -34,6 +34,17 @@ class BankRepositoryTest {
         assertEquals(listOf("a", "b"), repo.all.map { it.id })
     }
 
+    /** ECC review #5: two equal lines on one statement (same day, amount and text) were imported as one. */
+    @Test fun twoEqualLinesOnOneStatementAreBothKept() {
+        val tea = listOf(line("a", "", -20.0), line("b", "", -20.0), line("c", "R2", 500.0))
+        assertEquals(3, repo.add(tea))
+        assertEquals("the same statement again adds nothing", 0, repo.add(tea.map { it.copy(id = it.id + "2") }))
+        // A later statement that overlaps: the two teas again and one new line.
+        val next = listOf(line("d", "", -20.0), line("e", "", -20.0), line("f", "R3", 75.0))
+        assertEquals(1, repo.add(next))
+        assertEquals(listOf("a", "b", "c", "f"), repo.all.map { it.id })
+    }
+
     @Test fun matchingTicksALineOffAndADeletedBillUnticksIt() {
         repo.add(listOf(line("a", "R1", 500.0)))
         state.entries +=

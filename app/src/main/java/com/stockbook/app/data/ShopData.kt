@@ -453,11 +453,17 @@ class ShopData(
         val hsnFilled = fillLineHsn()
         if (showNow) ready = true
         // Data from an older version: written again in full (without the staff phones' secrets, with the bills'
-        // HSN codes), so nothing older is left in the files.
-        if (secretsInData || hsnFilled) {
-            journal.compactNext()
-            save()
-        }
+        // HSN codes), so nothing older is left in the files. Likewise after a power cut left the journal of an older
+        // snapshot: until the shop is written again, every new bill would go after that journal's line and be set
+        // aside at the next start.
+        writeAgainInFull(secretsInData, hsnFilled, data?.journalFromOlderSnapshot == true)
+    }
+
+    /** Writes the whole shop again (a new snapshot and an empty journal) when any of [reasons] holds. */
+    private fun writeAgainInFull(vararg reasons: Boolean) {
+        if (reasons.none { it }) return
+        journal.compactNext()
+        save()
     }
 
     /** The staff phones' secrets, kept apart from the data file (T4, [LinkSecrets]). */

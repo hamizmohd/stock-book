@@ -1,6 +1,7 @@
 package com.stockbook.app.data.repo
 
 import com.stockbook.app.data.Attendance
+import com.stockbook.app.data.PayRate
 import com.stockbook.app.data.Payroll
 import com.stockbook.app.data.Presence
 import com.stockbook.app.data.Role
@@ -23,7 +24,7 @@ class StaffRepository(
 
     fun save(s: Staff): SaveResult {
         refuse(isOwner, "save staff")?.let { return it }
-        state.staff.upsert(withPayFrom(s)) { it.id }
+        state.staff.upsert(withPayHistory(withPayFrom(s))) { it.id }
         save()
         return SaveResult.Ok
     }
@@ -40,6 +41,22 @@ class StaffRepository(
             s.salary > 0 && (old?.salary ?: 0.0) <= 0 -> s.copy(payFrom = Payroll.dayOf(System.currentTimeMillis()))
             else -> s
         }
+    }
+
+    /**
+     * [s] with the salary it replaces kept for the months before this one ([Staff.earlierPay]): a new salary counts
+     * from this month, so months already worked (and paid) keep the pay agreed for them. A second change in the same
+     * month replaces the first; the months before stay at the rate kept the first time.
+     */
+    private fun withPayHistory(s: Staff, now: Long = System.currentTimeMillis()): Staff {
+        val old = state.staff.firstOrNull { it.id == s.id } ?: return s
+        val kept = s.copy(earlierPay = old.earlierPay)
+        if (old.salary <= 0 || (old.salary == s.salary && old.dailyWage == s.dailyWage)) return kept
+        val thisMonth = Payroll.dayOf(now) / 100
+        val lastMonth = if (thisMonth % 100 == 1) thisMonth - 89 else thisMonth - 1
+        // Already changed this month: the months before keep the rate kept then.
+        if ((old.earlierPay.lastOrNull()?.until ?: 0) >= lastMonth) return kept
+        return s.copy(earlierPay = old.earlierPay + PayRate(lastMonth, old.salary, old.dailyWage))
     }
 
     fun delete(id: String): SaveResult {

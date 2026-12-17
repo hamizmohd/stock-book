@@ -102,7 +102,8 @@ fun CloudBackupScreen(nav: NavController) {
                 item {
                     TurnOnCard(vm) {
                         // Copies are locked with the backup password: without one there is nothing to lock them with.
-                        if (!vm.hasPassword) askPassword = true else gate.then { signIn(null) }
+                        // Setting it takes the owner PIN, as in Settings (it can stand in for the PIN).
+                        if (!vm.hasPassword) gate.thenWithPin { askPassword = true } else gate.then { signIn(null) }
                     }
                 }
             } else {

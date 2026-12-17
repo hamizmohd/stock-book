@@ -14,8 +14,8 @@ fun payslipPdf(shop: ShopQueries, ctx: Context, m: Payroll.Month, monthName: Str
     p.text(m.staff.role.label, 9f)
     p.space(6f)
     p.rule()
-    val rate = money(m.staff.salary)
-    val pay = if (m.staff.dailyWage) "Daily wage $rate" else "Monthly salary $rate"
+    val rate = money(m.salary)
+    val pay = if (m.dailyWage) "Daily wage $rate" else "Monthly salary $rate"
     p.pair(pay, "Days in month: ${m.days}")
     p.pair("Present: ${m.present}   Half days: ${m.half}", "Absent: ${m.absent}   Paid leave: ${m.leave}")
     p.pair("Days paid", m.paidDays.q())

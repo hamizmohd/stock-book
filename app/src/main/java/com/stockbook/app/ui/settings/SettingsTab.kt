@@ -90,7 +90,9 @@ fun SettingsTab(nav: NavController) {
                 auto = { gate.thenWithPin { autoList = true } },
                 chooseFolder = { gate.then(backup.chooseFolder) },
                 saveNow = { gate.then(backup.saveNow) },
-                password = { gate.then { backupPwDlg = true } },
+                // The backup password can open the app in place of the PIN ("Forgot PIN?"): setting or changing it
+                // takes the owner PIN itself, never a fingerprint (any fingerprint on the phone would pass).
+                password = { gate.thenWithPin { backupPwDlg = true } },
                 restore = { gate.thenWithPin { restoreLauncher.launch(arrayOf("*/*")) } },
             ),
             gate = gate,

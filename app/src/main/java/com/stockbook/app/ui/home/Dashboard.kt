@@ -483,7 +483,8 @@ private fun backupReminders(nav: NavController): List<Attention> {
         if (BackupAdvice.needsPassword(s, hasData)) {
             add(
                 Attention(t("Set a backup password to lock your data"), Marigold, Icons.Default.Lock) {
-                    gate.then { passwordDialog = true }
+                    // As in Settings: the backup password can stand in for the PIN, so only the PIN sets it.
+                    gate.thenWithPin { passwordDialog = true }
                 },
             )
         }

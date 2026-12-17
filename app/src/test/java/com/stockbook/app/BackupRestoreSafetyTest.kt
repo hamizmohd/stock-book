@@ -137,6 +137,43 @@ class BackupRestoreSafetyTest {
         assertEquals(1, AutoBackup.contents({ AutoBackup.list(ctx).single().inputStream() }, "").items)
     }
 
+    /**
+     * ECC review #3: daily backups were kept on shared storage, readable from a PC over USB. They are now in the app's
+     * private storage, and an older version's backups are moved there once, with nothing lost.
+     */
+    @Test fun dailyBackupsAreKeptInPrivateStorageAndOldOnesMoveThere() {
+        assertTrue(AutoBackup.baseDir(ctx).path.startsWith(ctx.filesDir.path))
+        val old = File(ctx.getExternalFilesDir(null), "backups")
+        val day1 = File(old, "StockBook_auto_2026-12-01.json").apply {
+            parentFile?.mkdirs()
+            writeText("day 1")
+        }
+        day1.setLastModified(1_700_000_000_000)
+        File(old, "b2/StockBook_auto_2026-12-02.zip").apply {
+            parentFile?.mkdirs()
+            writeText("other business")
+        }
+        File(old, "StockBook_auto_2026-12-03.json.part").writeText("half")
+        // Already in private storage (written by this version): that copy is kept.
+        File(AutoBackup.baseDir(ctx), "StockBook_auto_2026-12-04.json").apply {
+            parentFile?.mkdirs()
+            writeText("new")
+        }
+        File(old, "StockBook_auto_2026-12-04.json").writeText("old")
+
+        AutoBackup.moveToPrivateStorage(ctx)
+
+        val base = AutoBackup.baseDir(ctx)
+        assertEquals("day 1", File(base, "StockBook_auto_2026-12-01.json").readText())
+        assertEquals(1_700_000_000_000, File(base, "StockBook_auto_2026-12-01.json").lastModified())
+        assertEquals("other business", File(base, "b2/StockBook_auto_2026-12-02.zip").readText())
+        assertEquals("new", File(base, "StockBook_auto_2026-12-04.json").readText())
+        assertFalse("a half-written file is not moved", File(base, "StockBook_auto_2026-12-03.json.part").exists())
+        assertFalse("nothing is left on shared storage", old.exists())
+        AutoBackup.moveToPrivateStorage(ctx) // nothing left to move: does nothing
+        assertEquals(3, base.walkTopDown().count { it.isFile })
+    }
+
     @Test fun whenADailyBackupIsDue() {
         val now = 1_000 * hour
         assertTrue("never made", AutoBackup.isDue(Settings(), now))

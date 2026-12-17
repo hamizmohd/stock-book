@@ -147,6 +147,48 @@ class PayrollTest {
     private fun vm() =
         AttendanceViewModel(testShop.queries, testShop.staffRepo, testShop.entriesRepo) { testShop.session.policy }
 
+    /** ECC review #4: a raise used to be applied to every past month, so months already paid in full looked short. */
+    @Test fun aRaiseCountsFromThisMonthAndEarlierMonthsKeepTheirPay() {
+        val now = Payroll.dayOf(System.currentTimeMillis()) / 100
+        val last = if (now % 100 == 1) now - 89 else now - 1
+        val vm = vm()
+        rule.runOnUiThread { assertEquals(SaveResult.Ok, vm.pay(ravi, 30_000.0, CASH_ACCOUNT, last)) }
+        fun saved() = testShop.staffRepo.all.single { it.id == ravi.id }
+        rule.runOnUiThread { testShop.staffRepo.save(saved().copy(salary = 36_000.0)) }
+        assertEquals(listOf(PayRate(last, 30_000.0)), saved().earlierPay)
+        val before = vm.month(saved(), last / 100, last % 100)
+        assertEquals(30_000.0, before.salary, 0.0)
+        assertEquals("last month was paid in full", 0.0, before.due, 0.0)
+        val month = vm.month(saved(), now / 100, now % 100)
+        assertEquals(36_000.0, month.salary, 0.0)
+        assertEquals("nothing carried from last month", 0.0, month.carried, 0.0)
+
+        // Changed again the same month: the earlier months keep the rate kept the first time.
+        rule.runOnUiThread { testShop.staffRepo.save(saved().copy(salary = 40_000.0, dailyWage = false)) }
+        assertEquals(listOf(PayRate(last, 30_000.0)), saved().earlierPay)
+        assertEquals(saved(), Staff.from(saved().toJson()))
+        // Saving the same pay (a new name) keeps the history as it is.
+        rule.runOnUiThread { testShop.staffRepo.save(saved().copy(name = "Ravi K", earlierPay = emptyList())) }
+        assertEquals(listOf(PayRate(last, 30_000.0)), saved().earlierPay)
+    }
+
+    @Test fun eachMonthIsWorkedOutAtThePayAgreedForIt() {
+        val raised = ravi.copy(
+            salary = 600.0,
+            dailyWage = true,
+            payFrom = 20260901,
+            earlierPay = listOf(PayRate(202609, 24_000.0), PayRate(202610, 27_000.0)),
+        )
+        assertEquals(PayRate(202609, 24_000.0), raised.payIn(202608))
+        assertEquals(27_000.0, raised.payIn(202610).salary, 0.0)
+        assertEquals(PayRate(Int.MAX_VALUE, 600.0, true), raised.payIn(202611))
+        val sep = Payroll.month(raised, emptyList(), emptyList(), 2026, 9)
+        assertEquals(24_000.0, sep.earned, 0.0)
+        val nov = Payroll.month(raised, emptyList(), emptyList(), 2026, 11)
+        assertTrue("a daily wage counts only days marked", nov.dailyWage)
+        assertEquals("September and October at their own salaries", 51_000.0, nov.carried, 0.0)
+    }
+
     /** Salary not paid in one month is still owed in the next; an advance is taken off the next months' pay. */
     @Test fun whatIsLeftIsCarriedIntoTheNextMonth() {
         val vm = vm()

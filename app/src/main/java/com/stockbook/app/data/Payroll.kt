@@ -41,8 +41,18 @@ object Payroll {
         /** The first day of the month that counts (after the day they joined); past [days]: none does. */
         val firstDay: Int = 1,
     ) {
+        /** The pay agreed for this month (it may have changed since, [Staff.earlierPay]). */
+        val salary: Double
+        val dailyWage: Boolean
+
+        init {
+            val rate = staff.payIn(yearMonth)
+            salary = rate.salary
+            dailyWage = rate.dailyWage
+        }
+
         /** Days paid: present, leave and half days for a daily wage; every day counted but absences for a salary. */
-        val paidDays: Double = if (staff.dailyWage) {
+        val paidDays: Double = if (dailyWage) {
             marks.present + marks.leave + marks.half * 0.5
         } else {
             (days - firstDay + 1).coerceAtLeast(0) - marks.absent - marks.half * 0.5
@@ -53,7 +63,7 @@ object Payroll {
 
         /** What the month's days earned (to the paisa). */
         val earned: Double =
-            toPaise(if (staff.dailyWage) staff.salary * paidDays else staff.salary * paidDays / days) / 100.0
+            toPaise(if (dailyWage) salary * paidDays else salary * paidDays / days) / 100.0
 
         val present: Int get() = marks.present
         val half: Int get() = marks.half

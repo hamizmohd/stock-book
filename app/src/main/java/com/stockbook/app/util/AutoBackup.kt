@@ -73,8 +73,51 @@ object AutoBackup {
         return if (id == Businesses.MAIN) base else File(base, id)
     }
 
-    /** The first business's automatic backups; the others' are in folders named after them inside it. */
-    fun baseDir(ctx: Context): File = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "backups")
+    /**
+     * The first business's automatic backups; the others' are in folders named after them inside it. In the app's
+     * private storage: a backup without a password is the whole shop in plain text.
+     */
+    fun baseDir(ctx: Context): File = File(ctx.filesDir, "backups")
+
+    /**
+     * Older versions kept the automatic backups in the app's folder on shared storage, which a PC can read over USB
+     * (and, on older Android, any app allowed to read storage). Moves them once into [baseDir], with any other
+     * business's folder. Each file is copied, forced to disk and checked for size before the old one is deleted, so a
+     * power cut or a full phone never loses one: what isn't moved stays where it was and is tried again at the next
+     * start. Call off the main thread, before the shop is opened.
+     */
+    fun moveToPrivateStorage(ctx: Context) {
+        val old = File(ctx.getExternalFilesDir(null) ?: return, "backups")
+        if (!old.isDirectory) return
+        val target = baseDir(ctx)
+        old.walkTopDown().filter { it.isFile }.forEach { f ->
+            runCatching { moveOne(f, File(target, f.relativeTo(old).path)) }
+        }
+        // Folders are deleted only once empty (delete() leaves a folder that still has files).
+        old.walkBottomUp().filter { it.isDirectory }.forEach { it.delete() }
+    }
+
+    private fun moveOne(from: File, to: File) {
+        // A half-copied file left by a power cut, or one already moved: the copy in private storage is kept.
+        if (from.name.endsWith(".part") || to.exists()) {
+            from.delete()
+            return
+        }
+        to.parentFile?.mkdirs()
+        val part = File(to.path + ".part") // a leftover is deleted by BackupLeftovers
+        from.inputStream().use { i ->
+            java.io.FileOutputStream(part).use { o ->
+                i.copyTo(o)
+                o.fd.sync()
+            }
+        }
+        if (part.length() == from.length() && part.renameTo(to)) {
+            to.setLastModified(from.lastModified()) // the restore list is newest first
+            from.delete()
+        } else {
+            part.delete()
+        }
+    }
 
     /**
      * Writes the daily backup in the background if one is due ([isDue]). A linked staff phone never backs up (its

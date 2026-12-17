@@ -230,7 +230,17 @@ data class Staff(
      * Months before it are not counted as owed, however long ago they joined. 0 = saved before this was kept.
      */
     val payFrom: Int = 0,
+    /**
+     * What they were paid before the salary last changed, oldest first: each rate up to the end of its month
+     * ([PayRate.until]). Earlier months are worked out at what was agreed then, so a raise doesn't make months already
+     * paid look short. Empty: [salary] has always applied.
+     */
+    val earlierPay: List<PayRate> = emptyList(),
 ) {
+    /** The pay agreed for month [yearMonth] (yyyyMM): an earlier rate that covers it, otherwise [salary]. */
+    fun payIn(yearMonth: Int): PayRate =
+        earlierPay.firstOrNull { yearMonth <= it.until } ?: PayRate(Int.MAX_VALUE, salary, dailyWage)
+
     /**
      * Uses the app (has a PIN to log in with). A worker added in Attendance & salary has no PIN: they are paid and
      * marked, but never log in, never turn on the app lock and can't be linked to a phone.
@@ -243,6 +253,7 @@ data class Staff(
             if (dailyWage) put("dailyWage", true)
             if (joinedOn != 0) put("joinedOn", joinedOn)
             if (payFrom != 0) put("payFrom", payFrom)
+            if (earlierPay.isNotEmpty()) put("earlierPay", JSONArray(earlierPay.map { it.toJson() }))
         }
 
     companion object {
@@ -255,7 +266,19 @@ data class Staff(
             o.optBoolean("dailyWage", false),
             o.optInt("joinedOn", 0),
             o.optInt("payFrom", 0),
+            o.optJSONArray("earlierPay")?.let { a -> List(a.length()) { PayRate.from(a.getJSONObject(it)) } }
+                .orEmpty().sortedBy { it.until },
         )
+    }
+}
+
+/** A salary that applied up to and including month [until] (yyyyMM), kept when it changed ([Staff.earlierPay]). */
+data class PayRate(val until: Int, val salary: Double, val dailyWage: Boolean = false) {
+    fun toJson(): JSONObject = JSONObject().put("until", until).put("salary", salary)
+        .apply { if (dailyWage) put("dailyWage", true) }
+
+    companion object {
+        fun from(o: JSONObject) = PayRate(o.optInt("until"), o.optDouble("salary", 0.0), o.optBoolean("dailyWage"))
     }
 }
 

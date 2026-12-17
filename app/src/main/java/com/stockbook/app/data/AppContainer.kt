@@ -419,6 +419,8 @@ class AppContainer(
         appScope.launch {
             // Encrypted data restored from another phone needs the backup password once (DataUnlockScreen).
             val opening = withContext(Dispatchers.IO) {
+                // Before anything can write a new daily backup or list them.
+                AutoBackup.moveToPrivateStorage(app)
                 BackupLeftovers.clear(app, startedAt)
                 runCatching { data.storageFor(dir) }
             }
