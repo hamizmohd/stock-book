@@ -79,9 +79,7 @@ fun ReportsScreen(nav: NavController) {
             item(key = "search") { SearchBox(q, { q = it }, t("Search reports"), Modifier.fillMaxWidth()) }
             if (q.isNotBlank()) {
                 // A search shows the matching reports alone, in one list.
-                val found = all.filter { k ->
-                    listOf(t(k.title), t(k.description), k.title).any { it.contains(q.trim(), true) }
-                }
+                val found = all.filter { reportMatches(it, q) }
                 if (found.isEmpty()) item(key = "none") { EmptyState(Icons.Default.Search, t("No report matches"), "") }
                 items(found, key = { "found-" + it.key }) { k -> ReportCard(k, nav, k.key in use.favourites, toggle) }
                 return@LazyColumn
@@ -149,6 +147,18 @@ private fun MostUsedRow(kinds: List<ReportKind>, onOpen: (ReportKind) -> Unit) {
         }
     }
 }
+
+/**
+ * Whether report [k] matches the search [q]: every word typed is somewhere in its name or description, as shown or in
+ * English, so "in out" finds "Stock In / Out Report" and "gst sales" finds a sales report about GST.
+ */
+internal fun reportMatches(k: ReportKind, q: String): Boolean {
+    val words = q.trim().split(SPACES).filter { it.isNotEmpty() }
+    val text = listOf(t(k.title), t(k.description), k.title, k.description)
+    return words.all { w -> text.any { it.contains(w, ignoreCase = true) } }
+}
+
+private val SPACES = Regex("\\s+")
 
 /**
  * Which reports this phone opens most and which are starred (A5). Kept on the phone, not in the shop's data: it is

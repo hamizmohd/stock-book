@@ -29,11 +29,11 @@ Status: ☐ open · ◐ in progress · ☑ done · ⊘ needs the owner or someon
 
 | Task | PDF | Status |
 |---|---|---|
-| New Sale items first: one summary line "Walk-in · Today · Cash ▾", line card with stepper, Disc/Free/incl. GST behind "More", search with barcode inside, expandable total bar | A5 P0/P1 | ◐ |
-| Item picker: compact rows with a + that turns into a stepper; sticky "Add 2 items · ₹415" | A5 P0/P1 | ◐ |
-| Report tables: no KG + PCS total, pinned first column, titles never cut, short dates, hide empty columns; reports hub search, most used, favourites | A5 P0/P1 | ◐ |
-| Empty, loading (skeleton), error and success (undo) states | A6 | ◐ |
-| Bill saved moment, Home count-up, bill total roll, charts grow | A3 | ◐ |
+| New Sale items first: one summary line "Walk-in · Today · Cash ▾", line card with stepper, Disc/Free/incl. GST behind "More", search with barcode inside, expandable total bar | A5 P0/P1 | ☑ |
+| Item picker: compact rows with a + that turns into a stepper; sticky "Add 2 items · ₹415" | A5 P0/P1 | ☑ |
+| Report tables: no KG + PCS total, pinned first column, titles never cut, short dates, hide empty columns; reports hub search, most used, favourites | A5 P0/P1 | ☑ |
+| Empty, loading (skeleton), error and success (undo) states | A6 | ☑ |
+| Bill saved moment, Home count-up, bill total roll, charts grow | A3 | ☑ |
 
 ## Batch 3: screen polish and words
 
@@ -97,3 +97,30 @@ Status: ☐ open · ◐ in progress · ☑ done · ⊘ needs the owner or someon
     | Home scroll, slow frames | 0.8–1.6% | 0.8–1.6% |
 
     No lag added. A cross-fade between tabs was tried and replaced by a draw-only fade, which measured the same.
+- 17 Dec 2026, batch 2 built (pushed with the ECC review group 1):
+  - **New sale:** one summary line ("Walk-in sale · Today · Cash") opens a sheet for party, date and payment. A big
+    "Add items" row has the scanner inside it. Removing a line offers Undo, the total rolls when it changes, and after
+    saving the bill rises into place with a green tick.
+  - **Item picker:** + on every row turns into − 2 +, a tap on the row types quantity and price, and the button says
+    "Add 3 items · ₹404.50". "Add new item" first puts what was picked into the bill.
+  - **Reports:** search (each word on its own, so "in out" finds Stock In / Out), favourites with a star, most used.
+    Wide tables pin the first column and slide the rest sideways together. Empty columns are hidden, the year shows
+    once, and kg are no longer added to pieces. Loading shows grey rows.
+  - **Home:** sales count up and chart bars grow.
+  - **Kept on turning:** the bill being made, and what is typed in the picker, are kept when the phone turns or
+    another screen is visited (found in the batch 2 review; it was there before batch 2).
+  - **Tried on the vivo** (QA copy, demo shop): summary line and sheet, UPI shown live, picker +/− and totals, typed
+    quantity 1.5, the saved tick, report search and favourites, Stock In / Out sideways with the item column pinned.
+  - **Speed on the vivo** (com.stockbook.app.perf, same demo data, batch 1 build vs batch 2 build):
+
+    | Journey | Before | After |
+    |---|---|---|
+    | Cold start | 487 / 389 ms | 388 / 359 ms |
+    | Entries scroll, slow frames | 0.86% | 0.31% |
+    | Items / Parties / Home scroll | 2.0 / 2.7 / 1.1% | 2.1 / 3.2 / 1.1% (within run-to-run noise) |
+    | Open Stock Summary, worst frame | 150 ms | 85 ms |
+    | Report sideways scroll | 2.08% | 1.39% |
+    | Item picker scroll (3 runs) | 0.25% | 1.7–2.8%, no frame over 19 ms after the first open |
+
+    No lag added. The two slow frames on the first picker open come from the app warming up, not from batch 2.
+

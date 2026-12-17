@@ -32,9 +32,12 @@ File paths are under `app/src/main/java/com/stockbook/app/`. Line numbers are as
   - Where: `data/repo/BankRepository.kt:22-23`.
   - Fix: compare only against lines imported earlier, or number repeats within the file.
   - Fixed (group 1): a line is skipped only while the shop already holds as many like it as the statement has so far. Test: `BankRepositoryTest`.
-- ☐ **6. A full return gives back more than was paid when the bill had a discount (billing).**
+- ☑ **6. A full return gives back more than was paid when the bill had a discount (billing).**
   - Where: `ui/entry/BillForm.kt:169`. A return always starts with no discount.
   - Fix: carry over the bill's discount, in proportion for a partial return.
+  - Fixed (group 2): `Returns.discountShare` gives the return the bill's discount (points' worth included) in
+    proportion to what its lines came to on the bill, GST included. On a new return it follows the lines kept, until
+    a discount is typed. Tests in `ReturnsAndUpiTest`.
 - ☐ **7. Staff who must not see purchase prices still receive supplier dues on their phone (staff phones).**
   - Where: `data/sync/StaffLinkRules.kt:168-181` (`oldDueAmount`, `openingApplied`, `tds`, `tcs`) and `:165`.
   - Fix: blank those for roles that can't see cost, and keep the owner's figure when they sync back.
@@ -93,6 +96,9 @@ File paths are under `app/src/main/java/com/stockbook/app/`. Line numbers are as
 
 ## Found in the batch 2 review (there before batch 2)
 
-- ☐ **Turning the phone loses a half-made bill (most serious of these).** `ui/entry/EntryEditScreen.kt:159-186`: `BillStart`, `BillForm` and the open dialogs are kept with plain `remember`, and the app turns with the phone, so the screen is made again from nothing. The item picker's typed quantities too (`ItemPickerDialog.kt:62-64`). Fix: keep the bill being made across the screen being made again (a saver, or the ViewModel).
+- ☑ **Turning the phone loses a half-made bill (most serious of these).** `ui/entry/EntryEditScreen.kt:159-186`: `BillStart`, `BillForm` and the open dialogs are kept with plain `remember`, and the app turns with the phone, so the screen is made again from nothing. The item picker's typed quantities too (`ItemPickerDialog.kt:62-64`). Fix: keep the bill being made across the screen being made again (a saver, or the ViewModel).
+  - Fixed: the bill (and the "changed?" snapshot for Back) is kept in the screen's ViewModel, so it lives through the
+    phone turning and through a visit to another screen; the open sheet or picker and the picker's typed quantities
+    use `rememberSaveable`. Tests: `theBillIsKeptWhenThePhoneTurns`, `theBillIsKeptThroughAVisitToAnotherScreen`.
 - ☐ Speed: the first picker opened after a bill is saved counts the last 30 days of bills on the main thread (`ItemPickerDialog.kt` `PickerList`, and `EntryEditViewModel.quickItems`). Work it out in the background, once for both.
 - ☐ Speed: report number cells each fit their text size (`ReportsUi.kt:350`, `NUMBER_FIT` is a getter). Measured on the vivo it is smooth (report scroll 1.4% slow frames); check again on a slower phone.

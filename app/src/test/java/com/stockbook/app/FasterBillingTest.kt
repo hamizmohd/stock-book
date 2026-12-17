@@ -3,6 +3,7 @@ package com.stockbook.app
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -102,6 +103,59 @@ class FasterBillingTest {
         rule.runOnUiThread { testShop.saveItem(noCost) }
         val lines = listOf(EntryLine(noCost.id, noCost.name, 1.0, 20.0, 0.0, noCost.unit))
         assertFalse("an item without a purchase price is flagged", testShop.queries.billProfit(lines, 0.0).costKnown)
+    }
+
+    /**
+     * Batch 2 review (the bill starts with rice; one more is added): the bill being made was kept only on the screen, so going to another screen (adding a new item
+     * or party) or turning the phone emptied it. It is now kept with the screen's ViewModel, and Back still asks.
+     */
+    @Test fun theBillIsKeptThroughAVisitToAnotherScreen() {
+        lateinit var nav: androidx.navigation.NavHostController
+        rule.setContent {
+            AppTheme {
+                nav = rememberNavController()
+                NavHost(nav, "bill") {
+                    composable("bill") { EntryEditScreen(nav, EntryType.SALE.name, "", "", rice.id, "") }
+                    composable("other") { androidx.compose.material3.Text("Another screen") }
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("More").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Total (1 item, qty 2)").assertExists()
+
+        rule.runOnUiThread { nav.navigate("other") }
+        rule.waitForIdle()
+        rule.onNodeWithText("Another screen").assertExists()
+        rule.runOnUiThread { nav.popBackStack() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Total (1 item, qty 2)").assertExists()
+
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Discard changes?").assertExists()
+    }
+
+    /** The same when the phone turns: the screen is made again and the bill comes back as it was. */
+    @Test fun theBillIsKeptWhenThePhoneTurns() {
+        val turn = StateRestorationTester(rule)
+        turn.setContent {
+            AppTheme {
+                val nav = rememberNavController()
+                NavHost(nav, "bill") {
+                    composable("bill") { EntryEditScreen(nav, EntryType.SALE.name, "", "", rice.id, "") }
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("More").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Total (1 item, qty 2)").assertExists()
+
+        turn.emulateSavedInstanceStateRestore()
+        rule.waitForIdle()
+        rule.onNodeWithText("Total (1 item, qty 2)").assertExists()
     }
 
     private fun open(type: String, party: String = "", copy: String = "") {

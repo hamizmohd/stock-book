@@ -156,8 +156,14 @@ fun EntryEditScreen(
     val ctx = LocalContext.current
     val app = ctx.container
     val vm = viewModel { EntryEditViewModel(app.shop, app.entries, app.bank, app.policy) }
-    val start = remember { BillStart(vm.shop, typeName, editId, fromId, bankLineId, copyId, heldId) }
-    val form = remember { BillForm(vm.shop, start, partyId, itemId, preset) }
+    val bill = remember {
+        vm.bill {
+            val start = BillStart(vm.shop, typeName, editId, fromId, bankLineId, copyId, heldId)
+            EntryEditViewModel.Bill(start, BillForm(vm.shop, start, partyId, itemId, preset))
+        }
+    }
+    val start = bill.start
+    val form = bill.form
     PickAddedParty(form)
     val haptics = rememberHaptics()
     val save = remember { BillSave(ctx, nav, vm, start, heldId, haptics) }
@@ -169,21 +175,20 @@ fun EntryEditScreen(
     val guide = vm.shop.settings.showsFirstSaleGuide(
         type, start.editing != null, vm.shop.entries.any { it.type == EntryType.SALE },
     )
-    // One id per editor: a double tap on Save updates the same bill instead of making two.
-    val newEntryId = remember { newId() }
-    val draft = form.draft(start.editing?.id ?: newEntryId, vm.userName, vm.userId)
+    val draft = form.draft(start.editing?.id ?: vm.newEntryId, vm.userName, vm.userId)
     val stock = vm.shop.stockMap()
     LaunchedEffect(draft.billTotal, draft.tdsAmount, form.party, form.paymentChoice) {
         // What the party pays: the bill less any TDS kept back (F6).
         form.fillPaid(draft.billTotal - draft.tdsAmount)
     }
+    LaunchedEffect(draft.lines) { form.followReturnDiscount(draft.lines) }
     val scan = rememberBillScanner(form, vm.shop, start.storeId)
-    var pick by remember { mutableStateOf(BillPick.NONE) }
-    var details by remember { mutableStateOf(false) }
+    var pick by rememberSaveable { mutableStateOf(BillPick.NONE) }
+    var details by rememberSaveable { mutableStateOf(false) }
 
     // Back on a bill that was changed asks first, so a slip of the thumb doesn't lose a half-made bill.
-    val changed = rememberBillChanged(draft)
-    var confirmLeave by remember { mutableStateOf(false) }
+    val changed = rememberBillChanged(draft, bill)
+    var confirmLeave by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = changed && !save.saving) { confirmLeave = true }
     if (confirmLeave) {
         ConfirmDialog(
@@ -202,7 +207,7 @@ fun EntryEditScreen(
             EntryEditTopBar(
                 start, vm, form.date, draft,
                 onBack = { if (changed && !save.saving) confirmLeave = true else nav.back() },
-                onHold = { save.hold(draft, newEntryId) },
+                onHold = { save.hold(draft, vm.newEntryId) },
             )
         },
         bottomBar = {
@@ -228,7 +233,7 @@ fun EntryEditScreen(
                 billItems(form, vm, stock, guide, scan) { pick = BillPick.ITEMS }
                 item { BillTotalsCard(form, draft, vm) }
             }
-            billExtras(form, vm.shop.settings, start.editing?.id ?: newEntryId)
+            billExtras(form, vm.shop.settings, start.editing?.id ?: vm.newEntryId)
         }
     }
 
@@ -322,15 +327,17 @@ private fun rememberBillScanner(form: BillForm, shop: ShopQueries, storeId: Stri
  * filled in for a cash sale; createdAt is "now" on a new bill, so it is left out of the comparison.
  */
 @Composable
-private fun rememberBillChanged(draft: Entry): Boolean {
-    var baseline by remember { mutableStateOf<Entry?>(null) }
+private fun rememberBillChanged(draft: Entry, bill: EntryEditViewModel.Bill): Boolean {
     val currentDraft by rememberUpdatedState(draft)
     LaunchedEffect(Unit) {
+        // Kept with the bill: back from another screen (or after the phone turned) it is not taken again.
+        if (bill.opened != null) return@LaunchedEffect
         withFrameNanos { }
         withFrameNanos { }
-        baseline = currentDraft.copy(createdAt = 0)
+        bill.opened = currentDraft.copy(createdAt = 0)
     }
-    return baseline != null && draft.copy(createdAt = 0) != baseline
+    val opened = bill.opened
+    return opened != null && draft.copy(createdAt = 0) != opened
 }
 
 @Composable
@@ -813,6 +820,7 @@ private fun BillTotalsCard(form: BillForm, draft: Entry, vm: EntryEditViewModel)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
             Field(form.discount, {
                 form.discount = it
+                form.discountTyped = true
             }, t("Discount"), Modifier.weight(1f), number = true, prefix = currency)
             Field(
                 form.charges, { form.charges = it }, t("Extra charges"), Modifier.weight(1f), number = true,

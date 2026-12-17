@@ -19,6 +19,9 @@ import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +40,14 @@ import com.stockbook.app.data.*
 import com.stockbook.app.data.ledger.ShopQueries
 import com.stockbook.app.util.*
 import androidx.compose.foundation.lazy.grid.items as gridItems
+
+/** What was typed in the picker (item id to quantity or price), saved as id, value, id, value. */
+private val TYPED = listSaver<SnapshotStateMap<String, String>, String>(
+    save = { m -> m.flatMap { (id, v) -> listOf(id, v) } },
+    restore = { saved ->
+        mutableStateMapOf<String, String>().apply { saved.chunked(2).forEach { (id, v) -> put(id, v) } }
+    },
+)
 
 /**
  * Choosing items for a bill on a full screen: every item shows its stock and price with a + that adds one (a tap on the
@@ -59,9 +70,10 @@ internal fun ItemPickerDialog(
 ) {
     val ctx = LocalContext.current
     val shop = ctx.container.shop
-    var q by remember { mutableStateOf("") }
-    val qty = remember { mutableStateMapOf<String, String>() }
-    val price = remember { mutableStateMapOf<String, String>() }
+    // Kept if the phone turns while picking, like the bill itself.
+    var q by rememberSaveable { mutableStateOf("") }
+    val qty = rememberSaveable(saver = TYPED) { mutableStateMapOf() }
+    val price = rememberSaveable(saver = TYPED) { mutableStateMapOf() }
     val all = rememberPickerItems(shop, storeId, type)
     val scan = rememberScanner { code ->
         val m = all.firstOrNull { it.barcode == code }
@@ -87,7 +99,7 @@ internal fun ItemPickerDialog(
         onAddItem()
     }
     // Back (or the arrow) with quantities typed asks first: one tap shouldn't throw away a long list.
-    var askDiscard by remember { mutableStateOf(false) }
+    var askDiscard by rememberSaveable { mutableStateOf(false) }
     val leave = { if (picked.isEmpty()) onDismiss() else askDiscard = true }
     if (askDiscard) {
         ConfirmDialog(

@@ -49,6 +49,22 @@ object Returns {
         }
     }
 
+    /**
+     * The part of [bill]'s discount (loyalty points' worth included) that goes with [lines] being returned: in
+     * proportion to what those lines came to on the bill, so a full return gives back what was paid and no more, and
+     * returning a quarter of the bill gives back a quarter of the discount too.
+     */
+    fun discountShare(bill: Entry, lines: List<EntryLine>): Double {
+        val whole = billed(bill)
+        if (whole <= Paise.ZERO || bill.discount <= Paise.ZERO) return 0.0
+        val part = billed(bill.copy(lines = lines)).rupees().coerceAtLeast(0.0)
+        return Paise.of(bill.discount.rupees() * (part / whole.rupees()).coerceAtMost(1.0)).rupees()
+    }
+
+    /** What [bill]'s lines came to before its own discount and charges (no GST on a reverse-charge bill). */
+    private fun billed(bill: Entry): Paise =
+        if (bill.reverseCharge) bill.subtotal else bill.subtotal + bill.tax + bill.cess
+
     /** True if [bill] still has something left to return. */
     fun anythingLeft(entries: List<Entry>, bill: Entry): Boolean =
         kindFor(bill.type) != null && startLines(entries, bill).isNotEmpty()

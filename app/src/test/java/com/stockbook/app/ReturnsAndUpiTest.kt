@@ -88,6 +88,57 @@ class ReturnsAndUpiTest {
         assertEquals(5.0, left.first { it.itemId == dal.id }.qty, 1e-9)
     }
 
+    /**
+     * ECC review #6: a return started with no discount, so a full return of a discounted bill gave back more than
+     * was paid. It now takes the bill's discount in proportion to the lines being returned.
+     */
+    @Test fun aReturnTakesItsShareOfTheBillsDiscount() {
+        // 10 rice at 50 (2 free) + 5 dal at 80 = 900, less 90 discount: 810 paid.
+        val bill = save(sale().copy(discount = Paise.of(90.0)))
+        val all = Returns.startLines(testShop.entries, bill)
+        assertEquals("a full return gives back all of it", 90.0, Returns.discountShare(bill, all), 1e-9)
+        val dal = all.filter { it.itemId == this.dal.id }
+        assertEquals("dal was 400 of 900", 40.0, Returns.discountShare(bill, dal), 1e-9)
+        val oneRice = listOf(EntryLine(rice.id, "Rice", 1.0, 50.0, 0.0, "PCS"))
+        assertEquals("rounded to the paisa", 5.0, Returns.discountShare(bill, oneRice), 1e-9)
+        assertEquals("no discount, none to share", 0.0, Returns.discountShare(sale(), all), 1e-9)
+
+        val full = returnOf(bill, *all.toTypedArray()).copy(discount = Paise.of(Returns.discountShare(bill, all)))
+        assertEquals("what was paid comes back", 810.0, full.billTotal.rupees(), 1e-9)
+    }
+
+    /** On the return being made, the discount follows the lines kept on it, until one is typed. */
+    @Test fun theReturnFormsDiscountFollowsItsLines() {
+        val bill = save(sale().copy(discount = Paise.of(90.0)))
+        val start = com.stockbook.app.ui.BillStart(
+            testShop.queries, EntryType.SALES_RETURN.name, "", bill.id, "", "", "",
+        )
+        val form = com.stockbook.app.ui.BillForm(testShop.queries, start, "", "", com.stockbook.app.ui.MoneyPreset())
+        assertEquals("starts with the whole discount", "90", form.discount)
+        form.lines.removeAt(form.lines.indexOfFirst { it.itemId == dal.id })
+        form.followReturnDiscount(form.draft("r-1", "", "").lines)
+        assertEquals("rice was 500 of 900", "50", form.discount)
+        form.discount = "20"
+        form.discountTyped = true
+        form.followReturnDiscount(emptyList())
+        assertEquals("a typed discount is kept", "20", form.discount)
+    }
+
+    /** With GST the share is worked out on what the lines came to with their GST, as the discount was. */
+    @Test fun theShareCountsGst() {
+        val bill = save(
+            Entry(
+                type = EntryType.SALE, storeId = testShop.storeId, partyId = ravi.id,
+                lines = listOf(
+                    EntryLine(rice.id, "Rice", 1.0, 100.0, 18.0, "PCS"),
+                    EntryLine(dal.id, "Dal", 1.0, 100.0, 0.0, "PCS"),
+                ),
+                discount = Paise.of(21.8),
+            ),
+        )
+        assertEquals("rice was 118 of 218", 11.8, Returns.discountShare(bill, bill.lines.take(1)), 1e-9)
+    }
+
     @Test fun aReturnNeverTakesBackMoreThanTheBillHad() {
         val bill = sale()
         save(returnOf(bill, EntryLine(rice.id, "Rice", 4.0, 50.0, 0.0, "PCS")))

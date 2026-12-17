@@ -5,6 +5,8 @@ import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Item
 import com.stockbook.app.data.Paise
+import com.stockbook.app.data.Party
+import com.stockbook.app.data.PartyType
 import com.stockbook.app.data.PriceKind
 import com.stockbook.app.data.Settings
 import com.stockbook.app.data.Staff
@@ -49,7 +51,11 @@ internal object StaffLinkRules {
             val t = c.optString("t")
             val v = c.getJSONObject("v")
             val id = v.optString("id")
-            if (mayPut(t, id, v, staff, policy, existing)) puts.put(c) else refuse(c, t, id)
+            if (mayPut(t, id, v, staff, policy, existing)) {
+                puts.put(keepHidden(c, policy, existing))
+            } else {
+                refuse(c, t, id)
+            }
         }
         val dels = JSONArray()
         objects(changes.optJSONArray("dels")).forEach { c ->
@@ -59,6 +65,20 @@ internal object StaffLinkRules {
         }
         val accepted = JSONObject().put("now", changes.optLong("now")).put("puts", puts).put("dels", dels)
         return Checked(accepted, refused, newest)
+    }
+
+    /**
+     * A supplier's opening balance is sent blank to a role that can't see cost (see [shownAs]), so a party they
+     * change comes back with it blank too: the owner phone's figure is put back rather than lost.
+     */
+    private fun keepHidden(c: JSONObject, policy: AccessPolicy, existing: (String, String) -> Any?): JSONObject {
+        if (policy.canSeeCost || c.optString("t") != "parties") return c
+        val v = c.getJSONObject("v")
+        val old = existing("parties", v.optString("id")) as? Party
+        val supplier = v.optString("type") == PartyType.SUPPLIER.name || old?.type == PartyType.SUPPLIER
+        if (!supplier) return c
+        val kept = JSONObject(v.toString()).put("openingBalance", (old?.openingBalance ?: Paise.ZERO).rupees())
+        return JSONObject(c.toString()).put("v", kept)
     }
 
     /** The objects in [a] (none for a missing array). */
@@ -162,7 +182,15 @@ internal object StaffLinkRules {
 
         "entries" -> entryShown(v, policy)
 
+        "parties" -> if (policy.canSeeCost) v else partyShown(v)
+
         else -> v
+    }
+
+    /** What the shop owes a supplier is made of purchase bills, so it is hidden with them. */
+    private fun partyShown(v: JSONObject): JSONObject? {
+        val p = runCatching { Party.from(v) }.getOrNull() ?: return null
+        return if (p.type == PartyType.SUPPLIER) p.copy(openingBalance = Paise.ZERO).toJson() else v
     }
 
     private fun entryShown(v: JSONObject, policy: AccessPolicy): JSONObject? {
@@ -176,6 +204,11 @@ internal object StaffLinkRules {
                 charges = Paise.ZERO,
                 paid = Paise.ZERO,
                 roundOff = Paise.ZERO,
+                // An old unpaid purchase's amount, and tax kept back or added, are cost figures too.
+                oldDueAmount = Paise.ZERO,
+                openingApplied = Paise.ZERO,
+                tds = Paise.ZERO,
+                tcs = Paise.ZERO,
             ).toJson()
         }
         return v

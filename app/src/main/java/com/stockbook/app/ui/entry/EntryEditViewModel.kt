@@ -1,11 +1,15 @@
 package com.stockbook.app.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.stockbook.app.data.Entry
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Item
 import com.stockbook.app.data.Role
 import com.stockbook.app.data.ledger.ShopQueries
+import com.stockbook.app.data.newId
 import com.stockbook.app.data.repo.BankRepository
 import com.stockbook.app.data.repo.EntryRepository
 import com.stockbook.app.data.rules.AccessPolicy
@@ -25,6 +29,23 @@ class EntryEditViewModel(
     private val bank: BankRepository,
     private val policy: () -> AccessPolicy,
 ) : ViewModel() {
+    /** How the bill being made was opened, and what has been typed into it so far. */
+    internal class Bill(val start: BillStart, val form: BillForm) {
+        /** The bill as it opened (taken once): Back asks first only when the bill differs from it. */
+        var opened: Entry? by mutableStateOf(null)
+    }
+
+    private var bill: Bill? = null
+
+    /**
+     * The bill being made, kept here rather than on the screen: it lives through the phone turning and a visit to
+     * another screen (adding a new item or party) and comes back as it was left. Made by [make] the first time.
+     */
+    internal fun bill(make: () -> Bill): Bill = bill ?: make().also { bill = it }
+
+    /** One id per bill being made: a double tap on Save updates the same bill instead of making two. */
+    val newEntryId: String = newId()
+
     /** The name stored as "made by" on a new bill ("" for the owner). */
     val userName: String get() = policy().userName
     val userId: String get() = policy().userId

@@ -11,6 +11,7 @@ import com.stockbook.app.data.Item
 import com.stockbook.app.data.LinkedDevice
 import com.stockbook.app.data.Paise
 import com.stockbook.app.data.Party
+import com.stockbook.app.data.PartyType
 import com.stockbook.app.data.Role
 import com.stockbook.app.data.Settings
 import com.stockbook.app.data.Staff
@@ -142,6 +143,54 @@ class StaffLinkRulesTest {
         assertEquals(Paise.ZERO, acc.openingBalance)
         assertEquals("", acc.details)
         assertEquals(listOf("gone"), ids(out, "dels"))
+    }
+
+    /**
+     * ECC review #7: a role that can't see cost still got what the shop owes its suppliers: an old unpaid purchase's
+     * amount, TDS and TCS on purchases, and a supplier's opening balance.
+     */
+    @Test fun salesStaffGetNoSupplierDues() {
+        val oldDue = Entry(id = "o1", type = EntryType.OLD_PAYABLE, oldDueAmount = Paise.of(7000.0))
+        val purchase = Entry(
+            id = "p1", type = EntryType.PURCHASE, storeId = "s1", lines = listOf(line.copy(price = 30.0)),
+            tds = Paise.of(6.0), tcs = Paise.of(1.0), openingApplied = Paise.of(50.0),
+        )
+        val supplier =
+            Party(id = "sup", name = "Gupta Traders", type = PartyType.SUPPLIER, openingBalance = Paise.of(900.0))
+        val customer = Party(id = "cus", name = "Meena", openingBalance = Paise.of(300.0))
+        val c = changes(
+            put("entries", oldDue.toJson()), put("entries", purchase.toJson()),
+            put("parties", supplier.toJson()), put("parties", customer.toJson()),
+        )
+        val v = StaffLinkRules.outgoing(c, ravi).getJSONArray("puts").let { a ->
+            (0 until a.length()).map { a.getJSONObject(it).getJSONObject("v") }
+        }
+        assertEquals(Paise.ZERO, Entry.from(v[0]).oldDueAmount)
+        val p = Entry.from(v[1])
+        assertEquals(listOf(Paise.ZERO, Paise.ZERO, Paise.ZERO), listOf(p.tds, p.tcs, p.openingApplied))
+        assertEquals(Paise.ZERO, Party.from(v[2]).openingBalance)
+        assertEquals("Gupta Traders", Party.from(v[2]).name)
+        assertEquals("a customer's balance is a sale figure", Paise.of(300.0), Party.from(v[3]).openingBalance)
+
+        val adminSees = StaffLinkRules.outgoing(c, admin).getJSONArray("puts").getJSONObject(2).getJSONObject("v")
+        assertEquals(Paise.of(900.0), Party.from(adminSees).openingBalance)
+    }
+
+    /** A supplier changed on a sales phone (a new phone number) keeps the owner's opening balance, not the blank. */
+    @Test fun aSupplierChangedOnASalesPhoneKeepsTheOwnersBalance() {
+        val owners =
+            Party(id = "sup", name = "Gupta Traders", type = PartyType.SUPPLIER, openingBalance = Paise.of(900.0))
+        val sent = owners.copy(phone = "9000000001", openingBalance = Paise.ZERO)
+        val checked = StaffLinkRules.incoming(changes(put("parties", sent.toJson())), ravi) { t, id ->
+            owners.takeIf { t == "parties" && id == "sup" }
+        }
+        val kept = Party.from(checked.accepted.getJSONArray("puts").getJSONObject(0).getJSONObject("v"))
+        assertEquals("9000000001", kept.phone)
+        assertEquals(Paise.of(900.0), kept.openingBalance)
+
+        val fromAdmin = StaffLinkRules.incoming(changes(put("parties", sent.toJson())), admin) { _, _ -> owners }
+        val adminSent = Party.from(fromAdmin.accepted.getJSONArray("puts").getJSONObject(0).getJSONObject("v"))
+        assertEquals("an admin sees the balance, so what they send is kept", Paise.ZERO, adminSent.openingBalance)
     }
 
     @Test fun anAdminSeesCostsAndMoney() {

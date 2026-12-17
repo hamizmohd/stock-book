@@ -120,6 +120,9 @@ internal class BillForm(
     )
     var date by mutableLongStateOf(editing?.date ?: bankLine?.date ?: System.currentTimeMillis())
     var discount by mutableStateOf(startDiscount().field())
+
+    /** A new return made from a bill takes the bill's discount for the lines being returned, until one is typed. */
+    var discountTyped by mutableStateOf(!start.returning || itemsFrom == null || editing != null)
     var charges by mutableStateOf(
         (editing?.charges ?: itemsFrom?.takeIf { !start.returning }?.charges ?: copyOf?.charges)?.rupees()?.field()
             ?: 0.0.field(),
@@ -166,7 +169,13 @@ internal class BillForm(
     private val pointValue: Double get() = shop.settings.pointValue.takeIf { it > 0 } ?: 1.0
 
     private fun startDiscount(): Double = editing?.let { it.discount.rupees() - it.pointsUsed * pointValue }
-        ?: itemsFrom?.takeIf { !start.returning }?.discount?.rupees()
+        ?: itemsFrom?.let { bill ->
+            if (start.returning) {
+                Returns.discountShare(bill, Returns.startLines(shop.entries, bill))
+            } else {
+                bill.discount.rupees()
+            }
+        }
         ?: copyOf?.let { it.discount.rupees() - it.pointsUsed * pointValue }
         ?: 0.0
 
@@ -257,6 +266,13 @@ internal class BillForm(
         val stockVoucher = type.isTransfer || type == EntryType.STOCK_IN || type == EntryType.STOCK_OUT
         if (!shop.settings.roundOff || stockVoucher || type.noItems) return d
         return d.copy(roundOff = Paise.of(kotlin.math.round(d.rawTotal.rupees()) - d.rawTotal.rupees()))
+    }
+
+    /** On a new return: the discount follows the lines being returned (see [Returns.discountShare]). */
+    fun followReturnDiscount(lines: List<EntryLine>) {
+        val bill = itemsFrom
+        if (discountTyped || bill == null) return
+        discount = Returns.discountShare(bill, lines).field()
     }
 
     /**

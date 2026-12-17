@@ -3,8 +3,11 @@ package com.stockbook.app
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.stockbook.app.ui.ReportUse
+import com.stockbook.app.ui.reportMatches
 import com.stockbook.app.util.REPORT_KINDS
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,5 +43,14 @@ class ReportUseTest {
         repeat(2) { ReportUse.opened(ctx, "stock") }
         ReportUse.opened(ctx, "reorder")
         assertEquals(listOf("low", "stock"), ReportUse.read(ctx).mostUsed(REPORT_KINDS).map { it.key })
+    }
+
+    /** Found on the vivo: "in out" found nothing, as only the whole phrase was looked for. */
+    @Test fun everyWordTypedIsLookedForOnItsOwn() {
+        val inOut = REPORT_KINDS.single { it.title == "Stock In / Out Report" }
+        assertTrue(reportMatches(inOut, "in out"))
+        assertTrue(reportMatches(inOut, "  OUT   stock "))
+        assertTrue("the description counts too", reportMatches(inOut, "closing"))
+        assertFalse(reportMatches(inOut, "in gst"))
     }
 }
