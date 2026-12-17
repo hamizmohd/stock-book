@@ -119,6 +119,29 @@ class NewScreensTest {
         rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).onFirst().assertExists()
     }
 
+    /** ECC review: a report reached by any link was worked out for any role; one that may not see it gets nothing. */
+    @Test fun aReportIsOnlyWorkedOutForARoleThatMaySeeIt() {
+        // The staff are saved in the shop: one the shop doesn't know is only a viewer.
+        val ramesh = Staff(name = "Ramesh", pin = "1111", role = Role.SALES)
+        val sunita = Staff(name = "Sunita", pin = "2222", role = Role.SALES_PURCHASE)
+        rule.runOnUiThread {
+            testShop.saveStaff(ramesh)
+            testShop.saveStaff(sunita)
+            testShop.session.user = ramesh
+        }
+        show { ReportScreen(it, "pnl") }
+        see("Your role can't see this report")
+        rule.onAllNodesWithText("Net Profit", substring = true).assertCountEquals(0)
+        show { ReportScreen(it, "stock") }
+        see("Your role can't see this report")
+        show { ReportScreen(it, "low") }
+        see("Low Stock")
+        rule.runOnUiThread { testShop.session.user = sunita }
+        show { ReportScreen(it, "partywise") }
+        see("Party-wise")
+        rule.onAllNodesWithText("Your role can't see this report").assertCountEquals(0)
+    }
+
     @Test fun accountsScreenShowsATalliedBalanceSheet() {
         show { AccountsScreen(it) }
         see("Balance Sheet")

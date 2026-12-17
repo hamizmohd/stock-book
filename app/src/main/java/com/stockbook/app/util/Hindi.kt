@@ -275,6 +275,8 @@ val HINDI: Map<String, String> = mapOf(
     "App settings" to "ऐप सेटिंग",
     "Ask for PIN again (switch user)" to "फिर से PIN मांगें (यूज़र बदलें)",
     "Ask the owner for settings, reports or backup." to "सेटिंग, रिपोर्ट या बैकअप के लिए मालिक से कहें।",
+    "Your role can't see this report" to "आपकी भूमिका यह रिपोर्ट नहीं देख सकती",
+    "Ask the owner if you need it." to "ज़रूरत हो तो मालिक से कहें।",
     "Automatic daily backup" to "रोज़ अपने-आप बैकअप",
     "Avg Cost" to "औसत लागत",
     "Avg. purchase price" to "औसत खरीद मूल्य",

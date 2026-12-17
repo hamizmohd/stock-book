@@ -305,6 +305,8 @@ val TAMIL: Map<String, String> = mapOf(
     "App settings" to "ஆப் அமைப்புகள்",
     "Ask for PIN again (switch user)" to "மீண்டும் PIN கேள் (பயனரை மாற்று)",
     "Ask the owner for settings, reports or backup." to "அமைப்புகள், அறிக்கை அல்லது காப்புப்பிரதிக்கு உரிமையாளரிடம் கேளுங்கள்.",
+    "Your role can't see this report" to "உங்கள் பங்கு இந்த அறிக்கையைப் பார்க்க முடியாது",
+    "Ask the owner if you need it." to "தேவைப்பட்டால் உரிமையாளரிடம் கேளுங்கள்.",
     "Automatic daily backup" to "தினசரி தானியங்கி காப்புப்பிரதி",
     "Avg Cost" to "சராசரி விலை",
     "Back-date entry" to "பழைய தேதிப் பதிவு",

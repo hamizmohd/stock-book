@@ -109,3 +109,11 @@ File paths are under `app/src/main/java/com/stockbook/app/`. Line numbers are as
     use `rememberSaveable`. Tests: `theBillIsKeptWhenThePhoneTurns`, `theBillIsKeptThroughAVisitToAnotherScreen`.
 - ☐ Speed: the first picker opened after a bill is saved counts the last 30 days of bills on the main thread (`ItemPickerDialog.kt` `PickerList`, and `EntryEditViewModel.quickItems`). Work it out in the background, once for both.
 - ☐ Speed: report number cells each fit their text size (`ReportsUi.kt:350`, `NUMBER_FIT` is a getter). Measured on the vivo it is smooth (report scroll 1.4% slow frames); check again on a slower phone.
+
+## Found later (the assistant session's ECC security review)
+
+- ☑ Any link to `report/<key>` opened the report for any role (`MainActivity.kt:261`, `ui/ReportsUi.kt:270`); only the
+  entry points were hidden. Fixed (group 5): `AccessPolicy.canOpenReport()` decides per report (owner and admin all;
+  staff only low stock and overdue, and stock value, expiring batches and party-wise if they see cost); `ReportScreen`
+  works nothing out for a role that may not, and the Home and Parties links follow the same rule.
+

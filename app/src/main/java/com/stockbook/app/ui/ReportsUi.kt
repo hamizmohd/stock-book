@@ -269,6 +269,15 @@ private val REPORT_ICONS = mapOf(
 @Composable
 fun ReportScreen(nav: NavController, key: String) {
     val ctx = LocalContext.current
+    // However the report was reached (a card, a link, a deep link), a role that may not see it gets nothing worked out.
+    if (!ctx.container.policy().canOpenReport(key)) {
+        Scaffold(topBar = { ReportTopBar(t("Reports"), null) { nav.back() } }) { pad ->
+            Box(Modifier.padding(pad).fillMaxSize()) {
+                EmptyState(Icons.Default.Lock, t("Your role can't see this report"), t("Ask the owner if you need it."))
+            }
+        }
+        return
+    }
     val vm = viewModel(key = "report-$key") { ReportViewModel(ctx.container.shop, key, ctx.container.worker) }
     val ui = vm.state
     val kind = ui.kind
