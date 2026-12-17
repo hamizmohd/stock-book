@@ -1850,6 +1850,8 @@ val TAMIL: Map<String, String> = mapOf(
     "Total: {0}" to "மொத்தம்: {0}",
     "Make / Production" to "தயாரி / உற்பத்தி",
     "Raw materials for 1 {0}:" to "1 {0}க்கான மூலப்பொருட்கள்:",
+    "{0} is made from this item. Take it out of {0}'s raw materials first." to
+        "{0} இந்தப் பொருளால் தயாரிக்கப்படுகிறது. முதலில் இதை {0}க்கான மூலப்பொருட்களிலிருந்து நீக்கவும்.",
     "Quantity to make" to "தயாரிக்க வேண்டிய அளவு",
     "Made {0} {1}" to "{0} {1} தயாரிக்கப்பட்டது",
     "Enter quantity" to "அளவை உள்ளிடவும்",

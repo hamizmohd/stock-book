@@ -21,6 +21,7 @@ import com.stockbook.app.data.repo.PartyRepository
 import com.stockbook.app.data.repo.SettingsRepository
 import com.stockbook.app.data.rules.AccessPolicy
 import com.stockbook.app.util.Labels
+import com.stockbook.app.util.num
 import com.stockbook.app.util.sortedByName
 
 // ======================= Barcode labels =======================
@@ -256,9 +257,22 @@ class ActivityViewModel(
 
 // ======================= Stock count (stock-taking) =======================
 
+/**
+ * A count as typed, read as numbers are everywhere in the app ("1,200" is 1200, not 1.2): null when nothing is typed,
+ * it isn't a number, or it is below zero (a shelf can't hold less than nothing), so it isn't counted.
+ */
+internal fun countTyped(text: String): Double? {
+    val t = text.trim()
+    if (t.none { it.isDigit() } || t.startsWith("-")) return null
+    val v = num(t)
+    // num() gives 0 for what isn't a number ("1-2", "12kg"): that must not count the shelf as empty.
+    val saysZero = t.all { !it.isDigit() || Character.digit(it, 10) == 0 }
+    return v.takeIf { it > 0 || saysZero }
+}
+
 /** One item on the count: the app's stock, what was counted (as typed, blank = not counted yet) and the difference. */
 data class CountRow(val item: Item, val inApp: Double, val counted: String) {
-    val found: Double? get() = counted.trim().replace(',', '.').toDoubleOrNull()
+    val found: Double? get() = countTyped(counted)
     val diff: Double get() = found?.minus(inApp) ?: 0.0
     val differs: Boolean get() = found != null && kotlin.math.abs(diff) >= 1e-9
 }
@@ -344,7 +358,7 @@ class StockCountViewModel(
     /** A scanned barcode counts one more piece of its item; returns the item, or null if no counted item has it. */
     fun scanned(code: String): Item? {
         val item = countable.firstOrNull { it.barcode == code.trim() } ?: return null
-        val now = counts[item.id]?.replace(',', '.')?.toDoubleOrNull() ?: 0.0
+        val now = counts[item.id]?.let(::countTyped) ?: 0.0
         setCount(item.id, (now + 1).let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() })
         return item
     }
@@ -352,7 +366,7 @@ class StockCountViewModel(
     /** Makes the stock match the count; returns how many bills were saved, or null if not allowed. */
     fun apply(note: String): Int? {
         val found = counts.mapNotNull { (id, text) ->
-            text.replace(',', '.').toDoubleOrNull()?.let { id to it }
+            countTyped(text)?.let { id to it }
         }.toMap()
         val made = entries.applyCount(found, shop.stockMap(), note = note) ?: return null
         counts.clear()

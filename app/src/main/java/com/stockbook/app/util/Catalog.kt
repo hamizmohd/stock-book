@@ -31,6 +31,8 @@ object Catalog {
     fun items(shop: ShopQueries, o: Options): List<Item> {
         val stock = shop.stockMap()
         return shop.storeItems()
+            // Archived items are no longer sold, so a customer shouldn't see them.
+            .filter { !it.archived }
             .filter { o.categoryId == null || it.categoryId == o.categoryId }
             .filter { !o.inStockOnly || (stock[it.id] ?: 0.0) > 0 }
             .sortedBy { it.name.lowercase() }

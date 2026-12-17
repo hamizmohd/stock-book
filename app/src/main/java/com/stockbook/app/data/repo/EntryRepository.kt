@@ -419,6 +419,8 @@ class EntryRepository(
         if (refuse(actor.canCreate(EntryType.STOCK_IN) && actor.canCreate(EntryType.STOCK_OUT), "production") != null) {
             return null
         }
+        // Every raw material must still be there: making the item from only some of them would be wrong stock.
+        if (item.bom.any { b -> state.items.none { it.id == b.itemId } }) return null
         val avg = avgCost()
         val raw = item.bom.mapNotNull { b ->
             state.items.firstOrNull { it.id == b.itemId }?.let { r ->

@@ -143,6 +143,32 @@ class AppLogicTest {
         assertEquals(14.0, stock(tea), 1e-9)
     }
 
+    /** ECC review: kilos and pieces of one HSN code were added together into one quantity. */
+    @Test fun hsnSummaryKeepsKilosAndPiecesApart() {
+        val loose = item("Sugar", open = 50.0, sp = 40.0, gst = 5.0) { it.copy(unit = "KG", hsn = "1701") }
+        val cubes = item("Sugar cubes", open = 50.0, sp = 30.0, gst = 5.0) { it.copy(unit = "PCS", hsn = "1701") }
+        entry(EntryType.SALE, line(loose, 2.0), line(cubes, 3.0))
+        val rows = buildReport(testShop.queries, "hsn", Period.ALL.range(), "All").rows
+        assertEquals(listOf("2 KG", "3 PCS"), rows.filter { it[0] == "1701" }.map { it[2] }.sorted())
+    }
+
+    /** ECC review: deleting a raw material left the item made from it making things out of nothing. */
+    @Test fun aRawMaterialCantBeDeletedWhileSomethingIsMadeFromIt() {
+        val flour = item("Flour", open = 10.0)
+        val bread = item("Bread") { it.copy(bom = listOf(BomLine(flour.id, 0.5))) }
+        val refused = testShop.deleteItem(flour.id)
+        assertTrue(refused is SaveResult.Denied && refused.reason.contains("Bread"))
+        assertNotNull("flour is still there", testShop.queries.item(flour.id))
+        testShop.saveItem(bread.copy(bom = emptyList()))
+        assertTrue("once out of the recipe it can go", testShop.deleteItem(flour.id).ok)
+    }
+
+    /** A recipe whose raw material is gone (an older shop, another phone) makes nothing rather than half of it. */
+    @Test fun nothingIsMadeWhenARawMaterialIsMissing() {
+        val bread = item("Bread") { it.copy(bom = listOf(BomLine("gone", 0.5))) }
+        assertNull(testShop.produce(bread, 1.0))
+    }
+
     @Test fun gstDiscountAndIgst() {
         val oil = item("Oil", open = 50.0, sp = 100.0, gst = 18.0)
         val local = party("Local")

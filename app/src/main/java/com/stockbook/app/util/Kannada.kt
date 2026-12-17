@@ -1844,6 +1844,8 @@ val KANNADA: Map<String, String> = mapOf(
     "Total: {0}" to "ಒಟ್ಟು: {0}",
     "Make / Production" to "ತಯಾರಿಸಿ / ಉತ್ಪಾದನೆ",
     "Raw materials for 1 {0}:" to "1 {0} ಗೆ ಕಚ್ಚಾ ವಸ್ತುಗಳು:",
+    "{0} is made from this item. Take it out of {0}'s raw materials first." to
+        "{0} ಈ ಐಟಂನಿಂದ ತಯಾರಾಗುತ್ತದೆ. ಮೊದಲು ಇದನ್ನು {0} ಕಚ್ಚಾ ವಸ್ತುಗಳಿಂದ ತೆಗೆದುಹಾಕಿ.",
     "Quantity to make" to "ತಯಾರಿಸಬೇಕಾದ ಪ್ರಮಾಣ",
     "Made {0} {1}" to "{0} {1} ತಯಾರಿಸಲಾಗಿದೆ",
     "Enter quantity" to "ಪ್ರಮಾಣ ನಮೂದಿಸಿ",

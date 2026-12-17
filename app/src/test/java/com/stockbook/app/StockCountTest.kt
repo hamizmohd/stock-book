@@ -12,6 +12,7 @@ import com.stockbook.app.ui.AppTheme
 import com.stockbook.app.ui.CountFilter
 import com.stockbook.app.ui.StockCountScreen
 import com.stockbook.app.ui.StockCountViewModel
+import com.stockbook.app.ui.countTyped
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -82,6 +83,17 @@ class StockCountTest {
         val made = testShop.applyCount(mapOf(rice.id to 11.0, oil.id to 3.0))!!
         assertEquals(listOf(EntryType.STOCK_IN, EntryType.STOCK_IN), made.map { it.type })
         assertEquals("two numbers, not one twice", 2, made.map { it.numberStr }.distinct().size)
+    }
+
+    /** ECC review: "1,200" was read as 1.2 and a count below zero was accepted. */
+    @Test fun countsAreReadAsNumbersAreEverywhere() {
+        assertEquals(1200.0, countTyped("1,200")!!, 1e-9)
+        assertEquals(1.5, countTyped(" 1.5 ")!!, 1e-9)
+        assertEquals("an empty shelf is a count", 0.0, countTyped("0")!!, 1e-9)
+        assertNull("below zero isn't counted", countTyped("-5"))
+        assertNull("not a number isn't counted as empty", countTyped("12kg"))
+        assertNull(countTyped(""))
+        assertEquals("regional digits", 99.0, countTyped("९९")!!, 1e-9)
     }
 
     @Test fun onlyThoseWhoMayAdjustStockCanApply() {

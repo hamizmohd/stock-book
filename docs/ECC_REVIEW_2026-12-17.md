@@ -59,15 +59,15 @@ File paths are under `app/src/main/java/com/stockbook/app/`. Line numbers are as
 - ☑ Round-off at 50 paise rounds half to even: `BillForm.kt:259`. Use `floor(x + 0.5)`. Fixed (group 3): `roundedToRupee` in `data/BillRules.kt`, shared by bills and repeat bills. Test `halfARupeeRoundsUp`.
 - ☑ A stock count can make two bills with the same number across two stores: `data/repo/EntryRepository.kt:479-493`. Fixed (group 3): each bill is numbered as it is added. Test `countsInTwoStoresGetTheirOwnNumbers`.
 - ☑ Thermal receipt line amounts leave out cess: `util/ThermalPrinter.kt:100`. Fixed (group 3): the line amount includes cess (shown on its own line below). Test `aReceiptLineCountsItsCess`.
-- ☐ Long terms, remarks, addresses and footers run off the PDF bill: `util/PdfWriter.kt:192` doesn't wrap.
+- ☑ Long terms, remarks, addresses and footers run off the PDF bill: `util/PdfWriter.kt:192` doesn't wrap.  Fixed (group 4): `text()` wraps at spaces (`wrapText()`), keeping typed lines.
 
 ## Stock, items and reports
 
-- ☐ Stock count reads "1,200" as 1.2 and accepts negative counts: `ui/ToolsViewModels.kt:261, 347, 355`. Use `num()`.
-- ☐ Deleting a raw material breaks recipes: `data/repo/ItemRepository.kt:57-73` and `EntryRepository.kt:423-428`.
-- ☐ HSN codes lose their first zero in the accountant's CSV: `util/Reports.kt:796-804`.
-- ☐ HSN Summary adds KG and PCS together: `util/Reports.kt:632`. Add the unit to the group key.
-- ☐ The customer catalogue PDF includes archived items: `util/Catalog.kt:33`.
+- ☑ Stock count reads "1,200" as 1.2 and accepts negative counts: `ui/ToolsViewModels.kt:261, 347, 355`. Use `num()`. Fixed (group 4): `countTyped()` reads counts with `num()` and refuses below zero or not-a-number.
+- ☑ Deleting a raw material breaks recipes: `data/repo/ItemRepository.kt:57-73` and `EntryRepository.kt:423-428`. Fixed (group 4): delete is refused while an item is made from it; production refuses a missing raw material.
+- ☑ HSN codes lose their first zero in the accountant's CSV: `util/Reports.kt:796-804`. Fixed (group 4): a code with a first zero is written as ="0402" so Excel keeps it text.
+- ☑ HSN Summary adds KG and PCS together: `util/Reports.kt:632`. Add the unit to the group key. Fixed (group 4): the unit is part of the group key.
+- ☑ The customer catalogue PDF includes archived items: `util/Catalog.kt:33`. Fixed (group 4): archived items are left out.
 
 ## Backups and Google Drive
 
