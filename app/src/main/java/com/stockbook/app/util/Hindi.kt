@@ -2114,4 +2114,5 @@ val HINDI: Map<String, String> = mapOf(
     "Drive · {0}" to "Drive · {0}",
     "Tap the line below to choose how the customer will pay." to "ग्राहक कैसे भुगतान करेगा, यह चुनने के लिए नीचे की लाइन पर टैप करें।",
     "Swipe sideways for more columns" to "और कॉलम के लिए बगल में स्वाइप करें",
+    "Stock will go negative. Save anyway?" to "स्टॉक माइनस में चला जाएगा। फिर भी सेव करें?",
 )

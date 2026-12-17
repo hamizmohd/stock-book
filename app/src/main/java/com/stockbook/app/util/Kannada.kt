@@ -2072,4 +2072,5 @@ val KANNADA: Map<String, String> = mapOf(
     "Drive · {0}" to "Drive · {0}",
     "Tap the line below to choose how the customer will pay." to "ಗ್ರಾಹಕರು ಹೇಗೆ ಪಾವತಿಸುತ್ತಾರೆ ಎಂದು ಆಯ್ಕೆ ಮಾಡಲು ಕೆಳಗಿನ ಸಾಲನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ.",
     "Swipe sideways for more columns" to "ಇನ್ನಷ್ಟು ಕಾಲಮ್‌ಗಳಿಗಾಗಿ ಪಕ್ಕಕ್ಕೆ ಸ್ವೈಪ್ ಮಾಡಿ",
+    "Stock will go negative. Save anyway?" to "ಸ್ಟಾಕ್ ಮೈನಸ್ ಆಗುತ್ತದೆ. ಆದರೂ ಸೇವ್ ಮಾಡಬೇಕೆ?",
 )

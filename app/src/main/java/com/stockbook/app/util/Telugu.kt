@@ -2076,4 +2076,5 @@ val TELUGU: Map<String, String> = mapOf(
     "Drive · {0}" to "Drive · {0}",
     "Tap the line below to choose how the customer will pay." to "కస్టమర్ ఎలా చెల్లిస్తారో ఎంచుకోవడానికి కింది లైన్‌పై నొక్కండి.",
     "Swipe sideways for more columns" to "మరిన్ని కాలమ్‌ల కోసం పక్కకు స్వైప్ చేయండి",
+    "Stock will go negative. Save anyway?" to "స్టాక్ మైనస్ అవుతుంది. అయినా సేవ్ చేయాలా?",
 )

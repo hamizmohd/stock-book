@@ -66,7 +66,7 @@ fun ReportsScreen(nav: NavController) {
     // Read from the phone's storage off the main thread; the list shows at once and the stars fill in.
     var use by remember { mutableStateOf(ReportUse.Use(emptyMap(), emptySet())) }
     LaunchedEffect(Unit) { use = withContext(Dispatchers.IO) { ReportUse.read(ctx) } }
-    val toggle = { key: String -> use = ReportUse.toggleFavourite(ctx, use, key) }
+    val toggle = { key: String -> use = ReportUse.toggleFavourite(ctx, key) }
     val all = remember(shop.dataRevision) { REPORT_KINDS.filter { it.shownFor(shop) } }
     Scaffold(topBar = {
         BackBar(t("Reports"), { nav.back() }, subtitle = t(vm.state.storeName))
@@ -183,11 +183,15 @@ internal object ReportUse {
         prefs(ctx).edit().putString(OPENS, opens.entries.joinToString(",") { "${it.key}:${it.value}" }).apply()
     }
 
-    /** Stars or unstars [key]; written in the background. */
-    fun toggleFavourite(ctx: android.content.Context, now: Use, key: String): Use {
-        val favourites = if (key in now.favourites) now.favourites - key else now.favourites + key
+    /**
+     * Stars or unstars [key]; written in the background. Worked out from the saved stars, not the screen's copy: a tap
+     * before the screen had read them (its copy still empty) must not wipe the others.
+     */
+    fun toggleFavourite(ctx: android.content.Context, key: String): Use {
+        val saved = read(ctx)
+        val favourites = if (key in saved.favourites) saved.favourites - key else saved.favourites + key
         prefs(ctx).edit().putStringSet(FAVOURITES, favourites).apply()
-        return Use(now.opens, favourites)
+        return Use(saved.opens, favourites)
     }
 }
 

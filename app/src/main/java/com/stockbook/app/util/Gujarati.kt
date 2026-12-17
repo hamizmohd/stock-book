@@ -2062,4 +2062,5 @@ val GUJARATI: Map<String, String> = mapOf(
     "Drive · {0}" to "Drive · {0}",
     "Tap the line below to choose how the customer will pay." to "ગ્રાહક કેવી રીતે ચૂકવશે તે પસંદ કરવા નીચેની લાઇન પર ટેપ કરો.",
     "Swipe sideways for more columns" to "વધુ કૉલમ માટે બાજુમાં સ્વાઇપ કરો",
+    "Stock will go negative. Save anyway?" to "સ્ટોક માઇનસમાં જશે. છતાં સેવ કરવું છે?",
 )

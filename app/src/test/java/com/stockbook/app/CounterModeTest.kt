@@ -99,7 +99,7 @@ class CounterModeTest {
         tile(first).performClick()
         rule.onNode(hasText("2") and hasAnyAncestor(hasTestTag("tile-${first.id}")), useUnmergedTree = true)
             .assertExists()
-        rule.onNode(hasContentDescription("Less") and hasAnyAncestor(hasTestTag("tile-${first.id}")), true)
+        rule.onNode(hasContentDescription("Less: ", substring = true) and hasAnyAncestor(hasTestTag("tile-${first.id}")), true)
             .performClick()
         rule.waitForIdle()
         click("Add 1 item", substring = true)

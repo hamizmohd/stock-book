@@ -11,6 +11,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -27,6 +28,7 @@ class ItemPickerTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
     private var result: List<PickedItem>? = null
     private var closed = false
+    private var addNew = false
 
     @Before fun seed() {
         rule.runOnUiThread {
@@ -47,7 +49,7 @@ class ItemPickerTest {
                         already = setOf(rice.id),
                         party = null,
                         onDismiss = { closed = true },
-                        onAddItem = {},
+                        onAddItem = { addNew = true },
                     ) { result = it }
                 }
             }
@@ -75,6 +77,16 @@ class ItemPickerTest {
         if (price.isNotEmpty()) box(2).performTextInput(price)
         rule.onNodeWithText("Done").performClick()
         rule.waitForIdle()
+    }
+
+    /** Batch 2 review: "Add new item" used to close the picker and drop the items already picked. */
+    @Test fun addingANewItemKeepsWhatWasPicked() {
+        plus(rice)
+        plus(rice)
+        rule.onNodeWithText("Add new item").performClick()
+        rule.waitForIdle()
+        assertTrue(addNew)
+        assertEquals(listOf("Rice" to 2.0), result.orEmpty().map { it.item.name to it.qty })
     }
 
     @Test fun quantitiesAndPricesAddUpAndGoOnTheBill() {

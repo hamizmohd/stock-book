@@ -2065,4 +2065,5 @@ val MARATHI: Map<String, String> = mapOf(
     "Drive · {0}" to "Drive · {0}",
     "Tap the line below to choose how the customer will pay." to "ग्राहक कसे पैसे देईल ते निवडण्यासाठी खालच्या ओळीवर टॅप करा.",
     "Swipe sideways for more columns" to "आणखी कॉलमसाठी बाजूला स्वाइप करा",
+    "Stock will go negative. Save anyway?" to "स्टॉक उणे होईल. तरीही सेव्ह करायचे?",
 )

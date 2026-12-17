@@ -1031,8 +1031,8 @@ private fun BillSaveDialogs(save: BillSave, form: BillForm, draft: Entry) {
     save.confirmNeg?.let { list ->
         SaveAnywayDialog(
             t("Low stock"),
-            t("These items are less in stock:\n\n") + list.joinToString("\n") +
-                "\n\nStock will go negative. Save anyway?",
+            t("These items are less in stock:\n\n") + list.joinToString("\n") + "\n\n" +
+                t("Stock will go negative. Save anyway?"),
             onDismiss = { save.confirmNeg = null },
         ) { save.checkWarnings(save.viewAfterSave, draft) }
     }

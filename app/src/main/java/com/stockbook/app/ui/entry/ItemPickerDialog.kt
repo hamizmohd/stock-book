@@ -75,9 +75,17 @@ internal fun ItemPickerDialog(
     val filtered = remember(all, q) { pickerMatches(all, q) }
     val app = ctx.container
     val counter = app.settings.current.counterMode
-    fun usual(i: Item) = defaultPrice(shop, i, type, party)
-    val picked = picked(all, qty, price)
+    // One function object per bill, so the tiles and rows given it can skip recomposing.
+    val usual = remember(shop, type, party) { { i: Item -> defaultPrice(shop, i, type, party) } }
+    // Only the items with a quantity are looked at (not every item in the store) on each + tap, in the list's order.
+    val order = remember(all) { all.withIndex().associate { (n, i) -> i.id to (n to i) } }
+    val picked = picked(order, qty, price)
     val total = picked.sumOf { it.qty * (it.price ?: usual(it.item)) }
+    // "Add new item" keeps what was picked: it goes into the bill first.
+    val addNew = {
+        if (picked.isNotEmpty()) onDone(picked)
+        onAddItem()
+    }
     // Back (or the arrow) with quantities typed asks first: one tap shouldn't throw away a long list.
     var askDiscard by remember { mutableStateOf(false) }
     val leave = { if (picked.isEmpty()) onDismiss() else askDiscard = true }
@@ -92,7 +100,7 @@ internal fun ItemPickerDialog(
     }
     Dialog(onDismissRequest = leave, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxSize().background(Surface2).imePadding()) {
-            PickerTopBar(q, { q = it }, scan, leave, onAddItem, counter) {
+            PickerTopBar(q, { q = it }, scan, leave, addNew, counter) {
                 app.settings.update { s -> s.copy(counterMode = !counter) }
             }
             if (all.isEmpty()) {
@@ -103,7 +111,7 @@ internal fun ItemPickerDialog(
                 )
             }
             if (counter) {
-                CounterGrid(filtered, stock, ::usual, qty, Modifier.weight(1f))
+                CounterGrid(filtered, stock, usual, qty, Modifier.weight(1f))
             } else {
                 val rows = rememberLazyListState()
                 TopOnNewSearch(rows, q)
@@ -136,12 +144,19 @@ internal fun ItemPickerDialog(
  */
 internal fun pickerMatches(all: List<Item>, q: String): List<Item> = ItemSearch.filter(all, q)
 
-/** The items with a quantity typed, with the price typed for them (null when left at the usual price). */
-private fun picked(all: List<Item>, qty: Map<String, String>, price: Map<String, String>): List<PickedItem> =
-    all.mapNotNull { i ->
-        val n = num(qty[i.id] ?: "")
-        if (n > 0) PickedItem(i, n, price[i.id]?.takeIf { it.isNotBlank() }?.let { num(it) }) else null
-    }
+/**
+ * The items with a quantity typed, with the price typed for them (null when left at the usual price), in the list's
+ * order. [order] gives each item's place in the list and the item.
+ */
+private fun picked(
+    order: Map<String, Pair<Int, Item>>,
+    qty: Map<String, String>,
+    price: Map<String, String>,
+): List<PickedItem> = qty.mapNotNull { (id, typed) ->
+    val (place, i) = order[id] ?: return@mapNotNull null
+    val n = num(typed)
+    if (n > 0) place to PickedItem(i, n, price[id]?.takeIf { it.isNotBlank() }?.let { num(it) }) else null
+}.sortedBy { it.first }.map { it.second }
 
 /** This store's items, those used most on this kind of bill in the last 30 days first, then by name. */
 @Composable
@@ -493,9 +508,9 @@ private fun CounterTile(
         if (picked) {
             FilledTonalButton(
                 onClick = onLess,
-                modifier = Modifier.fillMaxWidth().padding(top = Space.Xs).height(44.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = Space.Xs).height(48.dp),
                 contentPadding = PaddingValues(0.dp),
-            ) { Icon(Icons.Default.Remove, t("Less")) }
+            ) { Icon(Icons.Default.Remove, t("Less") + ": " + item.name) }
         }
     }
 }

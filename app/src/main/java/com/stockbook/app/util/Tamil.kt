@@ -2080,4 +2080,5 @@ val TAMIL: Map<String, String> = mapOf(
     "Drive · {0}" to "Drive · {0}",
     "Tap the line below to choose how the customer will pay." to "வாடிக்கையாளர் எப்படிச் செலுத்துவார் என்பதைத் தேர்ந்தெடுக்க கீழே உள்ள வரியைத் தட்டவும்.",
     "Swipe sideways for more columns" to "மேலும் நெடுவரிசைகளுக்குப் பக்கவாட்டில் தேய்க்கவும்",
+    "Stock will go negative. Save anyway?" to "ஸ்டாக் மைனஸ் ஆகும். இருந்தாலும் சேமிக்கவா?",
 )
