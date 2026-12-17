@@ -38,12 +38,19 @@ File paths are under `app/src/main/java/com/stockbook/app/`. Line numbers are as
   - Fixed (group 2): `Returns.discountShare` gives the return the bill's discount (points' worth included) in
     proportion to what its lines came to on the bill, GST included. On a new return it follows the lines kept, until
     a discount is typed. Tests in `ReturnsAndUpiTest`.
-- ☐ **7. Staff who must not see purchase prices still receive supplier dues on their phone (staff phones).**
+- ☑ **7. Staff who must not see purchase prices still receive supplier dues on their phone (staff phones).**
   - Where: `data/sync/StaffLinkRules.kt:168-181` (`oldDueAmount`, `openingApplied`, `tds`, `tcs`) and `:165`.
   - Fix: blank those for roles that can't see cost, and keep the owner's figure when they sync back.
-- ☐ **8. The Accounts screen freezes on a big shop (speed).**
+  - Fixed (group 2): those four are blanked on purchase-side bills, and a supplier's opening balance is blanked
+    too, for roles that can't see cost. A supplier changed on such a phone keeps the owner phone's opening balance
+    rather than the blank. Tests in `StaffLinkRulesTest`.
+- ☑ **8. The Accounts screen freezes on a big shop (speed).**
   - Where: `ui/AccountsViewModel.kt:46-48` and `util/Books.kt:52-60`. The books are rebuilt on the main thread on every change.
   - Fix: work them out once in the background, like `ReportViewModel` does.
+  - Fixed (group 2): `AccountsViewModel` adds the books up on a background worker whenever the data changes,
+    shows grey rows the first time and keeps the last figures meanwhile; a ledger's rows likewise. `Books.postings`
+    adds up old unpaid bills once for all parties instead of going through every bill for each party. Test:
+    `theBooksAreAddedUpAwayFromTheMainThread`.
 
 ## Billing
 
