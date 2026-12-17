@@ -85,11 +85,7 @@ fun EntriesTab(nav: NavController) {
         LazyColumn(state = rows, contentPadding = PaddingValues(bottom = Space.UnderFab)) {
             // Inside the list, so its button can be scrolled to on a small screen or with large text.
             if (ui.loading && list.isEmpty()) {
-                item(key = "loading") {
-                    Box(Modifier.fillMaxWidth().padding(Space.Xxxl), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                }
+                item(key = "loading") { SkeletonRows(Modifier.padding(top = Space.L)) }
             } else if (list.isEmpty()) {
                 item(key = "empty") { EntriesEmpty(ui) { vm.onEvent(it) } }
             }

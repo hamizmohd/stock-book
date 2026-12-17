@@ -1,5 +1,6 @@
 package com.stockbook.app.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -42,6 +43,16 @@ fun BarChart(
     val min = bars.minOfOrNull { it.value }?.coerceAtMost(0.0) ?: 0.0
     val span = (max - min).takeIf { it > 0.0 } ?: 1.0
     val said = bars.joinToString(", ") { "${it.label} ${money(it.value)}" }
+    // A3: the bars rise from the zero line when the chart opens or its figures change. Read only while drawing, so
+    // the rise redraws the chart without recomposing it.
+    val still = LocalReducedMotion.current
+    val grow = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(bars) {
+        if (!still) {
+            grow.snapTo(0f)
+            grow.animateTo(1f, Motion.enter(Motion.EMPHASISED))
+        }
+    }
     Column(modifier.semantics { contentDescription = said }) {
         Canvas(
             Modifier.fillMaxWidth().height(120.dp).pointerInput(bars.size) {
@@ -55,12 +66,18 @@ fun BarChart(
             val barW = slot * 0.56f
             val zeroY = (size.height * (max / span)).toFloat()
             drawLine(Hairline, Offset(0f, zeroY), Offset(size.width, zeroY), 1.dp.toPx())
+            val stub = 3.dp.toPx()
             bars.forEachIndexed { i, b ->
-                val h = (size.height * (abs(b.value) / span)).toFloat().coerceAtLeast(if (b.value != 0.0) 2f else 0f)
+                val x = i * slot + (slot - barW) / 2
+                if (b.value == 0.0) {
+                    // A month with nothing still shows, as a short grey mark on the line.
+                    drawRoundRect(Hairline, Offset(x, zeroY - stub), Size(barW, stub), CornerRadius(stub / 2, stub / 2))
+                    return@forEachIndexed
+                }
+                val h = (size.height * (abs(b.value) / span)).toFloat().coerceAtLeast(2f) * grow.value
                 val loss = b.value < 0
                 val base = if (loss) OutRed else color
                 val fill = if (i == selected) base else base.copy(alpha = .35f)
-                val x = i * slot + (slot - barW) / 2
                 val top = if (loss) zeroY else zeroY - h
                 drawRoundRect(fill, Offset(x, top), Size(barW, h), CornerRadius(6.dp.toPx(), 6.dp.toPx()))
             }

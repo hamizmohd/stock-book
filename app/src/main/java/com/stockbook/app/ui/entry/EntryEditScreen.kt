@@ -3,7 +3,15 @@
 package com.stockbook.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -13,10 +21,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -169,6 +179,7 @@ fun EntryEditScreen(
     }
     val scan = rememberBillScanner(form, vm.shop, start.storeId)
     var pick by remember { mutableStateOf(BillPick.NONE) }
+    var details by remember { mutableStateOf(false) }
 
     // Back on a bill that was changed asks first, so a slip of the thumb doesn't lose a half-made bill.
     val changed = rememberBillChanged(draft)
@@ -209,15 +220,8 @@ fun EntryEditScreen(
             contentPadding = PaddingValues(Space.M),
             verticalArrangement = Arrangement.spacedBy(Space.S),
         ) {
-            if (type == EntryType.SALE && start.editing == null) {
-                item {
-                    SalePaymentCard(
-                        form, vm, showGuide = guide && !form.paymentChoiceTouched,
-                        onSkipGuide = { app.settings.update { it.copy(firstSaleGuideDone = true) } },
-                    ) { pick = BillPick.PARTY }
-                }
-            }
-            item { PartyDateCard(form, vm, start, draft) { pick = it } }
+            val skipGuide = { app.settings.update { it.copy(firstSaleGuideDone = true) } }
+            billTop(BillTop(form, vm, start, draft, guide, skipGuide), onDetails = { details = true }) { pick = it }
             if (type.noItems) {
                 item { MoneyEntryCard(form, vm) }
             } else {
@@ -228,12 +232,52 @@ fun EntryEditScreen(
         }
     }
 
+    if (details) {
+        BillDetailsSheet(form, vm, start, draft, onDismiss = { details = false }) {
+            details = false
+            pick = it
+        }
+    }
     BillPickers(pick, form, vm, nav, stock) { pick = BillPick.NONE }
     BillSaveDialogs(save, form, draft)
 }
 
 /** The list or calendar open over the bill. */
 private enum class BillPick { NONE, PARTY, ITEMS, DATE, STORE }
+
+/** What the top of the bill needs: the form, the bill as it stands, and whether the first-sale tips show. */
+private class BillTop(
+    val form: BillForm,
+    val vm: EntryEditViewModel,
+    val start: BillStart,
+    val draft: Entry,
+    val guide: Boolean,
+    val onSkipGuide: () -> Unit,
+)
+
+/** A new sale chooses how it is paid. */
+private val BillStart.takesPayment get() = type == EntryType.SALE && editing == null
+
+/** A bill with a party and items folds its top cards into one line (A5). */
+private val EntryType.compactTop get() = usesParty && !noItems && this != EntryType.TRANSFER_OUT
+
+/**
+ * The top of the bill. Items first (A5): on a bill with a party and items, party, date and payment fold into one
+ * line; most counter sales keep "Walk-in · Today · Cash", and a tap opens them all ([onDetails]). Other entries keep
+ * their cards.
+ */
+private fun LazyListScope.billTop(top: BillTop, onDetails: () -> Unit, onPick: (BillPick) -> Unit) {
+    val (form, vm, start) = Triple(top.form, top.vm, top.start)
+    val tips = top.guide && !form.paymentChoiceTouched && start.takesPayment
+    if (start.type.compactTop) {
+        item { BillSummaryLine(form, vm, start, top.draft, tips, top.onSkipGuide, onDetails) }
+        return
+    }
+    if (start.takesPayment) {
+        item { SalePaymentCard(form, vm, showGuide = tips, onSkipGuide = top.onSkipGuide) { onPick(BillPick.PARTY) } }
+    }
+    item { PartyDateCard(form, vm, start, top.draft) { onPick(it) } }
+}
 
 /**
  * Batch scan: the camera opens again after every barcode until Back; each scan adds one, or asks how many
@@ -329,14 +373,7 @@ private fun EntryEditBottomBar(
         HorizontalDivider()
         if (!type.noItems) {
             if (showHint) FirstSaleHint(4, "Check the total, then tap Save & View Bill.")
-            Row(Modifier.padding(horizontal = Space.L, vertical = Space.S)) {
-                Text(
-                    tn(draft.lines.size, "Total ({0} item, qty {1})", "Total ({0} items, qty {1})", draft.totalQty.q()),
-                    Modifier.weight(1f),
-                    color = TextMuted,
-                )
-                Text(money(draft.billTotal.rupees()), fontWeight = FontWeight.Bold, style = SbType.Title)
-            }
+            BillTotalBar(draft)
         }
         Row(
             Modifier.padding(horizontal = Space.M, vertical = Space.S),
@@ -360,6 +397,76 @@ private fun EntryEditBottomBar(
     }
 }
 
+/**
+ * The bill's total above Save (A5): a tap opens the amount before GST and the GST split, so the tax can be checked
+ * before saving. The total rolls to its new value as lines change (A3).
+ */
+@Composable
+private fun BillTotalBar(draft: Entry) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxWidth().growing()
+            .clickable(onClickLabel = t(if (open) "Hide GST" else "Show GST")) { open = !open }
+            .padding(horizontal = Space.L, vertical = Space.S),
+    ) {
+        if (open) {
+            TotalBarRow(t("Amount before GST"), money(draft.subtotal.rupees()))
+            taxSplit(draft).forEach { (k, v) -> TotalBarRow(k, money(v)) }
+            Spacer(Modifier.height(Space.Xs))
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                tn(draft.lines.size, "Total ({0} item, qty {1})", "Total ({0} items, qty {1})", draft.totalQty.q()),
+                Modifier.weight(1f),
+                color = TextMuted,
+            )
+            Icon(
+                if (open) Icons.Default.ExpandMore else Icons.Default.ExpandLess,
+                null,
+                tint = TextMuted,
+                modifier = Modifier.size(IconSize.Medium),
+            )
+            Spacer(Modifier.width(Space.Xs))
+            RollingAmount(draft.billTotal.v, draft.lines.size)
+        }
+    }
+}
+
+@Composable
+private fun TotalBarRow(label: String, value: String) {
+    Row {
+        Text(label, Modifier.weight(1f), style = SbType.BodySmall, color = TextMuted)
+        Text(value, style = SbType.BodySmall, color = Ink)
+    }
+}
+
+/**
+ * The total, rolling up when a line is added and down when one is taken off. Typing a quantity or price changes the
+ * figure in place (no roll on every key); still with "Remove animations" on.
+ */
+@Composable
+private fun RollingAmount(paise: Long, lines: Int) {
+    val still = LocalReducedMotion.current
+    AnimatedContent(
+        paise to lines,
+        contentKey = { it.second },
+        transitionSpec = {
+            if (still) {
+                EnterTransition.None togetherWith ExitTransition.None
+            } else {
+                val up = targetState.first > initialState.first
+                (
+                    slideInVertically(Motion.enter(Motion.FAST)) { h ->
+                        if (up) h / 2 else -h / 2
+                    } + fadeIn(Motion.enter(Motion.FAST))
+                    )
+                    .togetherWith(fadeOut(Motion.exit()))
+            }
+        },
+        label = "total",
+    ) { shown -> Text(money(Paise(shown.first).rupees()), fontWeight = FontWeight.Bold, style = SbType.Title) }
+}
+
 /** A new sale: Cash, UPI, Card or Credit; credit without a party opens the party list ([onNeedParty]). */
 @Composable
 private fun SalePaymentCard(
@@ -370,7 +477,7 @@ private fun SalePaymentCard(
     onNeedParty: () -> Unit,
 ) {
     InfoCard(Modifier.fillMaxWidth()) {
-        if (showGuide) FirstSaleHint(1, "Choose how the customer will pay.", onSkipGuide)
+        if (showGuide) FirstSaleHint(1, "Tap the line below to choose how the customer will pay.", onSkipGuide)
         Text(t("Payment type"), fontWeight = FontWeight.SemiBold)
         BillPaymentTypeChips(form.paymentChoice) { chosen ->
             if (form.choosePayment(chosen, upiBankAccount(vm.shop.settings, vm.shop.accounts))) onNeedParty()
@@ -391,6 +498,7 @@ private fun PartyDateCard(
     vm: EntryEditViewModel,
     start: BillStart,
     draft: Entry,
+    notes: Boolean = true,
     onPick: (BillPick) -> Unit,
 ) {
     val type = start.type
@@ -410,16 +518,114 @@ private fun PartyDateCard(
             }
             PickField(t("Date"), form.date.dateStr()) { onPick(BillPick.DATE) }
         }
-        form.partyObj?.let { p ->
-            PartyNotes(
-                shop = vm.shop,
-                p = p,
-                type = type,
-                igst = draft.igst,
-                balance = vm.shop.partyBalance(p) - (start.editing?.partyDelta?.rupees() ?: 0.0),
-                dueDate = form.dueDate,
-                extraDue = (draft.due - (start.editing?.due ?: Paise.ZERO)).rupees(),
+        if (notes) BillPartyNotes(form, vm, start, draft)
+    }
+}
+
+/** What the shop should know about the bill's party: balance, credit limit, due date, GST state. */
+@Composable
+private fun BillPartyNotes(form: BillForm, vm: EntryEditViewModel, start: BillStart, draft: Entry) {
+    form.partyObj?.let { p ->
+        PartyNotes(
+            shop = vm.shop,
+            p = p,
+            type = start.type,
+            igst = draft.igst,
+            balance = vm.shop.partyBalance(p) - (start.editing?.partyDelta?.rupees() ?: 0.0),
+            dueDate = form.dueDate,
+            extraDue = (draft.due - (start.editing?.due ?: Paise.ZERO)).rupees(),
+        )
+    }
+}
+
+/**
+ * The bill's party, date and payment on one line ("Walk-in sale · Today · Cash"); a tap opens them in a sheet. Below
+ * it, what needs the owner's eye: credit with no party yet, and the party's notes.
+ */
+@Composable
+private fun BillSummaryLine(
+    form: BillForm,
+    vm: EntryEditViewModel,
+    start: BillStart,
+    draft: Entry,
+    showGuide: Boolean,
+    onSkipGuide: () -> Unit,
+    onOpen: () -> Unit,
+) {
+    val type = start.type
+    val sale = type == EntryType.SALE
+    val parts = buildList {
+        add(form.partyObj?.name ?: t(if (sale) "Walk-in sale" else "Select party"))
+        add(if (startOfDay(form.date) == startOfDay(System.currentTimeMillis())) t("Today") else form.date.dateStr())
+        if (sale && start.editing == null) {
+            val account = vm.shop.account(form.account)?.name
+            val upiOrCard = form.paymentChoice == "UPI" || form.paymentChoice == "Card"
+            add(t(form.paymentChoice) + if (upiOrCard && account != null) " (${t(account)})" else "")
+        }
+    }
+    InfoCard(Modifier.fillMaxWidth()) {
+        if (showGuide) FirstSaleHint(1, "Tap the line below to choose how the customer will pay.", onSkipGuide)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(Corners.Small)
+                .clickable(onClickLabel = t("Change"), onClick = onOpen),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                if (form.partyObj == null) Icons.Default.Storefront else Icons.Default.Person,
+                null,
+                tint = Brand,
+                modifier = Modifier.size(IconSize.Medium),
             )
+            Spacer(Modifier.width(Space.S))
+            Text(
+                parts.joinToString(" · "),
+                Modifier.weight(1f),
+                fontWeight = FontWeight.SemiBold,
+                color = Ink,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Icon(Icons.Default.ExpandMore, null, tint = Brand)
+        }
+        if (form.paymentChoice == "Credit" && form.partyObj == null && sale) {
+            Text(t("Select party for credit"), color = Amber, style = SbType.BodySmall)
+        }
+        BillPartyNotes(form, vm, start, draft)
+    }
+}
+
+/** Party, date and payment of the bill, opened from [BillSummaryLine]; [onPick] closes it and opens a list. */
+@Composable
+private fun BillDetailsSheet(
+    form: BillForm,
+    vm: EntryEditViewModel,
+    start: BillStart,
+    draft: Entry,
+    onDismiss: () -> Unit,
+    onPick: (BillPick) -> Unit,
+) {
+    BillDetailsSheetFrame(onDismiss) {
+        if (start.takesPayment) {
+            SalePaymentCard(form, vm, showGuide = false, onSkipGuide = {}) { onPick(BillPick.PARTY) }
+        }
+        PartyDateCard(form, vm, start, draft, notes = false) { onPick(it) }
+    }
+}
+
+@Composable
+private fun BillDetailsSheetFrame(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Surface2,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(start = Space.L, end = Space.L, bottom = Space.Xxl),
+            verticalArrangement = Arrangement.spacedBy(Space.M),
+        ) {
+            content()
+            Button(onClick = onDismiss, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(t("Done")) }
         }
     }
 }
@@ -501,7 +707,7 @@ private fun LazyListScope.billItems(
     if (guide && form.lines.isNotEmpty()) {
         item { FirstSaleHint(3, "Check the quantity and price of each item.") }
     }
-    itemsIndexed(form.lines, key = { _, l -> l.uid }) { idx, ls ->
+    itemsIndexed(form.lines, key = { _, l -> l.uid }) { _, ls ->
         val item = vm.shop.item(ls.itemId) ?: return@itemsIndexed
         val type = form.type
         // Earlier prices of the item on sale or purchase bills, for bills made with a party.
@@ -512,32 +718,51 @@ private fun LazyListScope.billItems(
         } else {
             null
         }
+        val notices = LocalContext.current.container.notices
         Box(movingRow()) {
             LineCard(
-                item, ls, stock[item.id] ?: 0.0, type, onRemove = { form.lines.removeAt(idx) },
+                item, ls, stock[item.id] ?: 0.0, type,
+                onRemove = {
+                    // A6: a line taken off by mistake comes back, in its place, with Undo.
+                    val at = form.lines.indexOf(ls)
+                    if (at >= 0) {
+                        form.lines.removeAt(at)
+                        notices.show(t("{0} removed", item.name), t("Undo")) {
+                            if (ls !in form.lines) form.lines.add(at.coerceAtMost(form.lines.size), ls)
+                        }
+                    }
+                },
                 past = past, partyName = form.partyObj?.name,
             )
         }
     }
 }
 
+/**
+ * A large search field at the top of the items (A5): a tap opens the item list to search, the barcode button inside
+ * it opens the camera.
+ */
 @Composable
 private fun ItemsHeader(scan: () -> Unit, onPickItems: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(Corners.Card).background(CardGray)
+            .border(1.dp, Hairline, Corners.Card)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onPickItems)
+            .padding(start = Space.L),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Default.Search, null, tint = TextMuted)
+        Spacer(Modifier.width(Space.M))
         Text(
-            t("Items"),
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f),
+            t("Add items"),
+            Modifier.weight(1f),
+            color = TextMuted,
+            style = SbType.Body,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        IconButton(onClick = scan) {
+        IconButton(onClick = scan, modifier = Modifier.padding(end = Space.Xs)) {
             Icon(Icons.Default.QrCodeScanner, t("Scan barcode"), tint = Brand)
-        }
-        Button(onClick = onPickItems) {
-            Icon(Icons.Default.Add, null)
-            Spacer(Modifier.width(Space.Xs))
-            Text(t("Add items"))
         }
     }
 }

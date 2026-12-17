@@ -237,7 +237,7 @@ class UiFlowTest {
             rule.waitForIdle()
             tap { rule.onNodeWithTag(tag).performClick() }
         }
-        tap { click("Add 5 items") }
+        tap { click("Add 5 items", substring = true) }
         tap { click("Save") }
 
         assertTrue("five-item sale took $taps taps", taps <= 12)

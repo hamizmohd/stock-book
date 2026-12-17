@@ -438,7 +438,7 @@ internal class BillSave(
         start.bankLine?.let { if (saved != null) vm.matchBankLine(it.id, saved) }
         nav.back()
         // The bill opening says it was saved; a message on top of it only covered the shop's name and GSTIN.
-        if (view && saved != null) nav.navigate(Routes.entryView(saved)) else toast(ctx, t("Saved successfully"))
+        if (view && saved != null) nav.navigate(Routes.savedBill(saved)) else toast(ctx, t("Saved successfully"))
     }
 
     /** Hold (B4): sets this half-made bill aside to serve another customer; it waits in Entries. */

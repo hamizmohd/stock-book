@@ -104,6 +104,10 @@ class FreeQuantityTest {
             }
         }
         rule.waitForIdle()
+        // Discount and free pieces wait behind one link on the line (A5).
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Discount and more"))
+        rule.onNodeWithText("Discount and more").performClick()
+        rule.waitForIdle()
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Free qty"))
         rule.onNode(hasSetTextAction() and hasText("Free qty")).performTextInput("2")
         rule.onAllNodesWithText("Save").filter(hasClickAction()).onFirst().performClick()

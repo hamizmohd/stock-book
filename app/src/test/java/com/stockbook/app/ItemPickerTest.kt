@@ -18,8 +18,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * The item picker on a bill: every item has its own quantity and price boxes (the usual price shown), the total adds
- * up as you type, and the bill gets the quantities and any price that was changed.
+ * The item picker on a bill (A5): every item shows its stock and price with a + that adds one and becomes − n +; a
+ * tap on the row types the quantity and a price for this bill. The button at the bottom says how many items and what
+ * they come to, and the bill gets the quantities and any price that was changed.
  */
 @RunWith(RobolectricTestRunner::class)
 class ItemPickerTest {
@@ -54,27 +55,48 @@ class ItemPickerTest {
         rule.waitForIdle()
     }
 
-    /** The search box comes first, followed by the visible item's quantity and price. */
+    private val rice get() = testShop.items.single { it.name == "Rice" }
+
+    /** The search box; inside a row's dialog, [1] is its quantity and [2] its price. */
     private fun box(n: Int) = rule.onAllNodes(hasSetTextAction())[n]
+
+    private fun plus(item: Item) {
+        rule.onNodeWithTag("add-${item.id}").performClick()
+        rule.waitForIdle()
+    }
+
+    /** Taps [name]'s row and types its quantity (and a price for this bill), then Done. */
+    private fun type(name: String, qty: String, price: String = "") {
+        // The row, not the search box that may hold the same word.
+        rule.onAllNodesWithText(name).filter(!hasSetTextAction()).onFirst().performClick()
+        rule.waitForIdle()
+        box(1).performTextClearance()
+        box(1).performTextInput(qty)
+        if (price.isNotEmpty()) box(2).performTextInput(price)
+        rule.onNodeWithText("Done").performClick()
+        rule.waitForIdle()
+    }
 
     @Test fun quantitiesAndPricesAddUpAndGoOnTheBill() {
         rule.onNodeWithText("Rice").assertExists()
         rule.onNodeWithText("In bill", substring = true).assertExists()
         rule.onNodeWithText("Stock: 5 KG").assertExists()
-        rule.onNodeWithText("Total amount").assertExists()
-        rule.onNodeWithText("₹0.00").assertExists()
         rule.onNodeWithText("Add 0 items").assertIsNotEnabled()
 
-        box(1).performTextInput("2")
-        rule.onNodeWithText("₹20.00").assertExists()
+        plus(rice)
+        rule.onNodeWithText("Add 1 item · ₹10.00").assertExists()
+        plus(rice)
+        rule.onNodeWithText("Add 1 item · ₹20.00").assertExists()
+        rule.onNodeWithContentDescription("Less: Rice").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Add 1 item · ₹10.00").assertExists()
+        plus(rice)
         box(0).performTextInput("Sugar")
         rule.waitForIdle()
-        box(1).performTextInput("1")
-        box(2).performTextInput("45")
-        rule.waitForIdle()
-        rule.onNodeWithText("₹65.00").assertExists()
+        type("Sugar", "1", "45")
+        rule.onNodeWithText("Add 2 items · ₹65.00").assertExists()
 
-        rule.onNodeWithText("Add 2 items").performClick()
+        rule.onNodeWithText("Add 2 items · ₹65.00").performClick()
         rule.waitForIdle()
         val picked = result!!.associateBy { it.item.name }
         assertEquals(2.0, picked.getValue("Rice").qty, 0.0)
@@ -85,14 +107,14 @@ class ItemPickerTest {
     }
 
     @Test fun goingBackWithQuantitiesTypedAsksFirst() {
-        box(1).performTextInput("3")
+        type("Rice", "3")
         rule.onNodeWithContentDescription("Back").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Discard selected items?").assertExists()
         rule.onNodeWithText("Cancel").performClick()
         rule.waitForIdle()
         assertEquals("still open, quantity kept", false, closed)
-        rule.onNodeWithText("₹30.00").assertExists()
+        rule.onNodeWithText("Add 1 item · ₹30.00").assertExists()
         rule.onNodeWithContentDescription("Back").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Discard").performClick()
@@ -109,9 +131,8 @@ class ItemPickerTest {
     }
 
     @Test fun onlyNumbersCanBeTypedAndSearchNarrowsTheList() {
-        box(1).performTextInput("1.5.0x")
-        rule.waitForIdle()
-        rule.onNodeWithText("₹15.00").assertExists()
+        type("Rice", "1.5.0x")
+        rule.onNodeWithText("Add 1 item · ₹15.00").assertExists()
         box(0).performTextInput("sug")
         rule.waitForIdle()
         rule.onAllNodesWithText("Rice").assertCountEquals(0)

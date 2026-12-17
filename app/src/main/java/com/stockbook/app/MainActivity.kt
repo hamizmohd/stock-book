@@ -67,6 +67,9 @@ object Routes {
     fun bankReco(accountId: String) = "bankReco/$accountId"
     fun entryView(id: String) = "entryView/$id"
 
+    /** A bill just saved: it opens with a tick, then slides up (A3). */
+    fun savedBill(id: String) = "entryView/$id?saved=1"
+
     /** A staff member's month in Attendance & salary ([yearMonth] = yyyyMM). */
     fun staffPay(id: String, yearMonth: Int) = "staffPay/$id?ym=$yearMonth"
     fun report(key: String) = "report/$key"
@@ -243,7 +246,9 @@ private fun Screens(app: AppContainer) {
             }
             composable("partyDetail/{id}") { PartyDetailScreen(nav, it.arguments?.getString("id").orEmpty()) }
             entryEditRoute(nav)
-            composable("entryView/{id}") { EntryViewScreen(nav, it.arguments?.getString("id").orEmpty()) }
+            composable("entryView/{id}?saved={saved}", strArgs("saved")) {
+                EntryViewScreen(nav, it.arguments?.getString("id").orEmpty(), it.arguments?.getString("saved") == "1")
+            }
             toolScreens(nav)
             composable(Routes.ACCOUNTS) { AccountsScreen(nav) }
             composable(Routes.SYNC) { SyncScreen(nav) }

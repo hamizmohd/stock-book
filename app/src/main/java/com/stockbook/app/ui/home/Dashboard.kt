@@ -140,7 +140,9 @@ internal fun TodayCard(nav: NavController, f: TodayFigures) {
         }
         Spacer(Modifier.height(Space.S))
         Text(t("Sales today"), color = Color.White.copy(alpha = .78f), style = SbType.BodySmall)
-        AmountText(money(sales), style = SbType.Display, color = Color.White, fontWeight = FontWeight.ExtraBold)
+        CountingAmount(sales) { shown ->
+            AmountText(money(shown), style = SbType.Display, color = Color.White, fontWeight = FontWeight.ExtraBold)
+        }
         Text(
             if (bills == 0) t("No bills yet today") else tn(bills, "{0} bill", "{0} bills"),
             color = Marigold,
@@ -354,12 +356,14 @@ internal fun AttentionCard(
         Modifier.padding(start = Space.L, end = Space.L, top = Space.S).fillMaxWidth().softCard(Corners.Panel)
             .padding(vertical = Space.Xs),
     ) {
-        Text(
-            t("Needs attention"),
-            fontWeight = FontWeight.Bold,
-            color = Ink,
-            modifier = Modifier.padding(start = Space.L, top = Space.S, bottom = Space.Xs),
-        )
+        Row(
+            Modifier.fillMaxWidth().padding(start = Space.L, end = Space.M, top = Space.S, bottom = Space.Xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(t("Needs attention"), Modifier.weight(1f), fontWeight = FontWeight.Bold, color = Ink)
+            // With large text the chip shrinks (cut with "…") before the title does.
+            DriveCalmChip(Modifier.weight(1f, fill = false))
+        }
         if (rows.isEmpty()) {
             Row(Modifier.padding(Space.L), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.CheckCircle, null, tint = InGreen, modifier = Modifier.size(22.dp))
@@ -384,6 +388,34 @@ internal fun AttentionCard(
                 Icon(Icons.Default.ChevronRight, null, tint = IconMuted)
             }
         }
+    }
+}
+
+/**
+ * A6: while the Google Drive copy is fine, a small calm note of when the last one was made ("Drive · 17 Dec, 9:40
+ * am"), instead of a warning. A problem shows as a row in Needs attention instead; staff don't see it.
+ */
+@Composable
+private fun DriveCalmChip(modifier: Modifier = Modifier) {
+    val app = LocalContext.current.container
+    val state = app.cloud.state
+    val last = state?.lastCopy ?: 0L
+    if (!app.policy().canSettings || app.cloud.account.isBlank() || last <= 0L) return
+    if (state?.problem.orEmpty().isNotEmpty() || isCloudCopyOld(maxOf(last, state?.lastSeen ?: 0L))) return
+    Row(
+        modifier.background(InGreenSoft, CircleShape).padding(horizontal = Space.S, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Default.CloudDone, null, tint = InGreen, modifier = Modifier.size(IconSize.Small))
+        Spacer(Modifier.width(Space.Xs))
+        Text(
+            t("Drive · {0}", last.dateTimeStr()),
+            style = SbType.Caption,
+            color = InGreen,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

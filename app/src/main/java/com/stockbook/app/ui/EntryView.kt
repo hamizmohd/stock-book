@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -47,7 +48,7 @@ private sealed interface EntryDetailLoad {
 }
 
 @Composable
-fun EntryViewScreen(nav: NavController, id: String) {
+fun EntryViewScreen(nav: NavController, id: String, justSaved: Boolean = false) {
     val ctx = LocalContext.current
     val app = ctx.container
     val vm = viewModel(key = "entry-$id") { EntryViewModel(app.shop, app.entries, app.policy, id) }
@@ -84,8 +85,19 @@ fun EntryViewScreen(nav: NavController, id: String) {
         bottomBar = { EntryViewBottomBar(ui, vm, nav) },
         containerColor = Surface2,
     ) { pad ->
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(Space.M)) {
-            item { BillCard(ui, vm, repeat, onRoute = nav::navigate) }
+        Box(Modifier.padding(pad)) {
+            // Once per save: turning the phone keeps it from playing again.
+            var celebrate by rememberSaveable { mutableStateOf(justSaved) }
+            val rise = rememberBillRise(celebrate)
+            LazyColumn(
+                Modifier.graphicsLayer {
+                    translationY = rise.value * size.height
+                },
+                contentPadding = PaddingValues(Space.M),
+            ) {
+                item { BillCard(ui, vm, repeat, onRoute = nav::navigate) }
+            }
+            if (celebrate) SavedTick(Modifier.align(Alignment.Center)) { celebrate = false }
         }
     }
     if (repeatDlg) {

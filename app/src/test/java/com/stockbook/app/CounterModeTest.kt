@@ -48,8 +48,8 @@ class CounterModeTest {
         rule.waitForIdle()
     }
 
-    private fun click(text: String, last: Boolean = false) {
-        val found = rule.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes()
+    private fun click(text: String, last: Boolean = false, substring: Boolean = false) {
+        val found = rule.onAllNodesWithText(text, substring = substring, useUnmergedTree = true).fetchSemanticsNodes()
         val target = (if (last) found.reversed() else found).firstNotNullOfOrNull { start ->
             var n: SemanticsNode? = start
             while (n != null && !n.config.contains(SemanticsActions.OnClick)) n = n.parent
@@ -81,8 +81,9 @@ class CounterModeTest {
             tile(it).performClick()
             taps++
         }
-        rule.onNodeWithText("Total amount").assertIsDisplayed()
-        click("Add 10 items")
+        // The button says how many items and what they come to.
+        rule.onNodeWithText("Add 10 items · ₹550.00").assertIsDisplayed()
+        click("Add 10 items", substring = true)
         click("Save")
         taps += 2
         assertTrue("ten-item counter sale took $taps taps", taps <= 16)
@@ -101,7 +102,7 @@ class CounterModeTest {
         rule.onNode(hasContentDescription("Less") and hasAnyAncestor(hasTestTag("tile-${first.id}")), true)
             .performClick()
         rule.waitForIdle()
-        click("Add 1 item")
+        click("Add 1 item", substring = true)
         click("Save")
         assertEquals(1.0, testShop.entries.single { it.type == EntryType.SALE }.lines.single().qty, 0.0)
     }

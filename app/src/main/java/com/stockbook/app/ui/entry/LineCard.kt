@@ -68,16 +68,33 @@ internal fun LineCard(
         }, onRemove)
         QtyPriceRow(ls, unit)
         if (past != null) PastPriceChips(item, ls, past, partyName, type.priceKind == PriceKind.SALE)
-        DiscountRow(ls, freeQty = type.usesParty)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (item.hasSecUnit) UnitChips(item, ls)
-            Spacer(Modifier.weight(1f))
-            LineTotal(ls)
-        }
+        LineExtras(item, ls, freeQty = type.usesParty)
         LineTracking(item, ls, type.stockSign)
         if (num(ls.qty) <= 0) {
             Text(t("Quantity can't be empty, this item will not be saved"), style = SbType.Caption, color = OutRed)
         }
+    }
+}
+
+/**
+ * A5: discount, free pieces and "price incl. GST" wait behind "Discount and more", unless one is already set; then
+ * the units and the line's total.
+ */
+@Composable
+private fun LineExtras(item: Item, ls: LineState, freeQty: Boolean) {
+    val extras = num(ls.disc) > 0 || num(ls.free) > 0 || ls.incl
+    var more by rememberSaveable { mutableStateOf(extras) }
+    if (more || extras) DiscountRow(ls, freeQty = freeQty)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (item.hasSecUnit) UnitChips(item, ls)
+        if (!more && !extras) {
+            TextButton(onClick = { more = true }, contentPadding = PaddingValues(horizontal = Space.S)) {
+                Text(t("Discount and more"))
+                Icon(Icons.Default.ExpandMore, null, Modifier.size(IconSize.Medium))
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        LineTotal(ls)
     }
 }
 

@@ -37,6 +37,8 @@ data class ReportUiState(
     val to: Long,
     val report: Report?,
     val loading: Boolean,
+    /** [report] as the phone shows it, worked out with it off the main thread. */
+    val shown: ShownReport? = null,
 )
 
 sealed interface ReportEvent {
@@ -59,6 +61,7 @@ class ReportViewModel(
     private var to by mutableLongStateOf(shop.now())
 
     private var report by mutableStateOf<Report?>(null)
+    private var shown by mutableStateOf<ShownReport?>(null)
     private var loading by mutableStateOf(true)
 
     init {
@@ -69,19 +72,22 @@ class ReportViewModel(
             }
                 .collectLatest { (range, label) ->
                     loading = true
-                    report = withContext(worker) {
-                        if (kind.usesPeriod) {
+                    val built = withContext(worker) {
+                        val r = if (kind.usesPeriod) {
                             buildReport(shop, kind.key, range, label)
                         } else {
                             buildReport(shop, kind.key, Period.ALL.range(), "")
                         }
+                        r to ShownReport(r)
                     }
+                    report = built.first
+                    shown = built.second
                     loading = false
                 }
         }
     }
 
-    val state: ReportUiState get() = ReportUiState(kind, period, from, to, report, loading)
+    val state: ReportUiState get() = ReportUiState(kind, period, from, to, report, loading, shown)
 
     fun onEvent(e: ReportEvent) {
         when (e) {

@@ -26,7 +26,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -149,6 +152,35 @@ fun LazyItemScope.movingRow(): Modifier = if (LocalReducedMotion.current) {
 /** A card whose height changes (opening "More details") grows smoothly instead of jumping. */
 fun Modifier.growing(): Modifier = composed {
     if (LocalReducedMotion.current) this else animateContentSize(tween(Motion.STANDARD, easing = Motion.Enter))
+}
+
+/**
+ * An amount that counts from the last figure shown to [value] when it changes (A3): back on Home after a sale, "Sales
+ * today" runs up to the new total. The first time it shows it is simply there, so the busiest frame (opening Home)
+ * does no extra work; with "Remove animations" on it never counts.
+ */
+@Composable
+fun CountingAmount(value: Double, content: @Composable (Double) -> Unit) {
+    val still = LocalReducedMotion.current
+    // Kept with the screen's saved state, so coming back from a bill still knows the figure it left.
+    var last by rememberSaveable { mutableDoubleStateOf(value) }
+    var from by remember { mutableDoubleStateOf(value) }
+    val progress = remember { Animatable(1f) }
+    LaunchedEffect(value) {
+        // Only a rise counts up (a sale); a drop (a bill deleted) shows at once. A change mid-count carries on from
+        // the figure on screen, so it never jumps back.
+        if (value > last && !still) {
+            from = if (progress.isRunning) from + (last - from) * progress.value else last
+            last = value
+            progress.snapTo(0f)
+            progress.animateTo(1f, Motion.enter(Motion.EMPHASISED))
+        } else {
+            last = value
+            progress.snapTo(1f)
+        }
+    }
+    val p = progress.value
+    content(if (p >= 1f) value else from + (value - from) * p)
 }
 
 // ---------- presses ----------

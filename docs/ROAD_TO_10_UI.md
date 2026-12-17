@@ -29,11 +29,11 @@ Status: ☐ open · ◐ in progress · ☑ done · ⊘ needs the owner or someon
 
 | Task | PDF | Status |
 |---|---|---|
-| New Sale items first: one summary line "Walk-in · Today · Cash ▾", line card with stepper, Disc/Free/incl. GST behind "More", search with barcode inside, expandable total bar | A5 P0/P1 | ☐ |
-| Item picker: compact rows with a + that turns into a stepper; sticky "Add 2 items · ₹415" | A5 P0/P1 | ☐ |
-| Report tables: no KG + PCS total, pinned first column, titles never cut, short dates, hide empty columns; reports hub search, most used, favourites | A5 P0/P1 | ☐ |
-| Empty, loading (skeleton), error and success (undo) states | A6 | ☐ |
-| Bill saved moment, Home count-up, bill total roll, charts grow | A3 | ☐ |
+| New Sale items first: one summary line "Walk-in · Today · Cash ▾", line card with stepper, Disc/Free/incl. GST behind "More", search with barcode inside, expandable total bar | A5 P0/P1 | ◐ |
+| Item picker: compact rows with a + that turns into a stepper; sticky "Add 2 items · ₹415" | A5 P0/P1 | ◐ |
+| Report tables: no KG + PCS total, pinned first column, titles never cut, short dates, hide empty columns; reports hub search, most used, favourites | A5 P0/P1 | ◐ |
+| Empty, loading (skeleton), error and success (undo) states | A6 | ◐ |
+| Bill saved moment, Home count-up, bill total roll, charts grow | A3 | ◐ |
 
 ## Batch 3: screen polish and words
 

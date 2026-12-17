@@ -127,11 +127,17 @@ class FasterBillingTest {
             testShop.updateSettings { it.copy(upiAccountId = "upi-bank") }
         }
         open("SALE")
+        // Payment, party and date wait behind the one line at the top (A5).
+        rule.onNodeWithText("Walk-in sale · Today · Cash").performClick()
+        rule.waitForIdle()
         rule.onNodeWithText("UPI").performClick()
         rule.onNodeWithText("Received in UPI Bank").assertExists()
+        rule.onNodeWithText("Done").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Walk-in sale · Today · UPI (UPI Bank)").assertExists()
         showText("Add items")
         rule.onNodeWithText("Add items").performClick()
-        rule.onAllNodes(hasSetTextAction())[1].performTextInput("1")
+        rule.onAllNodesWithContentDescription("Add one", substring = true)[0].performClick()
         rule.onAllNodesWithText("Add 1 item", substring = true).filter(hasClickAction()).onFirst().performClick()
         rule.onNodeWithText("Save").performClick()
         rule.waitForIdle()
@@ -144,11 +150,13 @@ class FasterBillingTest {
     @Test fun aCopyIsANewBillFilledInLikeTheOld() {
         val old = bill(EntryType.SALE, ramesh, 88.0, 3, qty = 3.0, discount = 4.0)
         open("SALE", copy = old.id)
-        rule.onNodeWithText("Ramesh", substring = true).assertExists()
+        // On the summary line at the top (and in the party's notes below it).
+        rule.onAllNodesWithText("Ramesh · Today", substring = true).onFirst().assertExists()
         showText("Rice")
         rule.onAllNodes(hasSetTextAction() and hasText("3")).assertCountEquals(1)
         rule.onAllNodes(hasSetTextAction() and hasText("88")).assertCountEquals(1)
-        showText("Discount")
+        // The bill's discount box sits beside Extra charges ("Discount and more" on the line is another thing).
+        showText("Extra charges")
         rule.onAllNodes(hasSetTextAction() and hasText("4")).assertCountEquals(1)
         // A new bill: the next number, today, and not linked to the old one.
         rule.onNodeWithText("S-2", substring = true).assertExists()
@@ -162,7 +170,7 @@ class FasterBillingTest {
         showText("Add items")
         rule.onNodeWithText("Add items").performClick()
         rule.waitForIdle()
-        rule.onAllNodes(hasSetTextAction())[1].performTextInput("1")
+        rule.onAllNodesWithContentDescription("Add one", substring = true)[0].performClick()
         rule.onAllNodesWithText("Add 1 item", substring = true).filter(hasClickAction()).onFirst().performClick()
         rule.waitForIdle()
         showText("Rice")

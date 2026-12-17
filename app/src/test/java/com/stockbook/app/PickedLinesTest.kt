@@ -67,8 +67,11 @@ class PickedLinesTest {
         // Filter first: the picker only composes rows visible on the phone screen.
         rule.onAllNodes(hasSetTextAction())[0].performTextInput("Soap")
         rule.waitForIdle()
-        rule.onAllNodes(hasSetTextAction())[1].performTextInput(qty)
-        rule.waitForIdle()
+        // + adds one, then the same button adds one more.
+        repeat(qty.toInt()) { i ->
+            rule.onNodeWithContentDescription(if (i == 0) "Add one" else "More", substring = true).performClick()
+            rule.waitForIdle()
+        }
         tap("Add 1 item")
         showLine("Soap")
     }
@@ -94,7 +97,7 @@ class PickedLinesTest {
     @Test fun aLineWithoutAPriceOpensInTheEditor() {
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Add items"))
         tap("Add items")
-        rule.onAllNodes(hasSetTextAction())[1].performTextInput("1") // Pili: no price yet
+        rule.onAllNodesWithContentDescription("Add one", substring = true)[0].performClick() // Pili: no price yet
         rule.waitForIdle()
         tap("Add 1 item")
         showLine("Pili")

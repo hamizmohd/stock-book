@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -22,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -37,8 +39,8 @@ import com.stockbook.app.util.*
 import androidx.compose.foundation.lazy.grid.items as gridItems
 
 /**
- * Choosing items for a bill on a full screen: every item shows its stock and has its own quantity and price boxes
- * (the usual price is shown; type another to change it for this bill), with the total at the bottom. Items used most
+ * Choosing items for a bill on a full screen: every item shows its stock and price with a + that adds one (a tap on the
+ * row types the quantity, and a price just for this bill), with the total on the button at the bottom. Items used most
  * on this kind of bill in the last 30 days come first. Scanning a barcode adds one of that item.
  *
  * Counter mode (B3, remembered on this phone): the same items as a grid of big tiles with their photos, where a tap
@@ -224,6 +226,10 @@ private fun decimal(s: String): String {
     return if (dot < 0) d else d.substring(0, dot + 1) + d.substring(dot + 1).replace(".", "")
 }
 
+/**
+ * One item in the list (A5): photo or icon, name, stock and price, and a + that adds one and turns into − n +. A tap
+ * on the row (or on the number) opens its quantity and price to type, for half a kilo or a price just for this bill.
+ */
 @Composable
 private fun PickerItemRow(
     item: Item,
@@ -235,56 +241,109 @@ private fun PickerItemRow(
     onQty: (String) -> Unit,
     onPrice: (String) -> Unit,
 ) {
-    val per = "/ ${item.unit}"
-    Column(Modifier.fillMaxWidth().padding(horizontal = Space.L, vertical = Space.M)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    var typing by remember { mutableStateOf(false) }
+    val haptics = rememberHaptics()
+    val n = num(qty)
+    Row(
+        Modifier.fillMaxWidth().background(if (n > 0) BrandSoft else Surface2)
+            .clickable(onClickLabel = t("Type quantity and price")) { typing = true }
+            .padding(start = Space.L, end = Space.S, top = Space.S, bottom = Space.S),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ItemThumb(item, 40)
+        Spacer(Modifier.width(Space.M))
+        Column(Modifier.weight(1f)) {
             Text(
                 item.name,
                 fontWeight = FontWeight.SemiBold,
-                style = SbType.Title,
+                style = SbType.Body,
                 color = Ink,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
             )
-            if (inBill) {
-                Icon(Icons.Default.CheckCircle, null, tint = InGreen, modifier = Modifier.size(16.dp))
-                Text(" " + t("In bill"), style = SbType.Caption, color = InGreen)
+            val shownPrice = price.takeIf { it.isNotBlank() }?.let { num(it) } ?: usualPrice
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    t("Stock: {0}", "${stock.q()} ${item.unit}"),
+                    style = SbType.Caption,
+                    color = if (stock <= 0.0) OutRed else TextMuted,
+                )
+                Text(" · ${money(shownPrice)}", style = SbType.Caption, color = Ink)
+                if (inBill) {
+                    Text(" · ", style = SbType.Caption, color = TextMuted)
+                    Icon(Icons.Default.CheckCircle, null, tint = InGreen, modifier = Modifier.size(IconSize.Small))
+                    Text(" " + t("In bill"), style = SbType.Caption, color = InGreen)
+                }
             }
         }
-        Text(
-            t("Stock: {0}", "${stock.q()} ${item.unit}"),
-            style = SbType.BodySmall,
-            color = if (stock <= 0.0) OutRed else TextMuted,
-        )
-        Spacer(Modifier.height(Space.Xs))
-        val haptics = rememberHaptics()
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (n > 0) {
             IconButton(onClick = {
                 haptics.tick()
-                onQty((num(qty) - 1).coerceAtLeast(0.0).q())
-            }, Modifier.size(48.dp)) {
-                Icon(Icons.Default.Remove, t("Less"))
-            }
-            PickerNumberField(qty, { onQty(decimal(it)) }, t("Quantity"), per, null, Modifier.weight(1f))
-            IconButton(onClick = {
-                haptics.tick()
-                onQty((num(qty) + 1).q())
-            }, Modifier.size(48.dp).testTag("add-${item.id}")) {
-                Icon(Icons.Default.Add, t("More"))
-            }
+                onQty((n - 1).coerceAtLeast(0.0).q())
+            }) { Icon(Icons.Default.RemoveCircleOutline, t("Less") + ": " + item.name, tint = Brand) }
+            Text(
+                n.q(),
+                Modifier.widthIn(min = Space.Xxl).clickable { typing = true },
+                style = SbType.Title,
+                fontWeight = FontWeight.Bold,
+                color = Ink,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
         }
-        Spacer(Modifier.height(Space.Xs))
-        PickerNumberField(
-            price,
-            { onPrice(decimal(it)) },
-            t("Price") + " " + money(usualPrice),
-            per,
-            money(usualPrice),
-            Modifier.fillMaxWidth(),
-        )
+        IconButton(onClick = {
+            haptics.tick()
+            onQty((n + 1).q())
+        }, Modifier.testTag("add-${item.id}")) {
+            Icon(
+                if (n > 0) Icons.Default.AddCircleOutline else Icons.Default.AddCircle,
+                t(if (n > 0) "More" else "Add one") + ": " + item.name,
+                tint = Brand,
+                modifier = Modifier.size(if (n > 0) IconSize.Large else 32.dp),
+            )
+        }
     }
-    HorizontalDivider()
+    HorizontalDivider(color = Hairline)
+    if (typing) {
+        PickerTypeDialog(item, qty, price, usualPrice, onDismiss = { typing = false }) { q, p ->
+            onQty(q)
+            onPrice(p)
+            typing = false
+        }
+    }
+}
+
+/** The quantity and (for this bill only) the price of one item, typed. */
+@Composable
+private fun PickerTypeDialog(
+    item: Item,
+    qty: String,
+    price: String,
+    usualPrice: Double,
+    onDismiss: () -> Unit,
+    onDone: (String, String) -> Unit,
+) {
+    var q by remember { mutableStateOf(qty) }
+    var p by remember { mutableStateOf(price) }
+    val per = "/ ${item.unit}"
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(item.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S)) {
+                PickerNumberField(q, { q = decimal(it) }, t("Quantity"), per, null, Modifier.fillMaxWidth())
+                PickerNumberField(
+                    p,
+                    { p = decimal(it) },
+                    t("Price") + " " + money(usualPrice),
+                    per,
+                    money(usualPrice),
+                    Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onDone(q, p) }) { Text(t("Done")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
+    )
 }
 
 @Composable
@@ -310,19 +369,43 @@ private fun PickerNumberField(
     )
 }
 
+/** The button that stays at the bottom: "Add 2 items · ₹415", with the count bumping as items are added (A5). */
 @Composable
 private fun PickerTotalBar(total: Double, count: Int, onAdd: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(BrandSoft).navigationBarsPadding().padding(Space.L)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(t("Total amount"), fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.weight(1f))
-            AmountText(money(total), style = SbType.Title, color = Ink)
+    val bump = remember { androidx.compose.animation.core.Animatable(1f) }
+    val still = LocalReducedMotion.current
+    LaunchedEffect(count) {
+        if (count > 0 && !still) {
+            bump.snapTo(BUMP)
+            bump.animateTo(1f, Motion.enter(Motion.STANDARD))
         }
-        Spacer(Modifier.height(Space.S))
-        Button(onClick = onAdd, enabled = count > 0, modifier = Modifier.fillMaxWidth().height(50.dp)) {
-            Text(tn(count, "Add {0} item", "Add {0} items"), fontWeight = FontWeight.Bold)
+    }
+    Box(Modifier.fillMaxWidth().background(Surface2).navigationBarsPadding().padding(Space.M)) {
+        Button(onClick = onAdd, enabled = count > 0, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            if (count > 0) {
+                Text(
+                    count.toString(),
+                    Modifier.graphicsLayer {
+                        scaleX = bump.value
+                        scaleY = bump.value
+                    }.background(OnBrand, CircleShape).padding(horizontal = Space.S),
+                    color = Brand,
+                    fontWeight = FontWeight.Bold,
+                    style = SbType.Label,
+                )
+                Spacer(Modifier.width(Space.S))
+            }
+            Text(
+                tn(count, "Add {0} item", "Add {0} items") + if (count > 0) " · " + money(total) else "",
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
+
+private const val BUMP = 1.25f
 
 /**
  * Counter mode (B3): big tiles, the most used first. A tap on a tile adds one; once it is in the bill its count shows

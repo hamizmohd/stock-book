@@ -116,7 +116,8 @@ fun buildReport(shop: ShopQueries, key: String, range: LongRange, rangeLabel: St
         ?: Report("Unknown", "", listOf(""), listOf(1f), 1, emptyList())
 
 private fun ReportScope.stockReport(): Report {
-    var tq = 0.0
+    // Stock in different units can't be added up (12 KG + 30 PCS is not 42): the total is per unit.
+    val byUnit = linkedMapOf<String, Double>()
     var tv = 0.0
     var ts = 0.0
     // The owner's own item fields (Settings → Custom fields) as columns after the category.
@@ -125,7 +126,7 @@ private fun ReportScope.stockReport(): Report {
         val s = stock[i.id] ?: 0.0
         val v = stockInHand(s) * (avg[i.id] ?: 0.0)
         val sv = stockInHand(s) * i.salePrice
-        tq += s
+        byUnit[i.unit] = (byUnit[i.unit] ?: 0.0) + s
         tv += v
         ts += sv
         listOf(
@@ -148,8 +149,18 @@ private fun ReportScope.stockReport(): Report {
         2 + defs.size,
         rows,
         listOf(tn(items.size, "Total ({0} item)", "Total ({0} items)"), "") + defs.map { "" } +
-            listOf(tq.q(), "", f2(tv), f2(ts)),
+            listOf(unitTotal(byUnit), "", f2(tv), f2(ts)),
     )
+}
+
+/**
+ * A quantity total that means something: "1,388 PCS" when every item counts in the same unit, "112 KG + 1,276 PCS"
+ * for two units, and "-" for more (the value columns carry the total then).
+ */
+internal fun unitTotal(byUnit: Map<String, Double>): String = when {
+    byUnit.isEmpty() -> ""
+    byUnit.size <= 2 -> byUnit.entries.joinToString(" + ") { (unit, q) -> "${q.q()} $unit" }
+    else -> "-"
 }
 
 private fun ReportScope.reorderReport(): Report {
