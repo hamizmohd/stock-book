@@ -1,0 +1,210 @@
+# Shop assistant ("Ask StockBook"): plan, 17 Dec 2026
+
+The owner wants an assistant inside StockBook that works offline with no AI company, no API key and no big AI model.
+This page is the plan. It was designed by ECC's code-architect agent from the real code, then checked by hand.
+Nothing is built yet. It starts after the ECC review fixes ([ECC_REVIEW_2026-12-17.md](ECC_REVIEW_2026-12-17.md)).
+
+## What the owner gets
+
+- A bar at the top of the Stock tab: **"Ask StockBook…"** with a mic button.
+- The owner types or says a question in any of the 8 languages or in Hinglish: "aaj kitna becha?", "who owes me money?",
+  "kaunsa maal khatam ho raha hai", "Ramesh ka bill banao", "last month profit", "cash kitna hai", "rice ka stock".
+- The answer is a short card with the exact figure, worked out by the same code as Home and Reports, so it is
+  always right. Example: **"Sales today, 17 Dec: ₹10,200 · 14 bills"** with an "Open report" button.
+- A command opens the right screen already filled in ("Ramesh ka bill banao" opens a new sale for Ramesh). It
+  never saves anything by itself: the owner still checks and saves.
+- If it isn't sure, it asks ("Which Ramesh? Ramesh Kumar · Ramesh Traders"). If it doesn't understand, it says so
+  and offers 3 questions it can answer.
+- Staff see only what their role already shows them. A sales operator asking "profit?" gets "Your role can't see
+  this", with no figure.
+- It works on every phone, including 2 GB ones. It answers in a blink, adds well under 1 MB to the app and never
+  sends anything anywhere.
+
+## How it works (short)
+
+There is no AI model. The assistant reads the question with word lists and fuzzy matching, in four steps:
+
+1. **Clean up the text:** lowercase, Indian digits to 0-9, drop "?", even out spellings (kitnaa = kitna) using the
+   item search's `fold`.
+2. **Find the pieces:** the period (aaj, kal, is hafte, pichle mahine, today, this month… in all 8 languages), an
+   amount ("5 hazar", "2 lakh"), a party name and an item name.
+3. **Pick the question** with the best keyword score (sale, owes, stock, profit, cash…). The closest one only counts
+   if it is clearly ahead.
+4. **Answer** from the app's existing figures, checking the role first, or open the screen.
+
+Every answer starts by saying what it understood (the question, the dates, the party or item), so a wrong match can
+never pass for a right one.
+
+## What already exists (reused, not rewritten)
+
+| Need | Existing code |
+|---|---|
+| Open screens | `Routes` in `MainActivity.kt:33-97`: `entryEdit(type, party=…)` `:46`, `itemDetail` `:36`, `partyDetail` `:45`, `report(key)` `:75` |
+| Today's figures | `HomeViewModel.today()` `ui/HomeViewModel.kt:78`, `overdue()` `:95` |
+| Any period | `Dashboard(shop, range)` `ui/home/Dashboard.kt:53-86` (sales, purchase, profit, stock value, low stock) |
+| Balances, stock, cash | `ShopQueries`: `partyBalance(es)` `:267/:300`, `stockOf` `:252`, `reorderList` `:183`, `expiringBatches` `:260`, `accountBalance` `:351` (saved per data change) |
+| Reports | `buildReport(shop, key, range, label)` `util/Reports.kt:114`, 21 report kinds |
+| Periods | `enum class Period` `util/Format.kt:90` (today, yesterday, week, month, last month, year) |
+| Fuzzy item search in 8 scripts | `ItemSearch` in core (`Query.score`, `fold` `:92`, word groups `:149`) |
+| Roles | `AccessPolicy` core `rules/AccessPolicy.kt`: `canSeeMoney`, `canSeeCost`, `canSeeReports`, `canCreate`, `hidesBalance` |
+| Work off the main thread | `onShopSnapshot { }` `data/ledger/ShopSnapshot.kt:8` |
+
+**New:** the question reader, a fuzzy party search (today's party search is a plain "contains"), the word lists, an
+optional period on the report route (today a report always opens on "This month", `ReportViewModel.kt:59`), and voice
+input (the app has none).
+
+## Files
+
+**Core** (`core/.../data/assistant/`, plain Kotlin, no Android, so `ArchitectureTest` keeps it clean):
+
+- `Intents.kt`: `AssistantIntent` and `Understood`
+- `Normalizer.kt`: text clean-up
+- `Lexicon.kt`: word lists per question and language
+- `SlotFinder.kt`: finds the period, amount, party and item
+- `PartySearch.kt`: fuzzy party matching
+- `IntentParser.kt`: picks the question
+
+**App** (`ui/assistant/`):
+
+- `AssistantViewModel.kt`
+- `AssistantScreen.kt`
+- `AssistantAnswerer.kt`: question → existing figure → card, with the role checked on every answer
+- `AssistantActions.kt`: question → route
+- `VoiceInput.kt`: Android's own speech screen (`RecognizerIntent`, prefer offline), so the app needs no microphone
+  permission. The mic is hidden when the phone has no recognizer.
+
+**Touched:**
+
+- `MainActivity.kt`: the new route, plus `?period=` on `report/{key}`
+- `ReportViewModel.kt`: reads that period
+- `StockTab.kt`: the bar
+- the 7 language files: the screen's own words
+
+## The first 20 questions
+
+| # | Question | Answered by | Who can see it |
+|---|---|---|---|
+| 1 | Sales in a period | `today()` / `Dashboard.sales` | as on Home for that role |
+| 2 | Number of bills | `today()` | as on Home |
+| 3 | Who owes me | `partyBalances()`, customers | `canSeeMoney` |
+| 4 | How much does X owe | `partyBalance(p)` | `canSeeMoney`, and not `hidesBalance(p)` |
+| 5 | Low stock | `Dashboard.low` | all |
+| 6 | Stock of an item | `stockOf(id)` | all |
+| 7 | Cash in hand | `accountBalance`, cash | `canSeeMoney` |
+| 8 | Bank balance | `accountBalance`, bank | `canSeeMoney` |
+| 9 | Profit in a period | `Dashboard.profit` | `canSeeMoney` and `canSeeCost` |
+| 10 | Expenses in a period | expenses report | `canSeeMoney` |
+| 11 | Purchases in a period | `Dashboard.purchase` | `canSeeCost` |
+| 12 | What to reorder | `reorderList()` | `canSeeCost` |
+| 13 | Expiring items | `expiringBatches(days)` | all |
+| 14 | Overdue bills | `overdue()` | `canSeeMoney` |
+| 15 | Whom I owe (suppliers) | `partyBalances()`, suppliers | `canSeeCost` |
+| 16 | New sale for X | `Routes.entryEdit(SALE, party)` | `canCreate(SALE)` |
+| 17 | Receive payment from X | `Routes.entryEdit(PAYMENT_IN, party)` | `canCreate(PAYMENT_IN)` |
+| 18 | Open party X / item Y | `partyDetail` / `itemDetail` | all |
+| 19 | Best-selling items | item-wise report | `canSeeReports` |
+| 20 | Stock value | `Dashboard.stockValue` | `canSeeCost` |
+
+Rule: the assistant never shows a role more than that role's own screens already show. A test checks every question
+against every role.
+
+## Speed (the owner's no-lag rule)
+
+- Reading a question takes under 5 ms. The word lists are built once, the fuzzy checks run only on the words typed,
+  and typo checks only on words of 5+ letters (as in item search).
+- Answers come from the figures the app already keeps per data change, worked out with `onShopSnapshot`, never by
+  scanning all bills on the main thread.
+- Nothing runs per letter typed: only on Enter or when voice finishes.
+- Each test batch ends with the usual before/after speed check on the vivo with a release build.
+
+## Tests
+
+- **`IntentParserTest` (core):** about 40 real phrases per language × 8, plus 100 Hinglish ones, plus 50 that must
+  not match (greetings, nonsense). It must get 95% of the table and 100% of the 20 main phrases, or the build fails.
+- **Clean-up, piece-finding and party-search tests:**
+  - period words in all 8 languages
+  - "5 hazar", Devanagari digits
+  - "ramesh" finding both Ramesh Kumar and Ramesh Traders
+- **`AssistantAnswererTest` (app, `TestShop`):**
+  - every figure equals the report's own figure
+  - every question × every role; a role that can't see it gets no figure
+- **Speed test (like `PinSpeedTest`):** 5,000 parties and 20,000 items. All 400 phrases median under 5 ms, worst under
+  20 ms.
+- **`TranslationsTest`:** covers the new screen words.
+
+## Risks and how they are handled
+
+- **Hinglish spellings vary** (kitna / kitnaa, becha / beche): spelling fold plus word-list variants plus a small
+  typo allowance. Misses found in testing are added to the lists.
+- **A party saved as "रमेश" while the owner types "Ramesh":** a small Latin-to-script list of the ~300 commonest
+  names. If there's still no match, it says "I couldn't find that party", never a guess.
+- **A wrong match on a money question:**
+  - it never acts on a weak match
+  - close matches give "Which one?"
+  - every card says what it understood, with real dates, and has a "Not what I meant" button
+- **Voice:** not always offline on every phone. It shows what it heard so the owner can fix it, and typing always
+  works.
+
+## Build order (batches of 5: full check, QA phone test, push)
+
+Status: ☐ open · ◐ in progress · ☑ done
+
+### Batch A: the question reader (core)
+
+| Task | Status |
+|---|---|
+| `Intents.kt` and `Normalizer.kt` | ☑ done 17 Dec: 139 core tests, ktlint, detekt pass; 150/150 phrases (not committed) |
+| `Lexicon.kt` for English, Hindi and Hinglish, with period words | ☑ done 17 Dec: 139 core tests, ktlint, detekt pass; 150/150 phrases (not committed) |
+| `SlotFinder.kt` (period, amount, party, item) | ☑ done 17 Dec: 139 core tests, ktlint, detekt pass; 150/150 phrases (not committed) |
+| `PartySearch.kt` (fuzzy, "which one?" candidates) | ☑ done 17 Dec: 139 core tests, ktlint, detekt pass; 150/150 phrases (not committed) |
+| `IntentParser.kt` and the phrase table test for these 3 | ☑ done 17 Dec: 139 core tests, ktlint, detekt pass; 150/150 phrases (not committed) |
+
+### Batch B: all languages and answers
+
+| Task | Status |
+|---|---|
+| Word lists for Marathi, Gujarati, Tamil, Telugu, Kannada and Malayalam, with tests | ☐ |
+| `AssistantAnswerer` for questions 1-8 | ☐ |
+| Role tests (every question × every role) | ☐ |
+| `AssistantAnswerer` for questions 9-20 | ☐ |
+| Speed test and the 95% accuracy gate | ☐ (batch A: 10,000 parties + 10,000 items ≈ 50 ms a question on the PC; item search needs a pre-filter to reach 5 ms) |
+
+### Batch C: the screen
+
+| Task | Status |
+|---|---|
+| `AssistantViewModel`, `AssistantScreen`, `Routes.ASSISTANT` | ☐ |
+| `AssistantActions` and the `?period=` report argument | ☐ |
+| "Ask StockBook…" bar on the Stock tab | ☐ |
+| "Which one?" picker and "I didn't understand" with 3 suggestions | ☐ |
+| Screen words in the 7 languages; TalkBack reads the answer card | ☐ |
+
+### Batch D: voice and real-phone polish
+
+| Task | Status |
+|---|---|
+| `VoiceInput.kt` (system speech screen, no permission) | ☐ |
+| Real phrases tried on the vivo and a 2 GB phone, in Hindi, Hinglish and 2 more languages | ☐ |
+| Word-list fixes from that run | ☐ |
+| Help line and a "Try asking" list | ☐ |
+| Final full check | ☐ |
+
+## How ECC is used
+
+| When | ECC agent | What for |
+|---|---|---|
+| Design (done, 17 Dec) | `code-architect` | This blueprint, from the real code |
+| Each batch, before code | `tdd-guide` | Phrase tables and role tests written first |
+| Each batch, after code | `kotlin-reviewer` | Real bugs, Compose and coroutine safety |
+| Batches B and C | `security-reviewer` | No figure leaks to a role that can't see it |
+| Batches B and D | `performance-optimizer` | The 5 ms budget, nothing heavy on the main thread |
+| Batch C | `a11y-architect` | TalkBack, 48 dp targets, large fonts |
+
+Not used: `/ecc:astra-review` and the `multi-*` commands. They send code to other AI companies.
+
+## Choices for the owner
+
+- **Name:** "Ask StockBook" (or the owner's choice).
+- **Place: decided 17 Dec, a bar at the top of the Stock tab** (the first screen), with the mic button.
+- **Later, optional:** a real small AI model download for owners with 4 GB+ phones, using this assistant to get the
+  correct figures. Not part of this plan.
