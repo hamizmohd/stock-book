@@ -97,7 +97,8 @@ object ThermalPrinter {
             "  ${l.qty.q()} ${l.unit}" + (if (l.free > 0) " +${l.free.q()} free" else "") +
                 " x ${amt(l.price)}" + (if (l.discPct > 0) " -${l.discPct.q()}%" else "") +
                 (if (l.gst > 0) " +${l.gst.q()}%" else ""),
-            amt(l.amount.rupees() + l.tax.rupees()),
+            // What the line comes to, cess included (shown on its own line below), so the lines add up to the total.
+            amt((l.amount + l.tax + l.cessAmt).rupees()),
         )
     }
 

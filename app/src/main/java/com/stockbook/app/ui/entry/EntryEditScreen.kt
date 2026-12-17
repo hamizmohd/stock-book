@@ -903,7 +903,8 @@ private fun BillPaid(form: BillForm, draft: Entry, currency: String) {
             },
         ),
         currency = currency,
-        billTotal = draft.billTotal,
+        // What the party pays: the bill less any TDS they keep back, as the amount is filled in (F6).
+        billTotal = draft.billTotal - draft.tdsAmount,
         due = draft.due,
         hasParty = form.party != null,
         account = form.account,

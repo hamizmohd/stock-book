@@ -54,11 +54,11 @@ File paths are under `app/src/main/java/com/stockbook/app/`. Line numbers are as
 
 ## Billing
 
-- ☐ "Full" ignores TDS: `ui/entry/BillTotals.kt:139-141`. Pass `billTotal - tdsAmount`.
-- ☐ Repeat bills: points are not used up, round-off and TCS are dropped, and IMEI numbers are copied. `data/RepeatBills.kt:82-88`.
-- ☐ Round-off at 50 paise rounds half to even: `BillForm.kt:259`. Use `floor(x + 0.5)`.
-- ☐ A stock count can make two bills with the same number across two stores: `data/repo/EntryRepository.kt:479-493`.
-- ☐ Thermal receipt line amounts leave out cess: `util/ThermalPrinter.kt:100`.
+- ☑ "Full" ignores TDS: `ui/entry/BillTotals.kt:139-141`. Pass `billTotal - tdsAmount`. Fixed (group 3): the payment fields get the bill less the TDS. Test `fullIsTheBillLessTheTdsKeptBack`.
+- ☑ Repeat bills: points are not used up, round-off and TCS are dropped, and IMEI numbers are copied. `data/RepeatBills.kt:82-88`. Fixed (group 3): points' worth comes off the copy's discount, TDS/TCS kept, rounded as the shop rounds, serials not copied. Test `aRepeatedSaleSpendsNoPointsAndKeepsItsTaxAndRounding`.
+- ☑ Round-off at 50 paise rounds half to even: `BillForm.kt:259`. Use `floor(x + 0.5)`. Fixed (group 3): `roundedToRupee` in `data/BillRules.kt`, shared by bills and repeat bills. Test `halfARupeeRoundsUp`.
+- ☑ A stock count can make two bills with the same number across two stores: `data/repo/EntryRepository.kt:479-493`. Fixed (group 3): each bill is numbered as it is added. Test `countsInTwoStoresGetTheirOwnNumbers`.
+- ☑ Thermal receipt line amounts leave out cess: `util/ThermalPrinter.kt:100`. Fixed (group 3): the line amount includes cess (shown on its own line below). Test `aReceiptLineCountsItsCess`.
 - ☐ Long terms, remarks, addresses and footers run off the PDF bill: `util/PdfWriter.kt:192` doesn't wrap.
 
 ## Stock, items and reports

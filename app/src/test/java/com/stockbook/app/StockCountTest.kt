@@ -71,6 +71,19 @@ class StockCountTest {
         assertEquals("counted as it is: nothing saved", emptyList<Entry>(), testShop.applyCount(mapOf(rice.id to 12.0)))
     }
 
+    /** ECC review: a count over two stores made two Stock Ins with the same number, as neither was saved yet. */
+    @Test fun countsInTwoStoresGetTheirOwnNumbers() {
+        val godown = Store(id = "store-godown", name = "Godown")
+        val oil = Item(storeId = godown.id, name = "Oil", openingStock = 2.0, purchasePrice = 100.0)
+        rule.runOnUiThread {
+            testShop.saveStore(godown)
+            testShop.saveItem(oil)
+        }
+        val made = testShop.applyCount(mapOf(rice.id to 11.0, oil.id to 3.0))!!
+        assertEquals(listOf(EntryType.STOCK_IN, EntryType.STOCK_IN), made.map { it.type })
+        assertEquals("two numbers, not one twice", 2, made.map { it.numberStr }.distinct().size)
+    }
+
     @Test fun onlyThoseWhoMayAdjustStockCanApply() {
         rule.runOnUiThread { testShop.session.user = Staff(name = "Ramesh", role = Role.SALES) }
         assertNull(testShop.applyCount(mapOf(rice.id to 1.0)))

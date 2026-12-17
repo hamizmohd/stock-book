@@ -54,10 +54,11 @@ object RepeatBills {
         val wanted = repeats.mapTo(HashSet()) { it.entryId }
         val sources = entries.all.toList().filter { it.id in wanted }.associateBy { it.id }
         val copies = ArrayList<Entry>()
+        val s = settings.current
         val kept = repeats.mapNotNull { r ->
             val source = sources[r.entryId] ?: return@mapNotNull null
             val (due, next) = dueDates(source.date, r, now)
-            val made = due.map { copyOf(source, it, by) }
+            val made = due.map { copyOf(source, it, by, s) }
             if (made.isNotEmpty() && !entries.mayAdd(made.first())) return@mapNotNull r
             copies += made
             r.copy(next = next)
@@ -79,11 +80,23 @@ object RepeatBills {
         return due to next
     }
 
-    private fun copyOf(e: Entry, date: Long, by: Pair<String, String>) = Entry(
-        type = e.type, storeId = e.storeId, partyId = e.partyId, date = date, lines = e.lines, discount = e.discount,
-        charges = e.charges, paid = if (e.type.noItems) e.paid else Paise.ZERO, mode = e.mode, remark = e.remark,
-        accountId = e.accountId, toAccountId = e.toAccountId, category = e.category, igst = e.igst,
-        dueDate = if (e.dueDate > 0) date + (e.dueDate - e.date) else 0, createdBy = by.first, createdById = by.second,
-        fields = e.fields, proforma = e.proforma, reverseCharge = e.reverseCharge,
-    )
+    /**
+     * A new bill like [e], dated [date]. Loyalty points spent on [e] are not spent again (their worth comes off the
+     * discount), TDS and TCS are kept, the total is rounded as the shop rounds, and the IMEI / serial numbers of the
+     * pieces sold are not copied (each piece is sold once).
+     */
+    private fun copyOf(e: Entry, date: Long, by: Pair<String, String>, s: Settings): Entry {
+        val pointsWorth = e.pointsUsed * (s.pointValue.takeIf { it > 0 } ?: 1.0)
+        val copy = Entry(
+            type = e.type, storeId = e.storeId, partyId = e.partyId, date = date,
+            lines = e.lines.map { if (it.serials.isEmpty()) it else it.copy(serials = "") },
+            discount = (e.discount - Paise.of(pointsWorth)).coerceAtLeast(Paise.ZERO),
+            charges = e.charges, paid = if (e.type.noItems) e.paid else Paise.ZERO, mode = e.mode, remark = e.remark,
+            accountId = e.accountId, toAccountId = e.toAccountId, category = e.category, igst = e.igst,
+            dueDate = if (e.dueDate > 0) date + (e.dueDate - e.date) else 0, createdBy = by.first,
+            createdById = by.second, fields = e.fields, proforma = e.proforma, reverseCharge = e.reverseCharge,
+            tds = e.tds, tcs = e.tcs,
+        )
+        return roundedToRupee(copy, s.roundOff)
+    }
 }

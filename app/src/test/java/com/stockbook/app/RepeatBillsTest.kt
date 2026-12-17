@@ -92,6 +92,30 @@ class RepeatBillsTest {
         assertNull("the repeat of a deleted bill is dropped", RepeatBills.of(testShop.settings, sale.id))
     }
 
+    /**
+     * ECC review: a repeated sale spent the customer's loyalty points again without taking them off, dropped TCS and
+     * the round-off, and copied the IMEI numbers of pieces already sold.
+     */
+    @Test fun aRepeatedSaleSpendsNoPointsAndKeepsItsTaxAndRounding() {
+        rule.runOnUiThread { testShop.updateSettings { it.copy(roundOff = true, pointValue = 1.0) } }
+        val phone = Item(storeId = testShop.storeId, name = "Phone", openingStock = 5.0, salePrice = 999.5)
+        rule.runOnUiThread { testShop.saveItem(phone) }
+        val sale = Entry(
+            type = EntryType.SALE, storeId = testShop.storeId, partyId = tenant.id, date = day(2026, 1, 9),
+            lines = listOf(EntryLine(phone.id, "Phone", 1.0, 999.5, 0.0, "PCS", serials = "IMEI111")),
+            discount = Paise.of(20.0), pointsUsed = 20.0, tcs = Paise.of(1.0),
+        )
+        rule.runOnUiThread { assertEquals(SaveResult.Ok, testShop.saveEntry(sale)) }
+        rule.runOnUiThread { RepeatBills.set(testShop.settingsRepo, sale, true, day(2026, 1, 9)) }
+
+        val copy = RepeatBills.makeDue(testShop.settingsRepo, testShop.entriesRepo, day(2026, 2, 9), owner).single()
+        assertEquals("the points' worth is not given again", Paise.ZERO, copy.discount)
+        assertEquals(0.0, copy.pointsUsed, 0.0)
+        assertEquals(Paise.of(1.0), copy.tcs)
+        assertEquals("999.50 + 1 TCS = 1000.50, rounded up", 1001.0, copy.billTotal.rupees(), 1e-9)
+        assertEquals("each piece is sold once", "", copy.lines.single().serials)
+    }
+
     @Test fun staffWhoMayNotMakeTheBillLeaveItForLater() {
         val first = rent(day(2026, 1, 5))
         RepeatBills.set(testShop.settingsRepo, first, monthly = true, now = day(2026, 1, 6))

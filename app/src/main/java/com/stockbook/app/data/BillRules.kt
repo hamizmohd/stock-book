@@ -222,3 +222,14 @@ object BillRules {
         }
     }
 }
+
+/**
+ * [d] with its grand total rounded to the nearest rupee when the shop rounds ([on]); stock vouchers and money-only
+ * entries are left as they are. Half a rupee goes up, as shops round (kotlin.math.round sends 10.50 to 10).
+ */
+internal fun roundedToRupee(d: Entry, on: Boolean): Entry {
+    val stockVoucher = d.type.isTransfer || d.type == EntryType.STOCK_IN || d.type == EntryType.STOCK_OUT
+    if (!on || stockVoucher || d.type.noItems) return d
+    val raw = d.rawTotal.rupees()
+    return d.copy(roundOff = Paise.of(kotlin.math.floor(raw + 0.5) - raw))
+}
