@@ -28,7 +28,7 @@ import kotlin.concurrent.thread
  */
 @RunWith(RobolectricTestRunner::class)
 class HandshakeDeadlineTest {
-    private val port = 48_500 + (System.nanoTime() % 300).toInt()
+    private val port = freePorts(1).single()
     private lateinit var phone: ShopData
     private var main: SyncService? = null
     private val slow = ArrayList<Socket>()

@@ -29,8 +29,9 @@ import kotlin.random.Random
  */
 @RunWith(RobolectricTestRunner::class)
 class MultiPhoneSyncTest {
-    private val syncPort = 48_900 + (System.nanoTime() % 200).toInt()
-    private val staffPort = syncPort + 300
+    private val ports = freePorts(2)
+    private val syncPort = ports[0]
+    private val staffPort = ports[1]
     private lateinit var shopSync: SyncService
     private lateinit var links: StaffLinkServer
     private lateinit var full: ShopData

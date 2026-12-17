@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicReference
  */
 @RunWith(RobolectricTestRunner::class)
 class StaffLinkTest {
-    private val port = 47_700 + (System.nanoTime() % 200).toInt()
+    private val port = freePorts(1).single()
     private var ownerAllowed = true
     private var time = 0L
     private lateinit var server: StaffLinkServer

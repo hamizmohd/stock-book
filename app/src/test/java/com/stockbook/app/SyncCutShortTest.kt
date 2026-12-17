@@ -29,7 +29,7 @@ import kotlin.concurrent.thread
  */
 @RunWith(RobolectricTestRunner::class)
 class SyncCutShortTest {
-    private val port = 48_100 + (System.nanoTime() % 300).toInt()
+    private val port = freePorts(1).single()
     private val items = 3_000
     private lateinit var phone: ShopData
     private lateinit var ravi: Staff

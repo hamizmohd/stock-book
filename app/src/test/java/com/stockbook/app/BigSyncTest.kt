@@ -41,7 +41,8 @@ import java.util.concurrent.Executors
 class BigSyncTest {
     private val shop = FourYears()
     private val main = Executors.newSingleThreadExecutor { Thread(it, "main") }.asCoroutineDispatcher()
-    private val port = 47_900 + (System.nanoTime() % 90).toInt()
+    private val ports = freePorts(2)
+    private val port = ports[0]
     private val report = StringBuilder()
 
     @Before fun mainThread() = Dispatchers.setMain(main)
@@ -120,11 +121,11 @@ class BigSyncTest {
         val ravi = Staff(name = "Ravi", pin = "5790", role = Role.SALES)
         testShop.staffRepo.save(ravi)
         testShop.updateSettings { it.copy(pin = "1234", staffLink = null) }
-        val staffServer = StaffLinkServer(testShop, { true }, { 0L }, port + 1).also { runBlocking { it.start() } }
+        val staffServer = StaffLinkServer(testShop, { true }, { 0L }, ports[1]).also { runBlocking { it.start() } }
         val staffPhone = CountingPhone()
         step("serve a new staff phone") {
             val invite = staffServer.approve(ravi.id, "Counter phone")
-            runBlocking { StaffLinkClient(staffPhone).join("127.0.0.1", invite.text, port + 1) }
+            runBlocking { StaffLinkClient(staffPhone).join("127.0.0.1", invite.text, ports[1]) }
         }
         staffServer.stop()
         assertEquals(shop.bills, staffPhone.got["entries"])
