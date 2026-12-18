@@ -189,6 +189,10 @@ class PdfWriter {
         if (page == null || y + space > h - m) newPage()
     }
 
+    /**
+     * [s] on as many lines as it needs: long terms, remarks, addresses and footers are broken at spaces to fit
+     * between the margins (a word too long for a line is broken where it must), and lines typed in [s] are kept.
+     */
     fun text(
         s: String,
         size: Float = 10f,
@@ -196,15 +200,20 @@ class PdfWriter {
         align: Paint.Align = Paint.Align.LEFT,
         color: Int = Color.BLACK,
     ) {
-        ensure(size + 6)
-        style(size, bold, color, align)
         val x = when (align) {
             Paint.Align.LEFT -> m + indent
             Paint.Align.CENTER -> w / 2
             else -> w - m
         }
-        canvas.drawText(s, x, y + size, paint)
-        y += size + 6
+        style(size, bold, color, align)
+        val room = w - 2 * m - if (align == Paint.Align.LEFT) indent else 0f
+        wrapText(s, room) { paint.measureText(it) }.forEach { line ->
+            ensure(size + 6)
+            // A new page sets the paint for its page number: set it again for the text.
+            style(size, bold, color, align)
+            canvas.drawText(line, x, y + size, paint)
+            y += size + 6
+        }
     }
 
     /** Two texts on the same line (left and right). */
@@ -362,3 +371,31 @@ fun PdfWriter.businessHeader(shop: ShopQueries) {
     if (logo != null && y < top + 54f) y = top + 54f
     style.underHeader(this)
 }
+
+/**
+ * [s] broken into lines no wider than [room], as [measure] measures them: at spaces where it can, inside a word too
+ * long for a whole line, keeping the lines typed in [s]. An empty line stays (a blank line between paragraphs).
+ */
+internal fun wrapText(s: String, room: Float, measure: (String) -> Float): List<String> =
+    s.split('\n').flatMap { typed ->
+        val out = ArrayList<String>()
+        var line = ""
+        typed.trimEnd().split(' ').filter { it.isNotEmpty() }.forEach { word ->
+            val joined = if (line.isEmpty()) word else "$line $word"
+            if (measure(joined) <= room) {
+                line = joined
+            } else {
+                if (line.isNotEmpty()) out += line
+                line = word
+                // A word wider than the line on its own: as much of it as fits, then the rest on the next line.
+                while (measure(line) > room && line.length > 1) {
+                    var cut = line.length - 1
+                    while (cut > 1 && measure(line.substring(0, cut)) > room) cut--
+                    out += line.substring(0, cut)
+                    line = line.substring(cut)
+                }
+            }
+        }
+        out += line
+        out
+    }

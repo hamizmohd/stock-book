@@ -80,6 +80,19 @@ class FreeQuantityTest {
         assertTrue(text, text.contains("5 PCS +1 free"))
     }
 
+    /** ECC review: a receipt line left its cess out, so the lines did not add up to the total below them. */
+    @Test fun aReceiptLineCountsItsCess() {
+        val tobacco = Item(storeId = testShop.storeId, name = "Pan masala", openingStock = 10.0, salePrice = 100.0)
+        rule.runOnUiThread { testShop.saveItem(tobacco) }
+        val sale = Entry(
+            type = EntryType.SALE, storeId = testShop.storeId, partyId = ravi.id,
+            lines = listOf(EntryLine(tobacco.id, tobacco.name, 1.0, 100.0, 28.0, "PCS", cess = 12.0)),
+        )
+        val text = String(ThermalPrinter.receipt(testShop.queries, sale), Charsets.US_ASCII)
+        val line = text.lines().single { it.startsWith("  1 PCS") }
+        assertTrue("100 + 28 GST + 12 cess: $line", line.endsWith("140.00"))
+    }
+
     @Test fun batchesCountTheFreePieces() {
         val med =
             Item(

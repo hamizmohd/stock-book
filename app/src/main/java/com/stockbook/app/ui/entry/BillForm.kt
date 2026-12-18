@@ -262,11 +262,7 @@ internal class BillForm(
     }
 
     /** Round the grand total to the nearest rupee (bills, not stock vouchers). */
-    private fun rounded(d: Entry): Entry {
-        val stockVoucher = type.isTransfer || type == EntryType.STOCK_IN || type == EntryType.STOCK_OUT
-        if (!shop.settings.roundOff || stockVoucher || type.noItems) return d
-        return d.copy(roundOff = Paise.of(kotlin.math.round(d.rawTotal.rupees()) - d.rawTotal.rupees()))
-    }
+    private fun rounded(d: Entry): Entry = roundedToRupee(d, shop.settings.roundOff)
 
     /** On a new return: the discount follows the lines being returned (see [Returns.discountShare]). */
     fun followReturnDiscount(lines: List<EntryLine>) {

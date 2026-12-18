@@ -629,7 +629,8 @@ private fun ReportScope.hsnReport(): Report {
         val sign = if (e.type == EntryType.SALES_RETURN) -1.0 else 1.0
         e.lines.forEach { l ->
             val hsn = shop.lineHsn(l).ifBlank { null } ?: "No HSN"
-            val h = m.getOrPut("$hsn@${l.gst}") { H(rate = l.gst, unit = l.unit) }
+            // One row per HSN, rate and unit: kilos and pieces of the same code can't be added together.
+            val h = m.getOrPut("$hsn@${l.gst}@${l.unit}") { H(rate = l.gst, unit = l.unit) }
             h.qty += sign * l.qty
             h.taxable += sign * l.amount.rupees()
             h.tax += sign * l.tax.rupees()
@@ -794,12 +795,15 @@ fun reportPdf(shop: ShopQueries, ctx: Context, r: Report): File {
 }
 
 private val NUMBERISH = Regex("^-?[\\d,]+(\\.\\d+)?$")
+private val LEADING_ZERO = Regex("^0\\d+$")
 
 /**
  * One CSV cell: numbers lose their grouping commas so Excel sees numbers; text keeps its commas (quoted).
  * Text starting with = + - @ is prefixed with ' so Excel never runs it as a formula (CSV injection).
  */
 fun csvCell(raw: String): String {
+    // A code with a first zero (HSN 0402, a phone 09876…) is text: Excel would read it as a number and drop the zero.
+    if (LEADING_ZERO.matches(raw.trim())) return "=\"${raw.trim()}\""
     var s = if (NUMBERISH.matches(raw.trim())) raw.trim().replace(",", "") else raw
     if (s.isNotEmpty() && s[0] in "=+-@\t\r" && !NUMBERISH.matches(s)) s = "'" + s
     // Commas, quotes and line breaks only survive inside quotes.

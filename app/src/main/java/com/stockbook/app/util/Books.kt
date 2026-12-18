@@ -49,9 +49,13 @@ object Books {
             out += Posting(0, "", "Opening", "Opening balance", ledger, amt)
             out += Posting(0, "", "Opening", "Opening balance of $ledger", CAPITAL, -amt)
         }
+        // Old unpaid bills already counted in a party's opening balance, added up once for all parties (going
+        // through every bill for every party took seconds on a big shop).
+        val appliedBy = shop.entries.filter { it.type.isOldDue && it.date <= upTo && it.partyId != null }
+            .groupBy { it.partyId }
+            .mapValues { (_, bills) -> bills.sumOf { it.openingApplied.rupees() } }
         shop.parties.forEach { p ->
-            val applied = shop.entries.filter { it.partyId == p.id && it.type.isOldDue && it.date <= upTo }
-                .sumOf { it.openingApplied.rupees() }
+            val applied = appliedBy[p.id] ?: 0.0
             val sign = if (p.type == PartyType.SUPPLIER) -1 else 1
             opening(p.name, p.openingBalance.rupees() - sign * applied)
         }

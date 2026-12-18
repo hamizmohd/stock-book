@@ -95,6 +95,11 @@ class EdgeInputTest {
         assertEquals("'+91 98765", csvCell("+91 98765"))
         assertEquals("'@SUM(A1)", csvCell("@SUM(A1)"))
         assertEquals("'-cmd", csvCell("-cmd"))
+        // ECC review: Excel read HSN 0402 as the number 402; a first zero keeps it text.
+        assertEquals("=\"0402\"", csvCell("0402"))
+        assertEquals("0.50", csvCell("0.50"))
+        assertEquals("0", csvCell("0"))
+        assertEquals("1001", csvCell("1001"))
     }
 
     @Test fun reversedCustomDatesStillWork() {

@@ -109,6 +109,8 @@ class NewScreensTest {
     }
 
     private fun see(text: String) {
+        // A screen that adds its figures up in the background shows grey rows until they are ready.
+        rule.waitUntil(10_000) { rule.onAllNodesWithTag("skeleton").fetchSemanticsNodes().isEmpty() }
         // A long list only builds the rows on screen: scroll to the text first when there is a list.
         val lists = rule.onAllNodes(hasScrollToNodeAction())
         if (lists.fetchSemanticsNodes().isNotEmpty()) {

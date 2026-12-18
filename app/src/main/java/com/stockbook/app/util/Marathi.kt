@@ -1838,6 +1838,8 @@ val MARATHI: Map<String, String> = mapOf(
     "Total: {0}" to "एकूण: {0}",
     "Make / Production" to "बनवा / उत्पादन",
     "Raw materials for 1 {0}:" to "1 {0} साठी कच्चा माल:",
+    "{0} is made from this item. Take it out of {0}'s raw materials first." to
+        "{0} या आयटमपासून बनते. आधी हा आयटम {0} च्या कच्च्या मालातून काढा.",
     "Quantity to make" to "बनवायचे प्रमाण",
     "Made {0} {1}" to "{0} {1} बनवले",
     "Enter quantity" to "प्रमाण टाका",

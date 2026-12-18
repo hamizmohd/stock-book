@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.font.FontWeight
@@ -87,6 +88,8 @@ class StoreAssetsTest {
             }
         }
         rule.waitForIdle()
+        // A screen that adds its figures up in the background shows grey rows until they are ready.
+        rule.waitUntil(10_000) { rule.onAllNodesWithTag("skeleton").fetchSemanticsNodes().isEmpty() }
         save(capture(), name)
     }
 

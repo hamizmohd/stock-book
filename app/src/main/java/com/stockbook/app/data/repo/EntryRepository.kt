@@ -419,6 +419,8 @@ class EntryRepository(
         if (refuse(actor.canCreate(EntryType.STOCK_IN) && actor.canCreate(EntryType.STOCK_OUT), "production") != null) {
             return null
         }
+        // Every raw material must still be there: making the item from only some of them would be wrong stock.
+        if (item.bom.any { b -> state.items.none { it.id == b.itemId } }) return null
         val avg = avgCost()
         val raw = item.bom.mapNotNull { b ->
             state.items.firstOrNull { it.id == b.itemId }?.let { r ->
@@ -476,7 +478,7 @@ class EntryRepository(
             val diff = found - (stock[id] ?: 0.0)
             if (kotlin.math.abs(diff) < 1e-9) null else item to diff
         }
-        val made = changes.groupBy { (item, diff) -> item.storeId to (diff > 0) }.map { (key, list) ->
+        val bills = changes.groupBy { (item, diff) -> item.storeId to (diff > 0) }.map { (key, list) ->
             val (storeId, more) = key
             Entry(
                 type = if (more) EntryType.STOCK_IN else EntryType.STOCK_OUT,
@@ -489,11 +491,12 @@ class EntryRepository(
                 remark = "Stock count" + if (note.isNotBlank()) " · $note" else "",
                 createdBy = actor.userName,
                 createdById = actor.userId,
-            ).let(::numbered)
+            )
         }
-        if (made.isEmpty()) return emptyList()
+        if (bills.isEmpty()) return emptyList()
+        // Numbered one at a time as each is added: counts in two stores never get the same number.
+        val made = bills.map { b -> numbered(b).also { state.entries.add(it) } }
         made.forEach { e ->
-            state.entries.add(e)
             val what = if (e.type == EntryType.STOCK_IN) "found over the stock" else "missing"
             audit.log("add", e, "Stock count: ${e.lines.size} item(s) $what")
         }

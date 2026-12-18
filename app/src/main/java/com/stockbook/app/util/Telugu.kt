@@ -1847,6 +1847,8 @@ val TELUGU: Map<String, String> = mapOf(
     "Total: {0}" to "మొత్తం: {0}",
     "Make / Production" to "తయారు / ఉత్పత్తి",
     "Raw materials for 1 {0}:" to "1 {0} కోసం ముడిసరుకులు:",
+    "{0} is made from this item. Take it out of {0}'s raw materials first." to
+        "{0} ఈ వస్తువుతో తయారవుతుంది. ముందుగా దీన్ని {0} ముడిసరుకుల నుండి తీసివేయండి.",
     "Quantity to make" to "తయారు చేయాల్సిన పరిమాణం",
     "Made {0} {1}" to "{0} {1} తయారైంది",
     "Enter quantity" to "పరిమాణం నమోదు చేయండి",

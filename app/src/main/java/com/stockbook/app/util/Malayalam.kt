@@ -1841,6 +1841,8 @@ val MALAYALAM: Map<String, String> = mapOf(
     "Total: {0}" to "ആകെ: {0}",
     "Make / Production" to "നിർമ്മിക്കുക / ഉൽപ്പാദനം",
     "Raw materials for 1 {0}:" to "1 {0}ന് വേണ്ട അസംസ്കൃത വസ്തുക്കൾ:",
+    "{0} is made from this item. Take it out of {0}'s raw materials first." to
+        "{0} ഈ ഇനത്തിൽ നിന്നാണ് നിർമ്മിക്കുന്നത്. ആദ്യം ഇത് {0}ന്റെ അസംസ്കൃത വസ്തുക്കളിൽ നിന്ന് നീക്കം ചെയ്യുക.",
     "Quantity to make" to "നിർമ്മിക്കേണ്ട അളവ്",
     "Made {0} {1}" to "{0} {1} നിർമ്മിച്ചു",
     "Enter quantity" to "അളവ് നൽകുക",

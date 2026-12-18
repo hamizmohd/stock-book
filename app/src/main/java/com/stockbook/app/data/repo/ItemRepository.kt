@@ -10,6 +10,7 @@ import com.stockbook.app.data.newId
 import com.stockbook.app.data.rules.AccessPolicy
 import com.stockbook.app.data.upsert
 import com.stockbook.app.data.upsertAll
+import com.stockbook.app.util.t
 import com.stockbook.app.util.tn
 import java.io.File
 
@@ -65,6 +66,10 @@ class ItemRepository(
                     "This item is on {0} bills. Saved bills stay as they were, so it can't be deleted.",
                 ),
             )
+        }
+        // A raw material of another item: deleting it would leave that item made from nothing.
+        state.items.firstOrNull { other -> other.id != id && other.bom.any { it.itemId == id } }?.let { maker ->
+            return deny(t("{0} is made from this item. Take it out of {0}'s raw materials first.", maker.name))
         }
         state.items.removeAll { it.id == id }
         photo(id).delete()

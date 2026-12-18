@@ -43,6 +43,15 @@ class CatalogTest {
         }
     }
 
+    /** ECC review: archived items are no longer sold, so the customer's catalogue leaves them out. */
+    @Test fun archivedItemsAreLeftOut() {
+        rule.runOnUiThread {
+            val rin = testShop.queries.storeItems().single { it.name == "Rin" }
+            testShop.saveItem(rin.copy(archived = true))
+        }
+        assertEquals(listOf("Atta", "Dove"), Catalog.items(testShop.queries, Catalog.Options()).map { it.name })
+    }
+
     @Test fun itemsByCategoryAndStockInNameOrder() {
         val q = testShop.queries
         assertEquals(listOf("Atta", "Dove", "Rin"), Catalog.items(q, Catalog.Options()).map { it.name })

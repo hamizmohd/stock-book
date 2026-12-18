@@ -1835,6 +1835,8 @@ val GUJARATI: Map<String, String> = mapOf(
     "Total: {0}" to "કુલ: {0}",
     "Make / Production" to "બનાવો / ઉત્પાદન",
     "Raw materials for 1 {0}:" to "1 {0} માટે કાચો માલ:",
+    "{0} is made from this item. Take it out of {0}'s raw materials first." to
+        "{0} આ આઇટમમાંથી બને છે. પહેલાં તેને {0} ના કાચા માલમાંથી કાઢો.",
     "Quantity to make" to "બનાવવાનો જથ્થો",
     "Made {0} {1}" to "{0} {1} બનાવ્યા",
     "Enter quantity" to "જથ્થો લખો",

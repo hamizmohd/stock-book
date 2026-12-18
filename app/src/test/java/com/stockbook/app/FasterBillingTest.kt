@@ -158,12 +158,40 @@ class FasterBillingTest {
         rule.onNodeWithText("Total (1 item, qty 2)").assertExists()
     }
 
-    private fun open(type: String, party: String = "", copy: String = "") {
+    /** ECC review: half a rupee rounded to even (10.50 to 10, 11.50 to 12); shops round it up. */
+    @Test fun halfARupeeRoundsUp() {
+        fun total(price: Double) = roundedToRupee(
+            Entry(type = EntryType.SALE, lines = listOf(EntryLine(rice.id, "Rice", 1.0, price, 0.0, "PCS"))),
+            on = true,
+        ).billTotal.rupees()
+        assertEquals(11.0, total(10.5), 1e-9)
+        assertEquals(12.0, total(11.5), 1e-9)
+        assertEquals(10.0, total(10.49), 1e-9)
+        assertEquals(11.0, total(10.51), 1e-9)
+        val stockIn =
+            Entry(type = EntryType.STOCK_IN, lines = listOf(EntryLine(rice.id, "Rice", 1.0, 10.5, 0.0, "PCS")))
+        assertEquals("stock vouchers are not rounded", Paise.ZERO, roundedToRupee(stockIn, on = true).roundOff)
+    }
+
+    /** ECC review: "Full" filled in the whole bill, though the customer keeps the TDS back. */
+    @Test fun fullIsTheBillLessTheTdsKeptBack() {
+        rule.runOnUiThread { testShop.updateSettings { it.copy(taxAtSource = true) } }
+        open(EntryType.SALE.name, ramesh.id, item = rice.id)
+        val tds = hasSetTextAction() and hasText("TDS kept back by the customer")
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(tds)
+        rule.onNode(tds).performTextInput("10")
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Full"))
+        rule.onNodeWithText("Full").performClick()
+        rule.waitForIdle()
+        rule.onNode(hasSetTextAction() and hasText("90.00")).assertExists()
+    }
+
+    private fun open(type: String, party: String = "", copy: String = "", item: String = "") {
         rule.setContent {
             AppTheme {
                 val nav = rememberNavController()
                 NavHost(nav, "x") {
-                    composable("x") { EntryEditScreen(nav, type, "", party, "", "", copyId = copy) }
+                    composable("x") { EntryEditScreen(nav, type, "", party, item, "", copyId = copy) }
                 }
             }
         }

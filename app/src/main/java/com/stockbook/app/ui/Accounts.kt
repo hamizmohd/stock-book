@@ -30,7 +30,7 @@ fun AccountsScreen(nav: NavController) {
 
     Scaffold(topBar = {
         BackBar(t("Accounts"), { nav.back() }, subtitle = ui.businessName) {
-            if (ui.canExport) {
+            if (ui.canExport && !ui.loading) {
                 IconButton(onClick = {
                     openFile(ctx, "application/pdf") { reportPdf(ctx.container.shop, ctx, vm.report()!!) }
                 }) { Icon(Icons.Default.PictureAsPdf, "PDF") }
@@ -58,25 +58,28 @@ fun AccountsScreen(nav: NavController) {
                 style = SbType.BodySmall,
                 modifier = Modifier.padding(Space.L, Space.S),
             )
-            if (tab == 0) {
-                BalanceSheetList(ui.sheet, Modifier.weight(1f))
+            val books = ui.books
+            if (books == null) {
+                SkeletonRows(Modifier.weight(1f).padding(top = Space.L), count = 8, avatar = false)
+            } else if (tab == 0) {
+                BalanceSheetList(books.sheet, Modifier.weight(1f))
             } else if (tab < 3) {
-                val r = remember(ui.trialBalance, ui.pnl, tab) { vm.report()!! }
+                val r = remember(books, tab) { vm.report()!! }
                 ReportRow(r.headers.map { t(it) }, r.weights, r.rightFrom, header = true)
                 // Labels in the shown language, as on the Reports screens (numbers pass through unchanged).
                 LazyColumn(Modifier.weight(1f)) { items(r.rows) { ReportRow(it.map(::tLine), r.weights, r.rightFrom) } }
                 r.footer?.let { ReportRow(it.map(::tLine), r.weights, r.rightFrom, header = true) }
             }
-            if (tab < 3) {
-                if (tab == 0) BalanceTally(ui.sheet)
+            if (books != null && tab < 3) {
+                if (tab == 0) BalanceTally(books.sheet)
                 Text(
                     t("Stock is valued at average purchase cost. Figures are as on today, from the first entry."),
                     style = SbType.Caption,
                     color = TextMuted,
                     modifier = Modifier.padding(Space.L, Space.Xs, Space.L, Space.L),
                 )
-            } else {
-                LedgerList(ui.trialBalance) { vm.onEvent(AccountsEvent.OpenLedger(it)) }
+            } else if (books != null) {
+                LedgerList(books.trialBalance) { vm.onEvent(AccountsEvent.OpenLedger(it)) }
             }
         }
     }

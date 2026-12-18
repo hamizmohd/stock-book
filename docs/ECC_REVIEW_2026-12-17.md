@@ -38,29 +38,36 @@ File paths are under `app/src/main/java/com/stockbook/app/`. Line numbers are as
   - Fixed (group 2): `Returns.discountShare` gives the return the bill's discount (points' worth included) in
     proportion to what its lines came to on the bill, GST included. On a new return it follows the lines kept, until
     a discount is typed. Tests in `ReturnsAndUpiTest`.
-- ☐ **7. Staff who must not see purchase prices still receive supplier dues on their phone (staff phones).**
+- ☑ **7. Staff who must not see purchase prices still receive supplier dues on their phone (staff phones).**
   - Where: `data/sync/StaffLinkRules.kt:168-181` (`oldDueAmount`, `openingApplied`, `tds`, `tcs`) and `:165`.
   - Fix: blank those for roles that can't see cost, and keep the owner's figure when they sync back.
-- ☐ **8. The Accounts screen freezes on a big shop (speed).**
+  - Fixed (group 2): those four are blanked on purchase-side bills, and a supplier's opening balance is blanked
+    too, for roles that can't see cost. A supplier changed on such a phone keeps the owner phone's opening balance
+    rather than the blank. Tests in `StaffLinkRulesTest`.
+- ☑ **8. The Accounts screen freezes on a big shop (speed).**
   - Where: `ui/AccountsViewModel.kt:46-48` and `util/Books.kt:52-60`. The books are rebuilt on the main thread on every change.
   - Fix: work them out once in the background, like `ReportViewModel` does.
+  - Fixed (group 2): `AccountsViewModel` adds the books up on a background worker whenever the data changes,
+    shows grey rows the first time and keeps the last figures meanwhile; a ledger's rows likewise. `Books.postings`
+    adds up old unpaid bills once for all parties instead of going through every bill for each party. Test:
+    `theBooksAreAddedUpAwayFromTheMainThread`.
 
 ## Billing
 
-- ☐ "Full" ignores TDS: `ui/entry/BillTotals.kt:139-141`. Pass `billTotal - tdsAmount`.
-- ☐ Repeat bills: points are not used up, round-off and TCS are dropped, and IMEI numbers are copied. `data/RepeatBills.kt:82-88`.
-- ☐ Round-off at 50 paise rounds half to even: `BillForm.kt:259`. Use `floor(x + 0.5)`.
-- ☐ A stock count can make two bills with the same number across two stores: `data/repo/EntryRepository.kt:479-493`.
-- ☐ Thermal receipt line amounts leave out cess: `util/ThermalPrinter.kt:100`.
-- ☐ Long terms, remarks, addresses and footers run off the PDF bill: `util/PdfWriter.kt:192` doesn't wrap.
+- ☑ "Full" ignores TDS: `ui/entry/BillTotals.kt:139-141`. Pass `billTotal - tdsAmount`. Fixed (group 3): the payment fields get the bill less the TDS. Test `fullIsTheBillLessTheTdsKeptBack`.
+- ☑ Repeat bills: points are not used up, round-off and TCS are dropped, and IMEI numbers are copied. `data/RepeatBills.kt:82-88`. Fixed (group 3): points' worth comes off the copy's discount, TDS/TCS kept, rounded as the shop rounds, serials not copied. Test `aRepeatedSaleSpendsNoPointsAndKeepsItsTaxAndRounding`.
+- ☑ Round-off at 50 paise rounds half to even: `BillForm.kt:259`. Use `floor(x + 0.5)`. Fixed (group 3): `roundedToRupee` in `data/BillRules.kt`, shared by bills and repeat bills. Test `halfARupeeRoundsUp`.
+- ☑ A stock count can make two bills with the same number across two stores: `data/repo/EntryRepository.kt:479-493`. Fixed (group 3): each bill is numbered as it is added. Test `countsInTwoStoresGetTheirOwnNumbers`.
+- ☑ Thermal receipt line amounts leave out cess: `util/ThermalPrinter.kt:100`. Fixed (group 3): the line amount includes cess (shown on its own line below). Test `aReceiptLineCountsItsCess`.
+- ☑ Long terms, remarks, addresses and footers run off the PDF bill: `util/PdfWriter.kt:192` doesn't wrap.  Fixed (group 4): `text()` wraps at spaces (`wrapText()`), keeping typed lines.
 
 ## Stock, items and reports
 
-- ☐ Stock count reads "1,200" as 1.2 and accepts negative counts: `ui/ToolsViewModels.kt:261, 347, 355`. Use `num()`.
-- ☐ Deleting a raw material breaks recipes: `data/repo/ItemRepository.kt:57-73` and `EntryRepository.kt:423-428`.
-- ☐ HSN codes lose their first zero in the accountant's CSV: `util/Reports.kt:796-804`.
-- ☐ HSN Summary adds KG and PCS together: `util/Reports.kt:632`. Add the unit to the group key.
-- ☐ The customer catalogue PDF includes archived items: `util/Catalog.kt:33`.
+- ☑ Stock count reads "1,200" as 1.2 and accepts negative counts: `ui/ToolsViewModels.kt:261, 347, 355`. Use `num()`. Fixed (group 4): `countTyped()` reads counts with `num()` and refuses below zero or not-a-number.
+- ☑ Deleting a raw material breaks recipes: `data/repo/ItemRepository.kt:57-73` and `EntryRepository.kt:423-428`. Fixed (group 4): delete is refused while an item is made from it; production refuses a missing raw material.
+- ☑ HSN codes lose their first zero in the accountant's CSV: `util/Reports.kt:796-804`. Fixed (group 4): a code with a first zero is written as ="0402" so Excel keeps it text.
+- ☑ HSN Summary adds KG and PCS together: `util/Reports.kt:632`. Add the unit to the group key. Fixed (group 4): the unit is part of the group key.
+- ☑ The customer catalogue PDF includes archived items: `util/Catalog.kt:33`. Fixed (group 4): archived items are left out.
 
 ## Backups and Google Drive
 

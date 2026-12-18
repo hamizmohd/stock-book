@@ -1575,6 +1575,8 @@ val HINDI: Map<String, String> = mapOf(
     "Quantity to make" to "बनाने की मात्रा",
     "Raw material" to "कच्चा माल",
     "Raw materials for 1 {0}:" to "1 {0} के लिए कच्चा माल:",
+    "{0} is made from this item. Take it out of {0}'s raw materials first." to
+        "{0} इस आइटम से बनता है। पहले इसे {0} के कच्चे माल से हटाएँ।",
     "Recycle bin ({0})" to "रीसायकल बिन ({0})",
     "Recycle bin is empty" to "रीसायकल बिन खाली है",
     "Remove" to "हटाएँ",
