@@ -2,6 +2,13 @@ package com.stockbook.app.util
 
 /** English → Kannada for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val KANNADA: Map<String, String> = mapOf(
+    "Voice input" to
+        "ಧ್ವನಿ ಇನ್‌ಪುಟ್",
+    "Voice input unavailable. Please type your question." to
+        "ಧ್ವನಿ ಇನ್‌ಪುಟ್ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪ್ರಶ್ನೆಯನ್ನು ಟೈಪ್ ಮಾಡಿ.",
+    "Voice uses your phone's speech service; offline support varies." to
+        "ಧ್ವನಿಗಾಗಿ ನಿಮ್ಮ ಫೋನ್‌ನ ಸ್ಪೀಚ್ ಸೇವೆ ಬಳಸಲಾಗುತ್ತದೆ; ಆಫ್‌ಲೈನ್ ಬೆಂಬಲ ಬದಲಾಗಬಹುದು.",
+
     "A copy couldn't be checked in Google Drive. It tries again by itself." to
         "Google Drive ನಲ್ಲಿ ಪ್ರತಿಯನ್ನು ಪರಿಶೀಲಿಸಲು ಆಗಲಿಲ್ಲ. ಅದು ತಾನಾಗಿಯೇ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತದೆ.",
     "A copy goes to your Google Drive by itself, with the photos, ready for a new phone." to

@@ -29,7 +29,9 @@ class SmallTalkTest {
         "ok thanks", "நன்றி", "ధన్యవాదాలు", "ಧನ್ಯವಾದಗಳು", "നന്ദി", "આભાર",
     )
 
-    @Test fun howAreYou() = said(HOW_ARE_YOU, "how are you", "hello, how are you?", "kaise ho", "कैसे हो", "kya haal hai")
+    @Test fun howAreYou() = said(
+        HOW_ARE_YOU, "how are you", "hello, how are you?", "kaise ho", "कैसे हो", "kya haal hai",
+    )
 
     @Test fun whoAndWhat() {
         said(WHO_ARE_YOU, "who are you", "what is your name", "aap kaun ho", "आप कौन हैं", "tum kaun ho")
@@ -43,7 +45,8 @@ class SmallTalkTest {
 
     @Test fun aShopQuestionIsNeverSmallTalk() {
         listOf(
-            "hi, aaj kitna becha", "hello how much did I sell today", "thanks, ravi ka balance", "namaste rice ka stock",
+            "hi, aaj kitna becha", "hello how much did I sell today", "thanks, ravi ka balance",
+            "namaste rice ka stock",
             "", "   ", "?", "Hello Traders ka balance", "good morning sales today", "ok cash kitna hai",
         ).forEach { assertNull(it, SmallTalk.of(it)) }
     }

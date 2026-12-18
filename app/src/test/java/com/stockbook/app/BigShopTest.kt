@@ -1,6 +1,14 @@
 package com.stockbook.app
 
 import com.stockbook.app.data.*
+import com.stockbook.app.data.assistant.AssistantIndex
+import com.stockbook.app.data.assistant.AssistantIntent
+import com.stockbook.app.data.assistant.HelpSearch
+import com.stockbook.app.data.assistant.IntentParser
+import com.stockbook.app.data.assistant.PeriodWord
+import com.stockbook.app.data.rules.AccessPolicy
+import com.stockbook.app.ui.assistant.AssistantAnswer
+import com.stockbook.app.ui.assistant.AssistantAnswerer
 import com.stockbook.app.util.AutoBackup
 import com.stockbook.app.util.BackupCrypto
 import com.stockbook.app.util.MemoryDeviceKey
@@ -96,6 +104,18 @@ class BigShopTest {
         step("open (144,000 bills)") { testShop.reopen(dir) }
         assertEquals(bills, testShop.entries.size)
         assertEquals(auditRows, testShop.audits.size)
+
+        step("assistant on four years of bills") {
+            val index = AssistantIndex(testShop.parties, testShop.storeItems())
+            val question = IntentParser.parse("sales", index).copy(period = PeriodWord.ALL)
+            assertEquals(AssistantIntent.SALES, question.intent)
+            val answerer = AssistantAnswerer(testShop.queries) { AccessPolicy(Role.OWNER) }
+            val answer = answerer.answer(question) as AssistantAnswer.Figure
+            assertEquals(bills, answer.count)
+            assertEquals(bills * 420.0, answer.amount, 0.001)
+            assertEquals("google_drive_backup", HelpSearch().find("drive backup")?.topic)
+            assertEquals("questions do not write bills", bills, testShop.entries.size)
+        }
 
         step("save one more bill") {
             val sale = Entry(

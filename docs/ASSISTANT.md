@@ -2,15 +2,19 @@
 
 The owner wants an assistant inside StockBook that works offline with no AI company, no API key and no big AI model.
 This page is the plan. It was designed by ECC's code-architect agent from the real code, then checked by hand.
-Batch A (the parser) is committed on `feat/assistant`. Batches B (six more languages, the answers) and C (the screen) were built and phone-tested; on 17 Dec the screen was rebuilt as a real chat (below) and waits for its checks, a phone test and a commit.
+Batches A, B and C were saved on `feat/assistant` before the continuation. On 18 December the unfinished help
+and translations were checkpointed as `97c0892`, and the report-permission fix was merged as `9ab79e6` without
+dropping assistant report date ranges. The continuation fixes help matching, help-route permissions and completed
+chat-history trimming, and adds editable system voice input. The final validation and phone acceptance are in progress;
+implementation alone is not completion.
 
 ## What the owner gets
 
 - A bar at the top of the Stock tab: **"Ask StockBook…"** with a mic button.
 - The owner types or says a question in any of the 8 languages or in Hinglish: "aaj kitna becha?", "who owes me money?",
   "kaunsa maal khatam ho raha hai", "Ramesh ka bill banao", "last month profit", "cash kitna hai", "rice ka stock".
-- The screen is a chat: the owner's question on the right, the assistant's reply on the left as a spoken
-  sentence with the exact figure, worked out by the same code as Home and Reports, so it is always right.
+- The screen is a chat: the owner's question on the right, the assistant's reply on the left as a written
+  sentence with the exact figure, worked out by the same code as Home and Reports, so its figures can be compared directly with those screens. It can still misunderstand a question.
   Example: **"You sold ₹10,200 today in 14 bills."**, the dates under it, and an "Open report" button.
 - A command answers "Ready to make a new bill for Ramesh." with a **Start sale** button; the tap opens the right
   screen already filled in. Nothing opens or saves by itself: the owner still checks and saves. A payment's amount
@@ -19,8 +23,10 @@ Batch A (the parser) is committed on `feat/assistant`. Batches B (six more langu
   and offers 3 questions it can answer.
 - Staff see only what their role already shows them. A sales operator asking "profit?" gets "Your role can't see
   this", with no figure.
-- It works on every phone, including 2 GB ones. It answers in a blink, adds well under 1 MB to the app and never
-  sends anything anywhere.
+- Question parsing and shop answers run on this phone without an AI API or model download. The phone's optional
+  speech service handles voice input and may use the network; the input bar explains this. Recognized text stays
+  editable until Send is tapped. A 2 GB physical-phone acceptance check is still required; no universal speed promise
+  follows from the PC checks.
 
 ## How it works (short)
 
@@ -188,11 +194,29 @@ Status: ☐ open · ◐ in progress · ☑ done
 
 | Task | Status |
 |---|---|
-| `VoiceInput.kt` (system speech screen, no permission) | ☐ |
+| `VoiceInput.kt` (system speech screen; no StockBook microphone permission; editable text) | ◐ 18 Dec: implemented; phone acceptance pending |
 | Real phrases tried on the vivo and a 2 GB phone, in Hindi, Hinglish and 2 more languages | ☐ |
 | Word-list fixes from that run | ☐ |
 | Help line and a "Try asking" list | ☐ |
 | Final full check | ☐ |
+
+## Continuation checks, 18 December
+
+- Working files were copied outside the Git repository before editing and saved in a local checkpoint commit.
+- Core tests: **163 passed**. Help examples: **4,396 / 4,402** found their topic; six examples occur in two topics and
+  are deliberately refused as ambiguous. Help lookup averaged **1.646 ms** on this PC.
+- Parser large-shop check (5,000 parties, 20,000 items): **0.12 ms median, 32.70 ms worst** in the isolated core run.
+  This passes the existing 50 ms test ceiling but misses the original plan's 20 ms worst-case goal. Parsing is off
+  the UI thread; these are PC measurements, not Vivo frame measurements.
+- Exact example matching and per-example weighted scoring replace topic-wide word matching, which incorrectly
+  answered unrelated requests. Too little matching text and close scores are refused.
+- How-to questions about expenses now get instructions; “how much” / “how many” still request actual shop figures.
+- Help's report buttons use `AccessPolicy.canOpenReport`, and unspecified screen permissions default to refusal.
+- Voice input uses the Android activity-result flow, requests offline recognition, and catches an unavailable or
+  blocked provider. Android documents that providers may use remote recognition and may ignore offline preference:
+  [RecognizerIntent](https://developer.android.com/reference/android/speech/RecognizerIntent).
+- Full Android regression checks, coverage, both builds and separate-phone acceptance: **in progress**.
+- No writes to the owner's phone package or shop data have been performed during this continuation.
 
 ## How ECC is used
 

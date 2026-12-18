@@ -32,7 +32,9 @@ android {
     defaultConfig {
         // A separate, disposable install for first-run trials on an owner's phone; never shares the live app's data.
         applicationId = if (providers.gradleProperty("stockbook.qaTrial").orNull == "true") {
-            "com.stockbook.app.qatrial"
+            providers.gradleProperty("stockbook.qaTrialId").getOrElse("com.stockbook.app.qatrial").also {
+                require(it.matches(Regex("com\\.stockbook\\.app\\.qa[a-z0-9]+"))) { "QA package must be isolated" }
+            }
         } else {
             "com.stockbook.app"
         }

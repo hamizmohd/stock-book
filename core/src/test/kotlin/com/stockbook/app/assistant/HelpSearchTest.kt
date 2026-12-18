@@ -2,6 +2,7 @@ package com.stockbook.app.assistant
 
 import com.stockbook.app.data.assistant.HelpAsks
 import com.stockbook.app.data.assistant.HelpSearch
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -12,8 +13,16 @@ import org.junit.Test
 class HelpSearchTest {
     private val help = HelpSearch()
 
-    private fun finds(topic: String, vararg asked: String) =
-        asked.forEach { assertEquals(it, topic, help.find(it)?.topic) }
+    private val misses = mutableListOf<String>()
+
+    @After fun noMisses() {
+        assertTrue(misses.joinToString("\n"), misses.isEmpty())
+    }
+
+    private fun finds(topic: String, vararg asked: String) = asked.forEach {
+        val found = help.find(it)?.topic
+        if (topic != found) misses += "$it: expected $topic, got $found"
+    }
 
     @Test fun everyTopicHasQuestionsInEveryLanguage() {
         val scripts = listOf('ऀ', '઀', '஀', 'ఀ', 'ಀ', 'ഀ') // Devanagari … Malayalam
@@ -63,6 +72,15 @@ class HelpSearchTest {
         assertTrue(HelpAsks.isHowTo("बिल कैसे बनाएं"))
         assertFalse(HelpAsks.isHowTo("ravi ka bill banao"))
         assertFalse(HelpAsks.isHowTo("new sale for ravi"))
+        assertFalse(HelpAsks.isHowTo("how much did I sell today"))
+        assertFalse(HelpAsks.isHowTo("how many bills today"))
+    }
+
+    @Test fun missingOrAmbiguousHelpNeverInventsATopic() {
+        assertNull(HelpSearch(emptyMap()).find("help"))
+        val ambiguous = HelpSearch(mapOf("one" to listOf("set lock"), "two" to listOf("set lock")))
+        assertNull(ambiguous.find("set lock"))
+        assertNull(help.find("x".repeat(10000)))
     }
 
     @Test fun aQuestionIsFoundQuickly() {

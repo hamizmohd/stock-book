@@ -29,9 +29,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /** "Ask StockBook" batch C: where each answer's button goes, and that a report opens on the dates it answered. */
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
 class AssistantScreenTest {
     private val shop = ShopState().apply {
         writer().apply {
@@ -45,6 +48,28 @@ class AssistantScreenTest {
     @Before fun mainDispatcher() = Dispatchers.setMain(StandardTestDispatcher())
 
     @After fun resetMainDispatcher() = Dispatchers.resetMain()
+
+    @Test fun howToQuestionsGetHelpButHowMuchGetsTheActualFigure() {
+        val vm =
+            AssistantViewModel(queries) { com.stockbook.app.data.rules.AccessPolicy(com.stockbook.app.data.Role.OWNER) }
+        val store = androidx.lifecycle.ViewModelStore().apply { put("assistant", vm) }
+        try {
+            val help = vm.answerOrHelp("how to write an expense") as AssistantAnswer.Help
+            assertEquals("record_expense", help.topic)
+            assertTrue(vm.answerOrHelp("how much did I sell today") is AssistantAnswer.Figure)
+            assertTrue(vm.answerOrHelp("ravi ka bill banao") !is AssistantAnswer.Help)
+            assertTrue(vm.answerOrHelp("play some music") is AssistantAnswer.NotUnderstood)
+        } finally {
+            store.clear()
+        }
+    }
+
+    @Test fun finishedRepliesBringABurstBackToTheHistoryLimit() {
+        val waiting = (0..ChatLog.MAX).map { ex(it, null) }
+        val resolved = ChatLog.resolve(waiting, 0, cash)
+        assertEquals(ChatLog.MAX, resolved.size)
+        assertTrue(resolved.all { it.id > 0 })
+    }
 
     @Test fun eachActionOpensTheAppsOwnScreen() {
         assertEquals("partyDetail/p1", AssistantActions.route(AssistantAction.OpenParty("p1")))

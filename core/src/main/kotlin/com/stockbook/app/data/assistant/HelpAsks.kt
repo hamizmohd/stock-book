@@ -34,7 +34,7 @@ object HelpAsks {
     val QUESTION_WORDS: Set<String> = HOW_WORDS + folded(
         "do", "does", "i", "me", "my", "can", "could", "to", "a", "an", "the", "is", "are", "am", "it", "this",
         "what", "which", "when", "why", "please", "pls", "tell", "want", "need", "should", "would", "will", "in",
-        "on", "of", "for", "from", "with", "app", "stockbook", "kya", "kyu", "ka", "ki", "ke", "ko", "se",
+        "on", "of", "for", "from", "with", "par", "stockbook", "kya", "kyu", "ka", "ki", "ke", "ko", "se",
         "mein", "main", "mai", "hai", "hain", "ho", "hota", "hoti", "karu", "kare", "karen", "karein",
         "karna", "karte", "kar", "sakte", "sakta", "sakti", "mujhe", "muje", "apna", "apne", "mera", "meri",
         "mere", "batao", "bataye", "bataiye", "क्या", "का", "की", "के", "को", "से", "में", "मैं", "है", "हैं",
@@ -44,7 +44,14 @@ object HelpAsks {
     )
 
     /** Whether [question] is worded as how-to ("how", "kaise", "कैसे" …). */
-    fun isHowTo(question: String): Boolean = Normalizer.tokens(question).any { it in HOW_WORDS }
+    fun isHowTo(question: String): Boolean {
+        val words = Normalizer.tokens(question)
+        // A request for a figure is not an instruction question ("how much did I sell?").
+        if (words.windowed(2).any { it in AMOUNT_WORDS }) return false
+        return words.any { it in HOW_WORDS }
+    }
+
+    private val AMOUNT_WORDS = listOf("how much", "how many").map(Normalizer::tokens)
 
     private const val FILE = "/assistant/help_asks.txt"
 

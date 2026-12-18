@@ -12,28 +12,51 @@ class HelpSearch(asks: Map<String, List<String>> = HelpAsks.ALL) {
     /** What was found: the [topic], how sure ([score], 0 to 1), and the next best ones, for "Related". */
     data class Found(val topic: String, val score: Double, val related: List<String>)
 
-    private val topics: List<Pair<String, Set<String>>> = asks.map { (id, said) ->
-        id to said.flatMap { words(it) }.toSet()
-    }
-    private val weight: Map<String, Double> = topics.flatMap { it.second }.groupingBy { it }.eachCount()
+    private val examples = asks.mapValues { (_, said) -> said.map { words(it).toSet() } }
+    private val topics = examples.mapValues { (_, said) -> said.flatten().toSet() }
+    private val exact = asks.flatMap { (id, said) -> said.map { key(it) to id } }
+        .groupBy({ it.first }, { it.second }).mapValues { (_, ids) -> ids.distinct() }
+    private val weight = topics.values.flatten().groupingBy { it }.eachCount()
         .mapValues { (_, inTopics) -> ln(1.0 + topics.size.toDouble() / inTopics) }
-    private val known: Map<Char, List<String>> = weight.keys.groupBy { it.first() }
+    private val known = weight.keys.groupBy { it.first() }
 
     /** The topic [question] is about, or null when none fits well enough to answer with. */
     fun find(question: String): Found? {
+        if (question.length > MAX_CHARS) return null
         val typed = words(question).distinct()
-        if (typed.isEmpty() || typed.size > MAX_WORDS) return null
-        // Each typed word as the known word it is (or is nearest to), and how much it says.
+        if (typed.isEmpty() || typed.size > MAX_WORDS || topics.isEmpty()) return null
+        // Exact examples take precedence over a bag of words shared by unrelated topics.
+        exact[key(question)]?.let { ids ->
+            return ids.singleOrNull()?.let { Found(it, 1.0, emptyList()) }
+        }
+        return fuzzy(typed)
+    }
+
+    private fun fuzzy(typed: List<String>): Found? {
         val asked = typed.map { word ->
             val same = word.takeIf { it in weight } ?: closest(word)
             same to (same?.let { weight.getValue(it) * (if (it == word) 1.0 else NEAR) } ?: UNKNOWN_WORD)
         }
+        // One familiar word in unrelated text isn't enough, however rare that word is.
+        if (asked.count { it.first != null } * 5 < asked.size * 3) return null
+        return choose(scored(asked))
+    }
+
+    private fun scored(asked: List<Pair<String?, Double>>): List<Pair<String, Double>> {
         val worth = asked.sumOf { it.second }
-        val scored = topics.map { (id, words) ->
-            id to asked.sumOf { (same, w) -> if (same != null && same in words) w else 0.0 } / worth
+        return examples.map { (id, said) ->
+            id to said.maxOf { phrase ->
+                val overlap = asked.sumOf { (same, w) -> if (same in phrase) w else 0.0 }
+                val phraseWorth = phrase.sumOf { weight.getValue(it) }
+                val specificity = if (phraseWorth == 0.0) 0.0 else (overlap / phraseWorth).coerceAtMost(1.0)
+                overlap / worth * (COVERAGE + (1 - COVERAGE) * specificity)
+            }
         }.sortedByDescending { it.second }
+    }
+
+    private fun choose(scored: List<Pair<String, Double>>): Found? {
         val best = scored.first()
-        if (best.second < LEAST) return null
+        if (best.second < LEAST || (scored.getOrNull(1)?.second ?: 0.0) > best.second - MARGIN) return null
         val related = scored.drop(1).takeWhile { it.second >= best.second * RELATED }.take(MAX_RELATED).map { it.first }
         return Found(best.first, best.second, related)
     }
@@ -49,6 +72,9 @@ class HelpSearch(asks: Map<String, List<String>> = HelpAsks.ALL) {
     private companion object {
         /** A question longer than this is pasted text, not a question about the app. */
         const val MAX_WORDS = 20
+        const val MAX_CHARS = 200
+        const val COVERAGE = 0.8
+        const val MARGIN = 0.025
 
         /** At least this much of what was asked must fit the topic. */
         const val LEAST = 0.55
@@ -66,6 +92,8 @@ class HelpSearch(asks: Map<String, List<String>> = HelpAsks.ALL) {
         /** The words that carry the meaning: folded, without the question words and fillers of each language. */
         fun words(text: String): List<String> = Normalizer.tokens(text).filter { it !in HelpAsks.QUESTION_WORDS }
 
+        fun key(text: String): String = Normalizer.tokens(text).joinToString(" ")
+
         /** One letter changed, added or left out. */
         fun oneOff(a: String, b: String): Boolean {
             if (kotlin.math.abs(a.length - b.length) > 1) return false
@@ -73,19 +101,22 @@ class HelpSearch(asks: Map<String, List<String>> = HelpAsks.ALL) {
             var j = 0
             var slips = 0
             while (i < a.length && j < b.length) {
-                if (a[i] != b[j]) {
-                    slips++
-                    if (a.length > b.length) {
-                        i++
-                        continue
-                    }
-                    if (a.length < b.length) {
-                        j++
-                        continue
+                if (a[i] == b[j]) {
+                    i++
+                    j++
+                } else {
+                    if (++slips > 1) return false
+                    when {
+                        a.length > b.length -> i++
+
+                        a.length < b.length -> j++
+
+                        else -> {
+                            i++
+                            j++
+                        }
                     }
                 }
-                i++
-                j++
             }
             return slips + (a.length - i) + (b.length - j) <= 1
         }

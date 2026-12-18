@@ -68,9 +68,9 @@ class AssistantViewModel(private val shop: ShopQueries, policy: () -> AccessPoli
      * A shop question is answered from the shop. "How do I…?" about the app, and anything not understood, is looked
      * up in the help: "bill kaise banaye" is explained, "Ravi ka bill banao" starts the bill.
      */
-    private fun answerOrHelp(question: String): AssistantAnswer {
+    internal fun answerOrHelp(question: String): AssistantAnswer {
         val u = IntentParser.parse(question, indexNow())
-        val helpFirst = u.intent == AssistantIntent.UNKNOWN || (u.intent in COMMANDS && HelpAsks.isHowTo(question))
+        val helpFirst = u.intent == AssistantIntent.UNKNOWN || HelpAsks.isHowTo(question)
         val found = if (helpFirst) help.find(question) else null
         return found?.let { answerer.help(u, it.topic) } ?: answerer.answer(u)
     }
@@ -116,14 +116,6 @@ class AssistantViewModel(private val shop: ShopQueries, policy: () -> AccessPoli
         /** Longer is pasted text, not a question. */
         const val MAX_QUESTION = 200
         const val TAG = "StockBookAssistant"
-
-        /** Questions that start something: worded "how", they ask how to, not to do it now. */
-        val COMMANDS = setOf(
-            AssistantIntent.NEW_SALE,
-            AssistantIntent.RECEIVE_PAYMENT,
-            AssistantIntent.OPEN_PARTY,
-            AssistantIntent.OPEN_ITEM,
-        )
     }
 }
 
@@ -143,7 +135,7 @@ internal object ChatLog {
         list: List<AssistantViewModel.Exchange>,
         id: Int,
         answer: AssistantAnswer,
-    ): List<AssistantViewModel.Exchange> = list.map { if (it.id == id) it.copy(answer = answer) else it }
+    ): List<AssistantViewModel.Exchange> = trimmed(list.map { if (it.id == id) it.copy(answer = answer) else it })
 
     /** The list position of the newest question's bubble: the greeting is first, then a question and its reply. */
     fun newestQuestionIndex(list: List<AssistantViewModel.Exchange>): Int =

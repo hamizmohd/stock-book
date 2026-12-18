@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -118,6 +119,7 @@ fun AssistantScreen(nav: NavController) {
                 val u = from?.copy(intent = intent, alternatives = emptyList()) ?: Understood(intent)
                 vm.answer(askLabel(intent), u)
             }
+            Unit
         }
     }
 
@@ -150,27 +152,40 @@ fun AssistantScreen(nav: NavController) {
             vm.exchanges.forEach { ex ->
                 item(key = "q${ex.id}", contentType = "question") { UserBubble(ex.question) }
                 item(key = "a${ex.id}", contentType = "reply") {
-                    val answer = ex.answer
-                    if (answer == null) {
-                        PendingBubble()
-                    } else {
-                        val reply = remember(answer) { replyFor(answer) }
-                        ReplyBubble(
-                            reply = reply,
-                            live = ex.id >= firstNew && ex.id == vm.exchanges.last().id,
-                            showRetry = ChatLog.showRetry(ex, reply, vm.exchanges),
-                            onAction = { nav.navigate(AssistantActions.route(it)) },
-                            onPick = { c -> vm.answer(c.label, c.understood) },
-                            onSuggest = { intent -> suggest(intent, answer.understood) },
-                            onRetry = {
-                                typeFor(ex.question)
-                                focus.requestFocus()
-                            },
-                        )
+                    AssistantExchange(ex, vm, firstNew, nav, suggest) {
+                        typeFor(it)
+                        focus.requestFocus()
                     }
                 }
             }
         }
+    }
+}
+
+/** A reply's loading, answer and retry state, apart from the screen's layout. */
+@Composable
+private fun AssistantExchange(
+    ex: AssistantViewModel.Exchange,
+    vm: AssistantViewModel,
+    firstNew: Int,
+    nav: NavController,
+    suggest: (AssistantIntent, Understood?) -> Unit,
+    retry: (String) -> Unit,
+) {
+    val answer = ex.answer
+    if (answer == null) {
+        PendingBubble()
+    } else {
+        val reply = remember(answer) { replyFor(answer) }
+        ReplyBubble(
+            reply = reply,
+            live = ex.id >= firstNew && ex.id == vm.exchanges.last().id,
+            showRetry = ChatLog.showRetry(ex, reply, vm.exchanges),
+            onAction = { nav.navigate(AssistantActions.route(it)) },
+            onPick = { c -> vm.answer(c.label, c.understood) },
+            onSuggest = { suggest(it, answer.understood) },
+            onRetry = { retry(ex.question) },
+        )
     }
 }
 
@@ -182,7 +197,7 @@ fun AssistantScreen(nav: NavController) {
 private fun FollowNewest(vm: AssistantViewModel, list: LazyListState) {
     val count = vm.exchanges.size
     val answered = vm.exchanges.lastOrNull()?.answer != null
-    LaunchedEffect(count, answered) {
+    LaunchedEffect(vm.exchanges.lastOrNull()?.id, answered) {
         if (count > 0) list.animateScrollToItem(ChatLog.newestQuestionIndex(vm.exchanges))
     }
     val ime = WindowInsets.ime
@@ -205,19 +220,15 @@ private fun AssistantInputBar(
     onSuggest: (AssistantIntent) -> Unit,
 ) {
     val value = text.value
+    val voice = rememberVoiceInput { heard ->
+        val clipped = heard.take(MAX_TYPED)
+        text.value = TextFieldValue(clipped, TextRange(clipped.length))
+        focus.requestFocus()
+    }
     val askName = t("Ask StockBook")
     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 4.dp) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(vertical = Space.S)) {
-            if (strip.isNotEmpty() && value.text.isBlank()) {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = Space.Screen),
-                    horizontalArrangement = Arrangement.spacedBy(Space.S),
-                ) {
-                    items(strip, key = { it.name }) { i ->
-                        AssistChip(onClick = { onSuggest(i) }, label = { Text(askLabel(i)) })
-                    }
-                }
-            }
+            if (value.text.isBlank()) InputSuggestions(strip, onSuggest)
             OutlinedTextField(
                 value = value,
                 onValueChange = { text.value = it.copy(text = it.text.take(MAX_TYPED)) },
@@ -229,6 +240,9 @@ private fun AssistantInputBar(
                     imeAction = ImeAction.Send,
                 ),
                 keyboardActions = KeyboardActions(onSend = { onSend() }),
+                leadingIcon = voice?.let { speak ->
+                    { IconButton(onClick = speak) { Icon(Icons.Default.Mic, t("Voice input"), tint = Brand) } }
+                },
                 trailingIcon = {
                     val ready = value.text.isNotBlank()
                     IconButton(onClick = onSend, enabled = ready) {
@@ -249,10 +263,31 @@ private fun AssistantInputBar(
                     .focusRequester(focus)
                     .semantics { contentDescription = askName },
             )
+            if (voice != null) {
+                Text(
+                    t("Voice uses your phone's speech service; offline support varies."),
+                    style = SbType.BodySmall,
+                    color = TextMuted,
+                    modifier = Modifier.padding(horizontal = Space.Screen),
+                )
+            }
         }
     }
     // Here, after the box it moves to, so the box is always there to take it.
     LaunchedEffect(Unit) { if (autoFocus) focus.requestFocus() }
+}
+
+@Composable
+private fun InputSuggestions(strip: List<AssistantIntent>, onSuggest: (AssistantIntent) -> Unit) {
+    if (strip.isEmpty()) return
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = Space.Screen),
+        horizontalArrangement = Arrangement.spacedBy(Space.S),
+    ) {
+        items(strip, key = { it.name }) { i ->
+            AssistChip(onClick = { onSuggest(i) }, label = { Text(askLabel(i)) })
+        }
+    }
 }
 
 /** The "Ask StockBook…" bar at the top of the Stock tab: a tap opens the assistant with the keyboard up. */

@@ -49,15 +49,25 @@ internal data class Reply(
 /** What the assistant says for [a], in the app's language. Plain Kotlin: no screen, no shop. */
 internal fun replyFor(a: AssistantAnswer): Reply = when (a) {
     is AssistantAnswer.Figure -> figureReply(a)
+
     is AssistantAnswer.PartyBalance -> balanceReply(a)
+
     is AssistantAnswer.ItemStock -> stockReply(a)
+
     is AssistantAnswer.Rows -> listReply(a)
+
     is AssistantAnswer.Open -> commandReply(a)
+
     is AssistantAnswer.WhichOne -> whichOneReply(a)
+
     is AssistantAnswer.NotFound -> notFoundReply(a)
+
     is AssistantAnswer.NotAllowed -> notAllowedReply(a)
+
     is AssistantAnswer.NotUnderstood -> notUnderstoodReply(a)
+
     is AssistantAnswer.Chat -> chatReply(a)
+
     is AssistantAnswer.Help -> Reply(
         HelpTopics.answer(a.topic) ?: t("Sorry, I didn't understand that."),
         actions = listOfNotNull(a.open?.let { ReplyAction(t("Take me there"), it, primary = false) }),
@@ -318,16 +328,22 @@ private fun chatReply(a: AssistantAnswer.Chat): Reply {
     val offer = a.suggestions
     return when (a.kind) {
         SmallTalkKind.HELLO -> Reply(t("Hello! What would you like to know about your shop?"), suggestions = offer)
+
         SmallTalkKind.HOW_ARE_YOU ->
             Reply(t("I'm doing well, thank you! How can I help with your shop today?"), suggestions = offer)
+
         SmallTalkKind.THANKS -> Reply(t("You're welcome! Ask me anything else about your shop."))
+
         SmallTalkKind.BYE -> Reply(t("Bye! I'm here whenever you need me."))
+
         SmallTalkKind.OKAY -> Reply(t("Okay. Ask me anything about your shop whenever you're ready."))
+
         SmallTalkKind.WHO_ARE_YOU -> Reply(
             t("I'm the StockBook assistant."),
             detail = t("I answer from your own shop's records, right on this phone, even without internet."),
             suggestions = offer,
         )
+
         SmallTalkKind.HELP -> Reply(
             t("I can tell you your sales, bills, profit, expenses, cash and bank balance."),
             detail = t("I can also tell you who owes you, what is running low, an item's stock, and start a bill."),

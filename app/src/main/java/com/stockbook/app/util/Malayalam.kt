@@ -2,6 +2,13 @@ package com.stockbook.app.util
 
 /** English → Malayalam for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val MALAYALAM: Map<String, String> = mapOf(
+    "Voice input" to
+        "ശബ്ദ ഇൻപുട്ട്",
+    "Voice input unavailable. Please type your question." to
+        "ശബ്ദ ഇൻപുട്ട് ലഭ്യമല്ല. നിങ്ങളുടെ ചോദ്യം ടൈപ്പ് ചെയ്യുക.",
+    "Voice uses your phone's speech service; offline support varies." to
+        "ശബ്ദത്തിന് ഫോണിന്റെ സ്പീച്ച് സേവനം ഉപയോഗിക്കുന്നു; ഓഫ്‌ലൈൻ പിന്തുണ വ്യത്യാസപ്പെടാം.",
+
     "A copy couldn't be checked in Google Drive. It tries again by itself." to
         "Google Drive-ൽ പകർപ്പ് പരിശോധിക്കാനായില്ല. ഇത് സ്വയം വീണ്ടും ശ്രമിക്കും.",
     "A copy goes to your Google Drive by itself, with the photos, ready for a new phone." to

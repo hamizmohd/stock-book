@@ -2,6 +2,13 @@ package com.stockbook.app.util
 
 /** English → Marathi for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val MARATHI: Map<String, String> = mapOf(
+    "Voice input" to
+        "आवाजाने लिहा",
+    "Voice input unavailable. Please type your question." to
+        "आवाजाने लिहिणे उपलब्ध नाही. कृपया तुमचा प्रश्न टाइप करा.",
+    "Voice uses your phone's speech service; offline support varies." to
+        "आवाजासाठी फोनची स्पीच सेवा वापरली जाते; ऑफलाइन सुविधा फोनवर अवलंबून आहे.",
+
     "A copy couldn't be checked in Google Drive. It tries again by itself." to
         "Google Drive मधील कॉपी तपासता आली नाही. ते आपोआप पुन्हा प्रयत्न करेल.",
     "A copy goes to your Google Drive by itself, with the photos, ready for a new phone." to

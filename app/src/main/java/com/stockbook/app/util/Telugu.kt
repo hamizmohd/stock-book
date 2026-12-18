@@ -2,6 +2,13 @@ package com.stockbook.app.util
 
 /** English → Telugu for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val TELUGU: Map<String, String> = mapOf(
+    "Voice input" to
+        "వాయిస్ ఇన్‌పుట్",
+    "Voice input unavailable. Please type your question." to
+        "వాయిస్ ఇన్‌పుట్ అందుబాటులో లేదు. దయచేసి మీ ప్రశ్నను టైప్ చేయండి.",
+    "Voice uses your phone's speech service; offline support varies." to
+        "వాయిస్ కోసం మీ ఫోన్ స్పీచ్ సేవ వాడబడుతుంది; ఆఫ్‌లైన్ మద్దతు మారవచ్చు.",
+
     "A copy couldn't be checked in Google Drive. It tries again by itself." to
         "Google Drive‌లో కాపీని తనిఖీ చేయలేకపోయాం. ఇది తనంతట తానే మళ్లీ ప్రయత్నిస్తుంది.",
     "A copy goes to your Google Drive by itself, with the photos, ready for a new phone." to

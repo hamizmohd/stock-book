@@ -6,6 +6,13 @@ package com.stockbook.app.util
  * Please have a native speaker review: shop owners may prefer some English words (Stock, Bill, GST) as they are.
  */
 val HINDI: Map<String, String> = mapOf(
+    "Voice input" to
+        "आवाज़ से लिखें",
+    "Voice input unavailable. Please type your question." to
+        "आवाज़ से लिखना उपलब्ध नहीं है। कृपया अपना प्रश्न टाइप करें।",
+    "Voice uses your phone's speech service; offline support varies." to
+        "आवाज़ आपके फ़ोन की स्पीच सेवा से लिखी जाती है; ऑफ़लाइन सुविधा फ़ोन पर निर्भर है।",
+
     "A copy couldn't be checked in Google Drive. It tries again by itself." to
         "Google Drive में कॉपी जाँची नहीं जा सकी। यह अपने-आप फिर कोशिश करेगा।",
     "A copy goes to your Google Drive by itself, with the photos, ready for a new phone." to

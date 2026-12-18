@@ -2,6 +2,13 @@ package com.stockbook.app.util
 
 /** English → Tamil for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val TAMIL: Map<String, String> = mapOf(
+    "Voice input" to
+        "குரல் உள்ளீடு",
+    "Voice input unavailable. Please type your question." to
+        "குரல் உள்ளீடு கிடைக்கவில்லை. உங்கள் கேள்வியைத் தட்டச்சு செய்யவும்.",
+    "Voice uses your phone's speech service; offline support varies." to
+        "குரலுக்கு உங்கள் கைப்பேசியின் பேச்சுச் சேவை பயன்படும்; இணையமில்லா வசதி மாறுபடும்.",
+
     "A copy couldn't be checked in Google Drive. It tries again by itself." to
         "Google Drive-இல் நகலைச் சரிபார்க்க முடியவில்லை. அது தானாகவே மீண்டும் முயலும்.",
     "A copy goes to your Google Drive by itself, with the photos, ready for a new phone." to

@@ -2,6 +2,13 @@
 
 All notable changes to Stock Book. Newest first. Versions follow `versionName` in `app/build.gradle.kts`.
 
+## Unreleased
+
+- Ask StockBook answers shop questions and app-help questions locally in eight languages, with editable system
+  voice input where available. Help refuses uncertain matches and only offers screens permitted for the current role.
+- Every report checks the role when opened, including links from Home, Parties and the assistant.
+- Assistant chat keeps pending replies and trims completed history to the latest twenty questions.
+
 ## 3.1
 
 ### Changed (saved bills never change)

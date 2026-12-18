@@ -2,6 +2,13 @@ package com.stockbook.app.util
 
 /** English → Gujarati for the main screens (items, parties, bills, cash). Other text shows in English. Needs a native speaker review. */
 val GUJARATI: Map<String, String> = mapOf(
+    "Voice input" to
+        "અવાજથી લખો",
+    "Voice input unavailable. Please type your question." to
+        "અવાજથી લખવાની સુવિધા ઉપલબ્ધ નથી. કૃપા કરીને તમારો પ્રશ્ન ટાઇપ કરો.",
+    "Voice uses your phone's speech service; offline support varies." to
+        "અવાજ માટે તમારા ફોનની સ્પીચ સેવા વપરાય છે; ઑફલાઇન સુવિધા ફોન પર આધારિત છે.",
+
     "A copy couldn't be checked in Google Drive. It tries again by itself." to
         "Google Drive માં કૉપી તપાસી શકાઈ નહીં. તે આપમેળે ફરી પ્રયત્ન કરશે.",
     "A copy goes to your Google Drive by itself, with the photos, ready for a new phone." to
