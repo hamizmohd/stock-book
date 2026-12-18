@@ -34,7 +34,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,6 +58,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -67,7 +67,6 @@ import com.stockbook.app.data.assistant.AssistantIntent
 import com.stockbook.app.data.assistant.Understood
 import com.stockbook.app.ui.BackBar
 import com.stockbook.app.ui.Brand
-import com.stockbook.app.ui.CardGray
 import com.stockbook.app.ui.Corners
 import com.stockbook.app.ui.Ink
 import com.stockbook.app.ui.SbType
@@ -75,6 +74,7 @@ import com.stockbook.app.ui.Space
 import com.stockbook.app.ui.Surface2
 import com.stockbook.app.ui.TextMuted
 import com.stockbook.app.ui.back
+import com.stockbook.app.ui.fieldColors
 import com.stockbook.app.util.t
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -250,14 +250,7 @@ private fun AssistantInputBar(
                     }
                 },
                 shape = Corners.Pill,
-                // A border that can be seen (the shared light one is too faint for the one box on the screen).
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = CardGray,
-                    focusedContainerColor = Surface2,
-                    unfocusedBorderColor = TextMuted,
-                    focusedBorderColor = Brand,
-                    cursorColor = Brand,
-                ),
+                colors = fieldColors(),
                 textStyle = SbType.Body.copy(color = Ink, fontWeight = FontWeight.Medium),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Space.Screen, vertical = Space.Xs)
                     .focusRequester(focus)
@@ -306,7 +299,10 @@ fun AskBar(onClick: () -> Unit) {
         ) {
             Icon(Icons.Default.AutoAwesome, null, tint = Brand)
             Spacer(Modifier.width(Space.M))
-            Text(t("Ask StockBook…"), style = SbType.Body, color = TextMuted, maxLines = 1)
+            Text(
+                t("Ask StockBook…"), style = SbType.Body, color = TextMuted,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

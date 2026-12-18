@@ -18,12 +18,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -85,7 +83,7 @@ internal fun UserBubble(text: String) {
         Spacer(Modifier.width(if (bigText()) Space.S else Space.Huge))
         Surface(
             color = BrandSoft,
-            shape = USER_SHAPE,
+            shape = Corners.Card,
             // Read out once, as "You asked: …", not the label and then the text again.
             modifier = Modifier.weight(1f, fill = false).clearAndSetSemantics { contentDescription = said },
         ) {
@@ -193,7 +191,6 @@ private fun Actions(actions: List<ReplyAction>, onAction: (AssistantAction) -> U
                     onClick = { onAction(a.action) },
                     modifier = modifier,
                     shape = Corners.Small,
-                    colors = ButtonDefaults.buttonColors(containerColor = Brand),
                 ) { Text(a.label) }
             } else {
                 OutlinedButton(onClick = { onAction(a.action) }, modifier = modifier, shape = Corners.Small) {
@@ -250,7 +247,7 @@ private fun AssistantSays(live: Boolean = false, content: @Composable () -> Unit
         Spacer(Modifier.width(Space.S))
         Surface(
             color = MaterialTheme.colorScheme.surface,
-            shape = REPLY_SHAPE,
+            shape = Corners.Card,
             border = BorderStroke(1.dp, Hairline),
             modifier = Modifier.weight(1f, fill = false),
         ) {
@@ -291,5 +288,3 @@ private val MARK = 32.dp
 private val MARK_ICON = 18.dp
 private val TOUCH = 48.dp
 private const val BIG_TEXT = 1.3f
-private val USER_SHAPE = RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp)
-private val REPLY_SHAPE = RoundedCornerShape(4.dp, 16.dp, 16.dp, 16.dp)

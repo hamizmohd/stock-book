@@ -2079,7 +2079,8 @@ val MARATHI: Map<String, String> = mapOf(
     "Stock will go negative. Save anyway?" to "स्टॉक उणे होईल. तरीही सेव्ह करायचे?",
     // "Ask StockBook" (docs/ASSISTANT.md)
     "Ask StockBook" to "StockBook ला विचारा",
-    "Ask StockBook…" to "StockBook ला विचारा…",
+    "Open Settings > Bill Settings. You can change your shop details, bill design, numbering and footer. Tap Bill preview to check the design." to "सेटिंग्जमध्ये बिल सेटिंग्ज उघडा. दुकानाची माहिती, बिलाची रचना, क्रमांक आणि तळटीप बदलू शकता. रचना पाहण्यासाठी बिलाचे पूर्वावलोकन उघडा.",
+    "Ask StockBook…" to "प्रश्न विचारा…",
     "Not what I meant" to "मला हे म्हणायचे नव्हते",
     "Open report" to "रिपोर्ट उघडा",
     "Which one?" to "कोणता?",

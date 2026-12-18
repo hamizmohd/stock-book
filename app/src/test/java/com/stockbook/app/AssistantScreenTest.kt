@@ -5,6 +5,7 @@ import com.stockbook.app.data.Item
 import com.stockbook.app.data.ShopState
 import com.stockbook.app.data.Store
 import com.stockbook.app.data.assistant.AssistantIntent
+import com.stockbook.app.data.assistant.HelpAsks
 import com.stockbook.app.data.assistant.PeriodWord
 import com.stockbook.app.data.assistant.Understood
 import com.stockbook.app.data.ledger.ShopQueries
@@ -56,9 +57,41 @@ class AssistantScreenTest {
         try {
             val help = vm.answerOrHelp("how to write an expense") as AssistantAnswer.Help
             assertEquals("record_expense", help.topic)
-            assertTrue(vm.answerOrHelp("how much did I sell today") is AssistantAnswer.Figure)
+            val settings = vm.answerOrHelp("Can you tell me about bill settings?") as AssistantAnswer.Help
+            assertEquals("bill_settings", settings.topic)
+            assertEquals(AssistantAction.OpenRoute(Routes.BUSINESS), settings.open)
+            val bill = vm.answerOrHelp("Can you help me to make a new bill?") as AssistantAnswer.Help
+            assertEquals("make_sale_bill", bill.topic)
+            assertEquals(AssistantAction.OpenRoute(Routes.entryEdit(type = "SALE")), bill.open)
+            val sales = vm.answerOrHelp("how much did I sell today") as AssistantAnswer.Figure
+            val earlier = vm.answerOrHelp("what about last month?", sales) as AssistantAnswer.Figure
+            assertEquals(AssistantIntent.SALES, earlier.understood.intent)
+            assertEquals(PeriodWord.LAST_MONTH, earlier.understood.period)
+            assertEquals(AssistantAnswerer.rangeOf(PeriodWord.LAST_MONTH), earlier.range)
+            assertTrue(vm.answerOrHelp("yesterday", help) !is AssistantAnswer.Figure)
+            val filtered = sales.copy(understood = sales.understood.copy(items = listOf(shop.items.single())))
+            val itemSales = vm.answerOrHelp("and yesterday?", filtered) as AssistantAnswer.Figure
+            assertEquals(filtered.understood.items, itemSales.understood.items)
+            val expenses = vm.answerOrHelp("business expenses last week", sales) as AssistantAnswer.Figure
+            assertEquals(AssistantIntent.EXPENSES, expenses.understood.intent)
+            assertEquals(PeriodWord.LAST_WEEK, expenses.understood.period)
             assertTrue(vm.answerOrHelp("ravi ka bill banao") !is AssistantAnswer.Help)
             assertTrue(vm.answerOrHelp("play some music") is AssistantAnswer.NotUnderstood)
+        } finally {
+            store.clear()
+        }
+    }
+
+    @Test fun politeRequestsReachHelpThroughTheChatRouterForEveryTopic() {
+        val vm =
+            AssistantViewModel(queries) { com.stockbook.app.data.rules.AccessPolicy(com.stockbook.app.data.Role.OWNER) }
+        val store = androidx.lifecycle.ViewModelStore().apply { put("assistant", vm) }
+        try {
+            for ((topic, examples) in HelpAsks.ALL) {
+                val question = "Could you please help me with " + examples.first { it.all { c -> c.code < 128 } }
+                val answer = vm.answerOrHelp(question)
+                assertEquals(question, topic, (answer as? AssistantAnswer.Help)?.topic)
+            }
         } finally {
             store.clear()
         }

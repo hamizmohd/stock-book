@@ -2094,7 +2094,8 @@ val TAMIL: Map<String, String> = mapOf(
     "Stock will go negative. Save anyway?" to "ஸ்டாக் மைனஸ் ஆகும். இருந்தாலும் சேமிக்கவா?",
     // "Ask StockBook" (docs/ASSISTANT.md)
     "Ask StockBook" to "StockBook-இடம் கேளுங்கள்",
-    "Ask StockBook…" to "StockBook-இடம் கேளுங்கள்…",
+    "Open Settings > Bill Settings. You can change your shop details, bill design, numbering and footer. Tap Bill preview to check the design." to "அமைப்புகளில் பில் அமைப்புகளைத் திறக்கவும். கடை விவரங்கள், பில் வடிவமைப்பு, எண் மற்றும் அடிக்குறிப்பை மாற்றலாம். வடிவமைப்பைப் பார்க்க பில் முன்னோட்டத்தைத் தட்டவும்.",
+    "Ask StockBook…" to "கேள்வி கேளுங்கள்…",
     "Not what I meant" to "நான் கேட்டது இது இல்லை",
     "Open report" to "அறிக்கையைத் திற",
     "Which one?" to "எது?",

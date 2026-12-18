@@ -120,6 +120,13 @@ class AssistantAnswererTest {
         return answerer.answer(u)
     }
 
+    @Test fun itemAndPartyTotalsUseBothFilters() {
+        val u = Understood(SALES, PeriodWord.ALL, parties = listOf(customer), items = listOf(shop.items.first()))
+        val answer = ask(u).mustBe<AssistantAnswer.Figure>()
+        assertEquals(200.0, answer.amount, 0.001)
+        assertEquals(1, answer.count)
+    }
+
     private fun ask(i: AssistantIntent, period: PeriodWord? = null, asRole: Role = Role.OWNER) =
         ask(Understood(i, period), asRole)
 

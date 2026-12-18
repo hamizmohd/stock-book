@@ -43,12 +43,25 @@ object HelpAsks {
         "செய்வது", "நான்", "చేయాలి", "నేను", "ಮಾಡುವುದು", "ನಾನು", "ചെയ്യാം", "ഞാൻ",
     )
 
+    // Strip only an introductory request. Names and other words inside the actual question stay intact.
+    private val introduction = Regex(
+        """^(?:(?:hi|hello|hey)[,!]?\s+)?(?:please\s+)?(?:(?:can|could|would)\s+you\s+(?:please\s+)?)?""" +
+            """(?:tell me (?:more )?about|help me(?: (?:with|to))?|guide me (?:through|on)|walk me through|""" +
+            """show me how (?:i can|to)|explain(?: to me)?|i need (?:some )?help (?:with|to)|""" +
+            """(?:i want|i would like|i['’]d like) to (?:know|learn) (?:more )?(?:about|how to))\s+""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private val politeEnd = Regex("""[, ]+please[?!.]*$""", RegexOption.IGNORE_CASE)
+
+    fun subject(question: String): String = question.trim().replaceFirst(introduction, "").replace(politeEnd, "")
+
     /** Whether [question] is worded as how-to ("how", "kaise", "कैसे" …). */
     fun isHowTo(question: String): Boolean {
         val words = Normalizer.tokens(question)
         // A request for a figure is not an instruction question ("how much did I sell?").
         if (words.windowed(2).any { it in AMOUNT_WORDS }) return false
-        return words.any { it in HOW_WORDS }
+        return introduction.containsMatchIn(question.trim()) || words.any { it in HOW_WORDS }
     }
 
     private val AMOUNT_WORDS = listOf("how much", "how many").map(Normalizer::tokens)

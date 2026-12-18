@@ -2086,7 +2086,8 @@ val KANNADA: Map<String, String> = mapOf(
     "Stock will go negative. Save anyway?" to "ಸ್ಟಾಕ್ ಮೈನಸ್ ಆಗುತ್ತದೆ. ಆದರೂ ಸೇವ್ ಮಾಡಬೇಕೆ?",
     // "Ask StockBook" (docs/ASSISTANT.md)
     "Ask StockBook" to "StockBook ಅನ್ನು ಕೇಳಿ",
-    "Ask StockBook…" to "StockBook ಅನ್ನು ಕೇಳಿ…",
+    "Open Settings > Bill Settings. You can change your shop details, bill design, numbering and footer. Tap Bill preview to check the design." to "ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಬಿಲ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ. ಅಂಗಡಿಯ ವಿವರಗಳು, ಬಿಲ್ ವಿನ್ಯಾಸ, ಸಂಖ್ಯೆ ಮತ್ತು ಅಡಿಟಿಪ್ಪಣಿಯನ್ನು ಬದಲಾಯಿಸಬಹುದು. ವಿನ್ಯಾಸ ನೋಡಲು ಬಿಲ್ ಮುನ್ನೋಟ ಒತ್ತಿ.",
+    "Ask StockBook…" to "ಪ್ರಶ್ನ ಕೇಳಿ…",
     "Not what I meant" to "ನಾನು ಕೇಳಿದ್ದು ಇದಲ್ಲ",
     "Open report" to "ವರದಿ ತೆರೆಯಿರಿ",
     "Which one?" to "ಯಾವುದು?",

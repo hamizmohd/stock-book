@@ -23,10 +23,11 @@ class HelpSearch(asks: Map<String, List<String>> = HelpAsks.ALL) {
     /** The topic [question] is about, or null when none fits well enough to answer with. */
     fun find(question: String): Found? {
         if (question.length > MAX_CHARS) return null
-        val typed = words(question).distinct()
+        val subject = HelpAsks.subject(question)
+        val typed = words(subject).distinct()
         if (typed.isEmpty() || typed.size > MAX_WORDS || topics.isEmpty()) return null
         // Exact examples take precedence over a bag of words shared by unrelated topics.
-        exact[key(question)]?.let { ids ->
+        exact[key(subject)]?.let { ids ->
             return ids.singleOrNull()?.let { Found(it, 1.0, emptyList()) }
         }
         return fuzzy(typed)

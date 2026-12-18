@@ -290,7 +290,8 @@ class AssistantAnswerer(private val shop: ShopQueries, private val policy: () ->
         val item = u.items.singleOrNull()
         val sign = { e: Entry -> if (e.type == type) 1.0 else -1.0 }
         val amount = when {
-            item != null -> inRange.sumOf { e -> sign(e) * e.lines.filter { it.itemId == item.id }.sumOf(::lineTotal) }
+            item != null -> inRange.asSequence().filter { party == null || it.partyId == party.id }
+                .sumOf { e -> sign(e) * e.lines.filter { it.itemId == item.id }.sumOf(::lineTotal) }
             party != null -> inRange.filter { it.partyId == party.id }.sumOf { sign(it) * it.billTotal.rupees() }
             type == EntryType.SALE -> Dashboard(shop, r).sales
             else -> Dashboard(shop, r).purchase

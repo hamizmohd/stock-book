@@ -2128,7 +2128,8 @@ val HINDI: Map<String, String> = mapOf(
     "Stock will go negative. Save anyway?" to "स्टॉक माइनस में चला जाएगा। फिर भी सेव करें?",
     // "Ask StockBook" (docs/ASSISTANT.md)
     "Ask StockBook" to "StockBook से पूछें",
-    "Ask StockBook…" to "StockBook से पूछें…",
+    "Open Settings > Bill Settings. You can change your shop details, bill design, numbering and footer. Tap Bill preview to check the design." to "सेटिंग्स में बिल सेटिंग्स खोलें। यहाँ दुकान की जानकारी, बिल का डिज़ाइन, नंबर और नीचे का संदेश बदल सकते हैं। डिज़ाइन देखने के लिए बिल पूर्वावलोकन पर टैप करें।",
+    "Ask StockBook…" to "सवाल पूछें…",
     "Not what I meant" to "मेरा मतलब यह नहीं था",
     "Open report" to "रिपोर्ट खोलें",
     "Which one?" to "कौन-सा?",

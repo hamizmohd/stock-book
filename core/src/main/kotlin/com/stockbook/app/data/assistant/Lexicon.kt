@@ -41,7 +41,8 @@ internal enum class Concept {
  */
 internal object Lexicon {
     private val CONCEPTS: List<Pair<Concept, String>> = listOf(
-        Concept.SALE to "sale|sales|sold|sell|sells|selling|becha|beche|bechi|bechna|bechne|bikri|bikree|bika|biki|" +
+        Concept.SALE to "sale|sales|turnover|sales revenue|revenue from sales|sold|sell|sells|selling|" +
+            "becha|beche|bechi|bechna|bechne|bikri|bikree|bika|biki|" +
             "bike|bik|bikta|bikti|bikte|bikne|vikri|बेचा|बेचे|बेची|बेचना|बिक्री|बिका|बिकी|बिके|बिकता|बिकने|सेल|सेल्स",
         Concept.HOW_MUCH to "kitna|kitni|kitnaa|how much|कितना|कितनी",
         Concept.PURCHASE to "purchase|purchases|purchased|bought|did i buy|did we buy|i bought|kharida|kharidi|" +
@@ -49,7 +50,8 @@ internal object Lexicon {
             "mangwaya|खरीदा|खरीदी|खरीदे|खरीद|खरीदारी|परचेज|मंगाया|मंगवाया",
         Concept.PROFIT to "profit|profits|munafa|fayda|faida|fayada|kamai|kamaya|earning|earnings|margin|labh|" +
             "मुनाफा|फायदा|कमाई|लाभ|प्रॉफिट|मार्जिन",
-        Concept.EXPENSE to "expense|expenses|expenditure|spent|spend|spending|kharcha|kharche|kharch|kharchi|" +
+        Concept.EXPENSE to "expense|expenses|outgoings|business expenses|expenditure|spent|spend|spending|" +
+            "kharcha|kharche|kharch|kharchi|" +
             "खर्च|खर्चा|खर्चे",
         Concept.OWE_ME to "udhaar|udhari|baki|bakaya|due|dues|owe|owes|owed|owe me|owes me|owe us|owes us|lena|lene|" +
             "leni|receivable|outstanding|pending|pay me|to pay me|has to pay|have to pay me|उधार|उधारी|बाकी|बकाया|" +
@@ -79,7 +81,7 @@ internal object Lexicon {
         Concept.REORDER to "reorder|re order|order|order karna|order karne|mangana|mangwana|mangao|mangwao|kya lana|" +
             "kharidna|kharidne|buy|to buy|need to buy|should buy|restock|refill|मंगाना|मंगवाना|खरीदना|ऑर्डर",
         Concept.BEST to "best|top|sabse zyada|sabse jyada|sabse adhik|sabse jada|most|highest|best seller|" +
-            "best selling|fast moving|zyada|jyada|सबसे ज्यादा|सबसे अधिक|ज्यादा",
+            "best selling|bestselling|fastest moving|fast moving|zyada|jyada|सबसे ज्यादा|सबसे अधिक|ज्यादा",
         Concept.VALUE to "value|worth|keemat|kimat|mulya|कीमत|मूल्य|वैल्यू",
         Concept.OVERDUE to "overdue|late|due date|time nikal|purana|purane|purani|der se|bahut din|पुराना|पुराने|" +
             "पुरानी|समय निकल",

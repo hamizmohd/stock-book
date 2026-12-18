@@ -55,6 +55,24 @@ class HelpSearchTest {
         finds("record_expense", "how to write an expense", "kharcha kaise jode")
     }
 
+    @Test fun conversationalRequestsWorkAcrossTheWholeHelpCatalogue() {
+        val requests = listOf(
+            "Can you tell me about", "Could you please help me with", "Walk me through",
+            "Please explain", "I need help with", "Would you guide me through", "I want to know about",
+            "Hey, could you show me how I can", "I’d like to learn more about",
+        )
+        for ((topic, examples) in HelpAsks.ALL) {
+            val english = examples.first { it.all { char -> char.code < 128 } && help.find(it)?.topic == topic }
+            for (request in requests) {
+                val question = "$request $english, please?"
+                finds(topic, question)
+            }
+        }
+        finds("google_drive_backup", "could you help me with drive backup please?")
+        finds("print_thermal", "walk me through connecting a bluetooth printer")
+        assertNull(help.find("could you please help me to play some music?"))
+    }
+
     @Test fun typosAndShortWordsStillFind() {
         finds("google_drive_backup", "gogle drive backup")
         finds("barcode_scan", "how to scan barcod")

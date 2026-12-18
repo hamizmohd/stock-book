@@ -140,6 +140,17 @@ class AssistantIndex(parties: List<Party>, items: List<Item>) {
  *    [Understood.alternatives], so the app asks instead of guessing.
  */
 object IntentParser {
+    private val followUpPrefixes = listOf("what about", "how about", "and for", "and", "aur", "और")
+        .map(Normalizer::tokens)
+
+    /** Only an entire period phrase can reuse a report. Extra words might change its meaning. */
+    fun followUpPeriod(text: String): PeriodWord? {
+        val words = Normalizer.tokens(text)
+        val prefix = followUpPrefixes.firstOrNull { words.take(it.size) == it }
+        val period = words.drop(prefix?.size ?: 0)
+        return Lexicon.periods[period]
+    }
+
     fun parse(text: String, index: AssistantIndex): Understood {
         // A question is a few words: pasted text is read only as far as a question could go, so it stays quick.
         val raw = Normalizer.joinPhones(Normalizer.words(text.take(MAX_CHARS)).take(MAX_WORDS))

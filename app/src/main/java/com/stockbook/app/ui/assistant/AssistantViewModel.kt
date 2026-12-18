@@ -60,7 +60,7 @@ class AssistantViewModel(private val shop: ShopQueries, policy: () -> AccessPoli
         if (talk != null) {
             run(question) { AssistantAnswer.Chat(Understood(AssistantIntent.UNKNOWN), talk, starters()) }
         } else {
-            run(question) { answerOrHelp(question) }
+            run(question) { previous -> answerOrHelp(question, previous) }
         }
     }
 
@@ -68,8 +68,17 @@ class AssistantViewModel(private val shop: ShopQueries, policy: () -> AccessPoli
      * A shop question is answered from the shop. "How do I…?" about the app, and anything not understood, is looked
      * up in the help: "bill kaise banaye" is explained, "Ravi ka bill banao" starts the bill.
      */
-    internal fun answerOrHelp(question: String): AssistantAnswer {
-        val u = IntentParser.parse(question, indexNow())
+    internal fun answerOrHelp(question: String, previous: AssistantAnswer? = null): AssistantAnswer {
+        val period = IntentParser.followUpPeriod(question)
+        val dated = when (previous) {
+            is AssistantAnswer.Figure -> previous.range != null
+            is AssistantAnswer.Rows -> previous.understood.intent == AssistantIntent.BEST_SELLERS
+            else -> false
+        }
+        if (period != null && dated && previous != null) {
+            return answerer.answer(previous.understood.copy(period = period))
+        }
+        val u = IntentParser.parse(HelpAsks.subject(question), indexNow())
         val helpFirst = u.intent == AssistantIntent.UNKNOWN || HelpAsks.isHowTo(question)
         val found = if (helpFirst) help.find(question) else null
         return found?.let { answerer.help(u, it.topic) } ?: answerer.answer(u)
@@ -83,7 +92,7 @@ class AssistantViewModel(private val shop: ShopQueries, policy: () -> AccessPoli
         (answerer.answer(Understood(AssistantIntent.UNKNOWN)) as? AssistantAnswer.NotUnderstood)?.suggestions.orEmpty()
 
     @Suppress("TooGenericExceptionCaught") // Any failure in one answer must leave the chat (and the app) working.
-    private fun run(question: String, work: () -> AssistantAnswer) {
+    private fun run(question: String, work: (AssistantAnswer?) -> AssistantAnswer) {
         val id = next++
         exchanges = ChatLog.trimmed(exchanges + Exchange(id, question, null))
         val before = asking
@@ -91,7 +100,8 @@ class AssistantViewModel(private val shop: ShopQueries, policy: () -> AccessPoli
             // Answered in the order asked: a second question waits for the first instead of dropping it.
             before?.join()
             val answer = try {
-                onShopSnapshot(work)
+                val previous = exchanges.lastOrNull { it.id < id }?.answer
+                onShopSnapshot { work(previous) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

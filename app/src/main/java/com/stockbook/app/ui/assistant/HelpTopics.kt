@@ -130,6 +130,9 @@ internal object HelpTopics {
         "share_bill_pdf" to {
             t("Open the bill in Entries. Tap “PDF” to open the PDF or “Share” to send it by WhatsApp, Gmail or any app.")
         },
+        "bill_settings" to {
+            t("Open Settings > Bill Settings. You can change your shop details, bill design, numbering and footer. Tap Bill preview to check the design.")
+        },
         "bill_design_colour" to {
             t("Open Settings > “Bill Settings” and use “Bill design” and “Bill colour”. “Bill preview” shows how it will look.")
         },
@@ -333,6 +336,7 @@ internal object HelpTopics {
         "party_statement" to Routes.report("partywise"),
         "credit_limit_days" to Routes.partyEdit(),
         "ready_item_list" to Routes.READY_ITEMS,
+        "bill_settings" to Routes.BUSINESS,
         "bill_design_colour" to Routes.BUSINESS,
         "shop_details_logo" to Routes.BUSINESS,
         "bill_footer_terms" to Routes.BUSINESS,
@@ -406,6 +410,7 @@ internal object HelpTopics {
         "party_statement" to { it.canSeeReports },
         "credit_limit_days" to { it.canManageParties },
         "ready_item_list" to { it.canManageItems },
+        "bill_settings" to { it.canSettings },
         "bill_design_colour" to { it.canSettings },
         "shop_details_logo" to { it.canSettings },
         "bill_footer_terms" to { it.canSettings },
