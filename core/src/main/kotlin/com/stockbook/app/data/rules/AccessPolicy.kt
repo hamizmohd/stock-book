@@ -34,6 +34,17 @@ class AccessPolicy(val role: Role, val userName: String = "", val userId: String
     val canManageParties: Boolean get() = role != Role.VIEWER
     val canSeeReports: Boolean get() = role == Role.OWNER || role == Role.ADMIN
 
+    /**
+     * Whether the report [key] may be opened, however it is reached (a link, a card, a deep link): every report for
+     * those who see reports; for staff, only the few their own screens point to, and those that show cost (stock value,
+     * the value of expiring batches, purchases by party) only to a role that sees cost.
+     */
+    fun canOpenReport(key: String): Boolean = canSeeReports || when (key) {
+        "low", "overdue" -> true
+        "stock", "expiry", "partywise" -> canSeeCost
+        else -> false
+    }
+
     /** Purchase prices, stock value and profit. */
     val canSeeCost: Boolean get() = role == Role.OWNER || role == Role.ADMIN || role == Role.SALES_PURCHASE
     val canSeeMoney: Boolean get() = role == Role.OWNER || role == Role.ADMIN

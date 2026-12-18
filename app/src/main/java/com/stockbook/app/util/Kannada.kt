@@ -305,6 +305,8 @@ val KANNADA: Map<String, String> = mapOf(
     "App settings" to "ಆ್ಯಪ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
     "Ask for PIN again (switch user)" to "ಮತ್ತೆ PIN ಕೇಳಿ (ಬಳಕೆದಾರ ಬದಲಿಸಿ)",
     "Ask the owner for settings, reports or backup." to "ಸೆಟ್ಟಿಂಗ್‌ಗಳು, ವರದಿ ಅಥವಾ ಬ್ಯಾಕಪ್‌ಗಾಗಿ ಮಾಲೀಕರನ್ನು ಕೇಳಿ.",
+    "Your role can't see this report" to "ನಿಮ್ಮ ಪಾತ್ರಕ್ಕೆ ಈ ವರದಿ ಕಾಣುವುದಿಲ್ಲ",
+    "Ask the owner if you need it." to "ಬೇಕಿದ್ದರೆ ಮಾಲೀಕರನ್ನು ಕೇಳಿ.",
     "Automatic daily backup" to "ದಿನನಿತ್ಯದ ಸ್ವಯಂ ಬ್ಯಾಕಪ್",
     "Avg Cost" to "ಸರಾಸರಿ ವೆಚ್ಚ",
     "Back-date entry" to "ಹಿಂದಿನ ದಿನಾಂಕದ ನಮೂದು",

@@ -305,6 +305,8 @@ val MARATHI: Map<String, String> = mapOf(
     "App settings" to "ॲप सेटिंग्ज",
     "Ask for PIN again (switch user)" to "पुन्हा PIN विचारा (वापरकर्ता बदला)",
     "Ask the owner for settings, reports or backup." to "सेटिंग्ज, रिपोर्ट किंवा बॅकअपसाठी मालकाला विचारा.",
+    "Your role can't see this report" to "तुमच्या भूमिकेला हा अहवाल दिसत नाही",
+    "Ask the owner if you need it." to "गरज असल्यास मालकाला विचारा.",
     "Automatic daily backup" to "रोजचा आपोआप बॅकअप",
     "Avg Cost" to "सरासरी किंमत",
     "Back-date entry" to "मागील तारखेची नोंद",

@@ -45,6 +45,22 @@ class AccessPolicyTest {
         }
     }
 
+    /** Which reports each role may open, however it reaches them (ECC review: a link opened any report for anyone). */
+    @Test fun reportsEachRoleMayOpen() {
+        val keys = listOf("pnl", "daybook", "cashbook", "low", "overdue", "stock", "expiry", "partywise")
+        val opens = mapOf(
+            Role.OWNER to keys.toSet(),
+            Role.ADMIN to keys.toSet(),
+            Role.SALES_PURCHASE to setOf("low", "overdue", "stock", "expiry", "partywise"),
+            Role.SALES to setOf("low", "overdue"),
+            Role.VIEWER to setOf("low", "overdue"),
+        )
+        Role.entries.forEach { role ->
+            val p = AccessPolicy(role)
+            keys.forEach { k -> assertEquals("$role opens $k", k in opens.getValue(role), p.canOpenReport(k)) }
+        }
+    }
+
     @Test fun everyOtherPermissionForEveryRole() {
         // role to [delete, items, parties, reports, cost, money, settings]
         val expected = mapOf(

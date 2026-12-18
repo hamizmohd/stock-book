@@ -305,6 +305,8 @@ val GUJARATI: Map<String, String> = mapOf(
     "App settings" to "એપ સેટિંગ્સ",
     "Ask for PIN again (switch user)" to "ફરી PIN પૂછો (વપરાશકર્તા બદલો)",
     "Ask the owner for settings, reports or backup." to "સેટિંગ્સ, રિપોર્ટ કે બેકઅપ માટે માલિકને પૂછો.",
+    "Your role can't see this report" to "તમારી ભૂમિકા આ રિપોર્ટ જોઈ શકતી નથી",
+    "Ask the owner if you need it." to "જરૂર હોય તો માલિકને પૂછો.",
     "Automatic daily backup" to "રોજનો આપમેળે બેકઅપ",
     "Avg Cost" to "સરેરાશ કિંમત",
     "Back-date entry" to "જૂની તારીખની એન્ટ્રી",
