@@ -491,19 +491,35 @@ class IntentParserTest {
         assertTrue(show(u), u.parties.any { it.name == "Ramesh Kumar" })
     }
 
+    /** The plan's big shop (docs/ASSISTANT.md): 5,000 parties and 20,000 items, names spread over the alphabet. */
     @Test fun aBigShopIsReadQuickly() {
-        val bigParties = (1..10_000).map { Party(id = "bp$it", name = "Customer$it Verma") } + parties
-        val bigItems = (1..10_000).map { Item(id = "bi$it", name = "Product$it Pack") } + items
+        val letters = "abcdefghijklmnopqrstuvwxyz"
+        fun name(i: Int, what: String) = "${letters[i % 26]}${letters[i / 26 % 26]}$what$i"
+        val bigParties = (1..5_000).map { Party(id = "bp$it", name = "${name(it, "nil")} Verma") } + parties
+        val bigItems = (1..20_000).map { Item(id = "bi$it", name = "${name(it, "ron")} Pack") } + items
         val shop = AssistantIndex(bigParties, bigItems)
-        val questions =
-            listOf("ramesh kumar ka kitna baki hai", "kal ramsh singhania ka kitna baki tha", "aaj kitna becha")
-        questions.forEach { IntentParser.parse(it, shop) } // first runs warm the JVM up
-        val start = System.nanoTime()
-        repeat(10) { questions.forEach { IntentParser.parse(it, shop) } }
-        val each = (System.nanoTime() - start) / 1_000_000.0 / (10 * questions.size)
-        println("Big shop: %.1f ms a question".format(each))
+        val questions = all.map { it.text } + unknown
+        questions.forEach { IntentParser.parse(it, shop) } // the first runs warm the JVM up
+        val timed = questions.map { q ->
+            val start = System.nanoTime()
+            IntentParser.parse(q, shop)
+            q to (System.nanoTime() - start) / 1_000_000.0
+        }.sortedBy { it.second }
+        val times = timed.map { it.second }
+        val median = times[times.size / 2]
+        println("Big shop: median %.2f ms, worst %.2f ms a question".format(median, times.last()))
+        timed.takeLast(5).forEach { (q, ms) -> println("  slow: %.2f ms '%s'".format(ms, q)) }
         assertEquals(PARTY_BALANCE, IntentParser.parse("ramesh kumar ka kitna baki hai", shop).intent)
-        assertTrue("%.1f ms a question".format(each), each < 100)
+        assertTrue("median %.2f ms".format(median), median < 5)
+        assertTrue("worst %.2f ms".format(times.last()), times.last() < 50)
+    }
+
+    @Test fun aWordOfTheSameMeaningStillFindsTheItem() {
+        for (text in listOf("cheeni kitni bachi hai", "चीनी कितनी बची है")) {
+            val u = parse(text)
+            assertEquals("'$text' -> ${show(u)}", ITEM_STOCK, u.intent)
+            assertEquals("'$text' -> ${show(u)}", "Sugar", u.items.firstOrNull()?.name)
+        }
     }
 
     @Test fun anEmptyShopStillUnderstandsQuestionsWithoutNames() {

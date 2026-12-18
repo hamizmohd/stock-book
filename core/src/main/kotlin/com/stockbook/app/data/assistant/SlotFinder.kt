@@ -10,15 +10,18 @@ internal object SlotFinder {
     class Found<T>(val value: T, val words: Int)
 
     /** A period phrase starting at [at], the longest one. */
-    fun period(words: List<String>, at: Int): Found<PeriodWord>? = longest(words, at, Lexicon.periods)
+    fun period(words: List<String>, at: Int): Found<PeriodWord>? =
+        longest(words, at, Lexicon.periods, Lexicon.periodStems)
 
     /** A thing the question is about ([Concept]) starting at [at], the longest phrase. */
-    fun concept(words: List<String>, at: Int): Found<Concept>? = longest(words, at, Lexicon.concepts)
+    fun concept(words: List<String>, at: Int): Found<Concept>? =
+        longest(words, at, Lexicon.concepts, Lexicon.conceptStems)
 
     /** Filler words starting at [at] ("kitne ka" before "kitne", which counts bills). */
     fun filler(words: List<String>, at: Int): Int {
         for (n in minOf(Lexicon.longest, words.size - at) downTo 1) {
-            if (words.subList(at, at + n) in Lexicon.filler) return n
+            val piece = words.subList(at, at + n)
+            if (piece in Lexicon.filler || Lexicon.stemmed(piece, Lexicon.fillerStems) != null) return n
         }
         return 0
     }
@@ -30,7 +33,7 @@ internal object SlotFinder {
         val times = next?.let(Lexicon.multipliers::get)
         return when {
             times != null -> Number.Amount(n * times, 2)
-            next != null && next in Lexicon.days && n == kotlin.math.floor(n) && n <= MAX_DAYS -> Number.Days(n.toInt())
+            next != null && Lexicon.isDays(next) && n == kotlin.math.floor(n) && n <= MAX_DAYS -> Number.Days(n.toInt())
             else -> Number.Amount(n, 1)
         }
     }
@@ -43,9 +46,16 @@ internal object SlotFinder {
         class Days(val days: Int, words: Int = 2) : Number(words)
     }
 
-    private fun <T> longest(words: List<String>, at: Int, table: Map<List<String>, T>): Found<T>? {
+    /** The longest phrase of [table] at [at], whole or by a word start of [stems] ("महिन्याची" for "महिन्या~"). */
+    private fun <T> longest(
+        words: List<String>,
+        at: Int,
+        table: Map<List<String>, T>,
+        stems: Map<List<String>, T>,
+    ): Found<T>? {
         for (n in minOf(Lexicon.longest, words.size - at) downTo 1) {
-            table[words.subList(at, at + n)]?.let { return Found(it, n) }
+            val piece = words.subList(at, at + n)
+            (table[piece] ?: Lexicon.stemmed(piece, stems))?.let { return Found(it, n) }
         }
         return null
     }

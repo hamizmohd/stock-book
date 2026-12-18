@@ -267,9 +267,11 @@ private val REPORT_ICONS = mapOf(
 )
 
 @Composable
-fun ReportScreen(nav: NavController, key: String) {
+fun ReportScreen(nav: NavController, key: String, range: LongRange? = null) {
     val ctx = LocalContext.current
-    val vm = viewModel(key = "report-$key") { ReportViewModel(ctx.container.shop, key, ctx.container.worker) }
+    val vm = viewModel(key = "report-$key-${range?.first}-${range?.last}") {
+        ReportViewModel(ctx.container.shop, key, ctx.container.worker, range)
+    }
     val ui = vm.state
     val kind = ui.kind
     val r = ui.report

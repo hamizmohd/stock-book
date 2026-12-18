@@ -98,6 +98,10 @@ fun StockTab(nav: NavController, openSheet: (String) -> Unit, showEntries: () ->
     val trends = remember(vm.shop) { TrendsState(vm.shop, monthly = false) }
 
     LazyColumn(contentPadding = PaddingValues(bottom = Space.Xxxl)) {
+        // ----- "Ask StockBook…" (docs/ASSISTANT.md): opens the assistant, answers only what this role may see -----
+        item(key = "ask", contentType = "ask") {
+            com.stockbook.app.ui.assistant.AskBar { nav.navigate(Routes.ASSISTANT) }
+        }
         // ----- first-run checklist (owner only, hides itself when done) -----
         if (vm.isOwner && !vm.hideGettingStarted) {
             val progress = vm.setup(driveOn = drive.account.isNotBlank())

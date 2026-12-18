@@ -2,17 +2,19 @@
 
 The owner wants an assistant inside StockBook that works offline with no AI company, no API key and no big AI model.
 This page is the plan. It was designed by ECC's code-architect agent from the real code, then checked by hand.
-Nothing is built yet. It starts after the ECC review fixes ([ECC_REVIEW_2026-12-17.md](ECC_REVIEW_2026-12-17.md)).
+Batch A (the parser) is committed on `feat/assistant`. Batches B (six more languages, the answers) and C (the screen) were built and phone-tested; on 17 Dec the screen was rebuilt as a real chat (below) and waits for its checks, a phone test and a commit.
 
 ## What the owner gets
 
 - A bar at the top of the Stock tab: **"Ask StockBook…"** with a mic button.
 - The owner types or says a question in any of the 8 languages or in Hinglish: "aaj kitna becha?", "who owes me money?",
   "kaunsa maal khatam ho raha hai", "Ramesh ka bill banao", "last month profit", "cash kitna hai", "rice ka stock".
-- The answer is a short card with the exact figure, worked out by the same code as Home and Reports, so it is
-  always right. Example: **"Sales today, 17 Dec: ₹10,200 · 14 bills"** with an "Open report" button.
-- A command opens the right screen already filled in ("Ramesh ka bill banao" opens a new sale for Ramesh). It
-  never saves anything by itself: the owner still checks and saves.
+- The screen is a chat: the owner's question on the right, the assistant's reply on the left as a spoken
+  sentence with the exact figure, worked out by the same code as Home and Reports, so it is always right.
+  Example: **"You sold ₹10,200 today in 14 bills."**, the dates under it, and an "Open report" button.
+- A command answers "Ready to make a new bill for Ramesh." with a **Start sale** button; the tap opens the right
+  screen already filled in. Nothing opens or saves by itself: the owner still checks and saves. A payment's amount
+  is said back ("You said ₹500…") but not yet filled into the form.
 - If it isn't sure, it asks ("Which Ramesh? Ramesh Kumar · Ramesh Traders"). If it doesn't understand, it says so
   and offers 3 questions it can answer.
 - Staff see only what their role already shows them. A sales operator asking "profit?" gets "Your role can't see
@@ -163,21 +165,22 @@ Status: ☐ open · ◐ in progress · ☑ done
 
 | Task | Status |
 |---|---|
-| Word lists for Marathi, Gujarati, Tamil, Telugu, Kannada and Malayalam, with tests | ☐ |
-| `AssistantAnswerer` for questions 1-8 | ☐ |
-| Role tests (every question × every role) | ☐ |
-| `AssistantAnswerer` for questions 9-20 | ☐ |
-| Speed test and the 95% accuracy gate | ☐ (batch A: 10,000 parties + 10,000 items ≈ 50 ms a question on the PC; item search needs a pre-filter to reach 5 ms) |
+| Word lists for Marathi, Gujarati, Tamil, Telugu, Kannada and Malayalam, with tests | ☑ 17 Dec: `MoreLanguages.kt`, word starts for endings; `MoreLanguagesTest` 100% in all 6 languages |
+| `AssistantAnswerer` for questions 1-8 | ☑ 17 Dec: `ui/assistant/AssistantAnswerer.kt` |
+| Role tests (every question × every role) | ☑ 17 Dec: `AssistantAnswererTest` |
+| `AssistantAnswerer` for questions 9-20 | ☑ 17 Dec |
+| Speed test and the 95% accuracy gate | ☑ 17 Dec: items picked by word, not first letter; 5,000 parties + 20,000 items: median 0.1 ms, worst 31 ms; 150/150 phrases |
 
 ### Batch C: the screen
 
 | Task | Status |
 |---|---|
-| `AssistantViewModel`, `AssistantScreen`, `Routes.ASSISTANT` | ☐ |
-| `AssistantActions` and the `?period=` report argument | ☐ |
-| "Ask StockBook…" bar on the Stock tab | ☐ |
-| "Which one?" picker and "I didn't understand" with 3 suggestions | ☐ |
-| Screen words in the 7 languages; TalkBack reads the answer card | ☐ |
+| `AssistantViewModel`, `AssistantScreen`, `Routes.ASSISTANT` | ☑ 17 Dec |
+| `AssistantActions` and the `?period=` report argument | ☑ 17 Dec: `report/{key}?from=&to=`; a payment's amount is shown on the card, not yet filled into the form |
+| "Ask StockBook…" bar on the Stock tab | ☑ 17 Dec |
+| "Which one?" picker and "I didn't understand" with 3 suggestions | ☑ 17 Dec |
+| Screen words in the 7 languages; TalkBack reads the answer card | ☑ 17 Dec: 28 phrases |
+| Chat rebuild: spoken replies (`AssistantReply.kt`, `FigureSentences.kt`), bubbles, input bar above the keyboard, last 20 questions kept | ◐ 17 Dec: written, 130 phrases in 7 languages, ECC Kotlin and accessibility reviews; checks and phone test next |
 
 ### Batch D: voice and real-phone polish
 

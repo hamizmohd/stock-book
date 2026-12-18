@@ -54,11 +54,13 @@ class ReportViewModel(
     private val shop: ShopQueries,
     key: String,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
+    /** The dates to open on ("Ask StockBook" opens a report on the dates it answered for); null: this month. */
+    start: LongRange? = null,
 ) : ViewModel() {
     private val kind = REPORT_KINDS.firstOrNull { it.key == key } ?: REPORT_KINDS.first()
-    private var period by mutableStateOf(Period.MONTH)
-    private var from by mutableLongStateOf(shop.now())
-    private var to by mutableLongStateOf(shop.now())
+    private var period by mutableStateOf(start?.let(::periodOf) ?: Period.MONTH)
+    private var from by mutableLongStateOf(start?.first ?: shop.now())
+    private var to by mutableLongStateOf(start?.last ?: shop.now())
 
     private var report by mutableStateOf<Report?>(null)
     private var shown by mutableStateOf<ShownReport?>(null)
@@ -88,6 +90,12 @@ class ReportViewModel(
     }
 
     val state: ReportUiState get() = ReportUiState(kind, period, from, to, report, loading, shown)
+
+    private companion object {
+        /** The named period with exactly these dates ("This month"), or Custom for others (last week, last year). */
+        fun periodOf(range: LongRange): Period =
+            Period.entries.firstOrNull { it != Period.CUSTOM && it.range() == range } ?: Period.CUSTOM
+    }
 
     fun onEvent(e: ReportEvent) {
         when (e) {

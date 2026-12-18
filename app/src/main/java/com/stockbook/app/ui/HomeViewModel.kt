@@ -92,13 +92,7 @@ class HomeViewModel(
     }
 
     /** Unpaid bills past their due date, for people who may see money; empty for others. */
-    fun overdue(): List<Pair<Entry, Double>> {
-        if (!policy().canSeeMoney) return emptyList()
-        val now = shop.now()
-        return shop.parties.filter { it.type == PartyType.CUSTOMER }.flatMap { p ->
-            shop.outstandingBills(p).filter { (b, _) -> b.dueDate in 1 until startOfDay(now) }
-        }
-    }
+    fun overdue(): List<Pair<Entry, Double>> = overdueBills(shop, policy())
 
     /** Batches in this store that expire within [days] days (expired ones included). */
     fun expiring(days: Int = 30): List<Pair<Item, Batch>> = shop.expiringBatches(days)
@@ -121,6 +115,15 @@ class HomeViewModel(
     fun findByBarcode(code: String): Item? = shop.storeItems().firstOrNull { it.barcode == code }
 
     fun categoryName(id: String?): String? = shop.category(id)?.name
+}
+
+/** Customers' unpaid bills past their due date, for [policy]s that may see money; empty for others. */
+internal fun overdueBills(shop: ShopQueries, policy: AccessPolicy): List<Pair<Entry, Double>> {
+    if (!policy.canSeeMoney) return emptyList()
+    val now = shop.now()
+    return shop.parties.filter { it.type == PartyType.CUSTOMER }.flatMap { p ->
+        shop.outstandingBills(p).filter { (b, _) -> b.dueDate in 1 until startOfDay(now) }
+    }
 }
 
 /** The home screen's ViewModel; every piece of the home screen gets the same one. */

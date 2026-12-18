@@ -29,6 +29,9 @@ internal enum class Concept {
 
     /** "Kitna", "how much": with an item and nothing else, how much of it is left ("toor dal kitna hai"). */
     HOW_MUCH,
+
+    /** Marathi किती, Kannada ಎಷ್ಟು, Malayalam എത്ര: "how much" and "how many" alike; the parser picks one. */
+    HOW_MUCH_OR_MANY,
 }
 
 /**
@@ -132,25 +135,67 @@ internal object Lexicon {
 
     private const val DAYS = "din|dino|dinon|day|days|दिन|दिनों"
 
-    private fun phrases(line: String): List<List<String>> =
-        line.split('|').map(Normalizer::tokens).filter { it.isNotEmpty() }.distinct()
+    /** A word start in [MoreLanguages]: the phrase's last word may have any ending. */
+    private const val STEM = '~'
 
-    /** Every phrase, as its words, with what it means. */
+    /** The shortest word start, in letters: shorter ones would catch unrelated words. */
+    private const val MIN_STEM = 2
+
+    private fun phrases(line: String): List<List<String>> =
+        line.split('|').filter { !it.endsWith(STEM) }.map(Normalizer::tokens).filter { it.isNotEmpty() }.distinct()
+
+    private fun stems(line: String): List<List<String>> =
+        line.split('|').filter { it.endsWith(STEM) }.map { Normalizer.tokens(it.dropLast(1)) }
+            .filter { it.isNotEmpty() }.distinct()
+
+    private val allConcepts = CONCEPTS + MoreLanguages.CONCEPTS
+    private val allPeriods = PERIODS + MoreLanguages.PERIODS
+    private const val ALL_FILLER = FILLER + "|" + MoreLanguages.FILLER
+    private const val ALL_DAYS = DAYS + "|" + MoreLanguages.DAYS
+
+    /** Every phrase, as its words, with what it means; and the word starts, the same way. */
     val concepts: Map<List<String>, Concept> = buildMap {
-        CONCEPTS.forEach { (c, line) -> phrases(line).forEach { putIfAbsent(it, c) } }
+        allConcepts.forEach { (c, line) -> phrases(line).forEach { putIfAbsent(it, c) } }
+    }
+    val conceptStems: Map<List<String>, Concept> = buildMap {
+        allConcepts.forEach { (c, line) -> stems(line).forEach { putIfAbsent(it, c) } }
     }
     val periods: Map<List<String>, PeriodWord> = buildMap {
-        PERIODS.forEach { (p, line) -> phrases(line).forEach { putIfAbsent(it, p) } }
+        allPeriods.forEach { (p, line) -> phrases(line).forEach { putIfAbsent(it, p) } }
     }
-    val filler: Set<List<String>> = phrases(FILLER).toHashSet()
-    val whoDoes: Set<String> = phrases(WHO_DOES).map { it.single() }.toHashSet()
+    val periodStems: Map<List<String>, PeriodWord> = buildMap {
+        allPeriods.forEach { (p, line) -> stems(line).forEach { putIfAbsent(it, p) } }
+    }
+    val filler: Set<List<String>> = phrases(ALL_FILLER).toHashSet()
+    val fillerStems: Map<List<String>, Boolean> = stems(ALL_FILLER).associateWith { true }
+    val whoDoes: Set<String> = phrases(WHO_DOES + "|" + MoreLanguages.WHO_DOES).map { it.single() }.toHashSet()
     val multipliers: Map<String, Double> = buildMap {
         MULTIPLIERS.forEach { (m, line) -> phrases(line).forEach { put(it.single(), m) } }
     }
-    val days: Set<String> = phrases(DAYS).map { it.single() }.toHashSet()
+    private val days: Set<String> = phrases(ALL_DAYS).map { it.single() }.toHashSet()
+    private val dayStems: Map<List<String>, Boolean> = stems(ALL_DAYS).associateWith { true }
 
     /** The longest phrase of any table, in words. */
-    val longest: Int = (concepts.keys + periods.keys + filler).maxOf { it.size }
+    val longest: Int =
+        (concepts.keys + conceptStems.keys + periods.keys + periodStems.keys + filler + fillerStems.keys)
+            .maxOf { it.size }
+
+    /**
+     * What [piece] means by a word start of [stems]: its last word begins with one ("महिन्याची" for "महिन्या~").
+     * Only words in Indian scripts: English and Hinglish words are listed whole.
+     */
+    fun <T> stemmed(piece: List<String>, stems: Map<List<String>, T>): T? {
+        val last = piece.last()
+        if (last.all { it < '\u0080' }) return null
+        val head = piece.subList(0, piece.size - 1)
+        for (k in last.length downTo MIN_STEM) {
+            stems[head + last.substring(0, k)]?.let { return it }
+        }
+        return null
+    }
+
+    /** Whether [word] is "days" ("din", "दिवसांत", "நாளில்"). */
+    fun isDays(word: String): Boolean = word in days || stemmed(listOf(word), dayStems) != null
 
     /** Single words of 5+ letters a typo of which is still read ("profti" = profit). */
     val typoTargets: List<Pair<String, Any>> =
@@ -160,6 +205,13 @@ internal object Lexicon {
 
     /** Whether [word] is one of the assistant's own words (so a one-word party or item name doesn't hide it). */
     fun isOwnWord(word: String): Boolean {
+        val w = listOf(word)
+        return isWholeOwnWord(word) || isDays(word) || stemmed(w, conceptStems) != null ||
+            stemmed(w, periodStems) != null || stemmed(w, fillerStems) != null
+    }
+
+    /** Whether [word] is one of the assistant's words as it is, not only by a word start ("मालती" is not "माल~"). */
+    fun isWholeOwnWord(word: String): Boolean {
         val w = listOf(word)
         return w in concepts || w in periods || w in filler || word in multipliers || word in days
     }

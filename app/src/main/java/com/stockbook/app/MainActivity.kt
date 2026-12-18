@@ -72,7 +72,13 @@ object Routes {
 
     /** A staff member's month in Attendance & salary ([yearMonth] = yyyyMM). */
     fun staffPay(id: String, yearMonth: Int) = "staffPay/$id?ym=$yearMonth"
-    fun report(key: String) = "report/$key"
+
+    /** Report [key], on "This month", or on the dates of [range] (as "Ask StockBook" answered for them). */
+    fun report(key: String, range: LongRange? = null) =
+        if (range == null) "report/$key" else "report/$key?from=${range.first}&to=${range.last}"
+
+    /** "Ask StockBook" (docs/ASSISTANT.md). */
+    const val ASSISTANT = "assistant"
     const val STORES = "stores"
     const val CATEGORIES = "categories"
     const val READY_ITEMS = "readyItems"
@@ -258,7 +264,8 @@ private fun Screens(app: AppContainer) {
             composable(Routes.CATEGORIES) { CategoriesScreen(nav) }
             composable(Routes.READY_ITEMS) { ReadyListScreen(nav) }
             composable(Routes.REPORTS) { ReportsScreen(nav) }
-            composable("report/{key}") { ReportScreen(nav, it.arguments?.getString("key").orEmpty()) }
+            composable("report/{key}?from={from}&to={to}", strArgs("from", "to")) { ReportLink(nav, it.arguments) }
+            composable(Routes.ASSISTANT) { com.stockbook.app.ui.assistant.AssistantScreen(nav) }
             composable(Routes.BUSINESS) { BusinessScreen(nav) }
             composable(Routes.COPY_ITEMS) { CopyItemsScreen(nav) }
             composable(Routes.CASH_BANK) { CashBankScreen(nav) }
@@ -267,6 +274,14 @@ private fun Screens(app: AppContainer) {
             composable("bankReco/{id}") { BankRecoScreen(nav, it.arguments?.getString("id").orEmpty()) }
         }
     }
+}
+
+/** A report link: "report/daybook", or with the dates "Ask StockBook" answered for ("…?from=..&to=.."). */
+@Composable
+private fun ReportLink(nav: androidx.navigation.NavHostController, args: Bundle?) {
+    val from = args?.getString("from")?.toLongOrNull()
+    val to = args?.getString("to")?.toLongOrNull()
+    ReportScreen(nav, args?.getString("key").orEmpty(), if (from != null && to != null) from..to else null)
 }
 
 /** Optional text arguments of a route ("" when the link leaves them out). */

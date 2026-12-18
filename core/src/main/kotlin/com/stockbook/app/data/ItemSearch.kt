@@ -41,9 +41,16 @@ object ItemSearch {
 
     /** One word typed, with the words that mean the same. */
     private class Typed(val word: String) {
-        /** A whole word's groups, or those of the start of one being typed ("chaw"). */
+        /**
+         * A whole word's groups, or those of the start of one being typed ("chaw"), or of a word in an Indian script
+         * with an ending ("साखरेचा", "ખાંડનો": of sugar).
+         */
         val groups: List<List<String>> = synonyms[word]
-            ?: GROUPS.filter { g -> word.length >= 3 && g.any { it.startsWith(word) } }
+            ?: GROUPS.filter { g -> word.length >= 3 && g.any { it.startsWith(word) || withEnding(it) } }
+
+        // A case ending is short ("ेचा", "નો"): a longer rest is another word ("दालचीनी" is cinnamon, not dal).
+        private fun withEnding(groupWord: String): Boolean = groupWord.length >= 3 && groupWord[0] >= '\u0900' &&
+            word.length - groupWord.length <= MAX_ENDING && word.startsWith(groupWord)
     }
 
     /** The words of names already taken apart: the same items are searched again at every letter. */
@@ -142,6 +149,9 @@ object ItemSearch {
 
     private const val MOST_NAMES = 20_000
 
+    /** The longest case ending a word in an Indian script can carry and still be the word ("साखरेचा" = sugar's). */
+    private const val MAX_ENDING = 3
+
     /**
      * Words for the same thing in English, in Hindi and other Indian languages written in English letters, and in
      * their own scripts: the everyday goods of a kirana. Each line is one thing.
@@ -192,6 +202,12 @@ object ItemSearch {
         "tamarind imli chinch puli chintapandu hunase इमली चिंच આમલી புளி చింతపండు ಹುಣಸೆ പുളി",
         "vermicelli sevai semiya shavige seviyan सेवई शेवया સેવ சேமியா సేమియా ಶಾವಿಗೆ സേമിയ",
     ).map { line -> line.split(' ').filter { it.isNotBlank() }.map { fold(it.lowercase()) }.distinct() }
+
+    /**
+     * The words that mean the same as [word] in every language and script ("cheeni": sugar, चीनी, ખાંડ…), folded;
+     * the start of one counts from 3 letters, as in a search. Empty when it is in no group.
+     */
+    internal fun sameMeaning(word: String): List<String> = Typed(fold(word.lowercase())).groups.flatten()
 
     /** For each word, the groups it is in (a word like "chana" can be in two). */
     private val synonyms: Map<String, List<List<String>>> = buildMap<String, MutableList<List<String>>> {

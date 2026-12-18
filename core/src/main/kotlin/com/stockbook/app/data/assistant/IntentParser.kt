@@ -55,10 +55,78 @@ class AssistantIndex(parties: List<Party>, items: List<Item>) {
 
     internal fun isNameWord(word: String): Boolean = nameWords.ceiling(word)?.startsWith(word) == true
 
+    /** Every word of the items, once, with the items that have it: a word shared by many ("Pack") is checked once. */
+    private val itemsByWord: Map<String, IntArray> = run {
+        val map = HashMap<String, MutableList<Int>>()
+        itemWords.forEachIndexed { i, words -> words.distinct().forEach { w -> map.getOrPut(w) { ArrayList() } += i } }
+        map.mapValues { (_, list) -> list.toIntArray() }
+    }
+
+    /** The item words by their first letter. */
+    private val wordsByFirstLetter: Map<Char, List<String>> =
+        itemsByWord.keys.filter { it.isNotEmpty() }.groupBy { it[0] }
+
+    /**
+     * The items (by position) that [raw] words could name, in list order: one of the item's words starts as a word
+     * typed does, is a word of the same meaning ("cheeni" for sugar), or is that word with a typo. Only words are
+     * compared here, so a big shop where every name ends in "Pack" isn't searched whole for "play"; the item search
+     * then scores just these.
+     */
+    internal fun itemCandidates(raw: List<String>): List<Int> {
+        val wanted = HashSet<String>()
+        raw.forEach { w ->
+            val typed = keyOf(w)
+            wordsByFirstLetter[typed.firstOrNull()].orEmpty().filterTo(wanted) { mayBe(it, typed) }
+            ItemSearch.sameMeaning(w).forEach { m ->
+                val same = keyOf(m)
+                wordsByFirstLetter[same.firstOrNull()].orEmpty().filterTo(wanted) { it.startsWith(same) }
+            }
+        }
+        if (wanted.size == 1) return itemsByWord.getValue(wanted.first()).asList()
+        // An item can have two of the words: marked once, in list order, with no sorting of boxed numbers.
+        val marked = BooleanArray(items.size)
+        wanted.forEach { word -> itemsByWord.getValue(word).forEach { marked[it] = true } }
+        return marked.indices.filter { marked[it] }
+    }
+
+    /**
+     * Whether the item word [word] could be what was typed: either starts as the other does, or (for 5 letters or
+     * more, as [ItemSearch] allows typos) they differ in at most two letters over the length typed.
+     */
+    private fun mayBe(word: String, typed: String): Boolean = word.startsWith(typed) || typed.startsWith(word) ||
+        (typed.length >= TYPO_LETTERS && (-1..1).any { more -> fewChanges(word.take(typed.length + more), typed) })
+
+    /** At most [TYPO_CHANGES] letters changed, added or left out between [a] and [b]. */
+    private fun fewChanges(a: String, b: String): Boolean {
+        if (kotlin.math.abs(a.length - b.length) > TYPO_CHANGES) return false
+        var row = IntArray(b.length + 1) { it }
+        for (i in 1..a.length) {
+            val next = IntArray(b.length + 1)
+            next[0] = i
+            for (j in 1..b.length) {
+                val cost = if (a[i - 1] == b[j - 1]) 0 else 1
+                next[j] = minOf(row[j] + 1, next[j - 1] + 1, row[j - 1] + cost)
+            }
+            if (next.min() > TYPO_CHANGES) return false
+            row = next
+        }
+        return row[b.length] <= TYPO_CHANGES
+    }
+
+    private fun keyOf(word: String): String = Normalizer.key(Normalizer.fold(word.lowercase()))
+
     private fun keysOf(name: String): List<String> = Normalizer.words(name).map { Normalizer.key(Normalizer.fold(it)) }
 
     private fun <T> byFirstWord(list: List<Named<T>>): Map<String, List<Named<T>>> =
         list.filter { it.words.isNotEmpty() }.groupBy { it.words[0] }
+
+    private companion object {
+        /** The shortest word the item search reads a typo in. */
+        const val TYPO_LETTERS = 5
+
+        /** The most letters the item search lets a typo change (in words of 8 letters or more). */
+        const val TYPO_CHANGES = 2
+    }
 }
 
 /**
@@ -112,6 +180,7 @@ object IntentParser {
             typos()
             // "Kisne paise dene hain": who has to give, so money owed to the shop.
             if (whoDoes && found.concepts.remove(C.OWE_THEM)) found.concepts += C.OWE_ME
+            countOrAmount()
             names()
             if (exactParties.isNotEmpty()) {
                 found.parties = exactParties.toList()
@@ -131,8 +200,10 @@ object IntentParser {
             val party = longestName(index.partyNames, i)
             val item = longestName(index.itemNames, i)
             val name = maxOf(party?.first ?: 0, item?.first ?: 0)
-            // A full name wins over the assistant's words, but a one-word name ("Cash") doesn't hide one of them.
-            val isName = name > own || (name == own && name > 1)
+            // A full name wins over the assistant's words, but a one-word name ("Cash") doesn't hide one of them;
+            // unless it is that word only by its start: a party "मालती" is not "माल~" (goods), "மாதவன்" not "மாத~".
+            val byStartOnly = name == 1 && !Lexicon.isWholeOwnWord(folded[i])
+            val isName = name > own || (name == own && (name > 1 || byStartOnly))
             if (!isName && folded[i] in Lexicon.whoDoes) whoDoes = true
             val taken = if (isName) {
                 party?.takeIf { it.first == name }?.let { exactParties += it.second }
@@ -153,6 +224,13 @@ object IntentParser {
                 period != null && period.words == own -> own.also { found.period = found.period ?: period.value }
                 else -> own
             }
+
+        /** "आज किती बिले", "ಎಷ್ಟು ಬಿಲ್": the same word asks how much and how many; with bills and no sales, a count. */
+        private fun countOrAmount() {
+            if (!found.concepts.remove(C.HOW_MUCH_OR_MANY)) return
+            val bills = C.BILL in found.concepts && C.SALE !in found.concepts
+            found.concepts += if (bills) C.COUNT else C.HOW_MUCH
+        }
 
         /** Typos of the assistant's own longer words, unless the word is (the start of) a name in the shop. */
         private fun typos() {
@@ -196,7 +274,7 @@ object IntentParser {
             var budget = MAX_PIECES
             runs().forEach { run ->
                 val words = run.map { raw[it] }
-                if (words.sumOf { w -> w.count { it.isLetterOrDigit() } } < MIN_NAME) return@forEach
+                if (words.sumOf(::letterCount) < MIN_NAME) return@forEach
                 var matched = false
                 // No name is longer than a few words: a long run (pasted text) is only tried in name-sized pieces.
                 var len = minOf(run.size, MAX_NAME_WORDS)
@@ -225,7 +303,7 @@ object IntentParser {
 
         private fun item(piece: List<Int>, whole: Boolean): Boolean {
             val typed = piece.joinToString(" ") { raw[it] }
-            val letters = typed.count { it.isLetterOrDigit() }
+            val letters = letterCount(typed)
             if (letters < MIN_NAME || index.items.isEmpty()) return false
             val least = if (whole) MIN_ITEM else PIECE_ITEM
             val asTyped = ItemSearch.Query(typed)
@@ -233,14 +311,16 @@ object IntentParser {
             val devanagari = typed.any { it in 'ऀ'..'ॿ' }
             val spelt = if (devanagari) ItemSearch.Query(piece.joinToString(" ") { keys[it] }) else null
             val first = keys[piece[0]]
-            val scored = index.items.indices.mapNotNull { i ->
+            val scored = index.itemCandidates(piece.map { raw[it] }).mapNotNull { i ->
                 val item = index.items[i]
                 val s = maxOf(asTyped.score(item), spelt?.score(item) ?: 0)
                 // A short word found only inside a word of the name is not that item ("ram" is not "Cream").
                 val inside = letters < SHORT_NAME && s == INSIDE_A_WORD && index.itemWords[i].none {
                     it.startsWith(first)
                 }
-                if (s >= least && !inside) item to s else null
+                // One word of the same meaning ("चीनी", "சர்க்கரை" for Sugar) names the item, as in the item search.
+                val sameMeaning = piece.size == 1 && s == SAME_MEANING
+                if ((s >= least || sameMeaning) && !inside) item to s else null
             }
             val top = scored.maxOfOrNull { it.second } ?: return false
             if (top > found.itemScore) {
@@ -424,4 +504,13 @@ object IntentParser {
 
     /** [ItemSearch.Query.score] for a name containing what was typed, not at its start. */
     private const val INSIDE_A_WORD = 80
+
+    /** [ItemSearch.Query.score] for a word that means the same as a word of the name ("cheeni" for sugar). */
+    private const val SAME_MEANING = 65
+
+    /** The vowel signs of Indian scripts (ी, ા, ு), which Unicode calls marks, not letters. */
+    private val VOWEL_SIGNS = setOf(CharCategory.NON_SPACING_MARK, CharCategory.COMBINING_SPACING_MARK)
+
+    /** Letters and digits in [s], vowel signs counted: "चीनी", "ખાંડ" are 4 letters, not 2 or 3. */
+    private fun letterCount(s: String): Int = s.count { it.isLetterOrDigit() || it.category in VOWEL_SIGNS }
 }
