@@ -9,6 +9,8 @@ import androidx.lifecycle.viewModelScope
 import com.stockbook.app.Routes
 import com.stockbook.app.data.assistant.AssistantIndex
 import com.stockbook.app.data.assistant.AssistantIntent
+import com.stockbook.app.data.assistant.HelpAsks
+import com.stockbook.app.data.assistant.HelpSearch
 import com.stockbook.app.data.assistant.IntentParser
 import com.stockbook.app.data.assistant.SmallTalk
 import com.stockbook.app.data.assistant.Understood
@@ -32,6 +34,7 @@ class AssistantViewModel(private val shop: ShopQueries, policy: () -> AccessPoli
         private set
 
     private val answerer = AssistantAnswerer(shop, policy)
+    private val help by lazy { HelpSearch() }
     private var index: Built? = null
     private var next = 0
     private var asking: Job? = null
@@ -41,8 +44,11 @@ class AssistantViewModel(private val shop: ShopQueries, policy: () -> AccessPoli
 
     init {
         // Built once while the owner types, so the first answer is as quick as the next ones.
-        // A failure here only costs the head start: the first question builds it again.
-        viewModelScope.launch { runCatching { onShopSnapshot { indexNow() } } }
+        // The names and the help are made ready while the owner types; a failure only costs the head start.
+        viewModelScope.launch {
+            runCatching { onShopSnapshot { indexNow() } }
+            runCatching { onShopSnapshot { help.find("") } }
+        }
     }
 
     /** Reads and answers [text]; a blank question does nothing. */
@@ -54,8 +60,19 @@ class AssistantViewModel(private val shop: ShopQueries, policy: () -> AccessPoli
         if (talk != null) {
             run(question) { AssistantAnswer.Chat(Understood(AssistantIntent.UNKNOWN), talk, starters()) }
         } else {
-            run(question) { answerer.answer(IntentParser.parse(question, indexNow())) }
+            run(question) { answerOrHelp(question) }
         }
+    }
+
+    /**
+     * A shop question is answered from the shop. "How do I…?" about the app, and anything not understood, is looked
+     * up in the help: "bill kaise banaye" is explained, "Ravi ka bill banao" starts the bill.
+     */
+    private fun answerOrHelp(question: String): AssistantAnswer {
+        val u = IntentParser.parse(question, indexNow())
+        val helpFirst = u.intent == AssistantIntent.UNKNOWN || (u.intent in COMMANDS && HelpAsks.isHowTo(question))
+        val found = if (helpFirst) help.find(question) else null
+        return found?.let { answerer.help(u, it.topic) } ?: answerer.answer(u)
     }
 
     /** Answers [u] as it is: a suggestion tapped, or the party or item picked from "Which one?". */
@@ -99,6 +116,14 @@ class AssistantViewModel(private val shop: ShopQueries, policy: () -> AccessPoli
         /** Longer is pasted text, not a question. */
         const val MAX_QUESTION = 200
         const val TAG = "StockBookAssistant"
+
+        /** Questions that start something: worded "how", they ask how to, not to do it now. */
+        val COMMANDS = setOf(
+            AssistantIntent.NEW_SALE,
+            AssistantIntent.RECEIVE_PAYMENT,
+            AssistantIntent.OPEN_PARTY,
+            AssistantIntent.OPEN_ITEM,
+        )
     }
 }
 
@@ -136,5 +161,6 @@ internal object AssistantActions {
         is AssistantAction.OpenParty -> Routes.partyDetail(a.partyId)
         is AssistantAction.OpenItem -> Routes.itemDetail(a.itemId)
         is AssistantAction.NewEntry -> Routes.entryEdit(type = a.type.name, party = a.partyId.orEmpty())
+        is AssistantAction.OpenRoute -> a.route
     }
 }

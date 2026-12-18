@@ -103,6 +103,10 @@ sealed interface AssistantAnswer {
     data class NotUnderstood(override val understood: Understood, val suggestions: List<AssistantIntent>) :
         AssistantAnswer
 
+    /** "How do I…?" about the app: the help [topic] ([HelpTopics]), and its screen when this role may open it. */
+    data class Help(override val understood: Understood, val topic: String, val open: AssistantAction?) :
+        AssistantAnswer
+
     /** "Hi", "thanks", "who are you": answered kindly, with questions to tap where they help. */
     data class Chat(
         override val understood: Understood,
@@ -130,6 +134,9 @@ sealed interface AssistantAction {
     data class OpenItem(val itemId: String) : AssistantAction
 
     data class NewEntry(val type: EntryType, val partyId: String? = null, val amount: Double? = null) : AssistantAction
+
+    /** A help answer's screen, as its route. */
+    data class OpenRoute(val route: String) : AssistantAction
 }
 
 /**
@@ -138,6 +145,12 @@ sealed interface AssistantAction {
  * screen to open, never a change. Run it off the main thread (with `onShopSnapshot`): some answers add up bills.
  */
 class AssistantAnswerer(private val shop: ShopQueries, private val policy: () -> AccessPolicy) {
+    /** How to do something in the app ([topic]); its button only where this role may go. */
+    fun help(u: Understood, topic: String): AssistantAnswer.Help {
+        val route = HelpTopics.route(topic)?.takeIf { HelpTopics.mayOpen(topic, policy()) }
+        return AssistantAnswer.Help(u, topic, route?.let { AssistantAction.OpenRoute(it) })
+    }
+
     fun answer(u: Understood): AssistantAnswer {
         val access = policy()
         // A name that fits nobody is said so, never answered for the whole shop as if it were theirs.

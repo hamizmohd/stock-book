@@ -1,0 +1,93 @@
+package com.stockbook.app.data.assistant
+
+import kotlin.math.ln
+
+/**
+ * "How do I…?" and "what is…?" about the app (docs/ASSISTANT.md): finds the help topic a question is about, in any
+ * of the eight languages, from each topic's example questions ([HelpAsks]). Plain word matching on the phone: a
+ * word few topics share counts for more ("gst" says more than "bill"), the question words ("how", "kaise", "कैसे")
+ * count for nothing, and a word typed with a slip or cut short still counts.
+ */
+class HelpSearch(asks: Map<String, List<String>> = HelpAsks.ALL) {
+    /** What was found: the [topic], how sure ([score], 0 to 1), and the next best ones, for "Related". */
+    data class Found(val topic: String, val score: Double, val related: List<String>)
+
+    private val topics: List<Pair<String, Set<String>>> = asks.map { (id, said) ->
+        id to said.flatMap { words(it) }.toSet()
+    }
+    private val weight: Map<String, Double> = topics.flatMap { it.second }.groupingBy { it }.eachCount()
+        .mapValues { (_, inTopics) -> ln(1.0 + topics.size.toDouble() / inTopics) }
+    private val known: Map<Char, List<String>> = weight.keys.groupBy { it.first() }
+
+    /** The topic [question] is about, or null when none fits well enough to answer with. */
+    fun find(question: String): Found? {
+        val typed = words(question).distinct()
+        if (typed.isEmpty() || typed.size > MAX_WORDS) return null
+        // Each typed word as the known word it is (or is nearest to), and how much it says.
+        val asked = typed.map { word ->
+            val same = word.takeIf { it in weight } ?: closest(word)
+            same to (same?.let { weight.getValue(it) * (if (it == word) 1.0 else NEAR) } ?: UNKNOWN_WORD)
+        }
+        val worth = asked.sumOf { it.second }
+        val scored = topics.map { (id, words) ->
+            id to asked.sumOf { (same, w) -> if (same != null && same in words) w else 0.0 } / worth
+        }.sortedByDescending { it.second }
+        val best = scored.first()
+        if (best.second < LEAST) return null
+        val related = scored.drop(1).takeWhile { it.second >= best.second * RELATED }.take(MAX_RELATED).map { it.first }
+        return Found(best.first, best.second, related)
+    }
+
+    /** The known word [typed] most likely means: cut short ("invent" for "inventory") or one letter off. */
+    private fun closest(typed: String): String? {
+        if (typed.length < SHORTEST) return null
+        val near = known[typed.first()].orEmpty()
+        return near.firstOrNull { it.startsWith(typed) && typed.length * 2 >= it.length }
+            ?: near.firstOrNull { typed.length >= TYPO_LETTERS && oneOff(it, typed) }
+    }
+
+    private companion object {
+        /** A question longer than this is pasted text, not a question about the app. */
+        const val MAX_WORDS = 20
+
+        /** At least this much of what was asked must fit the topic. */
+        const val LEAST = 0.55
+        const val RELATED = 0.8
+        const val MAX_RELATED = 2
+
+        /** A word cut short or typed with a slip says a little less than the word itself. */
+        const val NEAR = 0.8
+
+        /** A word no topic has ("ramesh" in "how do I bill ramesh"): it counts against every topic alike. */
+        const val UNKNOWN_WORD = 0.6
+        const val SHORTEST = 3
+        const val TYPO_LETTERS = 5
+
+        /** The words that carry the meaning: folded, without the question words and fillers of each language. */
+        fun words(text: String): List<String> = Normalizer.tokens(text).filter { it !in HelpAsks.QUESTION_WORDS }
+
+        /** One letter changed, added or left out. */
+        fun oneOff(a: String, b: String): Boolean {
+            if (kotlin.math.abs(a.length - b.length) > 1) return false
+            var i = 0
+            var j = 0
+            var slips = 0
+            while (i < a.length && j < b.length) {
+                if (a[i] != b[j]) {
+                    slips++
+                    if (a.length > b.length) {
+                        i++
+                        continue
+                    }
+                    if (a.length < b.length) {
+                        j++
+                        continue
+                    }
+                }
+                i++
+                j++
+            }
+            return slips + (a.length - i) + (b.length - j) <= 1
+        }
+    }
+}

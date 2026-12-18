@@ -180,6 +180,8 @@ Status: ☐ open · ◐ in progress · ☑ done
 | "Ask StockBook…" bar on the Stock tab | ☑ 17 Dec |
 | "Which one?" picker and "I didn't understand" with 3 suggestions | ☑ 17 Dec |
 | Screen words in the 7 languages; TalkBack reads the answer card | ☑ 17 Dec: 28 phrases |
+| Small talk: hi, thanks, bye, who are you, help, how are you, ok, in 8 languages (`SmallTalk.kt`) | ◐ 18 Dec: written, checks next |
+| App help: 93 "how do I…?" topics checked against the screens, answered in the 8 languages, with a "Take me there" button for roles that may open the screen (`HelpSearch.kt`, `HelpTopics.kt`, `assistant/help_asks.txt`, made by a script from the help map) | ◐ 18 Dec: written, checks next |
 | Chat rebuild: spoken replies (`AssistantReply.kt`, `FigureSentences.kt`), bubbles, input bar above the keyboard, last 20 questions kept | ◐ 17 Dec: written, 130 phrases in 7 languages, ECC Kotlin and accessibility reviews; checks and phone test next |
 
 ### Batch D: voice and real-phone polish
