@@ -2087,6 +2087,7 @@ val KANNADA: Map<String, String> = mapOf(
     // "Ask StockBook" (docs/ASSISTANT.md)
     "Ask StockBook" to "StockBook ಅನ್ನು ಕೇಳಿ",
     "Open Settings > Bill Settings. You can change your shop details, bill design, numbering and footer. Tap Bill preview to check the design." to "ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಬಿಲ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ. ಅಂಗಡಿಯ ವಿವರಗಳು, ಬಿಲ್ ವಿನ್ಯಾಸ, ಸಂಖ್ಯೆ ಮತ್ತು ಅಡಿಟಿಪ್ಪಣಿಯನ್ನು ಬದಲಾಯಿಸಬಹುದು. ವಿನ್ಯಾಸ ನೋಡಲು ಬಿಲ್ ಮುನ್ನೋಟ ಒತ್ತಿ.",
+    "Please ask for one period, such as last month. For exact dates, choose a custom range in Reports." to "ಯಾವ ಅವಧಿಯ ಲೆಕ್ಕ ಬೇಕು? ಇಂದು, ನಿನ್ನೆ, ಈ ಅಥವಾ ಹಿಂದಿನ ವಾರ, ತಿಂಗಳು ಅಥವಾ ವರ್ಷದ ಬಗ್ಗೆ ಕೇಳಿ. ನಿರ್ದಿಷ್ಟ ದಿನಾಂಕಗಳಿಗಾಗಿ ವರದಿಯಲ್ಲಿ ದಿನಾಂಕಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.",
     "Ask StockBook…" to "ಪ್ರಶ್ನ ಕೇಳಿ…",
     "Not what I meant" to "ನಾನು ಕೇಳಿದ್ದು ಇದಲ್ಲ",
     "Open report" to "ವರದಿ ತೆರೆಯಿರಿ",

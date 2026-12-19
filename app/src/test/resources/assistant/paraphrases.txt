@@ -1,0 +1,39 @@
+bill_design_colour|I'd like my invoices to use a different color. Where is that option?
+units_secondary|I sell pieces but purchase a whole box. Can the app handle both units?
+remove_staff_phone|My employee left. Where can I unlink their device?
+print_thermal|Could you show me how to pair a thermal printer with the shop?
+record_expense|The electricity bill was paid out of the till. How should I record that expense?
+backup_password|Is there a way to put a password on the backup copy?
+find_old_bills|I need to search for an invoice from weeks ago. How do I find it?
+restore_from_file|Someone sent me a backup file. Where is the restore option?
+credit_limit_days|How can I limit the credit I give one particular customer?
+make_sale_bill|Show me how to create an invoice for a walk-in customer.
+bill_settings|Could you walk me through the billing preferences?
+invoice_numbering|Where is the setting for the prefix on a sale bill?
+dark_mode|Can the screen use dark mode in the evening?
+shop_details_logo|Is it possible to print my logo on the bill?
+round_off|How can the bill round the total to a whole rupee?
+bank_statement_match|Could you explain how to reconcile a bank statement?
+stock_adjust|I found damaged stock in the shop. How do I write it off?
+stock_count|What's the best way to enter a physical stock count?
+batch_expiry|I have two batches with different expiry dates. How do I enter them?
+google_drive_backup|Tell me how to back up my shop to Google Drive.
+share_bill_pdf|How do I share a PDF copy of yesterday's invoice?
+change_language|I want to change the language on this phone. Where do I go?
+offline_use|Will billing work without internet access?
+demo_shop|Do you have a demo shop where I can practice?
+bill_settings|कृपया बताइए, बिल की सेटिंग
+make_sale_bill|मुझे बताइए बिल कैसे बनाते हैं?
+bill_settings|मला सांगा, बिल सेटिंग्ज
+print_thermal|कृपया सांगा, थर्मल प्रिंटर सेटअप
+bill_settings|કૃપા કરીને જણાવો, બિલની ગોઠવણી
+change_language|ભાષા કેવી રીતે બદલવી વિશે જણાવો
+bill_settings|பில் அமைப்புகள் பற்றி சொல்லுங்கள்
+print_thermal|தயவுசெய்து சொல்லுங்கள், புளூடூத் பிரிண்டர் இணைப்பது
+bill_settings|బిల్లు సెట్టింగులు గురించి చెప్పండి
+change_language|దయచేసి చెప్పండి, భాష ఎలా మార్చాలి
+bill_settings|ಬಿಲ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಬಗ್ಗೆ ತಿಳಿಸಿ
+print_thermal|ದಯವಿಟ್ಟು ತಿಳಿಸಿ, ಬ್ಲೂಟೂತ್ ಪ್ರಿಂಟರ್ ಜೋಡಿಸು
+bill_settings|ബിൽ ക്രമീകരണങ്ങൾ കുറിച്ച് പറയൂ
+change_language|ദയവായി പറയൂ, ഭാഷ എവിടെ മാറ്റും
+google_drive_backup|zara batao google drive pe backup kaise le

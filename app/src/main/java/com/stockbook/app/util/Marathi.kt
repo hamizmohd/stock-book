@@ -2080,6 +2080,7 @@ val MARATHI: Map<String, String> = mapOf(
     // "Ask StockBook" (docs/ASSISTANT.md)
     "Ask StockBook" to "StockBook ला विचारा",
     "Open Settings > Bill Settings. You can change your shop details, bill design, numbering and footer. Tap Bill preview to check the design." to "सेटिंग्जमध्ये बिल सेटिंग्ज उघडा. दुकानाची माहिती, बिलाची रचना, क्रमांक आणि तळटीप बदलू शकता. रचना पाहण्यासाठी बिलाचे पूर्वावलोकन उघडा.",
+    "Please ask for one period, such as last month. For exact dates, choose a custom range in Reports." to "कोणता कालावधी हवा? आज, काल, हा किंवा मागचा आठवडा, महिना किंवा वर्ष विचारा. विशिष्ट तारखांसाठी अहवालात तारखा निवडा.",
     "Ask StockBook…" to "प्रश्न विचारा…",
     "Not what I meant" to "मला हे म्हणायचे नव्हते",
     "Open report" to "रिपोर्ट उघडा",

@@ -2095,6 +2095,7 @@ val TAMIL: Map<String, String> = mapOf(
     // "Ask StockBook" (docs/ASSISTANT.md)
     "Ask StockBook" to "StockBook-இடம் கேளுங்கள்",
     "Open Settings > Bill Settings. You can change your shop details, bill design, numbering and footer. Tap Bill preview to check the design." to "அமைப்புகளில் பில் அமைப்புகளைத் திறக்கவும். கடை விவரங்கள், பில் வடிவமைப்பு, எண் மற்றும் அடிக்குறிப்பை மாற்றலாம். வடிவமைப்பைப் பார்க்க பில் முன்னோட்டத்தைத் தட்டவும்.",
+    "Please ask for one period, such as last month. For exact dates, choose a custom range in Reports." to "எந்தக் காலத்திற்குக் கணக்கு வேண்டும்? இன்று, நேற்று, இந்த அல்லது கடந்த வாரம், மாதம் அல்லது ஆண்டு என்று கேளுங்கள். குறிப்பிட்ட தேதிகளுக்கு அறிக்கையில் தேதி வரம்பைத் தேர்ந்தெடுக்கவும்.",
     "Ask StockBook…" to "கேள்வி கேளுங்கள்…",
     "Not what I meant" to "நான் கேட்டது இது இல்லை",
     "Open report" to "அறிக்கையைத் திற",

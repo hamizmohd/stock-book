@@ -75,7 +75,8 @@ object SmallTalk {
             "మీరు ఎవరు", "ನೀವು ಯಾರು", "നിങ്ങൾ ആരാണ്",
         ),
         SmallTalkKind.HELP to listOf(
-            "help", "help me", "can you help me", "how can you help me", "what can you do", "what can i ask", "what do you do", "how to use",
+            "help", "help me", "can you help me", "how can you help me", "what can you do",
+            "what can i ask", "what do you do", "how to use",
             "how does this work", "madad", "madad karo", "help karo", "kya kar sakte ho", "kya puchu",
             "मदद", "मदद करो", "सहायता", "तुम क्या कर सकते हो", "आप क्या कर सकते हैं", "मदत", "મદદ", "உதவி",
             "సహాయం", "ಸಹಾಯ", "സഹായം",

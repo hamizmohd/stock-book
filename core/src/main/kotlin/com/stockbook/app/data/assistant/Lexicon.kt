@@ -81,7 +81,8 @@ internal object Lexicon {
         Concept.REORDER to "reorder|re order|order|order karna|order karne|mangana|mangwana|mangao|mangwao|kya lana|" +
             "kharidna|kharidne|buy|to buy|need to buy|should buy|restock|refill|मंगाना|मंगवाना|खरीदना|ऑर्डर",
         Concept.BEST to "best|top|sabse zyada|sabse jyada|sabse adhik|sabse jada|most|highest|best seller|" +
-            "best selling|bestselling|fastest moving|fast moving|zyada|jyada|सबसे ज्यादा|सबसे अधिक|ज्यादा",
+            "selling fastest|fastest selling|best selling|bestselling|fastest moving|fast moving|zyada|jyada|" +
+            "सबसे ज्यादा|सबसे अधिक|ज्यादा",
         Concept.VALUE to "value|worth|keemat|kimat|mulya|कीमत|मूल्य|वैल्यू",
         Concept.OVERDUE to "overdue|late|due date|time nikal|purana|purane|purani|der se|bahut din|पुराना|पुराने|" +
             "पुरानी|समय निकल",
@@ -109,6 +110,7 @@ internal object Lexicon {
     /** Words that carry nothing for the question ("ka", "hai", "please", "how"). */
     private const val FILLER = "ka|ki|ke|ko|se|me|mein|main|mai|ne|par|pe|pr|hai|hain|h|he|tha|thi|the|hua|hui|hue|" +
         "ho|hoga|hogi|raha|rahi|rahe|gaya|gayi|gaye|kya|kitne ka|kitne ki|kitne ke|batao|bata|btao|bolo|" +
+        "did i issue|did we issue|have i issued|have we issued|" +
         "people|log|logon|almost|lagbhag|jaldi|soon|net|gross|need|होने|होना|होगा|सप्लायर|लोग|" +
         "bol|bataiye|please|plz|pls|bhai|bhaiya|ji|yaar|sir|mera|meri|mere|humara|hamara|hamare|apna|apni|apne|ab|" +
         "abhi|sab|sabhi|saare|sare|total|kul|wala|wali|wale|kuch|koi|aur|ya|or|and|a|an|of|for|to|is|are|was|were|" +

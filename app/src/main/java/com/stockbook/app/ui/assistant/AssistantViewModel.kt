@@ -12,6 +12,7 @@ import com.stockbook.app.data.assistant.AssistantIntent
 import com.stockbook.app.data.assistant.HelpAsks
 import com.stockbook.app.data.assistant.HelpSearch
 import com.stockbook.app.data.assistant.IntentParser
+import com.stockbook.app.data.assistant.ReportQuestion
 import com.stockbook.app.data.assistant.SmallTalk
 import com.stockbook.app.data.assistant.Understood
 import com.stockbook.app.data.ledger.ShopQueries
@@ -81,7 +82,13 @@ class AssistantViewModel(private val shop: ShopQueries, policy: () -> AccessPoli
         val u = IntentParser.parse(HelpAsks.subject(question), indexNow())
         val helpFirst = u.intent == AssistantIntent.UNKNOWN || HelpAsks.isHowTo(question)
         val found = if (helpFirst) help.find(question) else null
-        return found?.let { answerer.help(u, it.topic) } ?: answerer.answer(u)
+        val clarification = ReportQuestion.clarify(question)
+        return when {
+            found != null -> answerer.help(u, found.topic)
+            ReportQuestion.needsDates(question, u) -> AssistantAnswer.ChooseDates(u)
+            clarification != null -> answerer.answer(clarification)
+            else -> answerer.answer(u)
+        }
     }
 
     /** Answers [u] as it is: a suggestion tapped, or the party or item picked from "Which one?". */

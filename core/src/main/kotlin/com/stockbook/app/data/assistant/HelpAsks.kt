@@ -54,15 +54,47 @@ object HelpAsks {
 
     private val politeEnd = Regex("""[, ]+please[?!.]*$""", RegexOption.IGNORE_CASE)
 
-    fun subject(question: String): String = question.trim().replaceFirst(introduction, "").replace(politeEnd, "")
+    private val showData = Regex(
+        """^(?:(?:can|could|may) i (?:see|get)|(?:can|could|would) you (?:please )?(?:show|give) me)\s+""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private val politeLead = Regex(
+        """^(?:कृपया बताइए|कृपया बताएं|मुझे बताइए|कृपया सांगा|मला सांगा|કૃપા કરીને જણાવો|""" +
+            """தயவுசெய்து சொல்லுங்கள்|దయచేసి చెప్పండి|ದಯವಿಟ್ಟು ತಿಳಿಸಿ|ദയവായി പറയൂ|zara batao|please batao)[,:]?\s+""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val politeTail = Regex(
+        """\s+(?:के बारे में बताइए|बद्दल सांगा|વિશે જણાવો|பற்றி சொல்லுங்கள்|గురించి చెప్పండి|""" +
+            """ಬಗ್ಗೆ ತಿಳಿಸಿ|കുറിച്ച് പറയൂ|ke bare mein batao)[?!.।]*$""", RegexOption.IGNORE_CASE,
+    )
+
+    fun subject(question: String): String = question.trim()
+        .replaceFirst(introduction, "").replaceFirst(showData, "").replace(politeEnd, "")
+        .replaceFirst(politeLead, "").replace(politeTail, "")
 
     /** Whether [question] is worded as how-to ("how", "kaise", "कैसे" …). */
     fun isHowTo(question: String): Boolean {
         val words = Normalizer.tokens(question)
         // A request for a figure is not an instruction question ("how much did I sell?").
         if (words.windowed(2).any { it in AMOUNT_WORDS }) return false
-        return introduction.containsMatchIn(question.trim()) || words.any { it in HOW_WORDS }
+        if (showData.containsMatchIn(question.trim()) && "report" !in words && words.none { it in HOW_WORDS }) {
+            return false
+        }
+        return requestsHelp(question) || words.any { it in HOW_WORDS } ||
+            helpOpeners.any { phrase -> words.windowed(phrase.size).any { it == phrase } }
     }
+
+    private fun requestsHelp(question: String): Boolean {
+        val text = question.trim()
+        return introduction.containsMatchIn(text) || politeLead.containsMatchIn(text) ||
+            politeTail.containsMatchIn(text)
+    }
+
+    private val helpOpeners = listOf(
+        "can i", "can we", "can customers", "can the", "can anyone", "is there",
+        "will billing", "do you have", "is it possible", "best way to",
+    ).map(Normalizer::tokens)
 
     private val AMOUNT_WORDS = listOf("how much", "how many").map(Normalizer::tokens)
 

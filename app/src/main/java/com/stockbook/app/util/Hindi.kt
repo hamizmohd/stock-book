@@ -2129,6 +2129,7 @@ val HINDI: Map<String, String> = mapOf(
     // "Ask StockBook" (docs/ASSISTANT.md)
     "Ask StockBook" to "StockBook से पूछें",
     "Open Settings > Bill Settings. You can change your shop details, bill design, numbering and footer. Tap Bill preview to check the design." to "सेटिंग्स में बिल सेटिंग्स खोलें। यहाँ दुकान की जानकारी, बिल का डिज़ाइन, नंबर और नीचे का संदेश बदल सकते हैं। डिज़ाइन देखने के लिए बिल पूर्वावलोकन पर टैप करें।",
+    "Please ask for one period, such as last month. For exact dates, choose a custom range in Reports." to "किस अवधि का हिसाब चाहिए? आज, कल, यह या पिछला हफ़्ता, महीना या साल पूछें। खास तारीखों के लिए रिपोर्ट में तारीखें चुनें।",
     "Ask StockBook…" to "सवाल पूछें…",
     "Not what I meant" to "मेरा मतलब यह नहीं था",
     "Open report" to "रिपोर्ट खोलें",

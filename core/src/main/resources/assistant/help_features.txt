@@ -1,0 +1,95 @@
+# Each short phrase describes a distinctive combination of words for an app feature.
+make_sale_bill|bill customer|start sale|make bill|create invoice
+make_purchase|buy supplier|purchase entry|receive goods
+sales_return|customer return|customer back goods|customer brought back
+purchase_return|return supplier|back supplier|back supplier goods
+receive_payment|customer paid|receive dues|collect payment
+pay_supplier|pay supplier|payment supplier
+record_expense|record rent|record expense|rent paid
+other_income|income sale|other income
+add_item|new product|add product
+edit_item|change selling price|edit item|update item price
+delete_item|remove product|delete item
+opening_stock|already stock started|initial stock|opening stock
+units_secondary|box piece|secondary unit|carton piece
+fix_wrong_unit|wrong unit|correct unit
+barcode_scan|scan product|scan barcode
+scan_asks_quantity|scan quantity|barcode scan quantity
+low_stock_alert|warning stock|alert stock|warn running low
+reorder_suggestions|order again product|reorder product
+stock_adjust|damaged stock|adjust quantity|adjust stock
+stock_count|count shelves|actual quantity|physical count
+batch_expiry|batch expiry|batch expire
+serial_imei|imei|serial number
+variants_sizes|size product|variant product
+add_party|new supplier|new customer|add supplier|add customer
+edit_delete_party|correct phone number|edit customer|change customer number
+party_balance|customer still owe|customer balance
+opening_balance_old_dues|owe before started|opening balance
+whatsapp_reminder|remind whatsapp|reminder dues
+party_statement|customer statement|party statement
+credit_limit_days|maximum credit|credit limit
+import_parties_items|list excel|import excel
+ready_item_list|ready list product|preloaded product
+print_thermal|bluetooth printer|print receipt|thermal printer
+share_bill_pdf|send invoice pdf|share pdf|pdf whatsapp
+bill_settings|bill setting|bill options set|billing preferences
+bill_design_colour|colour invoice|layout invoice|invoice design
+shop_details_logo|shop logo|logo invoice
+bill_footer_terms|terms invoice|footer bill
+upi_qr_on_bill|qr invoice|qr pay|qr code bill
+gst_setup|gst number|gst registration
+hsn_code|hsn
+gst_inclusive_price|price includes gst|inclusive gst
+composition_scheme|composition scheme
+gst_reports|gst report|gst filing
+tds_tcs|enable tds|enable tcs
+discount_on_bill|discount bill|line discount
+round_off|nearest rupee|round invoice
+old_balance_on_bill|owed before sale|old balance bill
+edit_bill|edit bill|correct invoice
+delete_bill|delete invoice|remove bill
+copy_repeat_bill|repeat bill|recurring bill|copy bill
+hold_bill|pause sale|unfinished sale|hold bill
+quotation_order_challan|make quotation|delivery challan
+find_old_bills|find bill|search invoice
+invoice_numbering|prefix invoice|prefix sale invoice|invoice number format
+day_book|transaction day|day book
+sales_reports|sales report
+profit_report|profit report
+stock_value_report|inventory worth report|stock value report
+how_to_share_report|send report|share report
+overdue_expense_cash_reports|report past due|overdue report
+cash_in_hand|cash hand
+bank_accounts|add bank account
+bank_statement_match|match bank statement|reconcile statement
+backup_overview|spare copy data|backup data
+google_drive_backup|google drive backup|google drive back up|cloud backup
+auto_backup_folder|folder automatic backup
+backup_file_share|send backup file|share backup file
+backup_password|password backup
+restore_new_phone|changed phone drive|new phone restore|new phone drive
+restore_from_file|restore zip|restore file|restore download
+app_lock_pin|pin opens app|pin app|lock app
+forgot_pin|forgot pin|lost pin|forgot app pin
+fingerprint_unlock|fingerprint
+staff_roles|employee allowed|staff permission|staff role
+staff_phone_link|connect employee phone|link staff phone
+remove_staff_phone|disconnect employee phone|remove staff phone
+staff_attendance_salary|staff attendance|staff salary
+sync_two_phones|phone sync
+change_language|switch language|change language
+dark_mode|dark screen|dark mode
+multiple_stores|two godown|multiple store
+multiple_businesses|two business|multiple business
+catalogue_share|send catalogue|share catalogue
+price_lists|wholesale price|different price customer
+simple_mode|hide options|simple mode
+accounts_books|accounting book
+day_end_summary|summary close shop|day end
+offline_use|no internet|without internet|offline billing|bill no internet
+data_safety|see data stored|data privacy|data safe
+get_support|contact help|contact support
+demo_shop|sample data|demo shop
+getting_started_setup|installed get started|initial setup
+currency|change currency

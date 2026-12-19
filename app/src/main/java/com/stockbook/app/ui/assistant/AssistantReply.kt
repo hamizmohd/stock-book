@@ -62,17 +62,23 @@ internal fun replyFor(a: AssistantAnswer): Reply = when (a) {
 
     is AssistantAnswer.NotFound -> notFoundReply(a)
 
+    is AssistantAnswer.ChooseDates -> Reply(
+        t("Please ask for one period, such as last month. For exact dates, choose a custom range in Reports."),
+    )
+
     is AssistantAnswer.NotAllowed -> notAllowedReply(a)
 
     is AssistantAnswer.NotUnderstood -> notUnderstoodReply(a)
 
     is AssistantAnswer.Chat -> chatReply(a)
 
-    is AssistantAnswer.Help -> Reply(
-        HelpTopics.answer(a.topic) ?: t("Sorry, I didn't understand that."),
-        actions = listOfNotNull(a.open?.let { ReplyAction(t("Take me there"), it, primary = false) }),
-    )
+    is AssistantAnswer.Help -> helpReply(a)
 }
+
+private fun helpReply(a: AssistantAnswer.Help) = Reply(
+    HelpTopics.answer(a.topic) ?: t("Sorry, I didn't understand that."),
+    actions = listOfNotNull(a.open?.let { ReplyAction(t("Take me there"), it, primary = false) }),
+)
 
 /** A period as it sits inside a sentence: "You sold ₹500 *today*". */
 internal fun periodPhrase(p: PeriodWord): String = when (p) {

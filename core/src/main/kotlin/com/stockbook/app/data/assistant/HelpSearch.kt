@@ -12,6 +12,7 @@ class HelpSearch(asks: Map<String, List<String>> = HelpAsks.ALL) {
     /** What was found: the [topic], how sure ([score], 0 to 1), and the next best ones, for "Related". */
     data class Found(val topic: String, val score: Double, val related: List<String>)
 
+    private val useFeatures = asks === HelpAsks.ALL
     private val examples = asks.mapValues { (_, said) -> said.map { words(it).toSet() } }
     private val topics = examples.mapValues { (_, said) -> said.flatten().toSet() }
     private val exact = asks.flatMap { (id, said) -> said.map { key(it) to id } }
@@ -30,7 +31,8 @@ class HelpSearch(asks: Map<String, List<String>> = HelpAsks.ALL) {
         exact[key(subject)]?.let { ids ->
             return ids.singleOrNull()?.let { Found(it, 1.0, emptyList()) }
         }
-        return fuzzy(typed)
+        val feature = if (useFeatures) HelpFeatures.find(subject) else null
+        return feature?.let { Found(it, COVERAGE, emptyList()) } ?: fuzzy(typed)
     }
 
     private fun fuzzy(typed: List<String>): Found? {

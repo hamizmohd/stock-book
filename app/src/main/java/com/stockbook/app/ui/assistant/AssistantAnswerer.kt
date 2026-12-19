@@ -96,7 +96,10 @@ sealed interface AssistantAnswer {
     /** A name was typed that fits no party or item. */
     data class NotFound(override val understood: Understood) : AssistantAnswer
 
-    /** This role may not see this: no figure at all. */
+    /** The requested dates cannot be expressed as one supported period. */
+    data class ChooseDates(override val understood: Understood) : AssistantAnswer
+
+    /** This role may not see this figure. */
     data class NotAllowed(override val understood: Understood) : AssistantAnswer
 
     /** Not understood, or two questions equally likely: questions to offer instead. */
@@ -292,8 +295,11 @@ class AssistantAnswerer(private val shop: ShopQueries, private val policy: () ->
         val amount = when {
             item != null -> inRange.asSequence().filter { party == null || it.partyId == party.id }
                 .sumOf { e -> sign(e) * e.lines.filter { it.itemId == item.id }.sumOf(::lineTotal) }
+
             party != null -> inRange.filter { it.partyId == party.id }.sumOf { sign(it) * it.billTotal.rupees() }
+
             type == EntryType.SALE -> Dashboard(shop, r).sales
+
             else -> Dashboard(shop, r).purchase
         }
         val bills = inRange.count { e ->

@@ -97,6 +97,64 @@ class AssistantScreenTest {
         }
     }
 
+    @Test fun independentlyWordedQuestionsReachEveryHelpTopic() {
+        val vm =
+            AssistantViewModel(queries) { com.stockbook.app.data.rules.AccessPolicy(com.stockbook.app.data.Role.OWNER) }
+        val store = androidx.lifecycle.ViewModelStore().apply { put("assistant", vm) }
+        val cases = listOf("shopkeeper-questions", "paraphrases").flatMap { name ->
+            checkNotNull(javaClass.getResource("/assistant/$name.txt")).readText().trim().lines()
+        }
+        val misses = mutableListOf<String>()
+        try {
+            assertEquals(HelpAsks.ALL.keys, cases.map { it.substringBefore('|') }.toSet())
+            for (case in cases) {
+                val topic = case.substringBefore('|')
+                val question = case.substringAfter('|')
+                val answer = vm.answerOrHelp(question)
+                val actual = (answer as? AssistantAnswer.Help)?.topic ?: answer.javaClass.simpleName
+                if (actual != topic) misses += "$question | expected $topic | got $actual"
+            }
+            assertTrue(misses.joinToString("\n"), misses.isEmpty())
+        } finally {
+            store.clear()
+        }
+    }
+
+    @Test fun realisticLedgerQuestionsKeepDebtDirectionsAndNeverGuessAnUnsupportedDate() {
+        val vm =
+            AssistantViewModel(queries) { com.stockbook.app.data.rules.AccessPolicy(com.stockbook.app.data.Role.OWNER) }
+        val store = androidx.lifecycle.ViewModelStore().apply { put("assistant", vm) }
+        try {
+            val figures = mapOf(
+                "who do I owe money to" to AssistantIntent.WHOM_I_OWE,
+                "which customers owe me money" to AssistantIntent.WHO_OWES_ME,
+                "what did I spend last month" to AssistantIntent.EXPENSES,
+                "what was my turnover yesterday" to AssistantIntent.SALES,
+                "can I see my sales last month" to AssistantIntent.SALES,
+                "how many sales invoices did I issue this week" to AssistantIntent.BILL_COUNT,
+                "which product is selling fastest" to AssistantIntent.BEST_SELLERS,
+                "how much cash is in the drawer" to AssistantIntent.CASH,
+                "what amount is in my bank account" to AssistantIntent.BANK,
+            )
+            for ((question, intent) in figures) {
+                val answer = vm.answerOrHelp(question)
+                assertTrue(question, answer is AssistantAnswer.Figure || answer is AssistantAnswer.Rows)
+                assertEquals(question, intent, answer.understood.intent)
+            }
+            listOf(
+                "profit in January", "compare sales this month and last month", "sales for the past 14 days",
+                "sales tomorrow", "sales yesterday and today",
+            ).forEach {
+                assertTrue(it, vm.answerOrHelp(it) is AssistantAnswer.ChooseDates)
+            }
+            for (q in listOf("which bills were never paid", "what was my highest sale last week")) {
+                assertTrue(q, vm.answerOrHelp(q) is AssistantAnswer.NotUnderstood)
+            }
+        } finally {
+            store.clear()
+        }
+    }
+
     @Test fun finishedRepliesBringABurstBackToTheHistoryLimit() {
         val waiting = (0..ChatLog.MAX).map { ex(it, null) }
         val resolved = ChatLog.resolve(waiting, 0, cash)

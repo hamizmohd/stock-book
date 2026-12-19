@@ -2084,6 +2084,7 @@ val MALAYALAM: Map<String, String> = mapOf(
     // "Ask StockBook" (docs/ASSISTANT.md)
     "Ask StockBook" to "StockBook-നോട് ചോദിക്കൂ",
     "Open Settings > Bill Settings. You can change your shop details, bill design, numbering and footer. Tap Bill preview to check the design." to "ക്രമീകരണങ്ങളിൽ ബിൽ ക്രമീകരണങ്ങൾ തുറക്കുക. കടയുടെ വിവരങ്ങൾ, ബിൽ രൂപകൽപ്പന, നമ്പർ, അടിക്കുറിപ്പ് എന്നിവ മാറ്റാം. രൂപകൽപ്പന കാണാൻ ബിൽ പ്രിവ്യൂ തുറക്കുക.",
+    "Please ask for one period, such as last month. For exact dates, choose a custom range in Reports." to "ഏത് കാലയളവിലെ കണക്ക് വേണം? ഇന്ന്, ഇന്നലെ, ഈ അല്ലെങ്കിൽ കഴിഞ്ഞ ആഴ്ച, മാസം, വർഷം എന്നിവയിൽ ഒന്ന് ചോദിക്കുക. കൃത്യമായ തീയതികൾക്ക് റിപ്പോർട്ടിൽ തീയതികൾ തിരഞ്ഞെടുക്കുക.",
     "Ask StockBook…" to "ചോദിക്കൂ…",
     "Not what I meant" to "ഞാൻ ഉദ്ദേശിച്ചത് ഇതല്ല",
     "Open report" to "റിപ്പോർട്ട് തുറക്കൂ",
