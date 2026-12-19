@@ -66,7 +66,8 @@ object HelpAsks {
     )
     private val politeTail = Regex(
         """\s+(?:के बारे में बताइए|बद्दल सांगा|વિશે જણાવો|பற்றி சொல்லுங்கள்|గురించి చెప్పండి|""" +
-            """ಬಗ್ಗೆ ತಿಳಿಸಿ|കുറിച്ച് പറയൂ|ke bare mein batao)[?!.।]*$""", RegexOption.IGNORE_CASE,
+            """ಬಗ್ಗೆ ತಿಳಿಸಿ|കുറിച്ച് പറയൂ|ke bare mein batao)[?!.।]*$""",
+        RegexOption.IGNORE_CASE,
     )
 
     fun subject(question: String): String = question.trim()

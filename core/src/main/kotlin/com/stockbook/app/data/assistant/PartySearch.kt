@@ -102,8 +102,24 @@ object PartySearch {
     }
 
     /** One letter wrong, missing, extra or two swapped, against the whole word or its start. */
-    private fun nearlySame(name: String, typed: String): Boolean = Typos.distance(name, typed) <= 1 ||
-        (name.length > typed.length && Typos.distance(name.take(typed.length), typed) <= 1)
+    private fun nearlySame(name: String, typed: String): Boolean = oneEdit(name, name.length, typed) ||
+        (name.length > typed.length && oneEdit(name, typed.length, typed))
+
+    /** Compare a prefix directly: one insertion, deletion, substitution or adjacent swap, with no matrix allocation. */
+    private fun oneEdit(name: String, length: Int, typed: String): Boolean {
+        if (kotlin.math.abs(length - typed.length) > 1) return false
+        val common = minOf(length, typed.length)
+        var i = 0
+        while (i < common && name[i] == typed[i]) i++
+        if (i == common) return true
+        return when {
+            length > typed.length -> name.regionMatches(i + 1, typed, i, common - i)
+            length < typed.length -> name.regionMatches(i, typed, i + 1, common - i)
+            name.regionMatches(i + 1, typed, i + 1, common - i - 1) -> true
+            else -> i + 1 < common && name[i] == typed[i + 1] && name[i + 1] == typed[i] &&
+                name.regionMatches(i + 2, typed, i + 2, common - i - 2)
+        }
+    }
 
     /**
      * The best of [scored], best first: only the full names when one was typed in full, otherwise all within a few

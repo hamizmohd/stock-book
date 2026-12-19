@@ -82,6 +82,7 @@ class AssistantIndex(parties: List<Party>, items: List<Item>) {
                 wordsByFirstLetter[same.firstOrNull()].orEmpty().filterTo(wanted) { it.startsWith(same) }
             }
         }
+        if (wanted.isEmpty()) return emptyList()
         if (wanted.size == 1) return itemsByWord.getValue(wanted.first()).asList()
         // An item can have two of the words: marked once, in list order, with no sorting of boxed numbers.
         val marked = BooleanArray(items.size)
@@ -100,15 +101,17 @@ class AssistantIndex(parties: List<Party>, items: List<Item>) {
     private fun fewChanges(a: String, b: String): Boolean {
         if (kotlin.math.abs(a.length - b.length) > TYPO_CHANGES) return false
         var row = IntArray(b.length + 1) { it }
+        var next = IntArray(b.length + 1)
         for (i in 1..a.length) {
-            val next = IntArray(b.length + 1)
             next[0] = i
             for (j in 1..b.length) {
                 val cost = if (a[i - 1] == b[j - 1]) 0 else 1
                 next[j] = minOf(row[j] + 1, next[j - 1] + 1, row[j - 1] + cost)
             }
             if (next.min() > TYPO_CHANGES) return false
+            val previous = row
             row = next
+            next = previous
         }
         return row[b.length] <= TYPO_CHANGES
     }
