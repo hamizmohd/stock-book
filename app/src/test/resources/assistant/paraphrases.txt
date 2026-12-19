@@ -53,3 +53,9 @@ record_expense|Could you help me to make a new expnese?
 pay_supplier|Can you explain how to record a paymnt to a supplier?
 add_item|Can you help me register a new prodcut?
 quotation_order_challan|Walk me through creating a delivery challan.
+make_purchase|make a purchase
+make_purchase|I want to record a purchase
+make_purchase|Could you please enter a new purchse bill?
+record_expense|Please log a new expense
+add_item|Register a new product
+purchase_return|Create a purchase return

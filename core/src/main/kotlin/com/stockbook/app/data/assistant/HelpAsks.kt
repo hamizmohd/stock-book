@@ -86,6 +86,15 @@ object HelpAsks {
             helpOpeners.any { phrase -> words.windowed(phrase.size).any { it == phrase } }
     }
 
+    /** A request to enter something, even without “how”: “record a purchase” is different from “purchases today”. */
+    fun isTaskRequest(question: String): Boolean = taskRequest.containsMatchIn(question.trim())
+
+    private val taskRequest = Regex(
+        """^(?:please\s+)?(?:(?:can|could|would) you\s+|i (?:want|need|would like) to\s+)?""" +
+            """(?:please\s+)?(?:make|create|record|enter|log|add|register|configure|set up|start|new)\s+""",
+        RegexOption.IGNORE_CASE,
+    )
+
     private fun requestsHelp(question: String): Boolean {
         val text = question.trim()
         return introduction.containsMatchIn(text) || helpMe.containsMatchIn(text) ||

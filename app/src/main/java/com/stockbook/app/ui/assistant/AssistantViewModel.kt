@@ -80,8 +80,7 @@ class AssistantViewModel(private val shop: ShopQueries, policy: () -> AccessPoli
             return answerer.answer(previous.understood.copy(period = period))
         }
         val u = IntentParser.parse(HelpAsks.subject(question), indexNow())
-        val helpFirst = u.intent == AssistantIntent.UNKNOWN || HelpAsks.isHowTo(question)
-        val found = if (helpFirst) help.find(question) else null
+        val found = helpFor(question, u.intent)
         val clarification = ReportQuestion.clarify(question)
         return when {
             found != null -> answerer.help(u, found.topic)
@@ -89,6 +88,13 @@ class AssistantViewModel(private val shop: ShopQueries, policy: () -> AccessPoli
             clarification != null -> answerer.answer(clarification)
             else -> answerer.answer(u)
         }
+    }
+
+    private fun helpFor(question: String, intent: AssistantIntent): HelpSearch.Found? {
+        if (HelpAsks.isHowTo(question) || intent == AssistantIntent.UNKNOWN) return help.find(question)
+        if (!HelpAsks.isTaskRequest(question)) return null
+        // Direct commands can carry a party and payment amount. Keep their existing prefilled action.
+        return help.find(question)?.takeUnless { it.topic == directTopics[intent] }
     }
 
     /** Answers [u] as it is: a suggestion tapped, or the party or item picked from "Which one?". */
@@ -133,6 +139,10 @@ class AssistantViewModel(private val shop: ShopQueries, policy: () -> AccessPoli
         /** Longer is pasted text, not a question. */
         const val MAX_QUESTION = 200
         const val TAG = "StockBookAssistant"
+        val directTopics = mapOf(
+            AssistantIntent.NEW_SALE to "make_sale_bill",
+            AssistantIntent.RECEIVE_PAYMENT to "receive_payment",
+        )
     }
 }
 
