@@ -3,8 +3,8 @@ package com.stockbook.app.data.assistant
 /** Recognises short feature descriptions even when a user describes the situation in a longer sentence. */
 internal object HelpFeatures {
     private val equivalents = listOf(
-        "bill bills invoice invoices billing", "item items product products goods",
-        "return returns returned", "pay paid paying", "owe owes owed", "customer customers",
+        "create make start creating making", "bill bills invoice invoices billing", "item items product products goods",
+        "app application", "return returns returned", "pay paid paying", "owe owes owed", "customer customers",
         "supplier suppliers vendor vendors", "staff employee employees", "buy bought buying purchased",
         "sale sales", "report reports", "record recording log", "printer printers",
         "quantity quantities", "business businesses", "phone phones", "book books", "godown godowns",
@@ -30,8 +30,10 @@ internal object HelpFeatures {
         }
 
     /** When equally specific features disagree, let the ordinary example matcher decide. */
-    fun find(text: String): String? {
-        val terms = words(text)
+    val vocabulary: Set<String> = equivalents.keys + features.flatMap { it.terms }
+
+    fun find(tokens: List<String>): String? {
+        val terms = tokens.map { equivalents[it] ?: it }.toSet()
         val matches = features.filter { terms.containsAll(it.terms) }
         val size = matches.maxOfOrNull { it.terms.size } ?: return null
         return matches.filter { it.terms.size == size }.map { it.topic }.distinct().singleOrNull()

@@ -19,23 +19,48 @@ class HelpSearch(asks: Map<String, List<String>> = HelpAsks.ALL) {
         .groupBy({ it.first }, { it.second }).mapValues { (_, ids) -> ids.distinct() }
     private val weight = topics.values.flatten().groupingBy { it }.eachCount()
         .mapValues { (_, inTopics) -> ln(1.0 + topics.size.toDouble() / inTopics) }
+    private val spelling = HelpSpelling(
+        asks.values.flatten().flatMap(Normalizer::words).toSet() + HelpAsks.QUESTION_WORDS +
+            if (useFeatures) HelpFeatures.vocabulary else emptySet(),
+    )
+
     private val known = weight.keys.groupBy { it.first() }
 
     /** The topic [question] is about, or null when none fits well enough to answer with. */
     fun find(question: String): Found? {
         if (question.length > MAX_CHARS) return null
         val subject = HelpAsks.subject(question)
-        val typed = words(subject).distinct()
-        if (typed.isEmpty() || typed.size > MAX_WORDS || topics.isEmpty()) return null
-        // Exact examples take precedence over a bag of words shared by unrelated topics.
-        exact[key(subject)]?.let { ids ->
-            return ids.singleOrNull()?.let { Found(it, 1.0, emptyList()) }
-        }
-        val feature = if (useFeatures) HelpFeatures.find(subject) else null
+        val original = Normalizer.words(subject)
+        val raw = original.map(Normalizer::fold)
+        if (raw.isEmpty() || raw.size > MAX_WORDS || topics.isEmpty()) return null
+        val alternatives = original.map(spelling::alternatives)
+        val corrected = original.indices.map { i -> Normalizer.fold(alternatives[i].singleOrNull() ?: original[i]) }
+        val typed = corrected.filter { it !in HelpAsks.QUESTION_WORDS }.distinct()
+        val matching = exact[raw.joinToString(" ")] ?: exact[corrected.joinToString(" ")]
+            ?: correctedExample(corrected, alternatives)
+        matching?.let { ids -> return ids.singleOrNull()?.let { Found(it, 1.0, emptyList()) } }
+        val feature = if (useFeatures) HelpFeatures.find(corrected) else null
         return feature?.let { Found(it, COVERAGE, emptyList()) } ?: fuzzy(typed)
     }
 
+    /** The other words can resolve a spelling with two candidates, when only one complete example fits. */
+    private fun correctedExample(words: List<String>, alternatives: List<List<String>>): List<String>? {
+        val hits = mutableSetOf<String>()
+        val candidate = words.toMutableList()
+        alternatives.forEachIndexed { i, options ->
+            if (options.size > 1) {
+                for (option in options) {
+                    candidate[i] = Normalizer.fold(option)
+                    exact[candidate.joinToString(" ")]?.let(hits::addAll)
+                }
+                candidate[i] = words[i]
+            }
+        }
+        return hits.toList().ifEmpty { null }
+    }
+
     private fun fuzzy(typed: List<String>): Found? {
+        if (typed.isEmpty()) return null
         val asked = typed.map { word ->
             val same = word.takeIf { it in weight } ?: closest(word)
             same to (same?.let { weight.getValue(it) * (if (it == word) 1.0 else NEAR) } ?: UNKNOWN_WORD)

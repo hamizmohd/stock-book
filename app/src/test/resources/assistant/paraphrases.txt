@@ -37,3 +37,19 @@ print_thermal|ದಯವಿಟ್ಟು ತಿಳಿಸಿ, ಬ್ಲೂಟೂತ
 bill_settings|ബിൽ ക്രമീകരണങ്ങൾ കുറിച്ച് പറയൂ
 change_language|ദയവായി പറയൂ, ഭാഷ എവിടെ മാറ്റും
 google_drive_backup|zara batao google drive pe backup kaise le
+make_purchase|can you help me to make a purchase?
+make_purchase|Could you help me create a purcahse?
+make_purchase|can u hlp me to make a purchse
+make_purchase|please help me with a new pruchase bill
+make_sale_bill|Can you help me make a new invocie?
+print_thermal|Please help me connect my bluetoth pritner
+restore_from_file|How do I restroe my backup file?
+invoice_numbering|Where do I change my invocie number prefix?
+app_lock_pin|Can I set a PIN before opening the aplication?
+stock_count|How do I enter a physcial stock count?
+purchase_return|Can you help me to make a purchase return?
+sales_return|Can you help me log a sales return?
+record_expense|Could you help me to make a new expnese?
+pay_supplier|Can you explain how to record a paymnt to a supplier?
+add_item|Can you help me register a new prodcut?
+quotation_order_challan|Walk me through creating a delivery challan.

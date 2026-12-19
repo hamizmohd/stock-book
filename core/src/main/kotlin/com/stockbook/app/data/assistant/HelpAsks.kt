@@ -88,9 +88,11 @@ object HelpAsks {
 
     private fun requestsHelp(question: String): Boolean {
         val text = question.trim()
-        return introduction.containsMatchIn(text) || politeLead.containsMatchIn(text) ||
-            politeTail.containsMatchIn(text)
+        return introduction.containsMatchIn(text) || helpMe.containsMatchIn(text) ||
+            politeLead.containsMatchIn(text) || politeTail.containsMatchIn(text)
     }
+
+    private val helpMe = Regex("""\b(?:help|hlp|hlep|hepl) me\b""", RegexOption.IGNORE_CASE)
 
     private val helpOpeners = listOf(
         "can i", "can we", "can customers", "can the", "can anyone", "is there",

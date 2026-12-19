@@ -200,6 +200,26 @@ Status: ☐ open · ◐ in progress · ☑ done
 | Help line and a "Try asking" list | ☐ |
 | Final full check | ☐ |
 
+## Conversational question audit
+
+The original matcher found the intended help topic for 18 of 94 independently worded English
+shopkeeper scenarios. It returned no topic for 75 and selected the wrong topic once. All 94 features
+now have a regression case that runs through the chat router. Additional cases cover alternate wording,
+polite requests in Indian languages, misspellings, and purchase versus purchase return.
+These are regression cases, not an estimate of accuracy on unseen customer questions.
+
+Help search checks complete examples, then distinctive feature terms, then weighted example matches.
+For English-letter typos it checks the surrounding words before choosing between similar spellings.
+The spelling index applies only to help. Ledger lookups retain the submitted names and amounts.
+Date-only follow-ups reuse the preceding report and its filters. An unsupported period prompts for dates.
+
+- The spelling audit introduces a deletion, insertion, substitution or adjacent swap into an example
+  for each topic. All 376 variants selected their original topic. All 4,427 stored examples also matched.
+- On the Vivo, the two-year synthetic shop reported 323 sales totaling ₹13,41,503.89 for November 2026.
+  An independent tally matched it, including 11 automatically generated recurring sales and their rounding.
+- The four-year 144,000-bill stress test queried all-time sales, saved another bill, created and verified
+  an encrypted backup, reopened encrypted storage and restored the backup in a 384 MB JVM heap.
+
 ## Continuation checks, 18 December
 
 - Working files were copied outside the Git repository before editing and saved in a local checkpoint commit.

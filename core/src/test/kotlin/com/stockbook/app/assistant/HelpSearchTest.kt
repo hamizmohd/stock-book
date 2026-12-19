@@ -73,6 +73,37 @@ class HelpSearchTest {
         assertNull(help.find("could you please help me to play some music?"))
     }
 
+    @Test fun oneLetterMistakesAcrossTopicsDoNotChangeTheAnswer() {
+        val wrong = mutableListOf<String>()
+        var correct = 0
+        var total = 0
+        for ((topic, examples) in HelpAsks.ALL) {
+            val phrase = examples.first { Regex("[a-z]{5}").containsMatchIn(it) && it.all { c -> c.code < 128 } }
+            val word = Regex("[a-zA-Z]{5,}").findAll(phrase).maxBy { it.value.length }
+            val original = word.value
+            val i = original.length / 2
+            val variants = listOf(
+                original.removeRange(i, i + 1), original.replaceRange(i, i + 1, "x"),
+                original.replaceRange(i, i, "z"),
+                original.replaceRange(i, i + 2, original.substring(i, i + 2).reversed()),
+            )
+            for (variant in variants) {
+                val q = phrase.replaceRange(word.range, variant)
+                val found = help.find(q)?.topic
+                total++
+                if (found == topic) {
+                    correct++
+                } else if (found != null) {
+                    wrong += "$q: $found instead of $topic"
+                }
+            }
+        }
+        val unanswered = total - correct - wrong.size
+        println("Spelling audit: $correct correct, ${wrong.size} wrong, $unanswered unanswered / $total")
+        assertTrue(wrong.joinToString("\n"), wrong.isEmpty())
+        assertTrue("Too many unrecognised spelling variants: $correct/$total", correct * 100 >= total * 95)
+    }
+
     @Test fun typosAndShortWordsStillFind() {
         finds("google_drive_backup", "gogle drive backup")
         finds("barcode_scan", "how to scan barcod")

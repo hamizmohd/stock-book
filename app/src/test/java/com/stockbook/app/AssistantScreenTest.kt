@@ -82,6 +82,25 @@ class AssistantScreenTest {
         }
     }
 
+    @Test fun misspeltPurchaseHelpOpensOnlyTheAllowedPurchaseForm() {
+        var role = com.stockbook.app.data.Role.OWNER
+        val vm = AssistantViewModel(queries) { com.stockbook.app.data.rules.AccessPolicy(role) }
+        val store = androidx.lifecycle.ViewModelStore().apply { put("assistant", vm) }
+        try {
+            for (question in listOf("can you help me to make a purchase?", "can u hlp me to make a purchse")) {
+                val help = vm.answerOrHelp(question) as AssistantAnswer.Help
+                assertEquals("make_purchase", help.topic)
+                assertEquals(AssistantAction.OpenRoute(Routes.entryEdit(type = "PURCHASE")), help.open)
+            }
+            role = com.stockbook.app.data.Role.VIEWER
+            val restricted = vm.answerOrHelp("can you help me make a purcahse?") as AssistantAnswer.Help
+            assertNull(restricted.open)
+            assertTrue(shop.entries.isEmpty())
+        } finally {
+            store.clear()
+        }
+    }
+
     @Test fun politeRequestsReachHelpThroughTheChatRouterForEveryTopic() {
         val vm =
             AssistantViewModel(queries) { com.stockbook.app.data.rules.AccessPolicy(com.stockbook.app.data.Role.OWNER) }
