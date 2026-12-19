@@ -22,6 +22,9 @@ import com.stockbook.app.ui.assistant.AssistantAnswerer
 import com.stockbook.app.ui.assistant.AssistantViewModel
 import com.stockbook.app.ui.assistant.ChatLog
 import com.stockbook.app.ui.assistant.GuideChoices
+import com.stockbook.app.ui.assistant.HelpDirectory
+import com.stockbook.app.ui.assistant.HelpSection
+import com.stockbook.app.ui.assistant.HelpTopics
 import com.stockbook.app.ui.assistant.replyFor
 import com.stockbook.app.util.Period
 import kotlinx.coroutines.Dispatchers
@@ -235,11 +238,13 @@ class AssistantScreenTest {
         assertNull(replyFor(prompt).figure)
         assertEquals(3, replyFor(prompt).choices.size)
         val totals = mapOf(
-            "I mean the whole period" to 175.0,
+            "I mean the whole period" to 175.0, "all of it" to 175.0, "last mnth please" to 125.0,
             "whole purchase" to 175.0, "all time" to 175.0, "this month" to 50.0, "last month" to 125.0,
         )
         totals.forEach { (text, amount) ->
-            val result = vm.answerOrHelp(text, prompt) as AssistantAnswer.Figure
+            val answer = vm.answerOrHelp(text, prompt)
+            assertTrue("$text returned $answer", answer is AssistantAnswer.Figure)
+            val result = answer as AssistantAnswer.Figure
             assertEquals(AssistantIntent.PURCHASES, result.understood.intent)
             assertEquals(text, amount, result.amount, 0.001)
         }
@@ -274,6 +279,74 @@ class AssistantScreenTest {
             assertTrue(vm.answerOrHelp(question) is AssistantAnswer.NotAllowed)
             assertTrue(vm.answerOrHelp("how much total purchase") is AssistantAnswer.NotAllowed)
         }
+    }
+
+    @Test fun directoryReachesEveryTopicByLabelWithoutGrantingAccess() = withChat(Role.VIEWER) { vm ->
+        val options = vm.answerOrHelp("show me all features")
+        val menu = vm.answerOrHelp("more", options) as AssistantAnswer.Menu
+        assertEquals(HelpSection.INDEX, menu.section)
+        val seen = mutableSetOf<String>()
+        for (category in replyFor(menu).choices) {
+            val section = vm.answerOrHelp(category.label, menu) as AssistantAnswer.Menu
+            assertEquals(category.section, section.section)
+            for (article in HelpDirectory.choices(section.section)) {
+                val answer = vm.answerOrHelp(article.label, section)
+                assertTrue("${article.label} returned $answer", answer is AssistantAnswer.Help)
+                answer as AssistantAnswer.Help
+                assertEquals(article.topic, answer.topic)
+                assertTrue(seen.add(answer.topic))
+                assertTrue(replyFor(answer).sentence.isNotBlank())
+                if (answer.topic == "make_purchase") assertNull(answer.open)
+            }
+            assertEquals(menu, vm.answerOrHelp("back", section))
+        }
+        assertEquals(HelpTopics.ALL, seen)
+    }
+
+    @Test fun combinationsKeepBothMeasuresAndNeverLoseTheRequestedDates() = withChat { vm ->
+        val request = vm.answerOrHelp("show my sales and purchases") as AssistantAnswer.Metrics
+        assertTrue(request.figures.isEmpty())
+        val result = vm.answerOrHelp("the third one please", request) as AssistantAnswer.Metrics
+        assertEquals(listOf(AssistantIntent.SALES, AssistantIntent.PURCHASES), result.measures)
+        assertEquals(2, result.figures.size)
+        assertEquals(2, replyFor(result).sentence.lines().size)
+        assertTrue(result.figures.all { it.understood.period == PeriodWord.LAST_MONTH })
+        val next = vm.answerOrHelp("what about profit?", result) as AssistantAnswer.Figure
+        assertEquals(AssistantIntent.PROFIT, next.understood.intent)
+        assertEquals(PeriodWord.LAST_MONTH, next.understood.period)
+        val week = vm.answerOrHelp("and expenses this week?", next) as AssistantAnswer.Figure
+        assertEquals(AssistantIntent.EXPENSES, week.understood.intent)
+        assertEquals(PeriodWord.THIS_WEEK, week.understood.period)
+        val both = vm.answerOrHelp("sales plus profit last week") as AssistantAnswer.Metrics
+        val today = vm.answerOrHelp("today", both) as AssistantAnswer.Metrics
+        assertEquals(PeriodWord.TODAY, today.understood.period)
+        assertEquals(both.measures, today.measures)
+    }
+
+    @Test fun datesTyposAndChangingTheSubject() = withChat { vm ->
+        val prompt = vm.answerOrHelp("how much total purhcase")
+        assertTrue(prompt is AssistantAnswer.ChooseDates)
+        for (text in listOf("all purchases", "overall purchase", "whole purchase", "how much did I buy so far")) {
+            val result = vm.answerOrHelp(text) as AssistantAnswer.Figure
+            assertEquals(text, AssistantIntent.PURCHASES, result.understood.intent)
+            assertEquals(text, PeriodWord.ALL, result.understood.period)
+        }
+        val nov = vm.answerOrHelp("how much did we spend on purchases last month")
+        assertEquals(AssistantIntent.PURCHASES, nov.understood.intent)
+        assertTrue(nov is AssistantAnswer.Figure)
+        val earlier = vm.answerOrHelp("how much revenue did we make last month?")
+        assertEquals(AssistantIntent.SALES, earlier.understood.intent)
+        assertTrue(earlier is AssistantAnswer.Figure)
+        val help = vm.answerOrHelp("can you help me make a purchase", earlier) as AssistantAnswer.Help
+        assertEquals("make_purchase", help.topic)
+        assertTrue(vm.answerOrHelp("total sales for UnknownGuy") !is AssistantAnswer.Figure)
+        assertTrue(vm.answerOrHelp("sales yesterday and purchases today") is AssistantAnswer.ChooseDates)
+    }
+
+    @Test fun mixedQuestionsRequirePermissionForEveryMeasure() = withChat(Role.VIEWER) { vm ->
+        assertTrue(vm.answerOrHelp("sales today") is AssistantAnswer.Figure)
+        assertTrue(vm.answerOrHelp("sales and purchases today") is AssistantAnswer.NotAllowed)
+        assertTrue(vm.answerOrHelp("profit and expenses") is AssistantAnswer.NotAllowed)
     }
 
     @Test fun finishedRepliesBringABurstBackToTheHistoryLimit() {

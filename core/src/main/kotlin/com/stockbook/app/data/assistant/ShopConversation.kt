@@ -23,10 +23,12 @@ object ShopConversation {
             "every option", "every options", "all options", "explain options", "explain features", "all features",
             "each option", "every feature", "show features", "app options", "app features", "walk around app",
             "give tour", "show around", "explain stockbook", "explain app", "how app works",
+            "feature list", "what features", "which features", "how does app work", "all tools",
         ),
         GuideTopic.CAPABILITIES to listOf(
             "things help", "what can you do", "what ask", "your capabilities", "what can you help",
             "which can you help", "what services", "what can this app do", "what is stockbook",
+            "what can i ask", "what assistance", "what can it do", "help available", "what do you do",
             "how can you help", "what support", "what do you know", "what can stockbook do",
         ),
         GuideTopic.MONEY to listOf(
@@ -67,13 +69,18 @@ object ShopConversation {
             ("match" in words && "won" in words) ||
             ("market" in words && ("stock" in words || "share" in words))
 
+    private val periodWords = HelpSpelling(setOf("month", "week", "year", "today", "yesterday", "previous"))
+
     /** A short reply to a period prompt can name the metric again, but cannot introduce a different one. */
     fun followUp(text: String, intent: AssistantIntent): PeriodWord? {
         val words = Normalizer.words(text).filterNot { it in polite }
-        val bare = words.filterNot { it in metrics[intent].orEmpty() }
+        val bare = words.filterNot { it in metrics[intent].orEmpty() }.map {
+            periodWords.alternatives(it).singleOrNull() ?: it
+        }
         return when (val phrase = bare.joinToString(" ")) {
             "all", "whole", "everything", "entire", "lifetime", "overall", "all dates", "all months",
             "whole period", "entire period", "all records", "whole time", "since beginning",
+            "all of it", "everything so far", "so far", "from starting", "from day one", "right from start",
             "full history", "whole history", "entire history", "from beginning", "from start",
             -> PeriodWord.ALL
 

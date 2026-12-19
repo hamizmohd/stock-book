@@ -12,6 +12,8 @@ import com.stockbook.app.data.assistant.AssistantIntent
 import com.stockbook.app.data.assistant.HelpAsks
 import com.stockbook.app.data.assistant.HelpSearch
 import com.stockbook.app.data.assistant.IntentParser
+import com.stockbook.app.data.assistant.LedgerLanguage
+import com.stockbook.app.data.assistant.PeriodWord
 import com.stockbook.app.data.assistant.ReportQuestion
 import com.stockbook.app.data.assistant.ShopConversation
 import com.stockbook.app.data.assistant.SmallTalk
@@ -66,10 +68,53 @@ class AssistantViewModel(private val shop: ShopQueries, policy: () -> AccessPoli
         val talk = SmallTalk.of(question)
         if (talk != null) return AssistantAnswer.Chat(Understood(AssistantIntent.UNKNOWN), talk, starters())
         val guide = ShopConversation.guide(question)
-        return if (guide != null) AssistantAnswer.Guide(guide) else shopQuestion(question)
+        if (guide != null) return AssistantAnswer.Guide(guide)
+        val request = LedgerLanguage.read(question)
+        return if (request == null) shopQuestion(question) else ledgerReply(request, previous)
+    }
+
+    private fun ledgerReply(request: LedgerLanguage.Request, previous: AssistantAnswer?): AssistantAnswer {
+        val prior = (previous as? AssistantAnswer.Figure)?.understood?.takeIf { it.intent in filterable }
+        val period = request.period ?: if (request.inheritPeriod) priorPeriod(previous) else null
+        val intent = request.measures.singleOrNull() ?: return answerer.metrics(request.measures, period)
+        val u = if (request.inheritPeriod && prior != null && intent in filterable) {
+            prior.copy(intent = intent, period = period)
+        } else {
+            Understood(intent, period = period)
+        }
+        return if (period == null) answerer.chooseDates(u, unsupported = false) else answerer.answer(u)
+    }
+
+    private val filterable = setOf(AssistantIntent.SALES, AssistantIntent.PURCHASES, AssistantIntent.BILL_COUNT)
+
+    private fun priorPeriod(previous: AssistantAnswer?): PeriodWord? = when (previous) {
+        is AssistantAnswer.Figure -> previous.range?.let { AssistantAnswerer.periodFor(previous.understood) }
+        is AssistantAnswer.Rows -> previous.range?.let { AssistantAnswerer.periodFor(previous.understood) }
+        is AssistantAnswer.Metrics -> previous.understood.period
+        else -> null
     }
 
     private fun followUp(question: String, previous: AssistantAnswer?): AssistantAnswer? {
+        val choice = when (previous) {
+            is AssistantAnswer.Menu, is AssistantAnswer.Guide, is AssistantAnswer.ChooseDates,
+            is AssistantAnswer.Metrics,
+            -> GuideChoices.match(question, replyFor(previous).choices)
+
+            else -> null
+        }
+        if (choice != null) return selected(choice)
+        return when (previous) {
+            is AssistantAnswer.Guide -> GuideChoices.resolve(previous.topic, question)?.let(::helpTopic)
+
+            is AssistantAnswer.Metrics -> ShopConversation.followUp(question, AssistantIntent.UNKNOWN)?.let {
+                answerer.metrics(previous.measures, it)
+            }
+
+            else -> datedFollowUp(question, previous)
+        }
+    }
+
+    private fun datedFollowUp(question: String, previous: AssistantAnswer?): AssistantAnswer? {
         val dated = when (previous) {
             is AssistantAnswer.ChooseDates -> !previous.unsupported || previous.understood.notFound.isBlank()
             is AssistantAnswer.Figure -> previous.range != null
@@ -80,9 +125,6 @@ class AssistantViewModel(private val shop: ShopQueries, policy: () -> AccessPoli
             val u = previous.understood
             val period = ShopConversation.followUp(question, u.intent)
             if (period != null) return answerer.answer(u.copy(period = period))
-        }
-        if (previous is AssistantAnswer.Guide) {
-            GuideChoices.resolve(previous.topic, question)?.let { return helpTopic(it) }
         }
         return null
     }
@@ -107,8 +149,13 @@ class AssistantViewModel(private val shop: ShopQueries, policy: () -> AccessPoli
 
     private fun helpTopic(topic: String) = answerer.help(Understood(AssistantIntent.UNKNOWN), topic)
 
-    internal fun pick(choice: Choice) = run(choice.label) {
-        choice.topic?.let(::helpTopic) ?: answerer.answer(choice.understood)
+    internal fun pick(choice: Choice) = run(choice.label) { selected(choice) }
+
+    private fun selected(choice: Choice): AssistantAnswer = when {
+        choice.section != null -> AssistantAnswer.Menu(choice.section)
+        choice.topic != null -> helpTopic(choice.topic)
+        choice.measures.isNotEmpty() -> answerer.metrics(choice.measures, choice.understood.period)
+        else -> answerer.answer(choice.understood)
     }
 
     private fun helpFor(question: String, intent: AssistantIntent): HelpSearch.Found? {

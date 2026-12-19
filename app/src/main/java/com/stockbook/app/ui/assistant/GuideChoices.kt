@@ -19,25 +19,41 @@ internal object GuideChoices {
         article(t("Sale"), "make_sale_bill"),
         article(t("Purchase"), "make_purchase"),
         article(t("Add item"), "add_item"),
-        article(t("Stock Summary"), "stock_value_report"),
+        article(t("Stock summary"), "stock_value_report"),
         article(t("Payment In"), "receive_payment"),
         article(t("Reports"), "sales_reports"),
         article(t("Bill Settings"), "bill_settings"),
         article(t("Data backup"), "backup_overview"),
+        HelpDirectory.link(t("More")),
     )
 
     private fun money() = listOf(
         article(t("Payment In"), "receive_payment"),
         article(t("Set starting amount"), "bank_accounts"),
-        article(t("Cash / Bank Transfer"), "bank_accounts"),
-        article(t("Other Income"), "other_income"),
+        article(t("Cash / bank transfer"), "bank_accounts"),
+        article(t("Other income"), "other_income"),
     )
 
     private fun articles(topic: GuideTopic): List<Choice> = when (topic) {
         GuideTopic.MONEY -> money()
         GuideTopic.OPTIONS, GuideTopic.CAPABILITIES -> options()
-        GuideTopic.DAILY_USE -> listOf(article(t("Day Book"), "day_book"), article(t("Data backup"), "backup_overview"))
+        GuideTopic.DAILY_USE -> listOf(article(t("Day book"), "day_book"), article(t("Data backup"), "backup_overview"))
         else -> emptyList()
+    }
+
+    fun match(text: String, choices: List<Choice>): Choice? {
+        val short = text.trim().trimEnd('?', '.', '!').lowercase().removeSuffix(" please")
+        val ordinal = short.removePrefix("the ").removePrefix("option ").removeSuffix(" one")
+        val index = when (ordinal) {
+            "first", "one" -> 0
+            "second", "two" -> 1
+            "third", "three" -> 2
+            "fourth", "four" -> 3
+            "last" -> choices.lastIndex
+            else -> ordinal.toIntOrNull()?.minus(1)
+        }
+        if (index != null) return choices.getOrNull(index)
+        return choices.singleOrNull { it.label.trimEnd('?', '.', '!').lowercase() == short }
     }
 
     fun resolve(topic: GuideTopic, text: String): String? {
@@ -65,9 +81,9 @@ internal object GuideChoices {
                 emptyList()
             } else {
                 listOf(
-                    Choice(t("All Time"), a.understood.copy(period = PeriodWord.ALL)),
-                    Choice(t("This Month"), a.understood.copy(period = PeriodWord.THIS_MONTH)),
-                    Choice(t("Last Month"), a.understood.copy(period = PeriodWord.LAST_MONTH)),
+                    Choice(t("All time"), a.understood.copy(period = PeriodWord.ALL)),
+                    Choice(t("This month"), a.understood.copy(period = PeriodWord.THIS_MONTH)),
+                    Choice(t("Last month"), a.understood.copy(period = PeriodWord.LAST_MONTH)),
                 )
             },
             canRetry = false,

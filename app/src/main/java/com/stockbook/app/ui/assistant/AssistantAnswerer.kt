@@ -99,6 +99,17 @@ sealed interface AssistantAnswer {
 
     data class ChooseDates(override val understood: Understood, val unsupported: Boolean = false) : AssistantAnswer
 
+    /** Empty figures mean that a period still needs to be selected. */
+    data class Metrics(
+        override val understood: Understood,
+        val measures: List<AssistantIntent>,
+        val figures: List<Figure>,
+    ) : AssistantAnswer
+
+    data class Menu(val section: HelpSection) : AssistantAnswer {
+        override val understood = Understood(UNKNOWN)
+    }
+
     data class Guide(val topic: GuideTopic) : AssistantAnswer {
         override val understood = Understood(UNKNOWN)
     }
@@ -166,6 +177,17 @@ class AssistantAnswerer(private val shop: ShopQueries, private val policy: () ->
             !unsupported && nameFitsNobody(u) -> AssistantAnswer.NotFound(u)
             else -> AssistantAnswer.ChooseDates(u.copy(period = null), unsupported)
         }
+    }
+
+    /** All requested measures must be permitted. Never silently omit one from a combined answer. */
+    internal fun metrics(measures: List<AssistantIntent>, period: PeriodWord?): AssistantAnswer {
+        val questions = measures.map { Understood(it, period = period) }
+        val access = policy()
+        val denied = questions.firstOrNull { !allowed(it.copy(period = period ?: PeriodWord.ALL), access) }
+        if (denied != null) return AssistantAnswer.NotAllowed(denied)
+        val results = if (period == null) emptyList() else questions.map(::answer)
+        results.firstOrNull { it !is AssistantAnswer.Figure }?.let { return it }
+        return AssistantAnswer.Metrics(questions.first(), measures, results.filterIsInstance<AssistantAnswer.Figure>())
     }
 
     fun answer(u: Understood): AssistantAnswer {

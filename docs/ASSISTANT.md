@@ -249,6 +249,11 @@ Date-only follow-ups reuse the preceding report and its filters. An unsupported 
   works too. A different question replaces the context. A dated request goes straight to the ledger.
 - "Which stock is getting highest revenue?" uses the item-wise report's sales value after returns.
   This ranks by line value, before bill-level adjustments. The answer displays its reporting period.
+- A request for several shop figures, such as "sales and purchases last month", checks permission
+  for every measure before calculating. With no period, select a date range for the group. A reply
+  such as "what about profit?" carries the previous period forward. A standalone total starts fresh.
+- Select **More** in the feature overview to browse 94 topics in 11 categories. Buttons and typed
+  labels resolve through the same role check. A reply like "the third one" selects a visible option.
 - "Add money" asks where the money came from. A choice explains the workflow and any screen link
   checks role permissions. The assistant does not post a transaction.
 - General questions offer a guided feature menu, daily use and data safety advice. There is no live

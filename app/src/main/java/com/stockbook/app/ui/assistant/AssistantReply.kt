@@ -25,7 +25,13 @@ internal data class ReplyAction(val label: String, val action: AssistantAction, 
 
 /** A name to pick when "Which one?" is asked: picking it answers [understood]. */
 @Immutable
-internal data class Choice(val label: String, val understood: Understood, val topic: String? = null)
+internal data class Choice(
+    val label: String,
+    val understood: Understood,
+    val topic: String? = null,
+    val section: HelpSection? = null,
+    val measures: List<AssistantIntent> = emptyList(),
+)
 
 /**
  * What the assistant says back: a full [sentence] first (read out by TalkBack), then what the eye scans: the dates
@@ -57,11 +63,25 @@ internal fun replyFor(a: AssistantAnswer): Reply = when (a) {
     is AssistantAnswer.WhichOne -> whichOneReply(a)
     is AssistantAnswer.NotFound -> notFoundReply(a)
     is AssistantAnswer.ChooseDates -> GuideChoices.periods(a)
+    is AssistantAnswer.Metrics -> metricsReply(a)
+    is AssistantAnswer.Menu -> HelpDirectory.reply(a.section)
     is AssistantAnswer.Guide -> GuideChoices.reply(a.topic)
     is AssistantAnswer.NotAllowed -> notAllowedReply(a)
     is AssistantAnswer.NotUnderstood -> notUnderstoodReply(a)
     is AssistantAnswer.Chat -> chatReply(a)
     is AssistantAnswer.Help -> helpReply(a)
+}
+
+private fun metricsReply(a: AssistantAnswer.Metrics): Reply {
+    if (a.figures.isEmpty()) {
+        val question = GuideChoices.periods(AssistantAnswer.ChooseDates(a.understood))
+        return question.copy(choices = question.choices.map { it.copy(measures = a.measures) })
+    }
+    return Reply(
+        a.figures.joinToString("\n") { figureReply(it).sentence },
+        detail = datesOf(a.understood, a.figures.first().range),
+        canRetry = false,
+    )
 }
 
 private fun helpReply(a: AssistantAnswer.Help) = Reply(
