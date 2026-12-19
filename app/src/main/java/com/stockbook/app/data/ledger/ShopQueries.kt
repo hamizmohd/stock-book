@@ -66,6 +66,11 @@ class ShopQueries(
         private var at = -1
         private var value: Any? = null
 
+        @Synchronized fun clear() {
+            at = -1
+            value = null
+        }
+
         // Reports are built off the main thread while screens read the same totals on it.
         @Suppress("UNCHECKED_CAST")
         @Synchronized
@@ -82,6 +87,11 @@ class ShopQueries(
     private class KeyMemo<T : Any> {
         private var at = -1
         private var values = ConcurrentHashMap<String, T>()
+
+        @Synchronized fun clear() {
+            at = -1
+            values = ConcurrentHashMap()
+        }
 
         fun get(key: String, rev: Int, f: () -> T): T {
             val map = synchronized(this) {
@@ -118,6 +128,14 @@ class ShopQueries(
             }
         }
         m as Map<String, List<Entry>>
+    }
+
+    /** Release references to closed-shop bills before another large shop is loaded. */
+    internal fun releaseBillLists() {
+        byStoreMemo.clear()
+        byPartyMemo.clear()
+        byItemMemo.clear()
+        outstandingMemo.clear()
     }
 
     /** Price for [item] on a sale to [party]: party's price list, then wholesale price, then sale price. */

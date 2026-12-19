@@ -47,6 +47,7 @@ import com.stockbook.app.container
 import com.stockbook.app.data.*
 import com.stockbook.app.data.ledger.Batch
 import com.stockbook.app.data.ledger.ShopQueries
+import com.stockbook.app.data.rules.AccessPolicy
 import com.stockbook.app.util.*
 
 /** Everything the Stock tab shows for the current store and the period [range], added up in one go. */
@@ -252,7 +253,12 @@ internal fun QuickActions(nav: NavController, openSheet: (String) -> Unit, showI
     }
 }
 
-internal class Attention(val text: String, val color: Color, val icon: ImageVector, val onClick: () -> Unit)
+/** Opens the report [key], or null when this role may not open it (the row then only tells). */
+private fun report(access: AccessPolicy, nav: NavController, key: String): (() -> Unit)? =
+    if (access.canOpenReport(key)) ({ nav.navigate(Routes.report(key)) }) else null
+
+/** One row of "what needs you"; [onClick] null when there is nothing this role may open from it. */
+internal class Attention(val text: String, val color: Color, val icon: ImageVector, val onClick: (() -> Unit)?)
 
 /**
  * The chosen period in one card: sales, purchase and profit, with entries and stock in / out behind "More details" (it was six
@@ -323,9 +329,8 @@ internal fun AttentionCard(
                     tn(lowCount, "{0} item is low on stock", "{0} items are low on stock"),
                     OutRed,
                     Icons.Default.Inventory,
-                ) {
-                    nav.navigate(Routes.report("low"))
-                },
+                    report(vm.access, nav, "low"),
+                ),
             )
         }
         if (overdue.isNotEmpty()) {
@@ -339,7 +344,8 @@ internal fun AttentionCard(
                     ),
                     Marigold,
                     Icons.Default.Schedule,
-                ) { nav.navigate(Routes.report("overdue")) },
+                    report(vm.access, nav, "overdue"),
+                ),
             )
         }
         if (expiring.isNotEmpty()) {
@@ -348,7 +354,8 @@ internal fun AttentionCard(
                     tn(expiring.size, "{0} batch expires within 30 days", "{0} batches expire within 30 days"),
                     OutRed,
                     Icons.Default.EventBusy,
-                ) { nav.navigate(Routes.report("expiry")) },
+                    report(vm.access, nav, "expiry"),
+                ),
             )
         }
     }
@@ -373,7 +380,7 @@ internal fun AttentionCard(
         }
         rows.forEach { r ->
             Row(
-                Modifier.fillMaxWidth().clickable(onClick = r.onClick)
+                Modifier.fillMaxWidth().then(r.onClick?.let { Modifier.clickable(onClick = it) } ?: Modifier)
                     .padding(horizontal = Space.L, vertical = Space.M),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -385,7 +392,7 @@ internal fun AttentionCard(
                 }
                 Spacer(Modifier.width(Space.M))
                 Text(r.text, Modifier.weight(1f), color = Ink, fontWeight = FontWeight.Medium)
-                Icon(Icons.Default.ChevronRight, null, tint = IconMuted)
+                if (r.onClick != null) Icon(Icons.Default.ChevronRight, null, tint = IconMuted)
             }
         }
     }

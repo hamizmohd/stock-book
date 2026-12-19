@@ -24,12 +24,25 @@ class PinSpeedTest {
     @Test fun anOwnerAndFiveStaffTakeLittleMoreThanOneCheck() = runBlocking {
         assumeTrue("needs a computer with at least 4 cores", Runtime.getRuntime().availableProcessors() >= 4)
         Pins.warmUp()
-        Pins.matchAll("0000", stored) // first run: the JIT compiles the hashing code
-        val oneByOne = time { stored.forEach { Pins.matches("0000", it) } }
-        val atOnce = time { Pins.matchAll("0000", stored) }
+        // Warm both paths and alternate order so one scheduling pause cannot decide this benchmark.
+        fun sequential() = time { stored.forEach { Pins.matches("0000", it) } }
+        suspend fun parallel() = time { Pins.matchAll("0000", stored) }
+        sequential()
+        parallel()
+        val samples = List(5) { i ->
+            if (i % 2 == 0) {
+                val oneByOne = sequential()
+                parallel() to oneByOne
+            } else {
+                parallel() to sequential()
+            }
+        }
+        val ratios = samples.map { (parallelMs, serialMs) -> parallelMs.toDouble() / serialMs }.sorted()
+        val median = ratios[ratios.size / 2]
+        println("Parallel/sequential PIN checks (ms): $samples, median ratio $median")
         assertTrue(
-            "six PINs at once took $atOnce ms, one by one $oneByOne ms",
-            atOnce < oneByOne * 6 / 10,
+            "Median parallel/sequential ratio was $median for $samples",
+            median < 0.60,
         )
     }
 

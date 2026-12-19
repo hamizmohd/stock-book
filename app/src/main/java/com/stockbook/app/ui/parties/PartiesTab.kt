@@ -65,37 +65,7 @@ fun PartiesTab(nav: NavController) {
             SearchBox(ui.query, {
                 vm.onEvent(PartiesEvent.Search(it))
             }, t("Search party name / phone"), Modifier.weight(1f))
-            MenuButton { close ->
-                if (app.policy().canManageParties) {
-                    DropdownMenuItem(text = { Text(t("Parties") + " · " + t("Import")) }, leadingIcon = {
-                        Icon(Icons.Default.UploadFile, null)
-                    }, onClick = {
-                        close()
-                        importRequested = true
-                    })
-                    DropdownMenuItem(text = { Text(t("Get import template")) }, leadingIcon = {
-                        Icon(Icons.Default.Description, null)
-                    }, onClick = {
-                        close()
-                        shareFile(ctx, "text/csv", t("Get import template")) { partyTemplateCsv(ctx) }
-                    })
-                    HorizontalDivider()
-                }
-                DropdownMenuItem(text = {
-                    Text(t("Party balances PDF"))
-                }, leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) }, onClick = {
-                    close()
-                    openFile(ctx, "application/pdf") {
-                        reportPdf(ctx.container.shop, ctx, vm.balancesReport())
-                    }
-                })
-                DropdownMenuItem(text = {
-                    Text(t("Party-wise report"))
-                }, leadingIcon = { Icon(Icons.Default.Assessment, null) }, onClick = {
-                    close()
-                    nav.navigate(Routes.report("partywise"))
-                })
-            }
+            PartiesMenu(nav, vm) { importRequested = true }
         }
         Row(
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Space.M, vertical = Space.Xs),
@@ -127,6 +97,46 @@ fun PartiesTab(nav: NavController) {
         }
     }
     PartyImportWorkflow(importRequested) { importRequested = false }
+}
+
+/** The Parties menu: import for those who may add parties, the balances PDF, and the party-wise report if allowed. */
+@Composable
+private fun PartiesMenu(nav: NavController, vm: PartiesViewModel, onImport: () -> Unit) {
+    val ctx = LocalContext.current
+    val app = ctx.container
+    MenuButton { close ->
+        if (app.policy().canManageParties) {
+            DropdownMenuItem(text = { Text(t("Parties") + " · " + t("Import")) }, leadingIcon = {
+                Icon(Icons.Default.UploadFile, null)
+            }, onClick = {
+                close()
+                onImport()
+            })
+            DropdownMenuItem(text = { Text(t("Get import template")) }, leadingIcon = {
+                Icon(Icons.Default.Description, null)
+            }, onClick = {
+                close()
+                shareFile(ctx, "text/csv", t("Get import template")) { partyTemplateCsv(ctx) }
+            })
+            HorizontalDivider()
+        }
+        DropdownMenuItem(text = {
+            Text(t("Party balances PDF"))
+        }, leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) }, onClick = {
+            close()
+            openFile(ctx, "application/pdf") {
+                reportPdf(ctx.container.shop, ctx, vm.balancesReport())
+            }
+        })
+        if (app.policy().canOpenReport("partywise")) {
+            DropdownMenuItem(text = {
+                Text(t("Party-wise report"))
+            }, leadingIcon = { Icon(Icons.Default.Assessment, null) }, onClick = {
+                close()
+                nav.navigate(Routes.report("partywise"))
+            })
+        }
+    }
 }
 
 @Composable

@@ -1,0 +1,94 @@
+make_sale_bill|A customer is at the counter. How do I bill them?
+make_purchase|How do I enter goods I bought from a supplier?
+sales_return|A customer brought something back. How do I enter the return?
+purchase_return|How do I send purchased goods back to the supplier?
+receive_payment|A customer paid off their dues. Where do I record it?
+pay_supplier|Where do I enter a payment I made to my supplier?
+record_expense|How should I record the shop rent I paid?
+other_income|Where can I enter income that wasn't a sale?
+add_item|How do I put a new product in my inventory?
+edit_item|Where can I change an existing item's selling price?
+delete_item|How do I remove an item from my product list?
+opening_stock|How do I enter the stock I already had when I started?
+units_secondary|Can I buy by the box and sell by the piece?
+fix_wrong_unit|I chose the wrong unit for an item. How can I fix it?
+barcode_scan|Can I scan products instead of typing their names?
+scan_asks_quantity|How do I make each barcode scan ask for quantity?
+low_stock_alert|How do I get a warning before stock runs out?
+reorder_suggestions|Where can I see which products to order again?
+stock_adjust|Some stock is damaged. How do I adjust the quantity?
+stock_count|I counted my shelves. Where can I enter the actual quantities?
+batch_expiry|How do I track expiry dates for different batches?
+serial_imei|Where do I enter a phone's IMEI number?
+variants_sizes|How do I keep different sizes of the same product?
+add_party|How do I add a new supplier to my contacts?
+edit_delete_party|How can I correct a customer's phone number?
+party_balance|Where can I check what a customer still owes?
+opening_balance_old_dues|A customer already owed me money before I started. Where does it go?
+whatsapp_reminder|How can I remind a customer on WhatsApp about unpaid dues?
+party_statement|How do I send a customer their account statement?
+credit_limit_days|Where do I set a maximum credit amount for a customer?
+import_parties_items|Can I bring my product list in from Excel?
+ready_item_list|Is there a ready made list of products I can start with?
+print_thermal|How can I print a receipt on my Bluetooth printer?
+share_bill_pdf|How do I send an invoice as a PDF on WhatsApp?
+bill_settings|Where are the options for how bills are set up?
+bill_design_colour|Can I change the colour and layout of my invoice?
+shop_details_logo|How do I put my shop logo on invoices?
+bill_footer_terms|Where can I put terms at the bottom of every invoice?
+upi_qr_on_bill|Can customers scan a QR code on the invoice to pay?
+gst_setup|Where do I set the GST number for my business?
+hsn_code|Where should I enter the HSN for a product?
+gst_inclusive_price|My selling price already includes GST. Where do I set that?
+composition_scheme|How do I enable the GST composition scheme?
+gst_reports|Where do I find the GST reports for filing?
+tds_tcs|Where do I enable TDS for my bills?
+discount_on_bill|How do I give a discount on one line of a bill?
+round_off|How can I round an invoice to the nearest rupee?
+old_balance_on_bill|Can the invoice show what the customer owed before this sale?
+edit_bill|I saved a bill with the wrong quantity. Can I edit it?
+delete_bill|How do I delete an invoice I entered twice?
+copy_repeat_bill|Can the same bill repeat automatically each month?
+hold_bill|Can I pause an unfinished sale and come back to it later?
+quotation_order_challan|How do I make a quotation before the customer orders?
+find_old_bills|How can I find a bill I made several months ago?
+invoice_numbering|How do I change the prefix of my invoice numbers?
+day_book|Where can I see every transaction for one day?
+sales_reports|Where can I see a report of my monthly sales?
+profit_report|Where do I open the profit report for last month?
+stock_value_report|How do I get a report of what my inventory is worth?
+how_to_share_report|How do I send a report to someone else?
+overdue_expense_cash_reports|Where can I see a report of bills past their due date?
+cash_in_hand|Where does the app show cash in hand?
+bank_accounts|How do I add another bank account for payments?
+bank_statement_match|Can I match my bank statement against entries?
+backup_overview|How can I keep a spare copy of my shop data?
+google_drive_backup|Can I keep a backup in my own Google Drive?
+auto_backup_folder|How do I choose a folder for automatic backups?
+backup_file_share|Can I send someone a copy of my backup file?
+backup_password|Where do I set the password for my backup?
+restore_new_phone|I changed phones. How do I get my shop back from Drive?
+restore_from_file|I have the backup zip in Downloads. How do I restore it?
+app_lock_pin|Can I require a PIN before someone opens the app?
+forgot_pin|I forgot my app PIN. How can I get back in?
+fingerprint_unlock|Can I open the app with my fingerprint?
+staff_roles|How do I choose what my employee is allowed to see?
+staff_phone_link|How do I connect an employee's phone to the shop?
+remove_staff_phone|How do I disconnect a former employee's phone?
+staff_attendance_salary|Can I keep track of staff attendance and salary?
+sync_two_phones|How can I keep my two phones in sync?
+change_language|Where can I switch the app to another language?
+dark_mode|How can I switch to a dark screen at night?
+multiple_stores|Can I keep separate stock for two godowns?
+multiple_businesses|How do I keep two businesses separate on one phone?
+catalogue_share|How can I send customers a catalogue of my products?
+price_lists|Can I charge wholesale customers a different price?
+simple_mode|How can I hide the options I don't use?
+accounts_books|Where can I open the accounting books?
+day_end_summary|How do I see a summary when I close the shop for the day?
+offline_use|Can I still bill customers when there is no internet?
+data_safety|Can anyone else see the data stored in my shop?
+get_support|How can I contact someone for help with StockBook?
+demo_shop|Can I try sample data before entering my own records?
+getting_started_setup|I just installed StockBook. How do I get started?
+currency|Where can I change the currency used on bills?

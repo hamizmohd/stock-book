@@ -690,6 +690,7 @@ class ShopData(
         linkSecrets = null
         journal.reset()
         fromJson(JSONObject())
+        queries.releaseBillLists()
     }
 
     // ---------- journal ----------
