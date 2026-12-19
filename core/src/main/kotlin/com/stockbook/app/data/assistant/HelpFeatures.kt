@@ -2,7 +2,7 @@ package com.stockbook.app.data.assistant
 
 /** Recognises short feature descriptions even when a user describes the situation in a longer sentence. */
 internal object HelpFeatures {
-    private val equivalents = listOf(
+    private val aliases = listOf(
         "create make start creating making", "bill bills invoice invoices billing", "item items product products goods",
         "app application", "return returns returned", "pay paid paying", "owe owes owed", "customer customers",
         "supplier suppliers vendor vendors", "staff employee employees", "buy bought buying purchased",
@@ -12,25 +12,28 @@ internal object HelpFeatures {
         "remove delete deleting", "send sending share sharing", "backup backups", "setting settings",
         "count counted counting", "option options", "alert warn warning", "open opens opening",
         "scan scanning scanned", "remind reminder reminders", "price prices", "logo logos",
-    ).flatMap { line ->
+    )
+
+    private val equivalents = aliases.flatMap { line ->
         val words = Normalizer.tokens(line)
         words.map { it to words.first() }
     }.toMap()
 
-    private fun words(text: String): Set<String> = Normalizer.tokens(text).map { equivalents[it] ?: it }.toSet()
-
-    private class Feature(val topic: String, val terms: Set<String>)
+    private class Feature(val topic: String, text: String) {
+        val raw = Normalizer.words(text)
+        val terms = raw.map { Normalizer.fold(it) }.map { equivalents[it] ?: it }.toSet()
+    }
 
     private val features = checkNotNull(javaClass.getResourceAsStream("/assistant/help_features.txt"))
         .bufferedReader().useLines { lines ->
             lines.filter { it.isNotBlank() && !it.startsWith("#") }.flatMap { line ->
                 val parts = line.split('|')
-                parts.drop(1).map { Feature(parts.first(), words(it)) }
+                parts.drop(1).map { Feature(parts.first(), it) }
             }.toList()
         }
 
     /** When equally specific features disagree, let the ordinary example matcher decide. */
-    val vocabulary: Set<String> = equivalents.keys + features.flatMap { it.terms }
+    val vocabulary: Set<String> = (aliases.flatMap(Normalizer::words) + features.flatMap { it.raw }).toSet()
 
     fun find(tokens: List<String>): String? {
         val terms = tokens.map { equivalents[it] ?: it }.toSet()

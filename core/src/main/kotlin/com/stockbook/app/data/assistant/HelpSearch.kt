@@ -20,7 +20,7 @@ class HelpSearch(asks: Map<String, List<String>> = HelpAsks.ALL) {
     private val weight = topics.values.flatten().groupingBy { it }.eachCount()
         .mapValues { (_, inTopics) -> ln(1.0 + topics.size.toDouble() / inTopics) }
     private val spelling = HelpSpelling(
-        asks.values.flatten().flatMap(Normalizer::words).toSet() + HelpAsks.QUESTION_WORDS +
+        asks.values.flatten().flatMap(Normalizer::words).toSet() +
             if (useFeatures) HelpFeatures.vocabulary else emptySet(),
     )
 
