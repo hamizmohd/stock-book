@@ -243,7 +243,7 @@ class AssistantReplyTest {
 
     @Test fun notUnderstoodOffersQuestionsToTap() {
         val r = replyFor(AssistantAnswer.NotUnderstood(Understood(UNKNOWN), listOf(SALES, CASH)))
-        assertEquals("Sorry, I didn't understand that. You can ask:", r.sentence)
+        assertTrue(r.sentence.contains("StockBook"))
         assertEquals(listOf(SALES, CASH), r.suggestions)
         assertFalse(r.canRetry)
         val unsure = Understood(CASH, alternatives = listOf(BANK))

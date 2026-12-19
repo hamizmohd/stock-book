@@ -25,7 +25,7 @@ internal data class ReplyAction(val label: String, val action: AssistantAction, 
 
 /** A name to pick when "Which one?" is asked: picking it answers [understood]. */
 @Immutable
-internal data class Choice(val label: String, val understood: Understood)
+internal data class Choice(val label: String, val understood: Understood, val topic: String? = null)
 
 /**
  * What the assistant says back: a full [sentence] first (read out by TalkBack), then what the eye scans: the dates
@@ -47,31 +47,20 @@ internal data class Reply(
 )
 
 /** What the assistant says for [a], in the app's language. Plain Kotlin: no screen, no shop. */
+@Suppress("CyclomaticComplexMethod") // One branch per sealed answer, with the wording in dedicated functions.
 internal fun replyFor(a: AssistantAnswer): Reply = when (a) {
     is AssistantAnswer.Figure -> figureReply(a)
-
     is AssistantAnswer.PartyBalance -> balanceReply(a)
-
     is AssistantAnswer.ItemStock -> stockReply(a)
-
     is AssistantAnswer.Rows -> listReply(a)
-
     is AssistantAnswer.Open -> commandReply(a)
-
     is AssistantAnswer.WhichOne -> whichOneReply(a)
-
     is AssistantAnswer.NotFound -> notFoundReply(a)
-
-    is AssistantAnswer.ChooseDates -> Reply(
-        t("Please ask for one period, such as last month. For exact dates, choose a custom range in Reports."),
-    )
-
+    is AssistantAnswer.ChooseDates -> GuideChoices.periods(a)
+    is AssistantAnswer.Guide -> GuideChoices.reply(a.topic)
     is AssistantAnswer.NotAllowed -> notAllowedReply(a)
-
     is AssistantAnswer.NotUnderstood -> notUnderstoodReply(a)
-
     is AssistantAnswer.Chat -> chatReply(a)
-
     is AssistantAnswer.Help -> helpReply(a)
 }
 
@@ -323,7 +312,7 @@ private fun notAllowedReply(a: AssistantAnswer.NotAllowed): Reply {
 private fun notUnderstoodReply(a: AssistantAnswer.NotUnderstood): Reply {
     val sentence = when {
         a.suggestions.isEmpty() -> t("Sorry, I didn't understand that.")
-        a.understood.intent == AssistantIntent.UNKNOWN -> t("Sorry, I didn't understand that. You can ask:")
+        a.understood.intent == AssistantIntent.UNKNOWN -> GuideChoices.scope()
         else -> t("Did you mean:")
     }
     return Reply(sentence, suggestions = a.suggestions, canRetry = false)

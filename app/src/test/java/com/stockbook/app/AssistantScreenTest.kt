@@ -1,14 +1,19 @@
 package com.stockbook.app
 
+import com.stockbook.app.data.Entry
+import com.stockbook.app.data.EntryLine
 import com.stockbook.app.data.EntryType
 import com.stockbook.app.data.Item
+import com.stockbook.app.data.Role
 import com.stockbook.app.data.ShopState
 import com.stockbook.app.data.Store
 import com.stockbook.app.data.assistant.AssistantIntent
+import com.stockbook.app.data.assistant.GuideTopic
 import com.stockbook.app.data.assistant.HelpAsks
 import com.stockbook.app.data.assistant.PeriodWord
 import com.stockbook.app.data.assistant.Understood
 import com.stockbook.app.data.ledger.ShopQueries
+import com.stockbook.app.data.rules.AccessPolicy
 import com.stockbook.app.ui.ReportViewModel
 import com.stockbook.app.ui.assistant.AssistantAction
 import com.stockbook.app.ui.assistant.AssistantActions
@@ -16,6 +21,7 @@ import com.stockbook.app.ui.assistant.AssistantAnswer
 import com.stockbook.app.ui.assistant.AssistantAnswerer
 import com.stockbook.app.ui.assistant.AssistantViewModel
 import com.stockbook.app.ui.assistant.ChatLog
+import com.stockbook.app.ui.assistant.GuideChoices
 import com.stockbook.app.ui.assistant.replyFor
 import com.stockbook.app.util.Period
 import kotlinx.coroutines.Dispatchers
@@ -37,12 +43,11 @@ import org.robolectric.RobolectricTestRunner
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class AssistantScreenTest {
-    private val shop = ShopState().apply {
-        writer().apply {
-            stores += Store(id = "s1", name = "Main Store")
-            settings = settings.copy(currentStoreId = "s1")
-            items += Item(id = "i1", storeId = "s1", name = "Soap")
-        }
+    private val shop = ShopState()
+    private val writer = shop.writer().apply {
+        stores += Store(id = "s1", name = "Main Store")
+        settings = settings.copy(currentStoreId = "s1")
+        items += Item(id = "i1", storeId = "s1", name = "Soap")
     }
     private val queries = ShopQueries(shop, revision = { 0 }, wallClock = { System.currentTimeMillis() })
 
@@ -171,6 +176,103 @@ class AssistantScreenTest {
             }
         } finally {
             store.clear()
+        }
+    }
+
+    private fun withChat(role: Role = Role.OWNER, check: (AssistantViewModel) -> Unit) {
+        val vm = AssistantViewModel(queries) { AccessPolicy(role) }
+        val store = androidx.lifecycle.ViewModelStore().apply { put("assistant", vm) }
+        try {
+            check(vm)
+        } finally {
+            store.clear()
+        }
+    }
+
+    @Test fun broadQuestionsExplainTheAppOrAskForTheMissingDetail() = withChat { vm ->
+        val cases = mapOf(
+            "For which of the things you can help me out?" to GuideTopic.CAPABILITIES,
+            "when is the next update comes?" to GuideTopic.UPDATES,
+            "How can I add money to it?" to GuideTopic.MONEY,
+            "can you explain about every options?" to GuideTopic.OPTIONS,
+            "Do you think this app is good for daily uses?" to GuideTopic.DAILY_USE,
+            "how much safety for this app?" to GuideTopic.SAFETY,
+            "when is the next updte coming" to GuideTopic.UPDATES,
+            "what is the weather today?" to GuideTopic.OFF_TOPIC,
+            "which cricket team had the highest score" to GuideTopic.OFF_TOPIC,
+            "which stock has highest revenue in the stock market" to GuideTopic.OFF_TOPIC,
+            "what can you help me with" to GuideTopic.CAPABILITIES,
+            "is StockBook safe?" to GuideTopic.SAFETY,
+            "can you give me a tour?" to GuideTopic.OPTIONS,
+        )
+        for ((question, topic) in cases) {
+            val answer = vm.answerOrHelp(question)
+            assertEquals(question, topic, (answer as? AssistantAnswer.Guide)?.topic)
+            val reply = replyFor(answer)
+            assertTrue(reply.sentence.isNotBlank())
+            assertNull(reply.figure)
+            assertTrue(reply.actions.isEmpty())
+        }
+        val money = vm.answerOrHelp("how do I add cash?")
+        assertEquals(4, replyFor(money).choices.size)
+        val payment = vm.answerOrHelp("from a customer", money) as AssistantAnswer.Help
+        assertEquals("receive_payment", payment.topic)
+        assertEquals("bank_accounts", GuideChoices.resolve(GuideTopic.MONEY, "transfer"))
+        assertEquals("make_purchase", GuideChoices.resolve(GuideTopic.OPTIONS, "Purchase"))
+        assertTrue(vm.answerOrHelp("how much did I sell today", money) is AssistantAnswer.Figure)
+    }
+
+    @Test fun totalAsksForScopeAndUsesTheSelectedPeriod() = withChat { vm ->
+        val lastMonth = AssistantAnswerer.rangeOf(PeriodWord.LAST_MONTH)
+        fun purchase(id: String, date: Long, price: Double) = Entry(
+            id = id, storeId = "s1", type = EntryType.PURCHASE, date = date,
+            lines = listOf(EntryLine("i1", "Soap", 1.0, price, 0.0, "PCS")),
+        )
+        writer.entries += purchase("p1", lastMonth.first, 125.0)
+        writer.entries += purchase("p2", System.currentTimeMillis(), 50.0)
+        val prompt = vm.answerOrHelp("how much total purchase")
+        assertTrue(prompt is AssistantAnswer.ChooseDates)
+        assertNull(replyFor(prompt).figure)
+        assertEquals(3, replyFor(prompt).choices.size)
+        val totals = mapOf(
+            "I mean the whole period" to 175.0,
+            "whole purchase" to 175.0, "all time" to 175.0, "this month" to 50.0, "last month" to 125.0,
+        )
+        totals.forEach { (text, amount) ->
+            val result = vm.answerOrHelp(text, prompt) as AssistantAnswer.Figure
+            assertEquals(AssistantIntent.PURCHASES, result.understood.intent)
+            assertEquals(text, amount, result.amount, 0.001)
+        }
+        val explicit = vm.answerOrHelp("total how much purchase had in last month?") as AssistantAnswer.Figure
+        assertEquals(125.0, explicit.amount, 0.001)
+        assertEquals(lastMonth, explicit.range)
+        assertTrue(vm.answerOrHelp("total sales") is AssistantAnswer.ChooseDates)
+        assertTrue(vm.answerOrHelp("profit this month", prompt) is AssistantAnswer.Figure)
+        assertTrue(vm.answerOrHelp("last month", vm.answerOrHelp("thanks")) !is AssistantAnswer.Figure)
+    }
+
+    @Test fun highestRevenueUsesSalesValueAndRoleChecks() {
+        writer.items += Item(id = "i2", storeId = "s1", name = "Rice")
+        writer.entries += Entry(
+            id = "sale", storeId = "s1", type = EntryType.SALE, date = System.currentTimeMillis(),
+            lines = listOf(
+                EntryLine("i1", "Soap", 10.0, 1.0, 0.0, "PCS"),
+                EntryLine("i2", "Rice", 1.0, 40.0, 0.0, "KG"),
+            ),
+        )
+        val question = "which stock is getting highest revenue?"
+        withChat { vm ->
+            val result = vm.answerOrHelp(question) as AssistantAnswer.Rows
+            assertEquals(AssistantIntent.BEST_SELLERS, result.understood.intent)
+            assertEquals("Rice", result.rows.first().label)
+            val typo = vm.answerOrHelp("which item has the most reveneu last month?")
+            assertEquals(AssistantIntent.BEST_SELLERS, typo.understood.intent)
+            assertEquals(PeriodWord.LAST_MONTH, typo.understood.period)
+            assertEquals(40.0, result.rows.first().amount!!, 0.001)
+        }
+        withChat(Role.VIEWER) { vm ->
+            assertTrue(vm.answerOrHelp(question) is AssistantAnswer.NotAllowed)
+            assertTrue(vm.answerOrHelp("how much total purchase") is AssistantAnswer.NotAllowed)
         }
     }
 

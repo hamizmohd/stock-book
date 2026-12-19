@@ -242,6 +242,21 @@ Date-only follow-ups reuse the preceding report and its filters. An unsupported 
 - Full Android regression checks, coverage, both builds and separate-phone acceptance: **in progress**.
 - No writes to the owner's phone package or shop data have been performed during this continuation.
 
+## Offline conversation checks
+
+- An explicit total without dates, such as "how much total purchase", asks for a period before calculating.
+  The three buttons select all time, this month or last month. A typed reply such as "whole purchase"
+  works too. A different question replaces the context. A dated request goes straight to the ledger.
+- "Which stock is getting highest revenue?" uses the item-wise report's sales value after returns.
+  This ranks by line value, before bill-level adjustments. The answer displays its reporting period.
+- "Add money" asks where the money came from. A choice explains the workflow and any screen link
+  checks role permissions. The assistant does not post a transaction.
+- General questions offer a guided feature menu, daily use and data safety advice. There is no live
+  release schedule. Typed questions are handled locally by rules and help articles. Unrecognized
+  phrasing may need a reworded question.
+- Regression fixtures live in `AssistantScreenTest`. They include a two-month purchase ledger,
+  a revenue leader that sold fewer units, a restricted role and a change of subject.
+
 ## How ECC is used
 
 | When | ECC agent | What for |

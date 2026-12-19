@@ -13,6 +13,7 @@ import com.stockbook.app.data.assistant.HelpAsks
 import com.stockbook.app.data.assistant.HelpSearch
 import com.stockbook.app.data.assistant.IntentParser
 import com.stockbook.app.data.assistant.ReportQuestion
+import com.stockbook.app.data.assistant.ShopConversation
 import com.stockbook.app.data.assistant.SmallTalk
 import com.stockbook.app.data.assistant.Understood
 import com.stockbook.app.data.ledger.ShopQueries
@@ -56,38 +57,58 @@ class AssistantViewModel(private val shop: ShopQueries, policy: () -> AccessPoli
     fun ask(text: String) {
         val question = text.trim().take(MAX_QUESTION)
         if (question.isEmpty()) return
-        // "Hi" or "thanks" on its own is answered as such; with a shop question in it, the question is answered.
-        val talk = SmallTalk.of(question)
-        if (talk != null) {
-            run(question) { AssistantAnswer.Chat(Understood(AssistantIntent.UNKNOWN), talk, starters()) }
-        } else {
-            run(question) { previous -> answerOrHelp(question, previous) }
-        }
+        run(question) { previous -> answerOrHelp(question, previous) }
     }
 
-    /**
-     * A shop question is answered from the shop. "How do I…?" about the app, and anything not understood, is looked
-     * up in the help: "bill kaise banaye" is explained, "Ravi ka bill banao" starts the bill.
-     */
     internal fun answerOrHelp(question: String, previous: AssistantAnswer? = null): AssistantAnswer {
-        val period = IntentParser.followUpPeriod(question)
+        val followUp = followUp(question, previous)
+        if (followUp != null) return followUp
+        val talk = SmallTalk.of(question)
+        if (talk != null) return AssistantAnswer.Chat(Understood(AssistantIntent.UNKNOWN), talk, starters())
+        val guide = ShopConversation.guide(question)
+        return if (guide != null) AssistantAnswer.Guide(guide) else shopQuestion(question)
+    }
+
+    private fun followUp(question: String, previous: AssistantAnswer?): AssistantAnswer? {
         val dated = when (previous) {
+            is AssistantAnswer.ChooseDates -> !previous.unsupported || previous.understood.notFound.isBlank()
             is AssistantAnswer.Figure -> previous.range != null
             is AssistantAnswer.Rows -> previous.understood.intent == AssistantIntent.BEST_SELLERS
             else -> false
         }
-        if (period != null && dated && previous != null) {
-            return answerer.answer(previous.understood.copy(period = period))
+        if (dated && previous != null) {
+            val u = previous.understood
+            val period = ShopConversation.followUp(question, u.intent)
+            if (period != null) return answerer.answer(u.copy(period = period))
         }
-        val u = IntentParser.parse(HelpAsks.subject(question), indexNow())
+        if (previous is AssistantAnswer.Guide) {
+            GuideChoices.resolve(previous.topic, question)?.let { return helpTopic(it) }
+        }
+        return null
+    }
+
+    private fun shopQuestion(question: String): AssistantAnswer {
+        val parsed = IntentParser.parse(HelpAsks.subject(question), indexNow())
+        val u = if (ReportQuestion.byRevenue(question)) {
+            Understood(AssistantIntent.BEST_SELLERS, period = parsed.period)
+        } else {
+            parsed
+        }
         val found = helpFor(question, u.intent)
         val clarification = ReportQuestion.clarify(question)
         return when {
             found != null -> answerer.help(u, found.topic)
-            ReportQuestion.needsDates(question, u) -> AssistantAnswer.ChooseDates(u)
+            ReportQuestion.needsDates(question, u) -> answerer.chooseDates(u, unsupported = true)
             clarification != null -> answerer.answer(clarification)
+            ReportQuestion.asksForTotal(question, u) -> answerer.chooseDates(u, unsupported = false)
             else -> answerer.answer(u)
         }
+    }
+
+    private fun helpTopic(topic: String) = answerer.help(Understood(AssistantIntent.UNKNOWN), topic)
+
+    internal fun pick(choice: Choice) = run(choice.label) {
+        choice.topic?.let(::helpTopic) ?: answerer.answer(choice.understood)
     }
 
     private fun helpFor(question: String, intent: AssistantIntent): HelpSearch.Found? {

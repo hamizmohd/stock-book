@@ -104,14 +104,15 @@ internal object Lexicon {
             "पिछले महीने|पिछला महीना",
         PeriodWord.THIS_YEAR to "is saal|iss saal|this year|is year|saal|year|varsh|इस साल|इस वर्ष|साल|वर्ष",
         PeriodWord.LAST_YEAR to "pichle saal|pichla saal|pichhle saal|last year|previous year|पिछले साल|पिछला साल",
-        PeriodWord.ALL to "ab tak|abtak|till now|till date|all time|shuru se|since start|अब तक|शुरू से",
+        PeriodWord.ALL to "all time|lifetime|since the beginning|from the beginning|ab tak|abtak|" +
+            "till now|till date|shuru se|since start|अब तक|शुरू से",
     )
 
     /** Words that carry nothing for the question ("ka", "hai", "please", "how"). */
     private const val FILLER = "ka|ki|ke|ko|se|me|mein|main|mai|ne|par|pe|pr|hai|hain|h|he|tha|thi|the|hua|hui|hue|" +
         "ho|hoga|hogi|raha|rahi|rahe|gaya|gayi|gaye|kya|kitne ka|kitne ki|kitne ke|batao|bata|btao|bolo|" +
         "did i issue|did we issue|have i issued|have we issued|" +
-        "people|log|logon|almost|lagbhag|jaldi|soon|net|gross|need|होने|होना|होगा|सप्लायर|लोग|" +
+        "had|people|log|logon|almost|lagbhag|jaldi|soon|net|gross|need|होने|होना|होगा|सप्लायर|लोग|" +
         "bol|bataiye|please|plz|pls|bhai|bhaiya|ji|yaar|sir|mera|meri|mere|humara|hamara|hamare|apna|apni|apne|ab|" +
         "abhi|sab|sabhi|saare|sare|total|kul|wala|wali|wale|kuch|koi|aur|ya|or|and|a|an|of|for|to|is|are|was|were|" +
         "be|am|do|does|did|my|our|we|i|what|whats|which|tell|give|get|much|many|how|in|on|at|from|by|with|there|it|" +

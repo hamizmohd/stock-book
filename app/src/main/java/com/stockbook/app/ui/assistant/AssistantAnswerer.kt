@@ -30,6 +30,7 @@ import com.stockbook.app.data.assistant.AssistantIntent.STOCK_VALUE
 import com.stockbook.app.data.assistant.AssistantIntent.UNKNOWN
 import com.stockbook.app.data.assistant.AssistantIntent.WHOM_I_OWE
 import com.stockbook.app.data.assistant.AssistantIntent.WHO_OWES_ME
+import com.stockbook.app.data.assistant.GuideTopic
 import com.stockbook.app.data.assistant.PeriodWord
 import com.stockbook.app.data.assistant.SmallTalkKind
 import com.stockbook.app.data.assistant.Understood
@@ -96,8 +97,11 @@ sealed interface AssistantAnswer {
     /** A name was typed that fits no party or item. */
     data class NotFound(override val understood: Understood) : AssistantAnswer
 
-    /** The requested dates cannot be expressed as one supported period. */
-    data class ChooseDates(override val understood: Understood) : AssistantAnswer
+    data class ChooseDates(override val understood: Understood, val unsupported: Boolean = false) : AssistantAnswer
+
+    data class Guide(val topic: GuideTopic) : AssistantAnswer {
+        override val understood = Understood(UNKNOWN)
+    }
 
     /** This role may not see this figure. */
     data class NotAllowed(override val understood: Understood) : AssistantAnswer
@@ -152,6 +156,16 @@ class AssistantAnswerer(private val shop: ShopQueries, private val policy: () ->
     fun help(u: Understood, topic: String): AssistantAnswer.Help {
         val route = HelpTopics.route(topic)?.takeIf { HelpTopics.mayOpen(topic, policy()) }
         return AssistantAnswer.Help(u, topic, route?.let { AssistantAction.OpenRoute(it) })
+    }
+
+    /** Recheck the permission when a period is selected as well as before offering the choice. */
+    fun chooseDates(u: Understood, unsupported: Boolean): AssistantAnswer {
+        val access = policy()
+        return when {
+            !allowed(u.copy(period = PeriodWord.ALL), access) -> AssistantAnswer.NotAllowed(u)
+            !unsupported && nameFitsNobody(u) -> AssistantAnswer.NotFound(u)
+            else -> AssistantAnswer.ChooseDates(u.copy(period = null), unsupported)
+        }
     }
 
     fun answer(u: Understood): AssistantAnswer {

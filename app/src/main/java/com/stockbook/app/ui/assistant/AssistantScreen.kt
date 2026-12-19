@@ -182,7 +182,7 @@ private fun AssistantExchange(
             live = ex.id >= firstNew && ex.id == vm.exchanges.last().id,
             showRetry = ChatLog.showRetry(ex, reply, vm.exchanges),
             onAction = { nav.navigate(AssistantActions.route(it)) },
-            onPick = { c -> vm.answer(c.label, c.understood) },
+            onPick = vm::pick,
             onSuggest = { suggest(it, answer.understood) },
             onRetry = { retry(ex.question) },
         )
