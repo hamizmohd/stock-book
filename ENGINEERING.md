@@ -23,30 +23,28 @@ flowchart TD
 
 The whole shop must load fast, sync between phones, back up to one file and be readable when something goes wrong.
 
-The data is one snapshot file plus an append-only journal. A save appends only the records that changed; every few
-thousand changes the snapshot is rewritten. A last line torn by a power cut is skipped on opening.
+The data is one snapshot file plus an append-only journal, so a save writes only what changed. If a power cut
+leaves the last line half-written, that line is skipped and the rest opens.
 
-**What it gives:** saving a bill costs the same with 100 or 100,000 bills, a backup is the same format, and sync sends
+**What it gives:** saving a bill writes only that bill's changes to disk, however many bills there are, a backup is the same format, and sync sends
 the same records. **What it costs:** no SQL queries, and everything is in memory, so very large shops need more memory
 than they would with a database. A test with 144,000 bills in a 384 MB heap keeps that cost in check.
 
 ## Sync: two phones and no server
 
-One phone listens on the shop's Wi-Fi and the others connect with a 10-character pairing code.
+Phones talk directly over the shop's Wi-Fi and are paired once with a code.
 
-- **Fresh keys every time.** Each connection makes a new P-256 key pair on both sides; everything after the first two
-  messages is AES-256-GCM.
-- **No replays.** The direction and message number are authenticated with every message, so one can't be sent again or
-  sent back.
-- **The code is never sent.** Each side proves it knows the pairing code, and no shop data moves until both proofs pass.
+- **Fresh keys every time.** Each connection agrees new keys (ECDH) and encrypts everything after that with AES-256-GCM.
+- **No replays.** A recorded message can't be sent again or sent back.
+- **The code is never sent.** Both sides prove they know it before any shop data moves.
 - **Who wins an edit.** A hybrid logical clock orders changes, so a phone with the wrong date can't quietly win.
-- **Bill numbers can't clash.** Each phone puts its own one-character code in its numbers, inside the 16 characters GST allows.
+- **Separate bill numbers.** Each phone numbers its own bills, so two phones can bill offline, inside GST's 16 characters.
 
 ## Money: whole paise
 
 Adding 0.10 ten thousand times in floating point gives 1000.0000000001588, and a balance that is off by a fraction of a
-paisa shows as wrong. Money is stored as whole paise in a 64-bit integer, with one rounding rule. Rupees
-appear only on screen and in exports.
+paisa shows as wrong. The app works in whole paise, in a 64-bit integer, with one rounding rule. Data
+files and exports hold rupees with two decimals, read back with the same rounding.
 
 ## Security
 
@@ -64,3 +62,19 @@ encryption, and a lost phone can't be wiped remotely.
 No AI model and no internet. Rules on the phone work out what is being asked, in eight languages and in Hindi typed with
 English letters, and then the same code that draws the reports works out the answer. If it isn't sure, it says so and
 offers a "Not what I meant" button.
+
+## Decisions, and what they cost
+
+| Decision | Why | The cost |
+|---|---|---|
+| One state object per screen | Screens are simple to read and test, and role checks live in one place | A large change, made one group of screens at a time |
+| Dependencies passed by hand, no Hilt | No generated code, and a test builds exactly what it needs | A little wiring code in one place |
+| Quick writes on the main thread, heavy reads in the background | Screens never show half a change, and big reports don't freeze the phone | Heavy screens show a short loading state |
+
+## Speed on a low-cost phone
+
+I measured scrolling on a real phone instead of guessing. An early debug build dropped 8 to 10% of frames
+on the home screen. After moving work off the main thread and reusing results, an optimised build dropped about 2%. The
+two builds differ, so this isn't a strict before-and-after test.
+
+© 2026 Hamiz Mohammed C. All rights reserved. See [LICENSE](LICENSE).

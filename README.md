@@ -33,17 +33,64 @@ works with no connection at all.
 supplier dues, cash and bank, staff roles with their own PINs, profit and loss, balance sheet, GST reports, exports for
 Tally and e-invoices, and a built-in assistant that answers questions like "sales this month" without the internet.
 
+![New sale, item page, customer page, entries, reports, cash and bank, bill settings and the Hindi home screen](media/gallery.jpg)
+
+## At a glance
+
+| | |
+|---|---|
+| **Built in** | Six weeks, 11 November to 22 December 2026 |
+| **Size** | About 76,000 lines of Kotlin, plus 29,000 lines of tests |
+| **Tests** | About 1,200 automated tests, 82% line coverage |
+| **Languages in the app** | English, Hindi, Marathi, Gujarati, Tamil, Telugu, Kannada, Malayalam |
+| **Runs on** | Android 8.0 and newer |
+
+## Languages and tools
+
+| Area | Used |
+|---|---|
+| **App** | Kotlin, Jetpack Compose, Material 3, Coroutines, ViewModel, Navigation, WorkManager |
+| **Phone features** | Barcode scanning (ZXing), Bluetooth receipt printing, fingerprint unlock, voice input, PDF making and reading |
+| **Security** | AES-256-GCM, ECDH key exchange, PBKDF2, Android Keystore |
+| **Cloud (optional)** | Google Sign-In and the Google Drive API, for encrypted backups |
+| **Testing** | JUnit, Robolectric, Compose UI tests, Roborazzi screenshot tests, Kover coverage |
+| **Automatic checks** | GitHub Actions, ktlint, detekt, Android Lint, CodeQL, OSV library scan |
+| **Build** | Gradle with Kotlin scripts, R8 for the release app |
+| **Browser demo** | JavaScript, HTML and CSS, with no framework |
+
 ## The interesting engineering
 
 | Problem | What I built |
 |---|---|
 | **A crash must not lose the books** | Each save adds only the changed records to a journal that is synced to disk, with a full snapshot swapped in now and then. In the film the app is force-stopped a moment after Save, and the bill is there when it opens again. |
 | **Two phones, no server** | Phones sync directly over the shop's Wi-Fi with ECDH keys and AES-256-GCM. A hybrid logical clock decides which edit is newer, even when a phone's date is wrong. |
-| **Money that adds up** | Bill amounts and balances are whole paise, never floating point, with one rounding rule everywhere. |
+| **Money that adds up** | Bill amounts and balances are worked out in whole paise, not floating point, with one rounding rule everywhere. |
 | **An assistant with no AI service** | Questions in eight languages, including Hindi typed in English letters, are read by rules on the phone. Shop data never leaves it. |
 | **Big shops on small phones** | A test opens, saves, encrypts and restores four years of a busy shop (144,000 bills) in 384 MB of memory. |
 
 More detail, with a diagram: **[ENGINEERING.md](ENGINEERING.md)**
+
+## What this project shows
+
+| Skill | Where to see it |
+|---|---|
+| **Android development** | A complete app: billing, stock, accounts, reports, printing, sync and backup |
+| **Software design** | Business rules sit in their own module with no Android code, and a test fails the build if a layer is bypassed |
+| **Security** | Encrypted data and sync, staff permissions checked where data changes, automatic scans |
+| **Testing** | Random-operation, crash, hostile-input and screenshot tests, not only simple ones |
+| **Performance** | Measured on a real low-cost phone, then tested with 144,000 bills in limited memory |
+| **Knowing the user** | GST rules, eight languages, a simple mode, and staff who share one counter |
+
+## How it was built
+
+1. **Start from the shop.** I compared the billing apps shops already use and listed what a small counter needs.
+2. **Small batches.** A few features at a time, each checked by the full test run and then by hand on a real phone.
+3. **Write decisions down.** Each big choice has a short record: the problem, the decision and what it costs.
+4. **Review, then fix.** Regular reviews of speed, security and ease of use produced lists of problems to work through.
+5. **Keep main green.** The rule now: a change reaches the main branch only after every check passes.
+
+I built it with [Claude Code](https://claude.com/claude-code), an AI coding assistant, which wrote much of the code. I chose
+the features, set the quality rules, tested on real phones and decided what was good enough to keep.
 
 ## Testing
 
@@ -69,6 +116,7 @@ Version 3.1, not on the Play Store yet.
 I plan to release the app commercially, so its code is in a private repository. **If you are hiring, I'm happy to give you
 access or walk you through it.** Contact details are on my CV.
 
-Built with [Claude Code](https://claude.com/claude-code) as a coding assistant.
+## Copyright
 
-© 2026 Hamiz Mohammed C. All rights reserved.
+© 2026 Hamiz Mohammed C. All rights reserved. This page, the film, the pictures and the demo are here to look at. They may
+not be copied, reused or turned into another product without my written permission. See [LICENSE](LICENSE).
