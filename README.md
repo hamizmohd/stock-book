@@ -106,8 +106,6 @@ and a release build. Line coverage is 82%. Among them:
 
 Version 3.1, not on the Play Store yet.
 
-- Profit uses one average purchase cost per item over all its purchases, so when buying prices change, past profit
-  changes too. This is the next thing to fix.
 - The regional translations haven't been checked by native speakers.
 - The automated tests run on a computer; checks on real phones are done by hand.
 
